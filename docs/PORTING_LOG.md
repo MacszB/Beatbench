@@ -62,11 +62,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   4x oversampling), Biquad (bandpass, highpass, lowpass, highshelf, lowshelf, notch,
   peaking), Delay (max 2 s, 0.05 s, 0.06 s), Analyser, Splitter/Merger, DynamicsCompressor
   (glue, limiter, vocal comp), Convolver (one, the reverb), StereoPanner (one per strip).
-- **Next step:** the rest of Phase 1, task 2: (was: `AutomatedParam` (Web Audio AudioParam timeline:
-  setValueAtTime, linear/exponential ramps, setTargetAtTime, cancel) and the DSP primitives
-  (biquad cookbook with Q in dB for LP/HP, spec DynamicsCompressor, convolver normalisation,
-  StereoPanner, band-limited oscillators, WaveShaper with oversampling), each tested against
-  the Web Audio spec formulas. Read audio.js first for which nodes and parameters it uses.
+- **Next step:** the rest of Phase 1, task 2, the DSP primitives in `src/dsp/`, each with
+  AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
+  cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
+  Q, shelves' fixed slope; coefficients per sample while params move), `Oscillator`
+  (band-limited sine/square/saw/triangle and PeriodicWave tables, frequency + detune),
+  `WaveShaper` (curve lookup as the spec, 2x/4x oversampling), `Delay`, `StereoPanner`
+  (equal power), `DynamicsCompressor` (Chromium's algorithm: pre-delay 6 ms, knee curve,
+  attack/release envelope, makeup gain), `Convolver` (normalisation as the spec), `Gain`.
+
 ## Function table
 
 <!-- functions:begin -->
