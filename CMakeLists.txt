@@ -176,6 +176,13 @@ add_library(bb_dsp STATIC
 target_include_directories(bb_dsp PUBLIC src)
 target_link_libraries(bb_dsp PRIVATE bb_warnings)
 
+# The window manager's logic (no drawing; tested)
+add_library(bb_ui_logic STATIC
+    src/ui/WindowLayout.cpp
+    src/ui/WindowLayout.h)
+target_include_directories(bb_ui_logic PUBLIC src)
+target_link_libraries(bb_ui_logic PUBLIC bb_juce PRIVATE bb_warnings)
+
 # The web app's fonts (assets/fonts, SIL OFL), for the app's look-and-feel
 juce_add_binary_data(bb_fonts
     NAMESPACE FontData
@@ -223,7 +230,7 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/Toolbar.h
     src/ui/Icons.h
     src/app/MainComponent.h)
-target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
 
 # ---------------------------------------------------------------------------
 # bb-cli: headless command-line tool
@@ -263,8 +270,9 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SchedulerTests.cpp
         tests/unit/GoldenSoundsTests.cpp
         tests/unit/CompressorGoldenTests.cpp
-        tests/unit/AllocationTests.cpp)
-    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
+        tests/unit/AllocationTests.cpp
+        tests/unit/WindowLayoutTests.cpp)
+    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     # The golden checks render hundreds of sounds: Release runs them, Debug skips the [slow] ones
     # (run them there with: bb-tests "[slow]").

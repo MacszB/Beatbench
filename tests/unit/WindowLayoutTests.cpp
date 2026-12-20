@@ -1,0 +1,85 @@
+#include "ui/WindowLayout.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+using bb::ui::WindowLayout;
+
+TEST_CASE ("WindowLayout: defaults, opening, closing and the front window", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    CHECK (L.win ("list").open);
+    CHECK (L.win ("rack").open);
+    CHECK (L.front() == "rack");
+    L.open ("roll");
+    CHECK (L.front() == "roll");
+    L.close ("roll");
+    CHECK (L.front() == "rack");
+    L.toggle ("rack"); // front and not buried: closes
+    CHECK_FALSE (L.win ("rack").open);
+}
+
+TEST_CASE ("WindowLayout: pinned windows stay above, and never hide each other", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    L.pin ("rack", true);
+    L.pin ("list", true); // the playlist fills the workspace; clicking it must not bury the rack
+    L.focus ("list");
+    CHECK (L.win ("rack").z > L.win ("list").z);
+    L.open ("mix"); // unpinned: below both pinned windows
+    CHECK (L.win ("mix").z < L.win ("list").z);
+    CHECK (L.win ("mix").z < L.win ("rack").z);
+}
+
+TEST_CASE ("WindowLayout: edges, resizing with snapping, Alt places freely", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    L.close ("rack");
+    L.open ("roll");
+    auto& w = L.win ("roll");
+    w.x = 100; w.y = 100; w.w = 600; w.h = 400;
+    const auto e = L.edgeAt (700 + 3, 300); // just outside the right edge
+    REQUIRE (e.has_value());
+    CHECK (e->id == "roll");
+    CHECK (e->e == "e");
+    CHECK (L.edgeAt (102, 102)->e == "nw");
+
+    L.beginResize (*e, 703, 300);
+    L.moveTo (1396, 300, false); // the edge lands at 1393, within 9 px of the right side: snaps to 1400
+    CHECK (L.win ("roll").w == 1300);
+    L.moveTo (1396, 300, true);  // Alt: free
+    CHECK (L.win ("roll").w == 1293);
+    L.end();
+    CHECK_FALSE (L.interacting());
+}
+
+TEST_CASE ("WindowLayout: dragging snaps a side to the workspace; double-click on an edge stretches", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    L.close ("rack");
+    L.open ("mix");
+    auto& w = L.win ("mix");
+    w.x = 100; w.y = 200; w.w = 500; w.h = 300;
+    L.beginDrag ("mix", 300, 210);
+    L.moveTo (300 - 95, 210, false); // left side to x = 5: snaps to 0
+    CHECK (L.win ("mix").x == 0);
+    L.end();
+    L.stretch ({ "mix", "s" });
+    CHECK (L.win ("mix").y + L.win ("mix").h == 800);
+}
+
+TEST_CASE ("WindowLayout: saves and restores", "[ui][windows]")
+{
+    WindowLayout a;
+    a.setWorkspaceSize (1400, 800);
+    a.pin ("mix", true);
+    WindowLayout b;
+    b.setWorkspaceSize (1400, 800);
+    b.fromVar (a.toVar());
+    CHECK (b.win ("mix").open);
+    CHECK (b.win ("mix").top);
+    CHECK (b.front() == a.front());
+}
