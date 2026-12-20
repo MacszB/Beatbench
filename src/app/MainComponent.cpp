@@ -325,6 +325,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 out.truncate();
                 juce::PNGImageFormat().writeImageToStream (img, out);
                 out.flush();
+                // and the channel rack on its own (it may be under the mixer)
+                juce::FileOutputStream rackOut (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rack-selftest.png"));
+                rackOut.setPosition (0);
+                rackOut.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), rackOut);
+                rackOut.flush();
                 juce::JUCEApplicationBase::quit();
             });
         });

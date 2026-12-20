@@ -60,6 +60,10 @@ private:
     juce::ComboBox lengthBox, grooveBox;
     juce::TextButton clonePat { "Clone" }, renamePat { "Rename" };
     std::unique_ptr<Knob> swingKnob;
+    // the inspector at the bottom (rack.js insp): the selected channel's tone, tune, attack and release
+    struct InspKnob { const char* key; const char* label; std::unique_ptr<Knob> knob; };
+    std::vector<InspKnob> insp;
+    static constexpr int inspHeight = 46;
 
     model::ProjectState& state;
     std::vector<Row> rows;

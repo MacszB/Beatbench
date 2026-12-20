@@ -357,6 +357,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Playlist selection done:** Ctrl-click, Ctrl-drag box (Ctrl+Shift adds), group moves; with the
     playlist in front Ctrl+A/D, Delete, Ctrl+C/X, Ctrl+V at the start marker, Ctrl+B after the
     selection (bar-rounded). --list-selftest: Ctrl+A, Ctrl+B doubles 18 clips to 36.
+  - **Rack inspector done:** a bottom bar with the selected channel and its Tone, Tune (-24..24 in
+    semitones), Attack and Release knobs (undoable); --mix-selftest also saves beatbench-rack-selftest.png.
   - **Next step:**
     the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors

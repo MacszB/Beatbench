@@ -81,6 +81,25 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     };
     for (auto* c : std::initializer_list<juce::Component*> { &lengthBox, &grooveBox, swingKnob.get() })
         addAndMakeVisible (c);
+    struct Def { const char* key; const char* label; double min, max, def, step; };
+    for (const auto& d : { Def { "tone", "Tone", 0, 1, .6, 0 }, Def { "tune", "Tune", -24, 24, 0, 1 }, Def { "att", "Attack", 0, 1, 0, 0 },
+                           Def { "rel", "Release", 0, 1, 1.0 / 3, 0 } })
+    {
+        InspKnob k { d.key, d.label, std::make_unique<Knob> (d.min, d.max, d.def, d.label) };
+        if (d.step > 0)
+            k.knob->setRange (d.min, d.max, d.step);
+        k.knob->onValueChange = [this, key = juce::String (d.key), kn = k.knob.get()]
+        {
+            auto ch = model::chan (state.project(), js::get (state.project(), "sel"));
+            if (! js::truthy (ch))
+                return;
+            state.beginGesture();
+            js::set (ch, key, kn->getValue());
+            state.changed();
+        };
+        addAndMakeVisible (*k.knob);
+        insp.push_back (std::move (k));
+    }
     refresh();
 }
 
@@ -96,6 +115,16 @@ void ChannelRack::refresh()
         grooveBox.setSelectedId (std::max (0, keys.indexOf (g)) + 1, juce::dontSendNotification);
     }
     swingKnob->setValue (js::toNumber (state.project(), "swing"), juce::dontSendNotification);
+    {
+        const auto ch = model::chan (state.project(), js::get (state.project(), "sel"));
+        for (auto& k : insp)
+        {
+            const auto v = js::get (ch, k.key);
+            k.knob->setValue (js::isNullish (v) ? k.knob->getDoubleClickReturnValue() : static_cast<double> (v), juce::dontSendNotification);
+            k.knob->setTooltip (js::get (ch, "name").toString() + " " + juce::String (k.label).toLowerCase());
+            k.knob->setEnabled (js::truthy (ch));
+        }
+    }
     rebuildRows();
     resized();
     repaint();
@@ -178,6 +207,13 @@ void ChannelRack::resized()
     bar.removeFromLeft (8);
     swingKnob->setBounds (bar.removeFromLeft (28));
     addChannel.setBounds (bar.removeFromRight (130));
+    auto bottom = getLocalBounds().removeFromBottom (inspHeight).reduced (12, 6);
+    bottom.removeFromLeft (200); // the selected channel's name is drawn there
+    for (auto& k : insp)
+    {
+        auto cell = bottom.removeFromLeft (96);
+        k.knob->setBounds (cell.removeFromLeft (32).withSizeKeepingCentre (28, 28));
+    }
     for (size_t i = 0; i < rows.size(); ++i)
     {
         const auto r = rowBounds (static_cast<int> (i));
@@ -286,6 +322,27 @@ void ChannelRack::paint (juce::Graphics& g)
         }
     }
     g.restoreState();
+
+    // the inspector bar: the selected channel and its knobs' labels
+    const auto bottom = getLocalBounds().removeFromBottom (inspHeight);
+    g.setColour (colours::bg2);
+    g.fillRect (bottom);
+    g.setColour (colours::line);
+    g.drawHorizontalLine (bottom.getY(), 0, static_cast<float> (getWidth()));
+    const auto sel = model::chan (state.project(), js::get (state.project(), "sel"));
+    g.setColour (js::truthy (sel) ? hex (js::get (sel, "color").toString()) : colours::dim);
+    g.fillEllipse (14, static_cast<float> (bottom.getCentreY() - 5), 10, 10);
+    g.setColour (colours::ink);
+    g.setFont (font (Face::interSemiBold, 14));
+    g.drawText (js::truthy (sel) ? js::get (sel, "name").toString() : juce::String ("No channel"), 32, bottom.getY(), 170, bottom.getHeight(), juce::Justification::centredLeft, true);
+    g.setColour (colours::dim);
+    g.setFont (font (Face::interMedium, 12));
+    int x = 12 + 200;
+    for (auto& k : insp)
+    {
+        g.drawText (k.label, x + 34, bottom.getY(), 60, bottom.getHeight(), juce::Justification::centredLeft, false);
+        x += 96;
+    }
 }
 
 int ChannelRack::hitRow (juce::Point<int> p) const
