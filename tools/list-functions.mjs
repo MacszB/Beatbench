@@ -80,7 +80,9 @@ const table = [
 ].join('\n');
 
 let out;
+// (a replacer function, so `$` in function names such as B.$ is not a replacement pattern)
 if (start >= 0 && end > start) out = log.slice(0, start) + table + log.slice(end + END.length);
-else out = log.replace('_Generated in Phase 1._', table);
+else if (log.includes('_Generated in Phase 1._')) out = log.replace('_Generated in Phase 1._', () => table);
+else throw new Error('docs/PORTING_LOG.md has neither the table markers nor the placeholder');
 fs.writeFileSync(logPath, out);
 console.log(`${rows.length} functions written (${summary})`);
