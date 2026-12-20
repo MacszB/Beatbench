@@ -3,6 +3,7 @@
 #include "engine/RenderOne.h"
 #include "engine/SongRender.h"
 #include "io/WavWriter.h"
+#include "io/Mp3Writer.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "platform/AppPaths.h"
@@ -349,19 +350,20 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::String report;
             juce::AudioFormatManager fm;
             fm.registerBasicFormats();
-            for (const bool flac : { false, true })
+            report << "LAME " << io::lameVersion() << "\n";
+            for (const juce::String format : { "wav", "flac", "mp3" })
             {
-                const auto f = tmp.getChildFile (flac ? "beatbench-export-selftest.flac" : "beatbench-export-selftest.wav");
+                const auto f = tmp.getChildFile ("beatbench-export-selftest." + format);
                 double seconds = 0;
                 const auto t0 = juce::Time::getMillisecondCounterHiRes();
-                const auto err = renderToFile (project, "song", flac, 48000, true, f, &seconds);
+                const auto err = renderToFile (project, "song", format, 48000, true, 192, f, &seconds);
                 const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
                 std::unique_ptr<juce::AudioFormatReader> rd (fm.createReaderFor (f));
                 float lo = 0, hi = 0, lo2 = 0, hi2 = 0;
                 if (rd != nullptr)
                     rd->readMaxLevels (0, rd->lengthInSamples, lo, hi, lo2, hi2);
                 hi = std::max ({ hi, hi2, -lo, -lo2 });
-                report << (flac ? "flac" : "wav") << ": " << (err.isEmpty() ? "ok" : err) << ", rendered " << juce::String (seconds, 2) << " s in "
+                report << format << ": " << (err.isEmpty() ? "ok" : err) << ", rendered " << juce::String (seconds, 2) << " s in "
                        << juce::String (ms / 1000, 2) << " s, file " << f.getSize() << " bytes, read back "
                        << (rd != nullptr ? juce::String (rd->lengthInSamples / rd->sampleRate, 2) + " s at " + juce::String (rd->sampleRate) + " Hz, "
                                                + juce::String (rd->bitsPerSample) + " bit, peak " + juce::String (hi, 3)
@@ -714,34 +716,37 @@ void MainComponent::showExportMenu()
     juce::PopupMenu m;
     for (auto [what, label] : { std::pair<const char*, const char*> { "song", "the song" }, { "loop", "the loop range" }, { "pattern", "the current pattern" } })
     {
-        m.addItem (juce::String ("Export ") + label + " as WAV...", [this, w = juce::String (what)] { exportAudio (w, false); });
-        m.addItem (juce::String ("Export ") + label + " as FLAC...", [this, w = juce::String (what)] { exportAudio (w, true); });
+        juce::PopupMenu sub;
+        for (auto f : { "mp3", "wav", "flac" })
+            sub.addItem (juce::String (f).toUpperCase() + "...", [this, w = juce::String (what), f] { exportAudio (w, f); });
+        m.addSubMenu (juce::String ("Export ") + label, sub);
     }
+    m.addSeparator();
+    m.addItem ("MP3 encoding by LAME, LGPL licensed (lame.sourceforge.io)", [] { juce::URL ("https://lame.sourceforge.io/").launchInDefaultBrowser(); });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
 }
 
-void MainComponent::exportAudio (const juce::String& what, bool flac)
+void MainComponent::exportAudio (const juce::String& what, const juce::String& format)
 {
-    const auto ext = flac ? juce::String ("flac") : juce::String ("wav");
+    const auto ext = format;
     chooser = std::make_unique<juce::FileChooser> ("Export", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Beatbench " + what + "." + ext), "*." + ext);
-    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this, what, flac, ext] (const juce::FileChooser& fc)
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this, what, format, ext] (const juce::FileChooser& fc)
     {
         auto file = fc.getResult();
         if (file == juce::File())
             return;
         file = file.withFileExtension (ext);
         toast.show ("Exporting " + file.getFileName() + "...");
-        engine::SongRenderOptions o;
-        o.what = what;
-        o.sampleRate = static_cast<double> (settings.get ("expRate"));
-        o.tail = static_cast<bool> (settings.get ("expTail"));
+        const double rate = static_cast<double> (settings.get ("expRate"));
+        const bool tail = static_cast<bool> (settings.get ("expTail"));
+        const int kbps = static_cast<int> (settings.get ("expKbps"));
         const auto project = js::deepCopy (state.project());
         juce::Component::SafePointer<MainComponent> self (this);
         // render off the message thread, then write the file and say so
-        juce::Thread::launch ([self, project, o, file, flac]
+        juce::Thread::launch ([self, project, what, format, rate, tail, kbps, file]
         {
             double seconds = 0;
-            const auto error = renderToFile (project, o.what, flac, o.sampleRate, o.tail, file, &seconds);
+            const auto error = renderToFile (project, what, format, rate, tail, kbps, file, &seconds);
             juce::MessageManager::callAsync ([self, file, error, seconds]
             {
                 if (self != nullptr)
@@ -751,7 +756,7 @@ void MainComponent::exportAudio (const juce::String& what, bool flac)
     });
 }
 
-juce::String MainComponent::renderToFile (const juce::var& project, const juce::String& what, bool flac, double sampleRate, bool tail, const juce::File& file, double* seconds)
+juce::String MainComponent::renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds)
 {
     engine::SongRenderOptions o;
     o.what = what;
@@ -764,16 +769,21 @@ juce::String MainComponent::renderToFile (const juce::var& project, const juce::
     juce::AudioBuffer<float> buffer (2, static_cast<int> (r.left.size()));
     buffer.copyFrom (0, 0, r.left.data(), buffer.getNumSamples(), static_cast<float> (gain));
     buffer.copyFrom (1, 0, r.right.data(), buffer.getNumSamples(), static_cast<float> (gain));
-    if (! flac)
+    if (format == "mp3")
+    {
+        const auto w = io::writeMp3 (file, buffer, sampleRate, kbps);
+        return w.failed() ? w.getErrorMessage() : juce::String();
+    }
+    if (format == "wav")
     {
         const auto w = io::writeWav (file, buffer, sampleRate, 24);
         return w.failed() ? w.getErrorMessage() : juce::String();
     }
     file.deleteFile();
-    juce::FlacAudioFormat format;
+    juce::FlacAudioFormat flacFormat;
     std::unique_ptr<juce::OutputStream> out (file.createOutputStream());
     const auto opts = juce::AudioFormatWriterOptions{}.withSampleRate (sampleRate).withNumChannels (2).withBitsPerSample (24);
-    auto writer = out != nullptr ? format.createWriterFor (out, opts) : nullptr;
+    auto writer = out != nullptr ? flacFormat.createWriterFor (out, opts) : nullptr;
     if (writer == nullptr)
         return "Could not write " + file.getFullPathName();
     writer->writeFromAudioSampleBuffer (buffer, 0, buffer.getNumSamples());

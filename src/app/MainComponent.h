@@ -72,8 +72,9 @@ private:
     void togglePlay();
     void showProjectMenu();
     void showExportMenu();
-    void exportAudio (const juce::String& what, bool flac);
-    static juce::String renderToFile (const juce::var& project, const juce::String& what, bool flac, double sampleRate, bool tail, const juce::File& file, double* seconds = nullptr);
+    void exportAudio (const juce::String& what, const juce::String& format);
+    // format: wav, flac or mp3; returns an error or an empty string
+    static juce::String renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds = nullptr);
     std::unique_ptr<juce::FileChooser> chooser;
     void edit (const std::function<void (juce::var&)>& change, bool gesture = false); // one undoable change
     bool handleKey (const juce::KeyPress&);

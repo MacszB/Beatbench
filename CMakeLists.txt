@@ -151,6 +151,8 @@ target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnin
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
     src/io/WavWriter.h
+    src/io/Mp3Writer.cpp
+    src/io/Mp3Writer.h
     src/io/Analysis.cpp
     src/io/Analysis.h
     src/platform/AppPaths.cpp
@@ -269,6 +271,30 @@ juce_add_console_app(bb-cli
     VERSION "${PROJECT_VERSION}")
 target_sources(bb-cli PRIVATE tools/bb-cli/main.cpp)
 target_link_libraries(bb-cli PRIVATE bb_engine bb_io bb_warnings)
+
+# ---------------------------------------------------------------------------
+# LAME (MP3 export): built from the unmodified 3.100 source as its own DLL, which
+# the app loads at run time, so users can swap it (LGPL; plan: Licence compliance).
+# ---------------------------------------------------------------------------
+FetchContent_Declare(lame
+    URL https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+    URL_HASH SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+    SOURCE_SUBDIR no-cmake-here
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(lame)
+file(GLOB BB_LAME_SOURCES "${lame_SOURCE_DIR}/libmp3lame/*.c" "${lame_SOURCE_DIR}/libmp3lame/vector/*.c")
+file(WRITE "${CMAKE_BINARY_DIR}/lame-config/config.h" "#include \"configMS.h\"\n")
+add_library(mp3lame SHARED ${BB_LAME_SOURCES})
+set_target_properties(mp3lame PROPERTIES OUTPUT_NAME libmp3lame WINDOWS_EXPORT_ALL_SYMBOLS ON)
+target_include_directories(mp3lame PRIVATE "${CMAKE_BINARY_DIR}/lame-config" "${lame_SOURCE_DIR}" "${lame_SOURCE_DIR}/include" "${lame_SOURCE_DIR}/libmp3lame")
+target_compile_definitions(mp3lame PRIVATE HAVE_CONFIG_H HAVE_XMMINTRIN_H _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)
+if(MSVC)
+    target_compile_options(mp3lame PRIVATE /W0)
+endif()
+add_dependencies(BeatbenchNative mp3lame)
+add_custom_command(TARGET BeatbenchNative POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:mp3lame> $<TARGET_FILE_DIR:BeatbenchNative>)
+target_include_directories(bb_io PRIVATE "${lame_SOURCE_DIR}/include")
 
 # ---------------------------------------------------------------------------
 # Tests

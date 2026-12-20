@@ -1,0 +1,9 @@
+Beatbench uses LAME (https://lame.sourceforge.io/) for MP3 encoding. LAME is licensed under the
+GNU Lesser General Public License (see LAME-LGPL.txt).
+
+libmp3lame.dll is built, unmodified, from the LAME 3.100 source release:
+  https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+  SHA-256 ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+
+Beatbench loads libmp3lame.dll from its own folder at run time. You may replace that file with any
+compatible build of LAME (one exporting the standard lame_* functions).

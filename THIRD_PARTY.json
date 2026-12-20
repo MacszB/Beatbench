@@ -202,6 +202,25 @@
       ],
       "shipped": true,
       "attribution": "Space Grotesk by The Space Grotesk Project Authors, SIL Open Font License 1.1"
+    },
+    {
+      "name": "LAME",
+      "version": "3.100",
+      "license": "LGPL-2.0-or-later",
+      "licenseFiles": [
+        "LAME-LGPL.txt",
+        "LAME-SOURCE.txt"
+      ],
+      "source": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+      "fetchContent": "lame",
+      "dlls": [
+        "libmp3lame.dll"
+      ],
+      "usedIn": [
+        "app"
+      ],
+      "shipped": true,
+      "attribution": "MP3 encoding by LAME, LGPL licensed"
     }
   ]
 }
