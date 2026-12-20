@@ -103,8 +103,11 @@ if ($git) {
 }
 
 # 6. Node.js LTS (tooling only)
-$node = Get-Command node -ErrorAction SilentlyContinue
-Add-Result 'Node.js LTS' ([bool]$node) $(if ($node) { Get-FirstLine { node --version } } else { 'winget install OpenJS.NodeJS.LTS' })
+# Also look in the default install folder: a shell started before the install
+# still has the old PATH.
+$nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+if (-not $nodeExe -and (Test-Path "$env:ProgramFiles\nodejs\node.exe")) { $nodeExe = "$env:ProgramFiles\nodejs\node.exe" }
+Add-Result 'Node.js LTS' ([bool]$nodeExe) $(if ($nodeExe) { (Get-FirstLine { & $nodeExe --version }) + " ($nodeExe)" } else { 'winget install OpenJS.NodeJS.LTS' })
 
 # 7. Edge or Chrome (reference renders)
 $browsers = @(

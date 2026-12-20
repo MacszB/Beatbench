@@ -29,9 +29,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 - ASIO is now always built in: Steinberg's SDK from `external/asiosdk` when present,
   otherwise the headers bundled with JUCE (user asked for both). Debug and Release rebuilt,
   5/5 tests pass, the app starts and closes cleanly.
-- **Next step:** the user installs the Yamaha Steinberg USB driver and connects the
-  UR22mkII; then pick it in Audio settings, play the tone, and start Phase 1 (project model,
-  `migrate()`, web JSON round trip).
+- Driver installed and UR22mkII connected. New `bb-cli devices` and `bb-cli play-tone`.
+  Through WASAPI the tone plays on the UR22mkII at 100% of real time, peak -12.00 dBFS.
+  Through ASIO, "Yamaha Steinberg USB ASIO" does not load (no rates or buffers offered,
+  "Device could not be opened"), while "FL Studio ASIO" loads fine, so our ASIO path works.
+  Windows has not been restarted since the driver (and VS) install; both installers ask for it.
+- **Next step:** after the user restarts Windows, run
+  `bb-cli play-tone --type ASIO --seconds 6`; if OK, check the app's Audio settings,
+  close the Phase 0 gate and start Phase 1 (project model, `migrate()`, web JSON round trip).
 
 ## Function table
 
