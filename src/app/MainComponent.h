@@ -5,6 +5,7 @@
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
 #include "ui/AssistantDock.h"
+#include "model/ProjectState.h"
 #include "model/Settings.h"
 #include "ui/Browser.h"
 #include "ui/SettingsPanel.h"
@@ -62,6 +63,7 @@ private:
     void saveUiState() const;
     void previewSound (const juce::String& id);
     void showSettings();
+    void undo (bool redo);
     bool handleKey (const juce::KeyPress&);
     // The keyboard map listens on the top-level window, so it gets every key that no text field takes,
     // even when nothing has keyboard focus.
@@ -89,7 +91,7 @@ private:
     ui::Browser browser;
     ui::AssistantDock assistant;
     bool showBrowser = true, showAssistant = true;
-    juce::var project; // the open project (the web app opens its demo song)
+    model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };
     ui::Toast toast;

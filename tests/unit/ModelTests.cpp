@@ -180,3 +180,42 @@ TEST_CASE ("Settings: defaults from the web app, saved values, resets", "[model]
     CHECK (bb::model::Settings::format (*vol, 0.7) == "70%");
     file.deleteFile();
 }
+
+#include "model/ProjectState.h"
+
+TEST_CASE ("ProjectState: undo and redo as the web app (snapshots, gestures, no-op steps)", "[model][undo]")
+{
+    bb::model::ProjectState st;
+    int changes = 0;
+    st.onChange = [&changes] { ++changes; };
+    const auto bpm = [&st] { return static_cast<double> (bb::js::get (st.project(), "bpm")); };
+    const double start = bpm();
+
+    // a gesture: several changes, one undo step
+    st.beginGesture();
+    bb::js::set (st.project(), "bpm", 100.0);
+    st.beginGesture();
+    bb::js::set (st.project(), "bpm", 101.0);
+    st.endGesture();
+    CHECK (st.undoSteps() == 1);
+
+    // a click that changed nothing is skipped
+    st.commit();
+    CHECK (st.undo());
+    CHECK (bpm() == start);
+    CHECK (st.redo());
+    CHECK (bpm() == 101.0);
+    CHECK (st.undo());
+    CHECK_FALSE (st.undo()); // nothing left
+    CHECK (changes == 3);
+
+    // a new change clears redo; the limit drops the oldest
+    st.setUndoLimit (2);
+    for (double b : { 90.0, 91.0, 92.0 })
+    {
+        st.commit();
+        bb::js::set (st.project(), "bpm", b);
+    }
+    CHECK (st.undoSteps() == 2);
+    CHECK_FALSE (st.redo());
+}

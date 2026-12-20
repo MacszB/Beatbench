@@ -75,8 +75,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addAndMakeVisible (workspace);
     addChildComponent (browser);
     addChildComponent (assistant);
-    project = model::demo();
-    browser.setProject (project);
+    browser.setProject (state.project());
+    state.onChange = [this] { browser.setProject (state.project()); };
+    toolbar.onUndo = [this] { undo (false); };
+    toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
     browser.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     browser.onOpenCategoriesChanged = [this] { saveUiState(); };
@@ -432,9 +434,14 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         toolbar.toggleMode();
         return true;
     }
-    if (key == juce::KeyPress ('z', ctrl, 0) || key == juce::KeyPress ('y', ctrl, 0) || key == juce::KeyPress ('z', ctrl | juce::ModifierKeys::shiftModifier, 0))
+    if (key == juce::KeyPress ('z', ctrl, 0))
     {
-        toast.show ("Undo and redo come with editing in Phase 4");
+        undo (false);
+        return true;
+    }
+    if (key == juce::KeyPress ('y', ctrl, 0) || key == juce::KeyPress ('z', ctrl | juce::ModifierKeys::shiftModifier, 0))
+    {
+        undo (true);
         return true;
     }
     if (key.getTextCharacter() == '?')
@@ -443,6 +450,15 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         return true;
     }
     return false;
+}
+
+void MainComponent::undo (bool redo)
+{
+    // B.undo / B.redo: a toast says what happened
+    if (redo)
+        toast.show (state.redo() ? "Redone" : "Nothing to redo");
+    else
+        toast.show (state.undo() ? "Undone" : "Nothing to undo");
 }
 
 void MainComponent::showSettings()
@@ -478,9 +494,11 @@ void MainComponent::applySetting (const juce::String& key)
         const auto speed = settings.get ("knob").toString();
         toolbar.setKnobOptions (speed == "slow" ? 400 : speed == "fast" ? 100 : 200, static_cast<bool> (settings.get ("wheelKnobs")));
     }
+    if (all || key == "undo")
+        state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    if (! all && key != "accent" && key != "tips" && key != "knob" && key != "wheelKnobs" && key != "time")
+    if (! all && key != "accent" && key != "tips" && key != "knob" && key != "wheelKnobs" && key != "time" && key != "undo")
         toast.show ("Saved. It takes effect when its feature arrives.");
 }
 

@@ -259,8 +259,29 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   playlist tracks, the assistant's helper and suggestions) come in Phases 4 and 7; the browser's
   My sounds row and Browse all come with the sampler and sound picker. Windows open, move, snap and
   pin (WindowLayoutTests + checks with real mouse input). 81/81 Release, 79/79 Debug.
-- **Next step:** Phase 4 (read its section of the plan first: editors). Start with the project state
-  in the app (the demo song as `juce::var`, undo), then the channel rack.
+- **Phase 4: Editors** (plan items: list `mpdn4es4nd9.34703`; `.34704` channel rack and inspector,
+  piano roll with lanes and tools, playlist with clips, loop and automation lanes, overview strips,
+  mixer; `.34837` undo on every edit). Gate: the user builds a beat from scratch, arranges it and
+  mixes it without touching the web app, so Phase 4 also needs **live playback**. Plan architecture
+  (Backbone section): message thread owns UI, project, undo, the snapshot compiler; `SongCompiler`
+  flattens the project into an `EngineSong` (per-pattern events in steps, clips, automation,
+  channel params, sidechain), rebuilt on change (debounced to one per frame), handed to the audio
+  thread by an atomic pointer swap, old snapshots freed on the message thread; knob/fader moves go
+  through a lock-free parameter FIFO (E.RT overrides); a sample-accurate scheduler walks events per
+  block; preallocated voice pool (256, oldest-first stealing; a playhead jump fades voices over 15
+  ms as cutVoices()); meters via lock-free ring buffers read by a 60 fps UI timer.
+  - **Done:** `model/ProjectState` ports core.js undo exactly (JSON snapshots, B.commit / c1 /
+    endGesture / undo / redo / restore, no-op steps skipped, limit from the `undo` setting; +test).
+    The app holds the open project there (the demo song, as the web app opens it); toolbar
+    undo/redo and Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z work with "Undone" / "Nothing to undo" toasts.
+    82/82 Release.
+  - **Next step:** live playback first (so every editor can be heard): `engine/LiveEngine` in
+    AudioEngine's callback, reusing Scheduler + Transport (Phase 1) with the audio clock, Mixer,
+    VoiceGraph voices built off the audio thread (a worker builds the next ~100 ms of voices from
+    the scheduler and hands them over a lock-free FIFO), play/stop/Space/position LCD wired, master
+    knob -> Mixer master. Then the channel rack (rack.js), piano roll (roll.js), playlist (list.js),
+    mixer (rack.js mixer part / shell.js), each reading and editing `state.project()` with
+    beginGesture/endGesture around edits and `state.changed()` after.
 
 ## Function table
 
