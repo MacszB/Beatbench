@@ -330,7 +330,20 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     tool
     (box select, Ctrl-click, Ctrl+A/C/V/B, Delete, arrows), slice tool, tools menu, pitch lane,
     playhead; double-click a rack name opens the roll.
-  - **Next step:** rest of the rack: Ctrl/Shift multi-select and the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
+  - **Playlist notes (list.js, 642 lines):** RU 26 ruler, AH 46 automation lane, TLW 112 track names;
+    bar width BW = 64 * zoom (zoom .125-8), step sw = BW/16, track height TH 50 (Alt+scroll 28-140);
+    W = S.bars * BW; rows #242932 / #272c36 alternating with a #1d2128 line; lanes #1e2229 / #20252d;
+    lines: steps #252a32 (sw >= 12), beats #2b303a (BW >= 32), bars #4a5265 every 4 else #323846.
+    Ruler #1a1e25, loop range accent .28, bar numbers 500 13px (#c9ced8 every 4, else #7d8596;
+    labels every 1/4/8/16 bars by zoom), the start marker an accent triangle at S.start * BW.
+    Clips: x = s*sw+1, y = RU + t*TH + 3, w = len*sw-2, h = TH-6; body pattern colour at .24 alpha
+    (.34 hovered), a 17 px header in the colour with the name in #10131a 600 13px (" ·" when trimmed
+    or offset), mini events below (patEvents), white lines at pattern repeats, the current pattern
+    outlined white .85, muted tracks at .35. Functions: geom, drawBg, drawRuler, patEvents, drawClip,
+    drawAudioClip, draw, drawLane, tracks, chips, pickClip, sliceAt, boxSelect, onMove, end,
+    zoomX/Y, fit, copy/paste/dup/delClips, key.
+  - **Next step (after the roll's slice tool, optional):** the playlist window, then the mixer, then
+    the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.
 
