@@ -95,7 +95,8 @@ Add-Result 'Ninja' ([bool]$ninjaExe) $(if ($ninjaExe) { 'ninja ' + (Get-FirstLin
 # 5. Git (and core.longpaths)
 $git = Get-Command git -ErrorAction SilentlyContinue
 if ($git) {
-    $lp = Get-FirstLine { git config --global --get core.longpaths }
+    # Effective value: the repository's own setting wins over the global one.
+    $lp = Get-FirstLine { git -C $RepoRoot config --get core.longpaths }
     Add-Result 'Git' $true ((Get-FirstLine { git --version }) + "; core.longpaths=$(if ($lp) { $lp } else { 'unset' })")
 } else {
     Add-Result 'Git' $false 'winget install Git.Git'
