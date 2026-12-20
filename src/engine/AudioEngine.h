@@ -5,6 +5,9 @@
 #include "engine/TestTone.h"
 
 #include <atomic>
+#include <deque>
+#include <memory>
+#include <vector>
 
 namespace bb
 {
@@ -22,6 +25,16 @@ public:
     // Message thread
     void setTestToneEnabled (bool shouldPlay) noexcept { toneEnabled.store (shouldPlay); }
     bool isTestToneEnabled() const noexcept { return toneEnabled.load(); }
+
+    // A one-shot stereo clip at the device rate (the A/B debug panel). Message thread: the engine
+    // keeps the last few clips alive, so the audio thread can finish reading a replaced one.
+    struct Clip
+    {
+        std::vector<float> left, right;
+    };
+    void playClip (std::shared_ptr<const Clip> clip);
+    void stopClip() { playClip (nullptr); }
+    bool isClipPlaying() const noexcept { return clipPlaying.load(); }
 
     // Peak of the last block (any thread), for a simple meter.
     float getOutputPeak() const noexcept { return outputPeak.load(); }
@@ -47,6 +60,12 @@ private:
     bool toneWasEnabled = false; // audio thread only
     std::atomic<float> outputPeak { 0.0f };
     std::atomic<double> sampleRate { 48000.0 };
+
+    std::atomic<const Clip*> nextClip { nullptr }; // published by the message thread
+    std::deque<std::shared_ptr<const Clip>> keepAlive; // message thread only
+    const Clip* clip = nullptr;                      // audio thread only
+    size_t clipPos = 0;                              // audio thread only
+    std::atomic<bool> clipPlaying { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
 };

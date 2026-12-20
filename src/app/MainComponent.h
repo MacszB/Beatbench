@@ -2,7 +2,10 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
+
+#include <memory>
 
 namespace bb
 {
@@ -36,6 +39,7 @@ private:
     juce::ToggleButton toneButton { "Play 440 Hz test tone (-12 dBFS)" };
     float meterLevel = 0.0f;
     juce::Rectangle<int> meterArea;
+    std::unique_ptr<SoundAbPanel> abPanel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

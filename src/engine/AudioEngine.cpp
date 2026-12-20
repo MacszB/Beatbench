@@ -25,6 +25,30 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     if (playTone)
         tone.addTo (outputs, numOutputs, numSamples);
 
+    // the one-shot clip (a new one starts from its beginning)
+    if (const auto* next = nextClip.load (std::memory_order_acquire); next != clip)
+    {
+        clip = next;
+        clipPos = 0;
+    }
+    if (clip != nullptr)
+    {
+        const size_t n = std::min (static_cast<size_t> (numSamples), clip->left.size() - std::min (clipPos, clip->left.size()));
+        for (int ch = 0; ch < numOutputs; ++ch)
+            if (outputs[ch] != nullptr)
+            {
+                const auto& src = ch == 0 ? clip->left : clip->right;
+                for (size_t i = 0; i < n; ++i)
+                    outputs[ch][i] += src[clipPos + i];
+            }
+        clipPos += n;
+        clipPlaying.store (clipPos < clip->left.size(), std::memory_order_relaxed);
+    }
+    else
+    {
+        clipPlaying.store (false, std::memory_order_relaxed);
+    }
+
     float peak = 0.0f;
     for (int ch = 0; ch < numOutputs; ++ch)
         if (outputs[ch] != nullptr)
@@ -32,6 +56,16 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
                 peak = std::max (peak, std::abs (outputs[ch][i]));
 
     outputPeak.store (peak, std::memory_order_relaxed);
+}
+
+void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
+{
+    nextClip.store (newClip.get(), std::memory_order_release);
+    if (newClip != nullptr)
+        clipPlaying.store (true);
+    keepAlive.push_back (std::move (newClip));
+    while (keepAlive.size() > 4) // the audio thread moves on within one block
+        keepAlive.pop_front();
 }
 
 void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,

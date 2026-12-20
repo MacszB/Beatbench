@@ -206,6 +206,8 @@ target_sources(BeatbenchNative PRIVATE
     src/app/MainWindow.cpp
     src/app/MainWindow.h
     src/app/MainComponent.cpp
+    src/app/SoundAbPanel.cpp
+    src/app/SoundAbPanel.h
     src/app/MainComponent.h)
 target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_warnings)
 

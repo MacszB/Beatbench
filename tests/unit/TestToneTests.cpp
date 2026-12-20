@@ -72,3 +72,23 @@ TEST_CASE ("AudioEngine is silent until the tone is enabled, and fills every cha
         REQUIRE (left[i] == right[i]);
     CHECK (engine.getOutputPeak() > 0.2f);
 }
+
+TEST_CASE ("AudioEngine plays a one-shot clip from its start, then silence", "[engine][clip]")
+{
+    bb::AudioEngine engine;
+    engine.prepare (48000);
+    auto clip = std::make_shared<bb::AudioEngine::Clip>();
+    clip->left = { 0.1f, 0.2f, 0.3f };
+    clip->right = { -0.1f, -0.2f, -0.3f };
+    engine.playClip (clip);
+    CHECK (engine.isClipPlaying());
+    float l[4], r[4];
+    float* out[] = { l, r };
+    engine.renderBlock (out, 2, 4);
+    CHECK (l[0] == 0.1f);
+    CHECK (r[2] == -0.3f);
+    CHECK (l[3] == 0.0f);
+    CHECK_FALSE (engine.isClipPlaying());
+    engine.renderBlock (out, 2, 4);
+    CHECK (l[0] == 0.0f);
+}

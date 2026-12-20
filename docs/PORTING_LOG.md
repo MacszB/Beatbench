@@ -164,9 +164,19 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   then pass (that build was not kept). One real bug found and fixed on the way: wavetables must keep
   partials up to and including the cut-off (high sines were silent). `[slow]` golden tests run in
   Release only; 72/72 Release, 70/70 Debug.
-- **Next step:** Phase 2, task 2: the A/B debug panel in the app (plays the browser render and the
-  native sound back to back), then the Phase 2 gate: the user listens to the 22 deliberate
-  differences (WAV pairs in `build/listen/ab/`) and accepts or rejects each.
+- **Phase 2, task 2 done:** golden renders for all 488 sounds (above) and the **Sound A/B debug panel**
+  in the app (`src/app/SoundAbPanel`): every sound, search, "only the deliberate differences",
+  Browser / Native / A/B (browser render, a 0.3 s gap, then Beatbench's) through the open audio
+  device, with the reason shown for each deliberate difference. It finds the browser renders in
+  `reference/renders/all-44100` above the program. `AudioEngine` gained a lock-free one-shot clip
+  player. 73/73 tests in Release.
+- Build note: the Debug `bb_engine.lib` twice came out corrupt (LNK1235); deleting it and building
+  again fixes it. Defender's log shows no detection in the repository; real-time protection and
+  tamper protection are on and Defender has group-policy settings, so an exclusion is the user's
+  (or their admin's) call, not changed here.
+- **Phase 2 gate (pending the user):** 466 of 488 sounds pass the golden check; the user listens to
+  the 22 deliberate differences (in the app's A/B panel with "Only the deliberate differences", or
+  the WAV pairs in `build/listen/ab/`) and accepts or rejects each. Then Phase 3 (UI).
 
 ## Function table
 

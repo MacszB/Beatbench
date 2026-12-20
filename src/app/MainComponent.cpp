@@ -32,10 +32,12 @@ MainComponent::MainComponent()
     toneButton.setColour (juce::ToggleButton::tickColourId, mint);
     toneButton.onClick = [this] { engine.setTestToneEnabled (toneButton.getToggleState()); };
     addAndMakeVisible (toneButton);
+    abPanel = std::make_unique<SoundAbPanel> (engine);
+    addAndMakeVisible (*abPanel);
 
     initialiseAudio();
     startTimerHz (30);
-    setSize (960, 600);
+    setSize (960, 760);
 }
 
 MainComponent::~MainComponent()
@@ -209,7 +211,7 @@ void MainComponent::paint (juce::Graphics& g)
     g.drawText ("Beatbench", header, juce::Justification::centredLeft);
     g.setColour (dim);
     g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("Native  " BB_VERSION_STRING "  -  Phase 0 skeleton", header, juce::Justification::centredRight);
+    g.drawText ("Native  " BB_VERSION_STRING "  -  Phase 2: sound library", header, juce::Justification::centredRight);
 
     // Peak meter
     g.setColour (bg2);
@@ -242,6 +244,9 @@ void MainComponent::resized()
     area.removeFromTop (16);
     meterArea = area.removeFromTop (28);
     area.removeFromTop (16);
-    deviceLabel.setBounds (area.removeFromTop (160));
+    deviceLabel.setBounds (area.removeFromTop (110));
+    area.removeFromTop (8);
+    if (abPanel != nullptr)
+        abPanel->setBounds (area.expanded (24, 0).withBottom (getHeight()));
 }
 } // namespace bb
