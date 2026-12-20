@@ -354,7 +354,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     effects (EQ low/mid/high, reverb, delay, drive, width; master: width and the clipper mode), all
     undoable. `--mix-selftest` saves a snapshot (Kick selected, effects shown). Not yet: per-channel
     meters (needs per-strip metering in the engine), EQ curve and spectrum, sidechain box.
-  - **Next step:** playlist selection (box select, copy/paste/duplicate/delete), then
+  - **Playlist selection done:** Ctrl-click, Ctrl-drag box (Ctrl+Shift adds), group moves; with the
+    playlist in front Ctrl+A/D, Delete, Ctrl+C/X, Ctrl+V at the start marker, Ctrl+B after the
+    selection (bar-rounded). --list-selftest: Ctrl+A, Ctrl+B doubles 18 clips to 36.
+  - **Next step:**
     the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.

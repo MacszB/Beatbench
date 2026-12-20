@@ -166,7 +166,13 @@ void Playlist::paint (juce::Graphics& g)
                 }
             }
             g.restoreState();
-            if (js::looseEquals (js::get (k, "p"), js::get (S, "cur")))
+            if (isSelected (k))
+            {
+                auto* lfs = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
+                g.setColour (lfs != nullptr ? lfs->accent() : juce::Colour (0xff5fd6bd));
+                g.drawRoundedRectangle (r.reduced (.75f), 5, 2.0f);
+            }
+            else if (js::looseEquals (js::get (k, "p"), js::get (S, "cur")))
             {
                 g.setColour (juce::Colours::white.withAlpha (.85f));
                 g.drawRoundedRectangle (r.reduced (.75f), 5, 1.5f);
@@ -178,6 +184,14 @@ void Playlist::paint (juce::Graphics& g)
         const float x = static_cast<float> (TLW + lastPlayhead * sw - scrollX);
         g.setColour (juce::Colours::white.withAlpha (.9f));
         g.fillRect (x, static_cast<float> (RU), 1.5f, static_cast<float> (getHeight()));
+    }
+    if (boxSelecting)
+    {
+        const auto r = juce::Rectangle<int> (boxStart, boxEnd).toFloat();
+        g.setColour (juce::Colour (0x335fd6bd));
+        g.fillRect (r);
+        g.setColour (juce::Colour (0xaa5fd6bd));
+        g.drawRect (r, 1);
     }
     g.restoreState();
 
@@ -246,6 +260,24 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
     auto* clips = js::get (S, "clips").getArray();
     bool edge = false;
     const int hit = clipAt (pos, &edge);
+    prune();
+    if (e.mods.isCommandDown() && ! e.mods.isPopupMenu())
+    {
+        if (hit >= 0)
+        {
+            const auto k = clips->getReference (hit);
+            if (isSelected (k))
+                selection.removeFirstMatchingValue (k);
+            else
+                selection.add (k);
+            repaint();
+            return;
+        }
+        boxSelecting = true;
+        boxAdd = e.mods.isShiftDown();
+        boxStart = boxEnd = pos;
+        return;
+    }
     state.commit();
     if (e.mods.isPopupMenu())
     {
@@ -282,6 +314,14 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
         state.changed();
     }
     const auto& k = clips->getReference (drag.index);
+    if (! isSelected (k))
+    {
+        selection.clear();
+        selection.add (k);
+    }
+    group.clear();
+    for (auto& x : selection)
+        group.emplace_back (x, js::toNumber (x, "s"), static_cast<int> (js::toNumber (x, "t")));
     drag.s0 = js::toNumber (k, "s");
     drag.t0 = static_cast<int> (js::toNumber (k, "t"));
     drag.l0 = model::clipLen (S, k);
@@ -290,6 +330,12 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
 
 void Playlist::mouseDrag (const juce::MouseEvent& e)
 {
+    if (boxSelecting)
+    {
+        boxEnd = e.getPosition();
+        repaint();
+        return;
+    }
     auto* clips = js::get (state.project(), "clips").getArray();
     if (drag.index < 0 || clips == nullptr || drag.index >= clips->size())
         return;
@@ -305,14 +351,146 @@ void Playlist::mouseDrag (const juce::MouseEvent& e)
     else
     {
         const auto* tracks = js::get (state.project(), "tracks").getArray();
-        js::set (k, "s", std::max (0.0, std::round ((drag.s0 + ds) / unit) * unit));
-        js::set (k, "t", static_cast<double> (juce::jlimit (0, tracks->size() - 1, drag.t0 + static_cast<int> (std::round ((e.y - drag.start.y) / static_cast<double> (trackH))))));
+        const double s = std::max (0.0, std::round ((drag.s0 + ds) / unit) * unit);
+        const int t = juce::jlimit (0, tracks->size() - 1, drag.t0 + static_cast<int> (std::round ((e.y - drag.start.y) / static_cast<double> (trackH))));
+        for (auto& [x, s0, t0] : group) // the selection moves together
+        {
+            js::set (x, "s", std::max (0.0, s0 + (s - drag.s0)));
+            js::set (x, "t", static_cast<double> (juce::jlimit (0, tracks->size() - 1, t0 + (t - drag.t0))));
+        }
+        js::set (k, "s", s);
+        js::set (k, "t", static_cast<double> (t));
     }
     state.changed();
     repaint();
 }
 
-void Playlist::mouseUp (const juce::MouseEvent&) { drag = {}; }
+void Playlist::mouseUp (const juce::MouseEvent&)
+{
+    if (boxSelecting)
+    {
+        boxSelecting = false;
+        if (! boxAdd)
+            selection.clear();
+        const auto box = juce::Rectangle<int> (boxStart, boxEnd).toFloat();
+        if (auto* clips = js::get (state.project(), "clips").getArray())
+            for (auto& k : *clips)
+                if (clipRect (k).intersects (box) && ! isSelected (k))
+                    selection.add (k);
+        repaint();
+    }
+    drag = {};
+}
+
+bool Playlist::isSelected (const juce::var& k) const
+{
+    for (auto& x : selection)
+        if (x.getDynamicObject() == k.getDynamicObject())
+            return true;
+    return false;
+}
+
+void Playlist::prune()
+{
+    const auto* clips = js::get (state.project(), "clips").getArray();
+    for (int i = selection.size(); --i >= 0;)
+    {
+        bool found = false;
+        if (clips != nullptr)
+            for (auto& k : *clips)
+                found = found || k.getDynamicObject() == selection.getReference (i).getDynamicObject();
+        if (! found)
+            selection.remove (i);
+    }
+}
+
+bool Playlist::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
+{
+    auto* clips = js::get (state.project(), "clips").getArray();
+    if (clips == nullptr)
+        return false;
+    prune();
+    const bool ctrl = key.getModifiers().isCommandDown();
+    const auto done = [this] { state.changed(); repaint(); };
+    if (ctrl && letter == 'a')
+    {
+        selection.clear();
+        for (auto& k : *clips)
+            selection.add (k);
+        repaint();
+        return true;
+    }
+    if (ctrl && letter == 'd')
+    {
+        selection.clear();
+        repaint();
+        return true;
+    }
+    if (ctrl && letter == 'v')
+    {
+        // paste at the start marker, keeping the clips' spacing and tracks (list.js pasteClips)
+        if (clipboard.isEmpty())
+            return true;
+        double first = 1e9;
+        for (auto& k : clipboard)
+            first = std::min (first, js::toNumber (k, "s"));
+        const double at = js::toNumber (state.project(), "start") * 16;
+        state.commit();
+        selection.clear();
+        for (auto& k : clipboard)
+        {
+            auto copy = js::deepCopy (k);
+            js::set (copy, "s", at + js::toNumber (k, "s") - first);
+            clips->add (copy);
+            selection.add (copy);
+        }
+        done();
+        return true;
+    }
+    if (selection.isEmpty())
+        return false;
+    if (ctrl && (letter == 'c' || letter == 'x'))
+    {
+        clipboard.clear();
+        for (auto& k : selection)
+            clipboard.add (js::deepCopy (k));
+        if (letter == 'c')
+            return true;
+    }
+    if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey || (ctrl && letter == 'x'))
+    {
+        state.commit();
+        for (auto& k : selection)
+            clips->removeFirstMatchingValue (k);
+        selection.clear();
+        done();
+        return true;
+    }
+    if (ctrl && letter == 'b')
+    {
+        // duplicate right after the selection, rounded up to the bar
+        double a = 1e9, b = 0;
+        for (auto& k : selection)
+        {
+            a = std::min (a, js::toNumber (k, "s"));
+            b = std::max (b, js::toNumber (k, "s") + model::clipLen (state.project(), k));
+        }
+        const double shift = std::ceil ((b - a) / 16) * 16;
+        state.commit();
+        juce::Array<juce::var> copies;
+        for (auto& k : selection)
+        {
+            auto copy = js::deepCopy (k);
+            js::set (copy, "s", js::toNumber (k, "s") + shift);
+            clips->add (copy);
+            copies.add (copy);
+        }
+        selection = copies;
+        done();
+        return true;
+    }
+    return false;
+}
 
 void Playlist::mouseMove (const juce::MouseEvent& e)
 {

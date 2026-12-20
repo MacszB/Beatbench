@@ -290,7 +290,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const auto moved = describe();
             pl.mouseDown (ev (right, juce::ModifierKeys (juce::ModifierKeys::rightButtonModifier), right));
             const auto deleted = describe();
-            const auto report = "before: " + before + "\nplaced: " + placed + "\nmoved: " + moved + "\ndeleted: " + deleted + "\n";
+            // Ctrl+A then Ctrl+B: every clip duplicated after the selection (rounded up to the bar)
+            const int count0 = js::get (self->state.project(), "clips").size();
+            const bool sa = pl.handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0), 'a');
+            const bool dup = pl.handleKey (juce::KeyPress ('b', juce::ModifierKeys::commandModifier, 0), 'b');
+            const int count1 = js::get (self->state.project(), "clips").size();
+            const auto report = "before: " + before + "\nplaced: " + placed + "\nmoved: " + moved + "\ndeleted: " + deleted + "\nCtrl+A " + juce::String (sa ? "yes" : "no") + ", Ctrl+B " + juce::String (dup ? "yes" : "no") + ": clips " + juce::String (count0) + " -> " + juce::String (count1) + "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.txt").replaceWithText (report);
             juce::JUCEApplicationBase::quit();
         });
@@ -623,6 +628,8 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
     }
     // the front window's own keys first (piano roll: selection, copy, paste, nudge)
     if (workspace.layout().front() == "roll" && workspace.layout().win ("roll").open && roll.handleKey (key, letter))
+        return true;
+    if (workspace.layout().front() == "list" && workspace.layout().win ("list").open && playlist.handleKey (key, letter))
         return true;
     // the keyboard map (settings.js KEYS, "Everywhere")
     if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))

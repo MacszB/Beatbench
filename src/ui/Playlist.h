@@ -19,6 +19,7 @@ public:
     std::function<double()> playheadStep; // the song step heard now, or < 0 when stopped
     std::function<void (const juce::String& hint)> onHint;
     void refresh() { repaint(); }
+    bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter); // while the playlist is in front
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -38,6 +39,12 @@ private:
     int clipAt (juce::Point<int> p, bool* onRightEdge = nullptr) const;
     juce::Rectangle<float> clipRect (const juce::var& clip) const;
 
+    bool isSelected (const juce::var& k) const;
+    void prune();
+    juce::Array<juce::var> selection, clipboard;
+    bool boxSelecting = false, boxAdd = false;
+    juce::Point<int> boxStart, boxEnd;
+    std::vector<std::tuple<juce::var, double, int>> group;
     model::ProjectState& state;
     double zoom = 1, scrollX = 0, scrollY = 0;
     int trackH = 50;
