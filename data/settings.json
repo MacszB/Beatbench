@@ -1,0 +1,1068 @@
+{
+ "generatedBy": "tools/extract-settings.mjs",
+ "sources": {
+  "core.js": "ff440237401e6e169a3362b512e4da8afe3952e1aa53ccf842748ba453b1cbd5",
+  "settings.js": "cae42e161c9b59d912b530a9eb36f346329a773236d2df498a0aa59d543ead5e"
+ },
+ "defaults": {
+  "accent": "mint",
+  "tips": "bar",
+  "motion": "auto",
+  "time": "bars",
+  "flats": false,
+  "octave": "c4",
+  "meters": "smooth",
+  "engine": "normal",
+  "out": "",
+  "metroVol": 0.7,
+  "metroSound": "click",
+  "metroAccent": true,
+  "audition": true,
+  "bgPause": false,
+  "countIn": 1,
+  "recOffset": 0,
+  "monitorFx": true,
+  "newVocClean": true,
+  "newVocPreset": "Soft tune",
+  "knob": "normal",
+  "wheelKnobs": true,
+  "patLen": 16,
+  "newBpm": 120,
+  "undo": 200,
+  "replyLen": "normal",
+  "chips": true,
+  "expKbps": 192,
+  "expRate": 44100,
+  "expTail": true,
+  "bkEvery": 3,
+  "bkKeep": 10,
+  "smpPreview": true,
+  "smpRoot": false,
+  "smpMax": 300
+ },
+ "sections": [
+  {
+   "id": "ui",
+   "name": "Interface"
+  },
+  {
+   "id": "audio",
+   "name": "Audio"
+  },
+  {
+   "id": "rec",
+   "name": "Recording"
+  },
+  {
+   "id": "smp",
+   "name": "Samples"
+  },
+  {
+   "id": "edit",
+   "name": "Editing"
+  },
+  {
+   "id": "asst",
+   "name": "Assistant"
+  },
+  {
+   "id": "exp",
+   "name": "Export"
+  },
+  {
+   "id": "store",
+   "name": "Storage"
+  },
+  {
+   "id": "keys",
+   "name": "Shortcuts"
+  },
+  {
+   "id": "about",
+   "name": "About"
+  }
+ ],
+ "accents": [
+  {
+   "id": "mint",
+   "name": "Mint",
+   "color": "#5fd6bd"
+  },
+  {
+   "id": "sky",
+   "name": "Sky",
+   "color": "#5fb4f0"
+  },
+  {
+   "id": "violet",
+   "name": "Violet",
+   "color": "#a78bfa"
+  },
+  {
+   "id": "orange",
+   "name": "Orange",
+   "color": "#f5a05b"
+  },
+  {
+   "id": "lime",
+   "name": "Lime",
+   "color": "#a3d95b"
+  }
+ ],
+ "items": [
+  {
+   "sec": "ui",
+   "k": "accent",
+   "label": "Accent colour",
+   "help": "Selections, switches that are on, the tuned pitch line and the start marker",
+   "type": "swatch"
+  },
+  {
+   "sec": "ui",
+   "k": "tips",
+   "label": "Help on hover",
+   "help": "Where the explanation of what is under the pointer shows up",
+   "type": "seg",
+   "opts": [
+    [
+     "bar",
+     "Hint bar"
+    ],
+    [
+     "both",
+     "Hint bar and pop-ups"
+    ],
+    [
+     "pop",
+     "Pop-ups"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "k": "motion",
+   "label": "Animations",
+   "help": "Windows popping in, gliding scroll and fades. Automatic follows your system setting.",
+   "type": "seg",
+   "opts": [
+    [
+     "auto",
+     "Automatic"
+    ],
+    [
+     "full",
+     "On"
+    ],
+    [
+     "reduce",
+     "Off"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "k": "time",
+   "label": "Position display",
+   "help": "What the display next to the tempo shows",
+   "type": "seg",
+   "opts": [
+    [
+     "bars",
+     "Bar : beat : step"
+    ],
+    [
+     "clock",
+     "Minutes : seconds"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "k": "flats",
+   "label": "Note names",
+   "help": "How black keys are named in keys, scales and the piano roll",
+   "type": "seg",
+   "opts": [
+    [
+     false,
+     "Sharps (C#)"
+    ],
+    [
+     true,
+     "Flats (Db)"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "k": "octave",
+   "label": "Middle C is called",
+   "help": "Apps number octaves differently: FL Studio calls middle C \"C5\", most others \"C4\"",
+   "type": "seg",
+   "opts": [
+    [
+     "c3",
+     "C3"
+    ],
+    [
+     "c4",
+     "C4"
+    ],
+    [
+     "c5",
+     "C5"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "k": "meters",
+   "label": "Meters and spectrum",
+   "help": "Light redraws them half as often, which helps slower computers",
+   "type": "seg",
+   "opts": [
+    [
+     "smooth",
+     "Smooth"
+    ],
+    [
+     "light",
+     "Light"
+    ]
+   ]
+  },
+  {
+   "sec": "ui",
+   "type": "note",
+   "text": "To make everything bigger or smaller, use your browser’s zoom: Ctrl and + or − (Cmd on a Mac)."
+  },
+  {
+   "sec": "audio",
+   "k": "engine",
+   "label": "Audio engine",
+   "help": "Responsive reacts fastest to what you play. Stable gives slower computers more room, so playback doesn’t crackle. Changing it restarts the audio.",
+   "type": "seg",
+   "opts": [
+    [
+     "fast",
+     "Responsive"
+    ],
+    [
+     "normal",
+     "Balanced"
+    ],
+    [
+     "stable",
+     "Stable"
+    ]
+   ]
+  },
+  {
+   "sec": "audio",
+   "k": "out",
+   "label": "Output device",
+   "help": "Where the sound goes. The list shows names once the browser has allowed a microphone.",
+   "type": "outputs"
+  },
+  {
+   "sec": "audio",
+   "k": "metroVol",
+   "label": "Metronome volume",
+   "help": "Also the count-in before recording",
+   "type": "range",
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "sec": "audio",
+   "k": "metroSound",
+   "label": "Metronome sound",
+   "type": "seg",
+   "opts": [
+    [
+     "click",
+     "Click"
+    ],
+    [
+     "wood",
+     "Woodblock"
+    ],
+    [
+     "beep",
+     "Beep"
+    ]
+   ],
+   "test": true
+  },
+  {
+   "sec": "audio",
+   "k": "metroAccent",
+   "label": "Accent the first beat of each bar",
+   "help": "A higher click on beat one",
+   "type": "toggle"
+  },
+  {
+   "sec": "audio",
+   "k": "audition",
+   "label": "Play sounds while editing",
+   "help": "Hear a channel when you pick it or click steps, and notes as you draw or move them",
+   "type": "toggle"
+  },
+  {
+   "sec": "audio",
+   "k": "bgPause",
+   "label": "Pause when Beatbench is hidden",
+   "help": "Stops playback when you switch to another tab or app (recording carries on)",
+   "type": "toggle"
+  },
+  {
+   "sec": "rec",
+   "k": "countIn",
+   "label": "Count-in length",
+   "help": "The Count-in switch in the vocal studio turns it on and off",
+   "type": "seg",
+   "opts": [
+    [
+     1,
+     "1 bar"
+    ],
+    [
+     2,
+     "2 bars"
+    ]
+   ]
+  },
+  {
+   "sec": "rec",
+   "k": "recOffset",
+   "label": "Recording timing",
+   "help": "Beatbench allows for your sound card’s delay by itself. If takes still land late, move this left; if early, right.",
+   "type": "range",
+   "min": -150,
+   "max": 150,
+   "step": 1
+  },
+  {
+   "sec": "rec",
+   "k": "monitorFx",
+   "label": "Monitor through the track’s effects",
+   "help": "With Monitor on, hear yourself through the compressor, de-esser and reverb. Off plays the bare microphone.",
+   "type": "toggle"
+  },
+  {
+   "sec": "rec",
+   "k": "vocMic",
+   "L": true,
+   "label": "Microphone",
+   "help": "Which input to record from",
+   "type": "mics"
+  },
+  {
+   "sec": "rec",
+   "k": "vocLiveNS",
+   "L": true,
+   "label": "Browser noise filter while recording",
+   "help": "The browser cleans the microphone live too. It can’t be undone and can smear long notes; noise cancel works on the take afterwards either way.",
+   "type": "toggle"
+  },
+  {
+   "sec": "rec",
+   "k": "newVocClean",
+   "label": "Noise cancel on new vocal tracks",
+   "type": "toggle"
+  },
+  {
+   "sec": "rec",
+   "k": "newVocPreset",
+   "label": "Preset for new vocal tracks",
+   "type": "presets"
+  },
+  {
+   "sec": "smp",
+   "k": "smpPreview",
+   "label": "Hear My sounds when you click them",
+   "help": "In the browser. Off: only Space, or the preview button in the sound picker, plays them.",
+   "type": "toggle"
+  },
+  {
+   "sec": "smp",
+   "k": "smpRoot",
+   "label": "Find the note of new samplers",
+   "help": "When a sound goes on a sampler channel, Beatbench listens for its note and sets the root note, so melodic samples play in tune. Drums and noises keep C4.",
+   "type": "toggle"
+  },
+  {
+   "sec": "smp",
+   "k": "smpSnap",
+   "L": true,
+   "label": "Markers snap to zero crossings",
+   "help": "Start, end, loop and slice markers you drag land where the wave crosses zero, so cuts never click",
+   "type": "toggle"
+  },
+  {
+   "sec": "smp",
+   "k": "smpMax",
+   "label": "Longest sound to import",
+   "help": "Longer files are skipped. Long sounds take more space in this browser.",
+   "type": "seg",
+   "opts": [
+    [
+     60,
+     "1 minute"
+    ],
+    [
+     300,
+     "5 minutes"
+    ],
+    [
+     600,
+     "10 minutes"
+    ]
+   ]
+  },
+  {
+   "sec": "smp",
+   "type": "libtools",
+   "label": "My sounds",
+   "words": "my sounds library samples folders backup restore export import file"
+  },
+  {
+   "sec": "edit",
+   "k": "knob",
+   "label": "Knob speed",
+   "help": "How far you drag for a full turn. Holding Shift always gives fine control.",
+   "type": "seg",
+   "opts": [
+    [
+     "slow",
+     "Slow"
+    ],
+    [
+     "normal",
+     "Normal"
+    ],
+    [
+     "fast",
+     "Fast"
+    ]
+   ]
+  },
+  {
+   "sec": "edit",
+   "k": "wheelKnobs",
+   "label": "Scroll wheel turns knobs",
+   "help": "Off lets the wheel scroll past knobs without changing them",
+   "type": "toggle"
+  },
+  {
+   "sec": "edit",
+   "k": "follow",
+   "L": true,
+   "label": "Follow the playhead",
+   "help": "The playlist and piano roll scroll along while the song plays",
+   "type": "toggle"
+  },
+  {
+   "sec": "edit",
+   "k": "patLen",
+   "label": "Length of new patterns",
+   "type": "seg",
+   "opts": [
+    [
+     16,
+     "1 bar"
+    ],
+    [
+     32,
+     "2 bars"
+    ],
+    [
+     64,
+     "4 bars"
+    ]
+   ]
+  },
+  {
+   "sec": "edit",
+   "k": "newBpm",
+   "label": "Tempo of new projects",
+   "type": "range",
+   "min": 60,
+   "max": 200,
+   "step": 1
+  },
+  {
+   "sec": "edit",
+   "k": "undo",
+   "label": "Undo steps",
+   "help": "More steps use more memory",
+   "type": "seg",
+   "opts": [
+    [
+     50,
+     "50"
+    ],
+    [
+     100,
+     "100"
+    ],
+    [
+     200,
+     "200"
+    ],
+    [
+     500,
+     "500"
+    ]
+   ]
+  },
+  {
+   "sec": "asst",
+   "k": "research",
+   "L": true,
+   "label": "Web research",
+   "help": "Only with Claude, where web search is available: looks up artists and songs you mention",
+   "type": "seg",
+   "opts": [
+    [
+     "auto",
+     "When useful"
+    ],
+    [
+     "always",
+     "Every message"
+    ],
+    [
+     "off",
+     "Off"
+    ]
+   ]
+  },
+  {
+   "sec": "asst",
+   "k": "replyLen",
+   "label": "Answers",
+   "help": "How long the assistant’s replies are",
+   "type": "seg",
+   "opts": [
+    [
+     "short",
+     "Short"
+    ],
+    [
+     "normal",
+     "Normal"
+    ],
+    [
+     "long",
+     "Detailed"
+    ]
+   ]
+  },
+  {
+   "sec": "asst",
+   "k": "chips",
+   "label": "Show suggestion buttons",
+   "help": "The ideas above the message box",
+   "type": "toggle"
+  },
+  {
+   "sec": "exp",
+   "k": "expKbps",
+   "label": "MP3 quality",
+   "help": "Higher sounds better and makes bigger files",
+   "type": "seg",
+   "opts": [
+    [
+     320,
+     "320 kbps"
+    ],
+    [
+     192,
+     "192 kbps"
+    ],
+    [
+     128,
+     "128 kbps"
+    ]
+   ]
+  },
+  {
+   "sec": "exp",
+   "k": "expRate",
+   "label": "Sample rate",
+   "help": "44.1 kHz for music services and CDs, 48 kHz for video",
+   "type": "seg",
+   "opts": [
+    [
+     44100,
+     "44.1 kHz"
+    ],
+    [
+     48000,
+     "48 kHz"
+    ]
+   ]
+  },
+  {
+   "sec": "exp",
+   "k": "expTail",
+   "label": "Let reverb and delay ring out at the end",
+   "type": "toggle"
+  },
+  {
+   "sec": "store",
+   "k": "bkEvery",
+   "label": "Automatic backups",
+   "help": "A copy of the project is kept while you work; restore one from Project",
+   "type": "seg",
+   "opts": [
+    [
+     1,
+     "Every minute"
+    ],
+    [
+     3,
+     "Every 3 min"
+    ],
+    [
+     10,
+     "Every 10 min"
+    ],
+    [
+     0,
+     "Off"
+    ]
+   ]
+  },
+  {
+   "sec": "store",
+   "k": "bkKeep",
+   "label": "Backups to keep",
+   "type": "seg",
+   "opts": [
+    [
+     5,
+     "5"
+    ],
+    [
+     10,
+     "10"
+    ],
+    [
+     20,
+     "20"
+    ]
+   ]
+  },
+  {
+   "sec": "store",
+   "type": "storage",
+   "label": "Space used",
+   "words": "storage disk space free up clean audio takes delete"
+  },
+  {
+   "sec": "store",
+   "type": "resets",
+   "label": "Start over",
+   "words": "reset layout windows settings erase delete everything"
+  },
+  {
+   "sec": "keys",
+   "type": "keys",
+   "label": "Keyboard shortcuts",
+   "words": "shortcut key hotkey keyboard"
+  },
+  {
+   "sec": "about",
+   "type": "about",
+   "label": "About Beatbench",
+   "words": "version credits license offline computer"
+  }
+ ],
+ "shortcuts": [
+  {
+   "group": "Everywhere",
+   "keys": [
+    {
+     "keys": [
+      "Space"
+     ],
+     "what": "Play or pause"
+    },
+    {
+     "keys": [
+      "L"
+     ],
+     "what": "Switch between pattern and song"
+    },
+    {
+     "keys": [
+      "F5"
+     ],
+     "what": "Playlist"
+    },
+    {
+     "keys": [
+      "F6"
+     ],
+     "what": "Channel rack"
+    },
+    {
+     "keys": [
+      "F7"
+     ],
+     "what": "Piano roll"
+    },
+    {
+     "keys": [
+      "F8"
+     ],
+     "what": "Vocal studio"
+    },
+    {
+     "keys": [
+      "F9"
+     ],
+     "what": "Mixer"
+    },
+    {
+     "keys": [
+      "F2"
+     ],
+     "what": "Rename the current pattern"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "Z"
+     ],
+     "what": "Undo"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "Y"
+     ],
+     "what": "Redo (also Ctrl Shift Z)"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      ","
+     ],
+     "what": "Settings"
+    },
+    {
+     "keys": [
+      "Esc"
+     ],
+     "what": "Close a menu or dialog, then clear the selection"
+    }
+   ]
+  },
+  {
+   "group": "Piano roll and playlist",
+   "keys": [
+    {
+     "keys": [
+      "P"
+     ],
+     "what": "Draw"
+    },
+    {
+     "keys": [
+      "C"
+     ],
+     "what": "Slice"
+    },
+    {
+     "keys": [
+      "E"
+     ],
+     "what": "Select"
+    },
+    {
+     "keys": [
+      "F"
+     ],
+     "what": "Fit everything in view"
+    },
+    {
+     "keys": [
+      "+",
+      "−"
+     ],
+     "what": "Zoom in and out"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "A"
+     ],
+     "what": "Select all"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "D"
+     ],
+     "what": "Select none"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "drag"
+     ],
+     "what": "Box-select notes or clips (Ctrl Shift adds)"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "click"
+     ],
+     "what": "Add or remove one note or clip"
+    },
+    {
+     "keys": [
+      "Shift",
+      "drag"
+     ],
+     "what": "Drag a copy of the selection"
+    },
+    {
+     "keys": [
+      "Alt",
+      "drag"
+     ],
+     "what": "Move or resize without the grid"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "C"
+     ],
+     "what": "Copy (Ctrl X cuts)"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "V"
+     ],
+     "what": "Paste"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "B"
+     ],
+     "what": "Duplicate the selection after itself"
+    },
+    {
+     "keys": [
+      "Delete"
+     ],
+     "what": "Delete the selection"
+    },
+    {
+     "keys": [
+      "Arrows"
+     ],
+     "what": "Move the selection (Shift for an octave or a beat), or the view when nothing is selected"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "Q"
+     ],
+     "what": "Quantize notes (piano roll)"
+    },
+    {
+     "keys": [
+      "Home",
+      "End"
+     ],
+     "what": "Jump to the start or end"
+    },
+    {
+     "keys": [
+      "Page Up",
+      "Page Down"
+     ],
+     "what": "Scroll a screen up or down"
+    }
+   ]
+  },
+  {
+   "group": "Channel rack",
+   "keys": [
+    {
+     "keys": [
+      "Ctrl",
+      "A"
+     ],
+     "what": "Select every channel"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "C"
+     ],
+     "what": "Copy steps (Ctrl V pastes)"
+    },
+    {
+     "keys": [
+      "Alt",
+      "↑ ↓"
+     ],
+     "what": "Move the selected channels"
+    },
+    {
+     "keys": [
+      "Delete"
+     ],
+     "what": "Delete the selected channels"
+    }
+   ]
+  },
+  {
+   "group": "Mouse",
+   "keys": [
+    {
+     "keys": [
+      "Middle-drag"
+     ],
+     "what": "Move the view (it glides when you let go)"
+    },
+    {
+     "keys": [
+      "Ctrl",
+      "Scroll"
+     ],
+     "what": "Zoom"
+    },
+    {
+     "keys": [
+      "Alt",
+      "Scroll"
+     ],
+     "what": "Taller or shorter rows"
+    },
+    {
+     "keys": [
+      "Drag a knob"
+     ],
+     "what": "Turn it; Shift for fine steps, double-click to reset"
+    },
+    {
+     "keys": [
+      "Right-click"
+     ],
+     "what": "More options on most things"
+    }
+   ]
+  },
+  {
+   "group": "Vocal studio",
+   "keys": [
+    {
+     "keys": [
+      "Drag a note"
+     ],
+     "what": "Move it up or down in the pitch graph"
+    },
+    {
+     "keys": [
+      "Double-click a note"
+     ],
+     "what": "Put it back"
+    },
+    {
+     "keys": [
+      "Hold for original"
+     ],
+     "what": "Hear the take as recorded while held"
+    }
+   ]
+  },
+  {
+   "group": "Sampler",
+   "keys": [
+    {
+     "keys": [
+      "Enter"
+     ],
+     "what": "Play the sample (again to stop)"
+    },
+    {
+     "keys": [
+      "Scroll"
+     ],
+     "what": "Zoom the waveform (Shift scrolls)"
+    },
+    {
+     "keys": [
+      "F"
+     ],
+     "what": "Show the whole sample"
+    },
+    {
+     "keys": [
+      "Drag across the wave"
+     ],
+     "what": "Pick the part that plays"
+    },
+    {
+     "keys": [
+      "Double-click"
+     ],
+     "what": "Add a slice (Chop on)"
+    },
+    {
+     "keys": [
+      "Alt",
+      "click a key"
+     ],
+     "what": "Make it the root note"
+    }
+   ]
+  },
+  {
+   "group": "My sounds",
+   "keys": [
+    {
+     "keys": [
+      "Ctrl",
+      "click"
+     ],
+     "what": "Pick several sounds"
+    },
+    {
+     "keys": [
+      "Double-click"
+     ],
+     "what": "Add a sound as a sampler channel"
+    },
+    {
+     "keys": [
+      "F2"
+     ],
+     "what": "Rename"
+    },
+    {
+     "keys": [
+      "Delete"
+     ],
+     "what": "Delete (Undo brings it back)"
+    },
+    {
+     "keys": [
+      "Drag onto a folder"
+     ],
+     "what": "Move sounds and folders"
+    }
+   ]
+  }
+ ]
+}

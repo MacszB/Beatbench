@@ -145,3 +145,38 @@ TEST_CASE ("SoundCatalog: categories, category lists, search and grooves", "[mod
     CHECK (bb::model::SoundCatalog::builtInGrooves().size() == 8);
     CHECK (bb::model::SoundCatalog::builtInGrooves().front().name == "Four on the floor");
 }
+
+#include "model/Settings.h"
+
+TEST_CASE ("Settings: defaults from the web app, saved values, resets", "[model][settings]")
+{
+    const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("bb-settings-test.json");
+    file.deleteFile();
+    {
+        bb::model::Settings s (file);
+        CHECK (s.get ("accent").toString() == "mint");
+        CHECK (s.get ("tips").toString() == "bar");
+        CHECK (static_cast<double> (s.get ("metroVol")) == 0.7);
+        CHECK (s.sections().size() == 10);
+        CHECK (s.items().size() == 45);
+        CHECK (s.accents().size() == 5);
+        CHECK (s.accentColour() == "#5fd6bd");
+        juce::String changed;
+        s.onChange = [&changed] (const juce::String& k) { changed = k; };
+        s.set ("accent", "violet");
+        CHECK (changed == "accent");
+        CHECK (s.accentColour() == "#a78bfa");
+    }
+    {
+        bb::model::Settings s (file); // the saved value comes back
+        CHECK (s.get ("accent").toString() == "violet");
+        s.resetAll();
+        CHECK (s.get ("accent").toString() == "mint");
+    }
+    const bb::model::Settings fresh;
+    const auto& items = fresh.items();
+    const auto vol = std::find_if (items.begin(), items.end(), [] (auto& i) { return i.key == "metroVol"; });
+    REQUIRE (vol != items.end());
+    CHECK (bb::model::Settings::format (*vol, 0.7) == "70%");
+    file.deleteFile();
+}
