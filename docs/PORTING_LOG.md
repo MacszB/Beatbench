@@ -62,6 +62,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   4x oversampling), Biquad (bandpass, highpass, lowpass, highshelf, lowshelf, notch,
   peaking), Delay (max 2 s, 0.05 s, 0.06 s), Analyser, Splitter/Merger, DynamicsCompressor
   (glue, limiter, vocal comp), Convolver (one, the reverb), StereoPanner (one per strip).
+- `Biquad` done (spec cookbook formulas, Chromium edge cases, per-sample coefficients while
+  params move, 128-sample quanta; 4 tests: textbook gains, edge cases, response, moving
+  frequency vs a per-sample reference).
 - **Next step:** the rest of Phase 1, task 2, the DSP primitives in `src/dsp/`, each with
   AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
   cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
