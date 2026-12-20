@@ -1,0 +1,74 @@
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include "engine/AudioEngine.h"
+#include "engine/TestTone.h"
+
+#include <cmath>
+#include <vector>
+
+namespace
+{
+// Counts upward zero crossings to estimate the frequency of a mono signal.
+double estimateFrequency (const std::vector<float>& x, double sampleRate)
+{
+    int first = -1, last = -1, crossings = 0;
+    for (size_t i = 1; i < x.size(); ++i)
+    {
+        if (x[i - 1] < 0.0f && x[i] >= 0.0f)
+        {
+            if (first < 0)
+                first = static_cast<int> (i);
+            last = static_cast<int> (i);
+            ++crossings;
+        }
+    }
+    if (crossings < 2)
+        return 0.0;
+    return (crossings - 1) * sampleRate / static_cast<double> (last - first);
+}
+} // namespace
+
+TEST_CASE ("TestTone plays 440 Hz at -12 dBFS at any sample rate", "[engine][tone]")
+{
+    const double rate = GENERATE (44100.0, 48000.0, 96000.0, 192000.0);
+
+    bb::TestTone tone;
+    tone.prepare (rate);
+
+    std::vector<float> mono (static_cast<size_t> (rate)); // 1 second
+    float* chans[1] = { mono.data() };
+    tone.addTo (chans, 1, static_cast<int> (mono.size()));
+
+    CHECK (estimateFrequency (mono, rate) == Catch::Approx (440.0).margin (0.5));
+
+    float peak = 0.0f;
+    for (auto s : mono)
+        peak = std::max (peak, std::abs (s));
+    CHECK (peak == Catch::Approx (bb::TestTone::defaultLevel).epsilon (0.001));
+}
+
+TEST_CASE ("AudioEngine is silent until the tone is enabled, and fills every channel", "[engine]")
+{
+    bb::AudioEngine engine;
+    engine.prepare (48000.0);
+
+    std::vector<float> left (512, 1.0f), right (512, 1.0f);
+    float* chans[2] = { left.data(), right.data() };
+
+    engine.renderBlock (chans, 2, 512);
+    for (size_t i = 0; i < 512; ++i)
+    {
+        REQUIRE (left[i] == 0.0f);
+        REQUIRE (right[i] == 0.0f);
+    }
+    CHECK (engine.getOutputPeak() == 0.0f);
+
+    engine.setTestToneEnabled (true);
+    engine.renderBlock (chans, 2, 512);
+    CHECK (left[0] == 0.0f); // starts at phase 0: no click
+    for (size_t i = 0; i < 512; ++i)
+        REQUIRE (left[i] == right[i]);
+    CHECK (engine.getOutputPeak() > 0.2f);
+}

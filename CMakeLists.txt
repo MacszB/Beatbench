@@ -1,0 +1,192 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(BeatbenchNative VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+include(CTest)
+include(FetchContent)
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+option(BB_BUILD_TESTS "Build bb-tests" ON)
+option(BB_ASAN "Build with AddressSanitizer (win-asan preset)" OFF)
+
+# ASIO (plan: Windows environment setup, step 6). BB_ASIO picks where the
+# Steinberg ASIO headers come from:
+#   AUTO     - EXTERNAL when external/asiosdk/common/asio.h exists, else OFF
+#   EXTERNAL - the SDK the user unpacked into external/asiosdk (not in git)
+#   BUNDLED  - the copy JUCE 8.0.18 ships in juce_audio_devices/native/asio
+#              (Steinberg ASIO License or GPLv3; see docs/DECISIONS.md)
+#   OFF      - WASAPI only
+set(BB_ASIO "AUTO" CACHE STRING "ASIO header source: AUTO, EXTERNAL, BUNDLED or OFF")
+set_property(CACHE BB_ASIO PROPERTY STRINGS AUTO EXTERNAL BUNDLED OFF)
+set(BB_ASIO_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/asiosdk" CACHE PATH "Steinberg ASIO SDK folder")
+
+set(BB_ASIO_MODE "${BB_ASIO}")
+if(BB_ASIO_MODE STREQUAL "AUTO")
+    if(EXISTS "${BB_ASIO_SDK_DIR}/common/asio.h")
+        set(BB_ASIO_MODE "EXTERNAL")
+    else()
+        set(BB_ASIO_MODE "OFF")
+    endif()
+endif()
+if(BB_ASIO_MODE STREQUAL "EXTERNAL" AND NOT EXISTS "${BB_ASIO_SDK_DIR}/common/asio.h")
+    message(FATAL_ERROR "BB_ASIO=EXTERNAL but ${BB_ASIO_SDK_DIR}/common/asio.h does not exist")
+endif()
+if(BB_ASIO_MODE STREQUAL "OFF")
+    set(BB_HAVE_ASIO OFF)
+else()
+    set(BB_HAVE_ASIO ON)
+endif()
+message(STATUS "Beatbench: ASIO ${BB_ASIO_MODE} (JUCE_ASIO=${BB_HAVE_ASIO})")
+
+if(BB_ASAN AND MSVC)
+    add_compile_options(/fsanitize=address /Zi)
+    add_link_options(/INCREMENTAL:NO /DEBUG)
+endif()
+
+# ---------------------------------------------------------------------------
+# JUCE (git submodule, pinned tag: see README)
+# ---------------------------------------------------------------------------
+add_subdirectory(external/JUCE EXCLUDE_FROM_ALL)
+
+# ---------------------------------------------------------------------------
+# Compiler settings for our own code: warnings as errors, third-party headers
+# (included with angle brackets) treated as external and not warned about.
+# ---------------------------------------------------------------------------
+add_library(bb_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(bb_warnings INTERFACE
+        /W4 /WX /permissive- /utf-8 /Zc:__cplusplus /Zc:preprocessor
+        /external:anglebrackets /external:W0)
+else()
+    target_compile_options(bb_warnings INTERFACE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+# ---------------------------------------------------------------------------
+# bb_juce: the JUCE modules, compiled once and shared by the app, bb-cli and
+# the tests. Usage requirements are re-exported so dependants see the same
+# include paths and JUCE_* definitions.
+# ---------------------------------------------------------------------------
+add_library(bb_juce STATIC)
+target_link_libraries(bb_juce
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_audio_formats
+        juce::juce_dsp
+        juce::juce_gui_extra
+        juce::juce_opengl
+        juce::juce_cryptography
+    PUBLIC
+        juce::juce_recommended_config_flags)
+
+target_compile_definitions(bb_juce
+    PUBLIC
+        JUCE_ASIO=$<IF:$<BOOL:${BB_HAVE_ASIO}>,1,0>
+        JUCE_WASAPI=1
+        JUCE_DIRECTSOUND=0
+        JUCE_USE_MP3AUDIOFORMAT=1
+        JUCE_USE_FLAC=1
+        JUCE_USE_OGGVORBIS=1
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_PLUGINHOST_VST3=0
+        JUCE_PLUGINHOST_AU=0
+        JUCE_PLUGINHOST_LV2=0
+        JUCE_STRICT_REFCOUNTEDPOINTER=1
+        JUCE_MODAL_LOOPS_PERMITTED=0
+        BB_VERSION_STRING="${PROJECT_VERSION}"
+    INTERFACE
+        $<TARGET_PROPERTY:bb_juce,COMPILE_DEFINITIONS>)
+
+if(BB_ASIO_MODE STREQUAL "EXTERNAL")
+    target_compile_definitions(bb_juce PUBLIC JUCE_ASIO_USE_EXTERNAL_SDK=1)
+    target_include_directories(bb_juce SYSTEM PUBLIC "${BB_ASIO_SDK_DIR}/common")
+endif()
+
+target_include_directories(bb_juce INTERFACE $<TARGET_PROPERTY:bb_juce,INCLUDE_DIRECTORIES>)
+set_target_properties(bb_juce PROPERTIES FOLDER "third-party")
+
+# ---------------------------------------------------------------------------
+# Our shared static libraries (plan: Repository layout and build).
+# More libraries (bb_model, bb_dsp, bb_io, bb_assistant, bb_ui) are added
+# as their first sources arrive.
+# ---------------------------------------------------------------------------
+add_library(bb_engine STATIC
+    src/engine/TestTone.cpp
+    src/engine/TestTone.h
+    src/engine/AudioEngine.cpp
+    src/engine/AudioEngine.h)
+target_include_directories(bb_engine PUBLIC src)
+target_link_libraries(bb_engine PUBLIC bb_juce PRIVATE bb_warnings)
+
+add_library(bb_io STATIC
+    src/io/WavWriter.cpp
+    src/io/WavWriter.h
+    src/platform/AppPaths.cpp
+    src/platform/AppPaths.h)
+target_include_directories(bb_io PUBLIC src)
+target_link_libraries(bb_io PUBLIC bb_juce PRIVATE bb_warnings)
+
+# ---------------------------------------------------------------------------
+# The app
+# ---------------------------------------------------------------------------
+juce_add_gui_app(BeatbenchNative
+    PRODUCT_NAME "Beatbench"
+    COMPANY_NAME "Beatbench"
+    VERSION "${PROJECT_VERSION}"
+    NEEDS_WEB_BROWSER FALSE
+    NEEDS_CURL FALSE)
+
+target_sources(BeatbenchNative PRIVATE
+    src/app/Main.cpp
+    src/app/MainWindow.cpp
+    src/app/MainWindow.h
+    src/app/MainComponent.cpp
+    src/app/MainComponent.h)
+target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_warnings)
+
+# ---------------------------------------------------------------------------
+# bb-cli: headless command-line tool
+# ---------------------------------------------------------------------------
+juce_add_console_app(bb-cli
+    PRODUCT_NAME "bb-cli"
+    VERSION "${PROJECT_VERSION}")
+target_sources(bb-cli PRIVATE tools/bb-cli/main.cpp)
+target_link_libraries(bb-cli PRIVATE bb_engine bb_io bb_warnings)
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+if(BB_BUILD_TESTS AND BUILD_TESTING)
+    FetchContent_Declare(Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.16.1
+        GIT_SHALLOW TRUE
+        SYSTEM)
+    FetchContent_MakeAvailable(Catch2)
+    list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
+    include(Catch)
+
+    add_executable(bb-tests
+        tests/unit/TestToneTests.cpp
+        tests/unit/WavWriterTests.cpp)
+    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_warnings Catch2::Catch2WithMain)
+    catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
+
+    # Licence manifest check (plan: Licence compliance > Repository and build)
+    find_program(BB_PWSH NAMES pwsh powershell)
+    if(BB_PWSH)
+        add_test(NAME check-licenses
+            COMMAND "${BB_PWSH}" -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/check-licenses.ps1"
+                    -RepoRoot "${CMAKE_CURRENT_SOURCE_DIR}"
+                    -BuildDir "${CMAKE_BINARY_DIR}")
+    endif()
+endif()
