@@ -1,0 +1,97 @@
+#pragma once
+
+#include "ui/Theme.h"
+
+#include <functional>
+
+// Shared widgets of the web app's toolbar and windows (plan "Native UI > Windows and dialogs"),
+// drawn from style.css: .lcd, .knob, .mm (meter), .tb (toolbar button with an icon), .psw
+// (Pat/Song switch) and .logo.
+namespace bb::ui
+{
+// .lcd: dark gradient well, mint Space Grotesk text, optional small unit (Inter 600 13px).
+class Lcd : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    void setText (const juce::String& main, const juce::String& unit = {});
+    void setFontHeight (float h) { fontHeight = h; repaint(); }
+    void setJustification (juce::Justification j) { justification = j; repaint(); }
+    void paint (juce::Graphics&) override;
+
+private:
+    juce::String text, small;
+    float fontHeight = 17.0f;
+    juce::Justification justification = juce::Justification::centredLeft;
+};
+
+// The tempo LCD: drag up or down, scroll, or double-click to type (index.html #tempo).
+class TempoLcd final : public Lcd
+{
+public:
+    std::function<void (double)> onChange;
+    void setBpm (double bpm);
+    double bpm() const noexcept { return value; }
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+
+private:
+    void change (double v);
+    double value = 120, dragStart = 120;
+};
+
+// .knob: a rotary slider; drag up or down (Shift for fine), double-click resets.
+class Knob final : public juce::Slider
+{
+public:
+    Knob (double min, double max, double def, const juce::String& label);
+    void mouseDrag (const juce::MouseEvent&) override;
+};
+
+// .mm: two thin level bars (left, right) with the web app's green-to-coral gradient.
+class StereoMeter final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    void setLevels (float left, float right); // linear peak
+    void paint (juce::Graphics&) override;
+
+private:
+    float l = 0, r = 0;
+};
+
+// .tb with an SVG icon from index.html (or a text label for .tb.txt). A toolbar button that opens
+// a window can show the pinned dot.
+class IconButton final : public juce::Button
+{
+public:
+    IconButton (const juce::String& name, const juce::String& svgMarkup);
+    void setPinnedDot (bool on) { pinned = on; repaint(); }
+    void setAccentFill (bool on) { accentFill = on; repaint(); } // #play.on: coral
+    void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+
+private:
+    std::unique_ptr<juce::Drawable> icon;
+    bool pinned = false, accentFill = false;
+};
+
+// .psw: the Pat / Song switch.
+class ModeSwitch final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    std::function<void (bool song)> onChange;
+    void setSong (bool song);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+
+private:
+    bool songMode = false;
+};
+
+// .logo: the coral square with its mint shadow, and the name in Space Grotesk 700 18px.
+class Logo final : public juce::Component
+{
+public:
+    void paint (juce::Graphics&) override;
+};
+} // namespace bb::ui
