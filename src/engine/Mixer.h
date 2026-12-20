@@ -1,0 +1,121 @@
+#pragma once
+
+#include "dsp/Biquad.h"
+#include "dsp/Compressor.h"
+#include "dsp/Convolver.h"
+#include "dsp/Primitives.h"
+
+#include <juce_core/juce_core.h>
+
+#include <map>
+#include <memory>
+#include <vector>
+
+// The web app's mixer graph (audio.js `build`, `strip`, `setDrive`, `syncE`), built from
+// bb_dsp's Web Audio primitives and wired exactly as the JavaScript wires its nodes.
+namespace bb::engine
+{
+constexpr int quantum = dsp::quantum;
+
+// A stereo block of one quantum.
+struct StereoBlock
+{
+    float l[quantum] {}, r[quantum] {};
+    float* ptrs[2] { l, r };
+    float* const* channels() noexcept { return ptrs; }
+    void clear (int n) noexcept
+    {
+        std::fill (l, l + n, 0.0f);
+        std::fill (r, r + n, 0.0f);
+    }
+    void addFrom (const StereoBlock& b, int n, float gain = 1.0f) noexcept
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            l[i] += b.l[i] * gain;
+            r[i] += b.r[i] * gain;
+        }
+    }
+};
+
+// One channel strip (audio.js `strip`):
+// in -> low shelf 180 Hz -> peaking 1100 Hz (Q .8) -> high shelf 5200 Hz -> drive
+// (WaveShaper 2x) -> duck gain (dk) -> forced stereo -> right side delayed by up to
+// 50 ms (width) -> StereoPanner -> out gain -> master; out -> reverb send (rs) and
+// delay send (ds).
+class Strip
+{
+public:
+    Strip (double sampleRate, double now);
+
+    // Voices add into this block (mono voices write the same signal to both sides, as
+    // the strip's forced-stereo stage would copy it).
+    StereoBlock input;
+
+    dsp::Biquad lo, mid, hi;
+    dsp::WaveShaper drive;
+    dsp::AutomatedParam dk;   // duck / drive compensation gain
+    dsp::Delay hz { 0.05 };   // width: the right side's delay
+    dsp::StereoPanner pan;
+    dsp::AutomatedParam out, rs, ds;
+
+    // audio.js setDrive: the curve (none below 0.01) and the compensation `base`.
+    void setDrive (double d);
+    double base() const noexcept { return driveBase; }
+
+    // Processes one quantum (n <= 128) of `input` (then clears it) and adds to the buses.
+    void process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay) noexcept;
+
+private:
+    double driveValue = -1.0, driveBase = 1.0;
+    std::map<int, std::vector<float>> curveCache; // driveCurve's cache, keyed by round(d * 200)
+};
+
+class Mixer
+{
+public:
+    // Builds the shared buses (reverb impulse from `seed`, as impulse() in audio.js but
+    // repeatable). Not real-time safe.
+    void prepare (double sampleRate, double startTime = 0.0, unsigned seed = 1);
+
+    double sampleRate() const noexcept { return sr; }
+    double time() const noexcept { return now; }
+
+    // The strip for a channel id, created on first use (audio.js `strip`; allocates).
+    Strip& strip (const juce::String& channelId);
+    Strip* findStrip (const juce::String& channelId) noexcept;
+
+    // audio.js syncE: sets every strip and master parameter from the project at time t,
+    // with the same time constants. Creates and removes strips (not real-time safe yet).
+    void sync (const juce::var& project, double t, bool isPlaying);
+
+    // Renders numSamples into out[0], out[1] (replacing). Whole quanta keep the reverb
+    // latency-free; process in multiples of 128.
+    void process (float* const* out, int numSamples) noexcept;
+
+    // Master section parameters (audio.js build), for automation.
+    dsp::AutomatedParam LL, RL, LR, RR; // width matrix
+    dsp::AutomatedParam cpre, master;
+    dsp::Delay delayLine { 2.0 };
+
+private:
+    void processQuantum (float* const* out, int offset, int n) noexcept;
+
+    double sr = 48000.0, now = 0.0, startSeconds = 0.0;
+    long long samplesDone = 0;
+    std::map<juce::String, std::unique_ptr<Strip>> strips;
+
+    StereoBlock masterIn, revIn, dlyIn, scratch, scratch2;
+    dsp::Biquad revHp, revLp, delayLp;
+    dsp::Convolver reverb;
+    dsp::Compressor glue, limiter;
+    dsp::WaveShaper clipper;
+    juce::String clipMode;
+};
+
+// The curves audio.js builds (driveCurve, clipCurve).
+std::vector<float> driveCurve (double d);
+std::vector<float> clipCurve (const juce::String& mode);
+// impulse(ac, sec): stereo noise decaying as (1 - i/n)^2.6 with a 12 ms fade-in.
+std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, unsigned seed);
+} // namespace bb::engine

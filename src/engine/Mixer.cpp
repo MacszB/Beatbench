@@ -1,0 +1,331 @@
+#include "engine/Mixer.h"
+
+#include "model/JsValue.h"
+
+#include <cmath>
+#include <random>
+#include <set>
+
+namespace bb::engine
+{
+namespace
+{
+using js::get;
+using js::toNumber;
+
+// bq(type, f, q = .7): frequency capped at 18 kHz
+void bq (dsp::Biquad& b, dsp::Biquad::Type type, double f, double q = .7)
+{
+    b.setType (type);
+    b.frequency.setValue (static_cast<float> (std::min (f, 18000.0)));
+    b.Q.setValue (static_cast<float> (q));
+}
+
+// `x || 0` for a numeric field
+double numOr0 (const juce::var& obj, const char* key)
+{
+    const double v = toNumber (obj, key);
+    return std::isfinite (v) && v != 0 ? v : 0.0;
+}
+} // namespace
+
+std::vector<float> driveCurve (double d)
+{
+    const double k = 1 + d * 24, tk = std::tanh (k);
+    const int n = 2048;
+    std::vector<float> c (n);
+    for (int i = 0; i < n; ++i)
+    {
+        const double x = static_cast<double> (i) / (n - 1) * 2 - 1;
+        c[static_cast<size_t> (i)] = static_cast<float> (std::tanh (k * x) / tk);
+    }
+    return c;
+}
+
+std::vector<float> clipCurve (const juce::String& mode)
+{
+    const int n = 4096;
+    const double ceil = .97;
+    std::vector<float> c (n);
+    for (int i = 0; i < n; ++i)
+    {
+        const double x = static_cast<double> (i) / (n - 1) * 2 - 1;
+        c[static_cast<size_t> (i)] = static_cast<float> (mode == "hard" ? std::max (-ceil, std::min (ceil, x))
+                                                                        : ceil * std::tanh (1.6 * x) / std::tanh (1.6));
+    }
+    return c;
+}
+
+std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, unsigned seed)
+{
+    const int n = static_cast<int> (sampleRate * seconds);
+    const double fade = sampleRate * .012;
+    std::mt19937 rng (seed);
+    std::uniform_real_distribution<double> uni (0.0, 1.0);
+    std::vector<std::vector<float>> ir (2, std::vector<float> (static_cast<size_t> (n)));
+    for (auto& ch : ir)
+        for (int i = 0; i < n; ++i)
+            ch[static_cast<size_t> (i)] = static_cast<float> ((uni (rng) * 2 - 1) * std::pow (1 - static_cast<double> (i) / n, 2.6)
+                                                              * std::min (1.0, i / fade));
+    return ir;
+}
+
+// ---------------------------------------------------------------------------
+Strip::Strip (double sampleRate, double now)
+    : dk (1.0f), out (1.0f), rs (1.0f), ds (1.0f)
+{
+    bq (lo, dsp::Biquad::Type::lowshelf, 180);
+    bq (mid, dsp::Biquad::Type::peaking, 1100, .8);
+    bq (hi, dsp::Biquad::Type::highshelf, 5200);
+    for (auto* b : { &lo, &mid, &hi })
+        b->prepare (sampleRate, now);
+    drive.setOversample (dsp::WaveShaper::Oversample::x2);
+    hz.prepare (sampleRate, 1, now);
+    pan.prepare (sampleRate, now);
+    for (auto* p : { &dk, &out, &rs, &ds })
+        p->prepare (sampleRate, now);
+}
+
+void Strip::setDrive (double d)
+{
+    if (std::abs (d - driveValue) < .004)
+        return;
+    driveValue = d;
+    if (d < .01)
+    {
+        drive.setCurve (nullptr, 0);
+    }
+    else
+    {
+        // driveCurve caches by round(d * 200): the first d with a key keeps its curve
+        auto& c = curveCache[static_cast<int> (js::jsRound (d * 200))];
+        if (c.empty())
+            c = driveCurve (d);
+        drive.setCurve (c.data(), static_cast<int> (c.size()));
+    }
+    driveBase = 1 / (1 + 1.1 * d);
+}
+
+void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay) noexcept
+{
+    auto* io = input.channels();
+    lo.process (io, io, 2, n);
+    mid.process (io, io, 2, n);
+    hi.process (io, io, 2, n);
+    drive.process (io, io, 2, n);
+
+    float g[quantum];
+    dk.process (g, n);
+    for (int i = 0; i < n; ++i)
+    {
+        input.l[i] *= g[i];
+        input.r[i] *= g[i];
+    }
+
+    float* right[] = { input.r };
+    hz.process (right, right, 1, n);
+    pan.process (io, 2, io, n);
+
+    float o[quantum], r[quantum], d[quantum];
+    out.process (o, n);
+    rs.process (r, n);
+    ds.process (d, n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float l = input.l[i] * o[i], rr = input.r[i] * o[i];
+        master.l[i] += l;
+        master.r[i] += rr;
+        reverb.l[i] += l * r[i];
+        reverb.r[i] += rr * r[i];
+        delay.l[i] += l * d[i];
+        delay.r[i] += rr * d[i];
+    }
+    input.clear (n);
+}
+
+// ---------------------------------------------------------------------------
+void Mixer::prepare (double sampleRate, double startTime, unsigned seed)
+{
+    sr = sampleRate;
+    startSeconds = startTime;
+    samplesDone = 0;
+    now = startTime;
+    strips.clear();
+
+    // width matrix and gains start at the GainNode default, 1
+    for (auto* p : { &LL, &RL, &LR, &RR, &cpre, &master })
+    {
+        *p = dsp::AutomatedParam (1.0f);
+        p->prepare (sampleRate, startTime);
+    }
+
+    glue.prepare (sampleRate, startTime);
+    glue.threshold.setValue (-16);
+    glue.ratio.setValue (2.5f);
+    glue.attack.setValue (.012f);
+    glue.release.setValue (.2f);
+    glue.knee.setValue (8);
+    clipper.setOversample (dsp::WaveShaper::Oversample::x4);
+    clipper.setCurve (nullptr, 0);
+    clipMode = {};
+    limiter.prepare (sampleRate, startTime);
+    limiter.threshold.setValue (-1.5f);
+    limiter.ratio.setValue (20);
+    limiter.attack.setValue (.002f);
+    limiter.release.setValue (.08f);
+    limiter.knee.setValue (0);
+
+    bq (revHp, dsp::Biquad::Type::highpass, 220);
+    bq (revLp, dsp::Biquad::Type::lowpass, 6500);
+    revHp.prepare (sampleRate, startTime);
+    revLp.prepare (sampleRate, startTime);
+    reverb.setImpulseResponse (reverbImpulse (sampleRate, 2.6, seed), sampleRate, true);
+
+    delayLine = dsp::Delay (2.0);
+    delayLine.prepare (sampleRate, 2, startTime);
+    delayLine.setMinimumDelay (quantum / sampleRate); // a delay in a cycle (spec)
+    bq (delayLp, dsp::Biquad::Type::lowpass, 3200);
+    delayLp.prepare (sampleRate, startTime);
+}
+
+Strip& Mixer::strip (const juce::String& id)
+{
+    auto& s = strips[id];
+    if (s == nullptr)
+        s = std::make_unique<Strip> (sr, now);
+    return *s;
+}
+
+Strip* Mixer::findStrip (const juce::String& id) noexcept
+{
+    const auto it = strips.find (id);
+    return it == strips.end() ? nullptr : it->second.get();
+}
+
+void Mixer::sync (const juce::var& S, double t, bool isPlaying)
+{
+    const auto* channels = get (S, "channels").getArray();
+    if (channels == nullptr)
+        return;
+
+    bool solo = false;
+    std::set<juce::String> ids;
+    for (auto& c : *channels)
+    {
+        solo = solo || js::truthy (get (c, "solo"));
+        ids.insert (get (c, "id").toString());
+    }
+    for (auto it = strips.begin(); it != strips.end();)
+        it = ids.count (it->first) == 0 && ! it->first.startsWith ("_") ? strips.erase (it) : std::next (it);
+
+    for (auto& c : *channels)
+    {
+        auto& s = strip (get (c, "id").toString());
+        const bool audible = ! js::truthy (get (c, "mute")) && (! solo || js::truthy (get (c, "solo")));
+        const double vol = toNumber (c, "vol");
+        s.out.setTargetAtTime (static_cast<float> (audible ? vol * vol : 0), t, .015);
+        s.pan.pan.setTargetAtTime (static_cast<float> (toNumber (c, "pan")), t, .015);
+        s.rs.setTargetAtTime (static_cast<float> (toNumber (c, "rev")), t, .015);
+        s.ds.setTargetAtTime (static_cast<float> (toNumber (c, "dly") * .8), t, .015);
+        const auto eq = get (c, "eq");
+        s.lo.gain.setTargetAtTime (static_cast<float> (toNumber (eq[0])), t, .02);
+        s.mid.gain.setTargetAtTime (static_cast<float> (toNumber (eq[1])), t, .02);
+        s.hi.gain.setTargetAtTime (static_cast<float> (toNumber (eq[2])), t, .02);
+        s.setDrive (numOr0 (c, "drv"));
+        s.hz.delayTime.setTargetAtTime (static_cast<float> (numOr0 (c, "wid") * .014), t, .02);
+        if (! isPlaying)
+            s.dk.setTargetAtTime (static_cast<float> (s.base()), t, .02);
+        // Vocal chains (vchain/vset) and the sidechain (ascSync) come with their phases.
+    }
+
+    master.setTargetAtTime (static_cast<float> (toNumber (S, "master")), t, .015);
+    const auto mwid = get (S, "mwid");
+    const double w = js::isNullish (mwid) ? 1.0 : toNumber (mwid), a = (1 + w) / 2, b = (1 - w) / 2;
+    LL.setTargetAtTime (static_cast<float> (a), t, .02);
+    RR.setTargetAtTime (static_cast<float> (a), t, .02);
+    LR.setTargetAtTime (static_cast<float> (b), t, .02);
+    RL.setTargetAtTime (static_cast<float> (b), t, .02);
+
+    const auto clip = get (S, "clip");
+    const juce::String cm = js::truthy (clip) ? get (clip, "mode").toString() : juce::String ("off");
+    if (cm != clipMode)
+    {
+        clipMode = cm;
+        if (cm == "off")
+        {
+            clipper.setCurve (nullptr, 0);
+        }
+        else
+        {
+            const auto curve = clipCurve (cm);
+            clipper.setCurve (curve.data(), static_cast<int> (curve.size()));
+        }
+    }
+    const auto drive = get (clip, "drive");
+    cpre.setTargetAtTime (static_cast<float> (cm == "off" ? 1 : 1 + 3 * (js::isNullish (drive) ? .3 : toNumber (drive))), t, .02);
+    delayLine.delayTime.setTargetAtTime (static_cast<float> (std::min (1.9, 60 / toNumber (S, "bpm") * .75)), t, .05);
+}
+
+void Mixer::process (float* const* out, int numSamples) noexcept
+{
+    for (int offset = 0; offset < numSamples; offset += quantum)
+        processQuantum (out, offset, std::min (quantum, numSamples - offset));
+}
+
+void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
+{
+    masterIn.clear (n);
+    revIn.clear (n);
+    dlyIn.clear (n);
+    for (auto& [id, s] : strips)
+        s->process (n, masterIn, revIn, dlyIn);
+
+    // reverb: revIn -> highpass 220 -> lowpass 6500 -> convolver -> gain .9 -> masterIn
+    revHp.process (revIn.channels(), revIn.channels(), 2, n);
+    revLp.process (revIn.channels(), revIn.channels(), 2, n);
+    reverb.process (revIn.channels(), scratch.channels(), 2, n);
+    masterIn.addFrom (scratch, n, .9f);
+
+    // delay: dlyIn -> delay -> lowpass 3200 -> (x .38 back into the delay) and x .7 -> masterIn
+    delayLine.read (scratch.channels(), 2, n);
+    delayLp.process (scratch.channels(), scratch.channels(), 2, n);
+    for (int i = 0; i < n; ++i)
+    {
+        scratch2.l[i] = dlyIn.l[i] + scratch.l[i] * .38f;
+        scratch2.r[i] = dlyIn.r[i] + scratch.r[i] * .38f;
+    }
+    delayLine.write (scratch2.channels(), 2, n);
+    masterIn.addFrom (scratch, n, .7f);
+
+    // master: width matrix -> glue -> clip pre-gain -> clipper (4x) -> limiter -> master gain
+    float ll[quantum], rl[quantum], lr[quantum], rr[quantum], g[quantum];
+    LL.process (ll, n);
+    RL.process (rl, n);
+    LR.process (lr, n);
+    RR.process (rr, n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float l = masterIn.l[i], r = masterIn.r[i];
+        scratch.l[i] = ll[i] * l + rl[i] * r;
+        scratch.r[i] = lr[i] * l + rr[i] * r;
+    }
+    glue.process (scratch.channels(), scratch.channels(), 2, n);
+    cpre.process (g, n);
+    for (int i = 0; i < n; ++i)
+    {
+        scratch.l[i] *= g[i];
+        scratch.r[i] *= g[i];
+    }
+    clipper.process (scratch.channels(), scratch.channels(), 2, n);
+    limiter.process (scratch.channels(), scratch.channels(), 2, n);
+    master.process (g, n);
+    for (int i = 0; i < n; ++i)
+    {
+        out[0][offset + i] = scratch.l[i] * g[i];
+        out[1][offset + i] = scratch.r[i] * g[i];
+    }
+
+    samplesDone += n;
+    now = startSeconds + static_cast<double> (samplesDone) / sr;
+}
+} // namespace bb::engine

@@ -42,6 +42,11 @@ public:
     AutomatedParam delayTime;
     void process (const float* const* in, float* const* out, int numChannels, int numSamples) noexcept;
 
+    // For a feedback loop (the delay must be at least numSamples): read this block's output,
+    // then write its input (the loop's sum). Web Audio runs cycles the same way.
+    void read (float* const* out, int numChannels, int numSamples) noexcept;
+    void write (const float* const* in, int numChannels, int numSamples) noexcept;
+
 private:
     double maxDelay, minDelay = 0.0, sr = 48000.0;
     std::vector<std::vector<float>> lines;
@@ -79,7 +84,8 @@ private:
 };
 
 // Web Audio WaveShaperNode: the spec's curve lookup with linear interpolation, and
-// 'none' / '2x' / '4x' oversampling as Chromium does it. The curve is copied in
+// 'none' / '2x' / '4x' oversampling as Chromium does it. Without a curve the input
+// passes unchanged and undelayed. The curve is copied in
 // setCurve (call it off the audio thread or before starting).
 class WaveShaper
 {

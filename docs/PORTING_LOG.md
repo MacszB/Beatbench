@@ -91,17 +91,26 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   AutomatedParam, Biquad, Gain, StereoPanner, Delay, WaveShaper (+ resamplers), Oscillator +
   PeriodicWave, Compressor, Convolver + Fft, BufferSource. `Analyser` moves to Phase 3 (meters).
   All tests pass in Debug and Release.
-- **Next step:** Phase 1, task 3: channel strip, sends and master. Read audio.js `build`
-  (lines 34-70) and the strip code (lines 70-130); build `src/engine/Mixer` from the bb_dsp
-  primitives exactly as the graph wires the Web Audio nodes (see the plan's channel strip
-  chain), with tests per stage. Tick plan item `mpdn4es4nd9.33840` when done (update op: ref
-  node `ee80eb33-ea7e`, container project `DufrutAXuqjtceciGpTbAw`, payload
-  `{ops:[{op:'set',target:{kind:'blocks',ids:[...]},attrs:{checked:true}}]}`).
+- **Phase 1, task 3 done:** `src/engine/Mixer` ports audio.js `build`, `strip`, `setDrive`
+  and `syncE`: strips (shelves 180/5200 Hz, peaking 1100 Hz Q .8, drive 2x with its
+  compensation gain, forced stereo, right-side width delay, StereoPanner, vol², reverb and
+  delay sends after the fader), reverb bus (HP 220, LP 6500, 2.6 s seeded noise IR
+  normalised, x .9), delay bus (read-then-write loop, LP 3200, feedback .38, out .7, time
+  3/4 beat), master (width matrix, glue, clip pre-gain, 4x clipper, limiter, master gain).
+  Parameters start at Web Audio defaults and `sync` moves them with the same setTarget time
+  constants, as the web app does. WaveShaper without a curve now bypasses with no latency;
+  Delay has read/write for loops. 59/59 tests pass in Debug and Release. **Later:** vocal
+  chain (vchain/vset), sidechain (ascSync, duck), meters; strips are created in `sync`
+  (allocates: make it real-time safe in Phase 2).
+- **Next step:** Phase 1, task 4: transport, scheduler, swing, grooves, automation. Read
+  audio.js from the voices section (line ~193) through the scheduler (`trig`, the step
+  loop around lines 1150-1300, `applyAuto`, groove handling) and core.js `applyGroove`.
+  Tick plan item `mpdn4es4nd9.33874` when done.
 
 ## Function table
 
 <!-- functions:begin -->
-1014 functions (todo 1000, ported 6, verified 8). Regenerate with `node tools/list-functions.mjs`.
+1014 functions (todo 992, ported 14, verified 8). Regenerate with `node tools/list-functions.mjs`.
 
 | File | Function | Line | C++ | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -143,21 +152,21 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | assistant.js | `prog` | 645 |  | todo |  |
 | assistant.js | `local` | 648 |  | todo |  |
 | assistant.js | `localCore` | 653 |  | todo |  |
-| audio.js | `bq` | 8 |  | todo |  |
+| audio.js | `bq` | 8 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
 | audio.js | `meterTap` | 9 |  | todo |  |
-| audio.js | `impulse` | 14 |  | todo |  |
-| audio.js | `driveCurve` | 20 |  | todo |  |
-| audio.js | `clipCurve` | 27 |  | todo |  |
-| audio.js | `build` | 32 |  | todo |  |
-| audio.js | `setDrive` | 67 |  | todo |  |
-| audio.js | `strip` | 71 |  | todo |  |
+| audio.js | `impulse` | 14 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
+| audio.js | `driveCurve` | 20 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
+| audio.js | `clipCurve` | 27 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
+| audio.js | `build` | 32 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
+| audio.js | `setDrive` | 67 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
+| audio.js | `strip` | 71 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
 | audio.js | `audible` | 89 |  | todo |  |
 | audio.js | `vchain` | 91 |  | todo |  |
 | audio.js | `growlCurve` | 120 |  | todo |  |
 | audio.js | `vcrushCurve` | 122 |  | todo |  |
 | audio.js | `deessCurve` | 124 |  | todo |  |
 | audio.js | `vset` | 126 |  | todo |  |
-| audio.js | `syncE` | 142 |  | todo |  |
+| audio.js | `syncE` | 142 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
 | audio.js | `A.ctx` | 166 |  | todo |  |
 | audio.js | `engine` | 169 |  | todo |  |
 | audio.js | `A.ensure` | 170 |  | todo |  |
