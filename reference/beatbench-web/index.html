@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beatbench</title>
+<meta name="claude:search" content="Beatbench is a browser music workstation laid out like a classic pattern-based DAW, with floating windows for a channel rack, piano roll, playlist, mixer, sampler and vocal studio. Build beats from nearly 500 synthesized sounds or your own samples (sorted in folders, then trimmed, stretched, looped and chopped), write melodies, arrange songs, record vocals with noise cancel, auto-tune and harmonies, and add automatic sidechain. An assistant shows you around. Export songs as MP3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+<header id="top">
+  <div class="logo"><i></i><span>Beatbench</span></div>
+  <div id="hint" class="lcd hint" data-g="hint"><span id="hintT"></span></div>
+  <div class="tg">
+    <div class="psw" data-g="mode" data-h="Pattern plays the selected pattern on repeat. Song plays the playlist. Shortcut: L"><button id="mPat">Pat</button><button id="mSong">Song</button></div>
+    <button class="tb big" id="play" data-g="play" data-h="Play / pause. Shortcut: Space" aria-label="Play"><svg viewBox="0 0 16 16"><path id="playIco" d="M4.5 2.5v11l9-5.5z"/></svg></button>
+    <button class="tb big" id="stop" data-g="stop" data-h="Stop and go back to the start" aria-label="Stop"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
+    <div class="lcd tempo" id="tempo" data-g="tempo" tabindex="0" data-h="Tempo: drag up or down, scroll, or double-click to type a number"><b id="bpmV">120.0</b><small>BPM</small></div>
+    <div class="lcd time" data-g="time" data-h="Position: bar : beat : step"><b id="timeV">1:1:1</b></div>
+    <button class="tb" id="metro" data-g="metronome" data-h="Metronome: a click on every beat while playing" aria-label="Metronome"><svg viewBox="0 0 16 16"><path d="M6 1.6h4l2.8 12.4H3.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 10.6l3.7-6.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.3 11.2h7.4" stroke="currentColor" stroke-width="1.1"/></svg></button>
+    <button class="tb" id="ascBtn" data-open="sc" data-g="auto-sc" aria-label="Sidechain window" data-h="Sidechain: opens or closes the window where you switch the automatic sidechain on or off, draw its curve, pick the trigger and set each channel's depth. A mint bar under the button means the sidechain is on. Right-click or Shift-click to keep the window on top of the others."><svg viewBox="0 0 16 16"><path d="M1.6 4.2 2.3 11.6Q3.6 5.2 5.7 4.6L6.4 11.6Q7.7 5.2 9.8 4.6L10.5 11.6Q11.8 5.2 14.4 4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="tg" data-g="master">
+    <div class="ctl knob" data-k="master" data-scope="g" data-min="0" data-max="1.2" data-def="0.85" data-label="Master volume"></div>
+    <div class="mm" data-h="Master output level"><b id="mmL"></b><b id="mmR"></b></div>
+  </div>
+  <div class="tg wbar">
+    <button class="tb" data-open="list" data-g="btn-list" data-h="Playlist: arrange patterns into a song (F5). Right-click or Shift-click to keep it on top of the other windows." aria-label="Playlist"><svg viewBox="0 0 16 16"><path d="M1.5 3h8v2.4h-8zM5 6.8h9.5v2.4H5zM1.5 10.6h6v2.4h-6z"/></svg></button>
+    <button class="tb" data-open="rack" data-g="btn-rack" data-h="Channel rack: build beats with steps (F6). Right-click or Shift-click to keep it on top of the other windows." aria-label="Channel rack"><svg viewBox="0 0 16 16"><path d="M1.5 3h3v3h-3zM6.5 3h3v3h-3zM11.5 3h3v3h-3zM1.5 10h3v3h-3zM6.5 10h3v3h-3zM11.5 10h3v3h-3z"/></svg></button>
+    <button class="tb" data-open="roll" data-g="btn-roll" data-h="Piano roll: write melodies and chords (F7). Right-click or Shift-click to keep it on top of the other windows." aria-label="Piano roll"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v11H2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.5h2v6H5zM9.5 2.5h2v6h-2z"/></svg></button>
+    <button class="tb" data-open="mix" data-g="btn-mix" data-h="Mixer: levels, panning, EQ and effects (F9). Right-click or Shift-click to keep it on top of the other windows." aria-label="Mixer"><svg viewBox="0 0 16 16"><path d="M3.3 2v12M8 2v12M12.7 2v12" stroke="currentColor" stroke-width="1.2"/><rect x="1.8" y="8.5" width="3" height="2.4" rx=".6"/><rect x="6.5" y="4" width="3" height="2.4" rx=".6"/><rect x="11.2" y="10" width="3" height="2.4" rx=".6"/></svg></button>
+    <button class="tb" data-open="voc" data-g="btn-voc" data-h="Vocal studio: record or import vocals with noise cancel, auto-tune, voice changer, harmonies and presets (F8). Right-click or Shift-click to keep it on top of the other windows." aria-label="Vocal studio"><svg viewBox="0 0 16 16"><rect x="5.6" y="1.5" width="4.8" height="8" rx="2.4"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2.4M5.6 14.6h4.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+    <button class="tb" data-open="smp" data-g="btn-smp" data-h="Sampler: trim, fade, tune, stretch, loop and chop a sound of your own on a sampler channel. Right-click or Shift-click to keep it on top of the other windows." aria-label="Sampler"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h1.6l1.2-3.4 1.6 7 1.7-9.2 1.7 10.4 1.6-7.6 1.3 4.6.9-1.8h1.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="tb" data-open="browser" data-g="btn-browser" data-h="Browser: sounds, patterns and grooves" aria-label="Browser"><svg viewBox="0 0 16 16"><path d="M1.5 3.5h4.5l1.6 1.6h6.9v8h-13z"/></svg></button>
+    <button class="tb ai" data-open="assist" data-g="btn-assist" data-h="Assistant: ask where things are or for musical ideas" aria-label="Assistant"><svg viewBox="0 0 16 16"><path d="M8 1.2l1.7 4.4 4.5 1.7-4.5 1.7L8 13.4 6.3 9 1.8 7.3l4.5-1.7z"/><circle cx="13.2" cy="13" r="1.4"/></svg></button>
+  </div>
+  <div class="tg">
+    <button class="tb" id="undo" data-g="undo" data-h="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 16 16"><path d="M6 3.5L2.5 7 6 10.5M3 7h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="tb" id="redo" data-h="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 16 16"><path d="M10 3.5L13.5 7 10 10.5M13 7H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="tb txt" id="projBtn" data-g="project" data-h="Save a copy, load a project, restore a backup or start over">Project</button>
+    <button class="tb txt" id="expBtn" data-g="export" data-h="Export the song, the loop range or the current pattern as an MP3 file">Export</button>
+    <button class="tb" id="setBtn" data-g="settings" data-h="Settings: look, audio, recording, editing, the assistant, export and storage (Ctrl+,)" aria-label="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.9 1.6h2.2l.35 1.75c.42.15.8.37 1.15.64l1.68-.58 1.1 1.9-1.34 1.17a4.6 4.6 0 0 1 0 1.32l1.34 1.17-1.1 1.9-1.68-.58c-.35.27-.73.49-1.15.64L9.1 14.4H6.9l-.35-1.75a4.5 4.5 0 0 1-1.15-.64l-1.68.58-1.1-1.9 1.34-1.17a4.6 4.6 0 0 1 0-1.32L2.62 7.03l1.1-1.9 1.68.58c.35-.27.73-.49 1.15-.64z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+    <button class="tb" id="helpBtn" data-g="help" data-h="Help: quick start and shortcuts" aria-label="Help"><svg viewBox="0 0 16 16"><path d="M6.2 6.1a1.9 1.9 0 0 1 3.7.4c0 1.3-1.9 1.6-1.9 2.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12" r="1"/></svg></button>
+    <claude-share></claude-share>
+  </div>
+</header>
+
+<aside id="browser" data-g="browser">
+  <div class="bh"><input id="bsearch" type="search" placeholder="Search" aria-label="Search the browser" data-g="browser-search" data-h="Filter sounds, patterns and grooves"></div>
+  <div class="bscroll">
+    <section class="bsec" data-g="browser-sounds"><h4>Sounds <button class="tb xs" id="bPick" data-h="Open the sound picker: every sound by category and My sounds, with search and arrow-key previews">Browse all</button></h4><div id="bSounds"></div></section>
+    <input type="file" id="libFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.webm,.aif,.aiff,.opus" multiple hidden>
+    <input type="file" id="libRestore" accept=".json,application/json" hidden>
+    <section class="bsec" data-g="browser-patterns"><h4>Patterns <button class="tb xs" id="bNewPat" data-h="New empty pattern">+ New</button></h4><div id="bPats"></div></section>
+    <section class="bsec" data-g="browser-grooves"><h4>Grooves</h4><div id="bGrooves"></div></section>
+  </div>
+</aside>
+
+<div id="ws">
+  <div id="tabs"></div>
+
+  <section class="win" id="w-list" data-win="list">
+    <div class="wt"><b>Playlist</b><span class="wsub" id="listSub"></span><span class="wbs"><button class="wb pin" data-g="win-pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <button class="pchip" id="listPat" data-g="list-pattern" data-h="The pattern you paint with. Click to pick another."><i></i><span></span></button>
+      <span class="grp" data-g="list-snap"><button class="tb sm tog" id="listSnapOn" data-h="Snap clips to the grid on or off. Hold Alt while dragging to place freely.">Snap</button><select id="listSnap" aria-label="Snap size" data-h="Grid size for placing, moving, trimming and cutting clips"><option value="16">Bar</option><option value="4">Beat</option><option value="1">Step</option></select></span>
+      <span class="seg" id="listTool" data-g="list-tools" data-h="Draw (P) places and moves clips; drag a clip's edge to trim it or repeat it. Slice (C) cuts a clip where you click. Select (E) draws a box around clips; Ctrl-drag does the same with any tool."><button data-tool="draw">Draw</button><button data-tool="slice">Slice</button><button data-tool="select">Select</button></span>
+      <button class="pchip loopc" id="loopChip" hidden data-h="Song playback repeats this range. Click to remove the loop."></button>
+      <span class="grp" data-g="list-zoom" data-h="Zoom: Ctrl + scroll zooms where the mouse is, Alt + scroll changes track height. Fit (F) shows the whole song."><button class="tb sm" data-zoom="list:-1" aria-label="Zoom out">−</button><button class="tb sm" data-zoom="list:1" aria-label="Zoom in">+</button><button class="tb sm" data-zoom="list:fit" aria-label="Fit the whole song">Fit</button></span>
+      <button class="tb sm tog" id="follow" data-g="list-follow" data-h="Scroll along with the playhead">Follow</button>
+      <button class="tb sm" id="addAuto" data-g="list-auto" data-h="Add an automation lane for the selected channel or the master. Tip: right-click any knob and choose Automate.">+ Automation</button>
+      <button class="tb sm" id="addBars" data-g="list-bars" data-h="Make the song longer">+ 8 bars</button>
+    </div>
+    <canvas class="navs" id="listNav" data-g="list-nav" data-h="Overview of the whole song: drag the box to move around, drag its sides to zoom, click anywhere to jump there, scroll to zoom, double-click to see everything"></canvas>
+    <div class="wbody"><div class="sc vsc2" id="listScroll"><div class="lin"><div class="tl" id="tl"></div><div class="gw" data-g="list-grid"><canvas id="plist"></canvas><div class="ph" id="listPh"></div><div class="cut" id="listCut"></div></div></div></div><div class="vbar" id="listVbar"><i></i></div></div>
+    <div class="wrs"></div>
+  </section>
+
+  <section class="win" id="w-rack" data-win="rack">
+    <div class="wt"><b>Channel rack</b><span class="wsub" id="rackSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <span class="grp" data-g="rack-pattern" data-h="The pattern you are editing"><button class="tb sm" id="patPrev" aria-label="Previous pattern">‹</button><select id="patSel" aria-label="Pattern"></select><button class="tb sm" id="patNext" aria-label="Next pattern">›</button></span>
+      <button class="tb sm" id="patNew" data-h="New empty pattern">New</button>
+      <button class="tb sm" id="patClone" data-h="Copy this pattern into a new one">Clone</button>
+      <button class="tb sm" id="patRen" data-h="Rename this pattern and pick its color (F2). Right-click the pattern name for more.">Rename</button>
+      <label data-g="rack-length">Length <select id="patLen"><option value="16">1 bar</option><option value="32">2 bars</option><option value="64">4 bars</option><option value="128">8 bars</option><option value="256">16 bars</option></select></label>
+      <label class="kl" data-g="rack-swing">Swing <span class="ctl knob sm" data-k="swing" data-scope="g" data-min="0" data-max="0.6" data-def="0" data-label="Swing"></span></label>
+      <span class="kl" data-g="rack-groove" data-h="Groove template for this pattern: shuffle, triplet swing, laid back, push or drunk. The knob sets how strong it is.">Groove <select id="patGroove" aria-label="Groove template"></select><span class="ctl knob sm" data-k="gamt" data-scope="p" data-min="0" data-max="1" data-def="0.5" data-label="Groove amount"></span></span>
+    </div>
+    <div class="wbody"><div class="sc" id="rackScroll"><div class="rows" id="rows" data-g="rack-steps"></div><div class="radd"><button class="tb addch" id="rackAdd" data-g="rack-add" data-h="Add a channel: browse every sound by category, with search and previews">+ Add channel</button><button class="tb addch" id="rackAddVoc" data-g="rack-add-voc" data-h="Add a vocal track: record or import vocals, with auto-tune, a voice changer and presets">+ Vocal track</button><button class="tb addch" id="rackAddSmp" data-g="rack-add-smp" data-h="Add a sampler: a channel that plays a sound of your own (from My sounds or a file), which you can trim, tune, stretch, loop and chop. You can also drop audio files on the channel rack.">+ Sampler</button><button class="tb addch" id="rackMidi" data-g="rack-midi" data-h="Import a MIDI file (.mid): its parts become channels and patterns, drums split into kick, snare, hats and the rest. You can also drop .mid files on the channel rack, the playlist or the piano roll.">Import MIDI…</button></div></div></div>
+    <div class="insp" id="insp" data-g="rack-inspector"></div>
+    <div class="wrs"></div>
+  </section>
+
+  <section class="win" id="w-roll" data-win="roll">
+    <div class="wt"><b>Piano roll</b><span class="wsub" id="rollSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <label data-g="roll-channel">Channel <select id="rollCh"></select></label>
+      <span class="grp" data-g="roll-snap"><button class="tb sm tog" id="rollSnapOn" data-h="Snap notes to the grid on or off. Hold Alt while dragging to place freely.">Snap</button><select id="rollSnap" aria-label="Snap size" data-h="Grid size for placing, moving and cutting notes"><option value="0.5">1/32</option><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="16">Bar</option></select></span>
+      <span class="grp" data-g="roll-scale" data-h="Highlight the notes of a key and scale">Scale <select id="rollKey" aria-label="Key"></select><select id="rollScale" aria-label="Scale"></select></span>
+      <span class="seg" id="rollTool" data-g="roll-tools" data-h="Draw (P) adds and edits notes. Slice (C) cuts notes where you click, or swipe up or down to cut a chord. Select (E) draws a box around notes; Ctrl-drag does the same with any tool."><button data-tool="draw">Draw</button><button data-tool="slice">Slice</button><button data-tool="select">Select</button></span>
+      <button class="tb sm" id="rollFx" data-g="roll-fx" data-h="Quantize, humanize, legato, chop and more, for the selected notes or all of them">Tools ▾</button>
+      <span class="grp" data-g="roll-zoom" data-h="Zoom: Ctrl + scroll zooms where the mouse is, Alt + scroll changes note height. Fit (F) shows all the notes."><button class="tb sm" data-zoom="roll:-1" aria-label="Zoom out">−</button><button class="tb sm" data-zoom="roll:1" aria-label="Zoom in">+</button><button class="tb sm" data-zoom="roll:fit" aria-label="Fit all notes">Fit</button></span>
+    </div>
+    <canvas class="navs" id="rollNav" data-g="roll-nav" data-h="Overview of the pattern: drag the box to move around, drag its sides to zoom, click anywhere to jump there, scroll to zoom, double-click to fit the notes"></canvas>
+    <div class="wbody rollb">
+      <div class="vbar" id="rollVbar"><i></i></div>
+      <div class="sc vsc2" id="rollScroll"><div class="rin"><canvas id="keys"></canvas><div class="gw" data-g="roll-grid"><canvas id="grid"></canvas><div class="ph" id="rollPh"></div><div class="box" id="rollBox"></div><div class="cut" id="rollCut"></div></div></div></div>
+      <div class="vlane" data-g="roll-velocity"><div class="vlab"><button id="laneVel" data-h="Velocity lane: drag the stems to make notes louder or softer">Velocity</button><button id="lanePitch" data-g="roll-pitch" data-h="Pitch lane: drag up or down to bend a note's pitch while it plays (slides). Shift for fine steps.">Pitch</button></div><div class="vsc" id="velScroll"><canvas id="vel"></canvas></div></div>
+    </div>
+    <div class="wrs"></div>
+  </section>
+
+  <section class="win" id="w-mix" data-win="mix">
+    <div class="wt"><b>Mixer</b><span class="wsub" id="mixSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wbody mixb"><div class="sc"><div class="strips" id="strips" data-g="mix-strips"></div></div><div class="fx" id="fx" data-g="mix-fx"></div></div>
+    <div class="wrs"></div>
+  </section>
+  <section class="win" id="w-voc" data-win="voc">
+    <div class="wt"><b>Vocal studio</b><span class="wsub" id="vocSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <label data-g="voc-track">Track <select id="vocCh" aria-label="Vocal track"></select></label>
+      <button class="tb sm" id="vocNew" data-g="voc-new" data-h="Add another vocal track, for harmonies, ad-libs or doubles">+ Track</button>
+      <button class="tb sm rec" id="vocRec" data-g="voc-rec" data-h="Record from your microphone. The song plays from the start marker after a count-in; press again to stop. Inside Claude the microphone is blocked, so this shows you how to record for real."><i></i>Record</button>
+      <select id="vocMic" class="vmic" aria-label="Microphone" data-g="voc-mic" data-h="Which microphone to record from" hidden></select>
+      <button class="tb sm tog" id="vocCount" data-g="voc-count" data-h="Clicks before recording starts: one bar, or two if you pick that in Settings">Count-in</button>
+      <button class="tb sm tog" id="vocMon" data-g="voc-mon" data-h="Hear your microphone while recording, through the track's live effects (compressor, de-esser, tone, reverb). Use headphones so the speakers don't feed back.">Monitor</button>
+      <button class="tb sm tog" id="vocNoise" data-g="voc-noise" data-h="Noise cancel: cleans background noise (fans, hiss, the room), mains hum and rumble out of this track's takes. It learns the noise during the count-in. Fine-tune it in the Noise cancel tab.">Noise cancel</button>
+      <span class="vmeter" id="vocMeter" data-h="Microphone level while recording"><i></i></span>
+      <button class="tb sm" id="vocImport" data-g="voc-import" data-h="Bring in a vocal you recorded elsewhere (WAV, MP3, M4A, OGG). You can also drop audio files on this window or the playlist.">Import audio</button>
+      <input type="file" id="vocFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.webm" hidden>
+      <input type="file" id="recFile" accept="audio/*" capture hidden>
+      <button class="tb sm" id="vocDemo" data-g="voc-demo" data-h="Adds a synthesized, slightly out-of-tune vocal line so you can try auto-tune and the voice changer">Demo vocal</button>
+    </div>
+    <div class="wbody vocb">
+      <div class="vleft"><div class="vtakes" id="vocTakes" data-g="voc-takes"></div></div>
+      <div class="vmain">
+        <div class="vgraph"><canvas id="vocGraph" data-g="voc-graph" data-h="The notes you sang (grey) and where auto-tune puts them (mint). Drag a note up or down to move it, double-click it to put it back. Click anywhere to hear the take from there."></canvas><span class="vbusy" id="vocBusy" hidden></span><button class="tb xs vreset" id="vocResetN" hidden data-h="Put every note you moved in this take back where auto-tune had it">Reset note edits</button></div>
+        <div class="vpanels" id="vocPanels"></div>
+      </div>
+    </div>
+    <div class="wrs"></div>
+  </section>
+  <section class="win" id="w-sc" data-win="sc">
+    <div class="wt"><b>Sidechain</b><span class="wsub" id="scSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <span class="seg" id="scOn" data-g="sc-on" data-h="Switch the automatic sidechain on or off"><button data-scon="0">Off</button><button data-scon="1">On</button></span>
+      <button class="tb sm" id="scPrev" data-g="sc-preview" data-h="Hear the sidechain on its own: a kick on every beat and a held chord, ducked by these settings (rhythm triggers use the rhythm). Keep tweaking while it plays; it stops when the song starts.">▶ Preview</button>
+      <button class="tb sm" id="scBy" data-g="sc-bypass" data-h="Hold to hear the mix without the sidechain, let go to hear it again (works with the song and the preview)">Hold to bypass</button>
+      <span class="grp" data-g="sc-preset" data-h="Ready-made sidechain settings: pumps, chops, gates, low-end only and more. The arrows flip through them while you listen.">Preset <button class="tb sm ic" data-scpstep="-1" aria-label="Previous preset">‹</button><select id="scPreset" aria-label="Sidechain preset"></select><button class="tb sm ic" data-scpstep="1" aria-label="Next preset">›</button></span>
+      <button class="tb sm" id="scSave" data-h="Save these settings as your own preset">Save preset</button>
+      <button class="tb sm" id="scDel" hidden>Delete preset</button>
+    </div>
+    <div class="wbody scb">
+      <div class="scmain">
+        <div class="scshapes" id="scShapes" data-g="sc-shapes" data-h="Start from a shape, then drag the points to make it your own"></div>
+        <div class="sccv"><canvas id="scCurve" tabindex="0" aria-label="Sidechain curve editor" data-g="sc-curve" data-h="The dip after each hit: the white line is the shape, the mint area is what you hear at this depth. Drag points, double-click to add one, right-click to remove it, drag the small circles to bend a segment. Click a point and use the arrow keys to nudge it, Delete to remove it. D switches to freehand drawing."></canvas></div>
+        <div class="scctl" id="scCtl" data-g="sc-controls"></div>
+      </div>
+      <div class="scside" id="scSide"></div>
+    </div>
+    <div class="wrs"></div>
+  </section>
+  <section class="win" id="w-smp" data-win="smp">
+    <div class="wt"><b>Sampler</b><span class="wsub" id="smpSub"></span><span class="wbs"><button class="wb pin" data-wa="pin" aria-label="Keep on top" aria-pressed="false" data-h="Keep this window on top of the others, even when you click another one. Click again to let it go."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v1.5h-1v4l2 2V11H4V9.5l2-2v-4H5z M7.3 11h1.4v3L8 15.5 7.3 14z"/></svg></button><button class="wb max" data-wa="max" aria-label="Maximize"></button><button class="wb cls" data-wa="close" aria-label="Close"></button></span></div>
+    <div class="wtool">
+      <label data-g="smp-ch">Channel <select id="smpCh" aria-label="Sampler channel"></select></label>
+      <button class="tb sm" id="smpNew" data-g="smp-new" data-h="Add another sampler channel">+ Sampler</button>
+      <span class="sndc" data-g="smp-sample" data-h="The sound this sampler plays. The arrows flip through the sounds in the same My sounds folder; click the name to pick another.">
+        <button class="tb sm ic" id="smpPrev" aria-label="Previous sound in the folder"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+        <button class="tb sm sndn" id="smpPick"><i></i><span id="smpName">Pick a sound</span></button>
+        <button class="tb sm ic" id="smpNext" aria-label="Next sound in the folder"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button></span>
+      <button class="tb sm" id="smpImport" data-g="smp-import" data-h="Load an audio file from your computer into this sampler (it goes into My sounds too)">Load file…</button>
+      <input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.webm,.aif,.aiff" multiple hidden>
+      <button class="tb sm" id="smpSave" data-h="Keep this sample in My sounds, so you can use it in other projects" hidden>Save to My sounds</button>
+      <button class="tb sm" id="smpPlay" data-g="smp-play" data-h="Play the sample the way this channel plays it (Enter)">▶ Play</button>
+    </div>
+    <div class="wbody smpb">
+      <div class="smwave" data-g="smp-wave">
+        <canvas id="smpCv" aria-label="Sample waveform" data-h="Drag Start, End, the fade dots and the loop handles. Drag across the wave to pick the part that plays, click it to hear it from there, scroll to zoom, right-click for more."></canvas>
+        <div class="smph" id="smpPh"></div>
+        <span class="smhov" id="smpHov" hidden></span>
+        <span class="vbusy" id="smpBusy" hidden>Fitting to the tempo…</span>
+        <div class="smempty" id="smpEmpty" hidden></div>
+      </div>
+      <div class="smovw"><canvas id="smpOv" aria-label="The whole sample" data-h="The whole sample: drag the box to scroll the zoomed view"></canvas><span class="seg sm" id="smpZoom"><button data-z="-1" aria-label="Zoom out">−</button><button data-z="1" aria-label="Zoom in">+</button><button data-z="2" data-h="Zoom to the part that plays">Part</button><button data-z="0" data-h="Show the whole sample (F)">All</button></span></div>
+      <div class="smkeys" id="smpKeys" data-g="smp-keys" data-h="Play the channel. The marked key is the root note, where the sample plays at its own pitch; Alt-click a key to make it the root."></div>
+      <div class="smctl" id="smpCtl"></div>
+    </div>
+    <div class="wrs"></div>
+  </section>
+</div>
+
+<aside id="assist">
+  <div class="ah">
+    <svg class="spark" viewBox="0 0 16 16"><path d="M8 1.2l1.7 4.4 4.5 1.7-4.5 1.7L8 13.4 6.3 9 1.8 7.3l4.5-1.7z"/><circle cx="13.2" cy="13" r="1.4"/></svg>
+    <b>Assistant</b><span class="achip" id="aMode">Starting</span>
+    <button class="tb xs" id="aClear" data-h="Start a fresh conversation">Clear</button>
+    <button class="wb cls" id="aClose" aria-label="Close assistant"></button>
+  </div>
+  <div class="abar" id="abar" hidden>
+    <button class="tb xs" id="aRes" type="button" data-h="When the assistant searches the web: auto (when you mention artists or songs), always, or off"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 8h12.4M8 1.8c2.2 2.2 2.2 10.2 0 12.4M8 1.8c-2.2 2.2-2.2 10.2 0 12.4" fill="none" stroke="currentColor" stroke-width="1.1"/></svg><span id="aResT">Research: auto</span></button>
+    <span id="aResD"></span>
+  </div>
+  <div class="amsgs" id="amsgs" aria-live="polite"></div>
+  <div class="asugg" id="asugg"></div>
+  <form class="ain" id="aform">
+    <textarea id="ainput" rows="2" placeholder="Ask anything, like “where is the mixer?” or “make a trap beat”" aria-label="Message the assistant"></textarea>
+    <div class="abtns"><button class="tb send" id="asend" type="submit">Send</button><button class="tb" id="astop" type="button" hidden>Stop</button></div>
+  </form>
+</aside>
+
+</div>
+
+<div id="menu" class="menu" hidden></div>
+<div id="patPop" class="pop" hidden role="dialog" aria-label="Rename pattern">
+  <label class="pl">Pattern name<input id="patName" maxlength="40" autocomplete="off" spellcheck="false"></label>
+  <div class="pl">Color</div>
+  <div class="pcols" id="patCols"></div>
+  <div class="pbtns"><button class="tb sm" data-pp="cancel">Cancel</button><button class="tb sm pri" data-pp="ok">Save</button></div>
+</div>
+<div id="spot"></div>
+<div id="bubble" hidden><p id="bubT"></p><div class="bb"><span id="bubN"></span><button class="tb xs" id="bubSkip">Close</button><button class="tb xs on" id="bubNext">Next</button></div></div>
+<div id="toast"></div>
+
+<div class="ov" id="helpOv"><div class="dlg">
+  <h2>Make a beat in a minute</h2>
+  <ol>
+    <li><b>Sounds:</b> nearly 500 built-in sounds in 20 categories: kicks, 808s, snares, claps, hats, cymbals, percussion, bass, leads, pads, keys, plucks, bells, strings and brass, chords, vox and FX. Press <b>+ Add channel</b> to browse them with search and arrow-key previews, click the arrows beside a channel&#39;s sound to flip through similar ones while the beat plays, or drag a sound from the browser onto a channel to swap it.</li>
+    <li><b>Channel rack (F6):</b> click squares to switch steps on, drag across to paint, right-click to erase. Turn the knobs to set pan and volume.</li>
+    <li><b>Piano roll (F7):</b> double-click a channel name to write notes. Click to add, drag to move, drag the right edge to lengthen, right-click to delete.</li>
+    <li><b>Playlist (F5):</b> pick a pattern, click the timeline to place it, then switch to <b>Song</b> to hear the arrangement.</li>
+    <li><b>Playhead:</b> while the song plays, drag the white line (or its cap at the top) in the playlist or the piano roll. Playback waits where you hold it and plays on from where you let go; it snaps to the grid unless you hold Alt. When stopped, drag the triangle in the playlist ruler to move the start marker, which is where Play begins.</li>
+    <li><b>Moving around:</b> in the piano roll and playlist, scroll moves up and down (Shift + scroll goes sideways), <b>Ctrl + scroll</b> zooms where the mouse is, <b>Alt + scroll</b> makes rows taller or shorter, and holding the <b>middle mouse button</b> lets you drag the view (flick it and it glides). The strip above the grid shows everything: drag its box to move, drag the box's sides to zoom, click to jump there, double-click or press <b>F</b> to fit. Drag notes or clips to an edge and the view scrolls along.</li>
+    <li><b>Windows and patterns:</b> drag any edge or corner of a window to resize it (edges snap to other windows; hold Alt to place freely), and double-click an edge to stretch it. The pin in a window's title bar keeps it on top of the others, and you can pin as many as you like; you can also right-click (or Shift-click) a window's button in the top bar to pin it, which works even when the window is hidden. Pinned windows get a mint dot on their button, and a pinned window never hides another pinned window: one it would cover stays in front of it. Double-click a pattern on the left, press <b>F2</b> or use Rename in the channel rack to rename it and pick its color.</li>
+    <li><b>Selecting several things:</b> in the piano roll and playlist, <b>Ctrl-drag</b> draws a box around notes or clips (add Shift to keep what you had), <b>Ctrl-click</b> adds or removes one, and dragging any selected item moves them all together, even across tracks. <b>Shift-drag</b> drags a copy. Then <b>Ctrl+C / X / V</b> copy, cut and paste (clips paste at the start marker), <b>Ctrl+B</b> duplicates right after, the arrow keys nudge, and <b>Delete</b> removes. In the channel rack, Ctrl-click or Shift-click channel names to pick several, then <b>Alt+↑/↓</b> moves them, Ctrl+C/V copies their steps into other channels, and right-click shows group actions.</li>
+    <li><b>Fine-tuning:</b> scroll over a lit step to change its velocity (Shift-click for a soft hit) and right-click a channel name for step tools. In the piano roll and playlist, the <b>Slice</b> tool (C) cuts notes and clips, <b>Snap</b> turns the grid on or off (hold Alt to ignore it while dragging), and dragging a clip's edge trims or repeats it. Drag across the playlist ruler to loop a section.</li>
+    <li><b>Mixer (F9):</b> faders, pan, mute and solo per channel. Click a strip for EQ with a live spectrum, drive, width, reverb, delay and one-click sidechain ducking. The master has a soft or hard clipper with a scope and a stereo width control.</li>
+    <li><b>Automatic sidechain:</b> the pumping-curve button next to the metronome opens the <b>Sidechain</b> window (right-click or Shift-click it to keep the window on top, like the other window buttons). Switch the sidechain <b>On</b> there, and bass, synths, pads and vocals duck under the kick; with no kick they pump on every beat. A mint bar under the button shows it's on. In the window you draw the dip yourself (drag points, double-click to add one, bend segments) and pick its length in time with the song. You also choose what triggers it: the kick, any channels, or a rhythm of its own for gates and stutters. You can set each channel's depth, duck only the lows or only the highs, follow hit velocity and nudge the timing. It has presets, and you can save your own. <b>Preview</b> plays a kick and a chord through your settings without the song, and <b>Hold to bypass</b> lets you compare. <b>Smart</b> sets each channel's depth by instrument, and <b>Fit to hits</b> matches the length to your kick pattern. <b>✎ Draw</b> (or D) sketches the curve freehand. Click a point and use the arrow keys for exact moves. Red lines show where the next hit cuts a dip short. Right-click the Depth knob (or press Automate) to change the depth over the song. <b>Autopilot</b> (on for new beats) listens to your kick and every channel on its own. It then shapes the curve to the kick's punch and tail, fits the length to the kick pattern and puts the split at the kick's body. It also gives every channel a depth from how much its sound overlaps the kick and how loud it is. Pick a feel (Clean, Groove or Pump) and it keeps everything up to date as your beat changes. Its values show in mint (hover for why). Anything you change by hand stays yours until you press Hand back. <b>Follow the song</b> draws a depth lane that's lighter in sparse parts and full in busy ones.</li>
+    <li><b>Vocal studio (F8):</b> record from your microphone with a count-in while the song plays, or import a vocal file (you can drop audio on the playlist too). Inside Claude the microphone is blocked, so Record offers <b>Beatbench.html</b>: the whole app in one file, carrying your song, that records for real in Chrome or Edge on your computer (Project, then Save file and Open file move songs and takes between the two). <b>Noise cancel</b> learns your room's noise during the count-in and cleans it, mains hum and rumble out of every take (gate and breath control too), without touching the recording itself. <b>Auto-tune</b> follows the song's key (or press Detect), with retune speed from natural to hard, flex-tune, natural vibrato and your own pick of notes; drag any note in the pitch graph to fix it by hand. The <b>voice changer</b> has a pitch and size pad and sliders from octave layers, robot and vocoder to de-esser and air; <b>Harmony</b> adds up to two voices that stay in key. Presets cover all of it (Hard tune, Pop polish, Hyperpop, Vocoder, Demon, Megaphone, Harmony stack, Choir and more), and Hold for original compares with the raw take. Takes show up in the playlist, where you move, trim and cut them like clips. They're stored in this browser, so save the ones you love as MP3. No microphone? Try <b>Demo vocal</b>.</li>
+    <li><b>Your own sounds:</b> <b>My sounds</b> at the top of the browser's sound list holds samples you import (press Import… or drop WAV, MP3, OGG, FLAC or M4A files on it). Make folders, drag sounds and folders onto folders to move them, Ctrl-click to pick several, right-click to rename, move or delete (Undo brings it back), and back the whole library up to a file. Double-click a sound, or drag it onto the channel rack, to add it as a <b>sampler</b> channel; dropping audio files on the rack does the same.</li>
+    <li><b>Sampler:</b> the waveform button in the toolbar (or double-click a sampler channel) opens it. Drag Start, End and the fade dots, or drag across the wave to pick the part that plays; click the wave to hear it. Set the root note (Detect finds it), tune and fine-tune, reverse and normalize, fit loops to the tempo (Stretch keeps the pitch, Resample doesn't), use an envelope, filter or <i>Cut itself</i>, loop held notes with a smooth crossfade, and <b>Chop</b> a loop into slices (equal parts, beats or hits) that play from the piano roll; <i>Make a pattern</i> writes them in for you. <i>Save as new sound</i> keeps your edit in My sounds, and <i>Save slices</i> saves every slice as its own sound. Right-click any channel and choose <i>Sample this sound</i> to turn a built-in sound into a sample.</li>
+    <li><b>MIDI files:</b> drop a .mid file on the channel rack or the playlist (or use <b>Import MIDI…</b> under the channel rack, or in Project). Each part becomes a channel with a fitting sound, and General MIDI drums split into kick, snare, hats and the rest, on steps when they sit on the grid. You pick what each part becomes (or put it on one of your own channels), whether to use the file's tempo and key, quantize, and whether long files are cut into patterns that repeat and arranged in the playlist. Dropping a file on the piano roll puts its notes onto the channel you're editing.</li>
+    <li><b>Export:</b> the Export button renders the whole song, the loop range or the current pattern to an MP3 file.</li>
+    <li><b>Automation and groove:</b> right-click any knob and choose Automate to draw its changes in the playlist. Each pattern can have its own groove (shuffle, triplet, laid back, push, drunk). In the piano roll, the Pitch lane bends notes for slides.</li>
+    <li><b>Assistant:</b> ask where something is, or ask for ideas such as “make a house beat” or “chords in D minor”. Name an artist or song and it researches the style on the web, shows its sources, and writes original parts inspired by it. Every change it makes can be undone with one click.</li>
+  </ol>
+  <div class="keys"><kbd>Space</kbd><span>Play / pause</span><kbd>L</kbd><span>Pattern or Song mode</span><kbd>F5 F6 F7 F8 F9</kbd><span>Playlist, channel rack, piano roll, vocal studio, mixer</span><kbd>Ctrl Z / Ctrl Y</kbd><span>Undo / redo</span><kbd>P · C · E</kbd><span>Draw, Slice and Select tools in the piano roll and playlist</span><kbd>Ctrl + drag</kbd><span>Box-select notes or clips (Ctrl+Shift adds)</span><kbd>Ctrl + click</kbd><span>Add or remove one note, clip or channel</span><kbd>Shift + drag</kbd><span>Drag a copy of the selection</span><kbd>Ctrl C · X · V</kbd><span>Copy, cut, paste</span><kbd>Ctrl B</kbd><span>Duplicate the selection after itself</span><kbd>Ctrl A · Ctrl D</kbd><span>Select all · deselect</span><kbd>Arrows</kbd><span>Nudge the selection (Shift: an octave or a beat), or move the view when nothing is selected</span><kbd>Delete</kbd><span>Delete the selection</span><kbd>Ctrl Q</kbd><span>Quantize notes to the grid</span><kbd>Alt ↑ ↓</kbd><span>Move selected channels in the rack</span><kbd>Middle-drag</kbd><span>Move the view (flick it to glide)</span><kbd>Ctrl + scroll</kbd><span>Zoom where the mouse is</span><kbd>Alt + scroll</kbd><span>Taller or shorter notes and tracks</span><kbd>F · + −</kbd><span>Fit everything · zoom in and out</span><kbd>Home · End</kbd><span>Jump to the start or end</span><kbd>F2</kbd><span>Rename the current pattern</span><kbd>Alt + drag</kbd><span>Move or resize without snapping</span><kbd>Knobs</kbd><span>Drag up or down, Shift for fine steps, double-click to reset</span><kbd>Ctrl ,</kbd><span>Settings (also the gear button)</span></div>
+  <div class="acts"><button class="tb on" data-close>Let's go</button></div>
+</div></div>
+
+<div class="ov" id="projOv"><div class="dlg">
+  <h2>Project</h2>
+  <p>Your work saves automatically in this browser. To keep a copy elsewhere or move it to another copy of Beatbench, save it as a file (vocal takes included). To load one, open the file, or paste a project's text and choose Load.</p>
+  <textarea id="pj" spellcheck="false" aria-label="Project data"></textarea>
+  <div class="acts">
+    <button class="tb" id="pjSave">Save file</button>
+    <label class="filel">Open file <input id="pjFile" type="file" accept=".json,application/json"></label>
+    <button class="tb" id="pjCopy">Copy text</button>
+    <button class="tb" id="pjLoad">Load pasted text</button>
+  </div>
+  <div class="acts"><button class="tb" id="pjMidi">Import MIDI file…</button><span class="pjnote">A .mid file becomes channels, notes and patterns</span></div>
+  <div class="acts" id="pjOffRow"><button class="tb" id="pjOffline">Beatbench for your computer…</button><span class="pjnote">The copy that records from your microphone</span></div>
+  <div class="acts">
+    <button class="tb danger" id="pjNew">New empty project</button>
+    <button class="tb" id="pjDemo">Load the demo song</button>
+    <button class="tb" data-close style="margin-left:auto">Close</button>
+  </div>
+  <h3 class="bkh">Backups</h3>
+  <p class="bkp">A backup is saved automatically every few minutes while you work. Restoring one can be undone with Ctrl+Z.</p>
+  <div id="bkList" class="bkl"></div>
+  <div class="acts"><button class="tb" id="bkNow">Back up now</button></div>
+  <p id="pjMsg" class="pjmsg"></p>
+</div></div>
+
+<div class="ov" id="setOv"><div class="dlg setdlg" role="dialog" aria-labelledby="setT">
+  <div class="seth"><h2 id="setT">Settings</h2><input id="setQ" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
+    <button class="tb" data-close aria-label="Close settings"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="setb"><nav id="setNav" aria-label="Settings sections"></nav><div id="setList"></div></div>
+</div></div>
+<div id="tip" role="tooltip" hidden></div>
+
+<div class="ov" id="recOv"><div class="dlg recdlg">
+  <h2>Record for real</h2>
+  <p>Claude doesn't let pages inside it use the microphone, so Record can't work here. Two ways around it:</p>
+  <div class="recopt">
+    <h3>Beatbench on your computer</h3>
+    <p>One file that runs in Chrome or Edge on your own computer, where Record works with the count-in, monitoring and noise cancel. It opens with this song.</p>
+    <label class="vck" id="recTakesRow"><input type="checkbox" id="recTakes" checked> Bring the vocal takes along <span id="recSize"></span></label>
+    <label class="vck" id="recLibRow"><input type="checkbox" id="recLib" checked> Bring My sounds along <span id="recLibN"></span></label>
+    <div class="acts"><button class="tb on" id="recGet">Download Beatbench.html</button></div>
+    <p class="recsteps">Then open the file (double-click it, or drag it onto a browser window), allow the microphone when the browser asks, and press Record. To bring takes back here, save the project as a file there (Project, then Save file) and open it here.</p>
+  </div>
+  <div class="recopt">
+    <h3>Record with another app</h3>
+    <p>Record on your phone or with any voice recorder, then bring the file in. Noise cancel, auto-tune and everything else work on it the same way.</p>
+    <div class="acts"><button class="tb" id="recPhone">Record with this device's recorder</button><button class="tb" id="recImport">Import a recording</button></div>
+  </div>
+  <p id="recMsg" class="pjmsg"></p>
+  <div class="acts"><button class="tb" data-close style="margin-left:auto">Close</button></div>
+</div></div>
+
+<div class="ov" id="expOv"><div class="dlg">
+  <h2>Export to MP3</h2>
+  <div class="exg">
+    <div class="exr"><span>What</span><span class="seg" id="expWhat" data-g="export-what"><button data-w="song" class="on">Whole song</button><button data-w="loop">Loop range</button><button data-w="pattern">Current pattern</button></span></div>
+    <label class="exr" id="expRepRow" hidden><span>Repeat</span><select id="expRep"><option value="1">Once</option><option value="2">2 times</option><option value="4" selected>4 times</option><option value="8">8 times</option></select></label>
+    <label class="exr"><span>Quality</span><select id="expQ"><option value="320">320 kbps (best)</option><option value="192" selected>192 kbps</option><option value="128">128 kbps (smaller file)</option></select></label>
+    <label class="exr"><span>Ending</span><span class="chk"><input type="checkbox" id="expTail" checked> Let reverb and delay ring out</span></label>
+    <label class="exr"><span>File name</span><input id="expName" type="text" spellcheck="false" autocomplete="off"></label>
+  </div>
+  <p class="exsum" id="expSum"></p>
+  <div class="exprog" id="expProg" hidden><div class="bar"><b id="expBar"></b></div><span id="expMsg"></span></div>
+  <audio id="expAudio" controls hidden></audio>
+  <div class="acts"><button class="tb on" id="expGo">Export MP3</button><button class="tb" id="expSave" hidden>Save again</button><button class="tb" data-close style="margin-left:auto">Close</button></div>
+  <p class="exnote">Exports use the song's mixer, effects, automation and grooves. MP3 encoding by LAME through lamejs (<a href="https://lame.sourceforge.net" target="_blank" rel="noopener">lame.sourceforge.net</a>), LGPL licensed.</p>
+</div></div>
+
+<div class="ov" id="midiOv"><div class="dlg mididlg" role="dialog" aria-labelledby="midiT">
+  <div class="mdh"><h2 id="midiT">Import MIDI</h2><span id="midiFileN"></span><button class="tb" data-close aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <p class="mdsum" id="midiSum"></p>
+  <div class="mdparts" id="midiParts"></div>
+  <div class="mdopts" id="midiOpts"></div>
+  <div class="mdf"><span id="midiWhat"></span><button class="tb" data-close>Cancel</button><button class="tb on" id="midiGo">Import</button></div>
+</div></div>
+<input type="file" id="midiFile" accept=".mid,.midi,.kar,.rmi,audio/midi,audio/x-midi" hidden>
+
+<div class="ov" id="sndOv"><div class="dlg sp" role="dialog" aria-labelledby="spT">
+  <div class="sph"><h2 id="spT">Add a sound</h2><input id="spQ" type="search" placeholder="Search sounds" aria-label="Search sounds" autocomplete="off">
+    <button class="tb" id="spRnd" data-h="Pick a random sound from this list" aria-label="Random sound"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="1.1"/><circle cx="10.5" cy="10.5" r="1.1"/><circle cx="8" cy="8" r="1.1"/></svg></button>
+    <button class="tb" data-close aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="spb"><nav id="spCats" aria-label="Sound categories"></nav><div id="spList" role="listbox" tabindex="0" aria-label="Sounds"></div></div>
+  <div class="spf"><span id="spInfo"></span><label class="chk" data-h="Hear each sound as you move through the list with the arrow keys"><input type="checkbox" id="spAuto" checked> Preview while browsing</label>
+    <button class="tb" id="spPlay" aria-label="Preview"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z"/></svg></button><button class="tb on" id="spGo">Add to channel rack</button></div>
+  <p class="sphelp">Arrow keys move through sounds and categories, Enter picks, Space previews. The built-in sounds are synthesized live; My sounds are your own, kept in this browser (drop audio files here to add some).</p>
+</div></div>
+
+<script src="core.js"></script>
+<script src="sounds.js"></script>
+<script src="audio.js"></script>
+<script src="samples.js"></script>
+<script src="shell.js"></script>
+<script src="nav.js"></script>
+<script src="rack.js"></script>
+<script src="picker.js"></script>
+<script src="roll.js"></script>
+<script src="list.js"></script>
+<script src="assistant.js"></script>
+<script src="export.js"></script>
+<script src="vdsp.js"></script>
+<script src="vocals.js"></script>
+<script src="sampler.js"></script>
+<script src="midi.js"></script>
+<script src="sidechain.js"></script>
+<script src="settings.js"></script>
+<script>BB.boot()</script>
+</body>
+</html>
