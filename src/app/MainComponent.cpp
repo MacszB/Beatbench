@@ -115,6 +115,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     state.changed(); // show the project's tempo, mode and master; the player gets it
     toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
     toolbar.onPlay = [this] { togglePlay(); };
+    toolbar.onProject = [this] { showProjectMenu(); };
     toolbar.onStop = [this] { live.stop(); toolbar.setPlaying (false); toolbar.setPosition ("1:1:1"); };
     toolbar.onTempo = [this] (double bpm) { edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); }, true); };
     toolbar.onMode = [this] (bool song) { edit ([song] (juce::var& S) { js::set (S, "mode", song ? "song" : "pattern"); }); };
@@ -669,6 +670,53 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         return true;
     }
     return false;
+}
+
+void MainComponent::showProjectMenu()
+{
+    juce::PopupMenu m;
+    m.addItem ("New empty project", [this]
+    {
+        // undoable: Ctrl+Z brings the old project back (B.restore)
+        state.restore (model::projectToJson (model::blank (16, static_cast<double> (settings.get ("newBpm")))));
+        toast.show ("New empty project", [this] { undo (false); });
+    });
+    m.addItem ("Open project file...", [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Open a Beatbench project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.json;*.bbproj;*.txt");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+        {
+            const auto f = fc.getResult();
+            if (! f.existsAsFile())
+                return;
+            model::ProjectFile pf;
+            if (auto r = model::readProjectText (f.loadFileAsString(), pf); r.failed())
+            {
+                toast.show (r.getErrorMessage());
+                return;
+            }
+            state.restore (model::projectToJson (pf.project));
+            toast.show ("Opened " + f.getFileName(), [this] { undo (false); });
+        });
+    });
+    m.addItem ("Save project file...", [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Save the project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench project.json"), "*.json");
+        chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
+        {
+            auto f = fc.getResult();
+            if (f == juce::File())
+                return;
+            if (! f.hasFileExtension ("json"))
+                f = f.withFileExtension ("json");
+            // the web app's project JSON (opens in the web app too)
+            if (f.replaceWithText (model::projectToJson (state.project())))
+                toast.show ("Saved " + f.getFileName());
+            else
+                toast.show ("Could not save " + f.getFullPathName());
+        });
+    });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
 }
 
 void MainComponent::togglePlay()

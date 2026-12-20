@@ -70,6 +70,8 @@ private:
     void showSettings();
     void undo (bool redo);
     void togglePlay();
+    void showProjectMenu();
+    std::unique_ptr<juce::FileChooser> chooser;
     void edit (const std::function<void (juce::var&)>& change, bool gesture = false); // one undoable change
     bool handleKey (const juce::KeyPress&);
     // The keyboard map listens on the top-level window, so it gets every key that no text field takes,

@@ -359,8 +359,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     selection (bar-rounded). --list-selftest: Ctrl+A, Ctrl+B doubles 18 clips to 36.
   - **Rack inspector done:** a bottom bar with the selected channel and its Tone, Tune (-24..24 in
     semitones), Attack and Release knobs (undoable); --mix-selftest also saves beatbench-rack-selftest.png.
-  - **Next step:** Project menu (New empty project, Open / Save a project file as the web app's JSON),
-    so the user can start from scratch; then the Phase 4 gate (the user builds a beat, arranges and
+  - **Project menu done:** New empty project (undoable, tempo from the newBpm setting), Open project
+    file (a web project or bundle, migrated), Save project file (the web app's JSON).
+  - **Phase 4 gate reported to the user (2026-12-21), waiting for their try:** the Phase 4 gate (the user builds a beat, arranges and
     mixes it, and says how it went). Later refinements: rack multi-select, roll slice tool and pitch
     lane, playlist loop range / automation lanes / track menu / overview strip, per-channel meters,
     EQ curve. Tick `.34704` and `.34837` at the gate.
