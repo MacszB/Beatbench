@@ -236,9 +236,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
             const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));
             const auto after = pitches();
+            // Ctrl+Q quantizes the selection: nudge one note off the grid first, then quantize it back
+            if (auto* ns = js::get (js::get (js::get (model::pat (self->state.project(), patId), "data"), chId), "notes").getArray())
+                js::set (ns->getReference (0), "s", js::toNumber (ns->getReference (0), "s") + .375);
+            const bool q = self->handleKey (juce::KeyPress ('q', juce::ModifierKeys::commandModifier, 0));
+            const double s0 = js::toNumber (js::get (js::get (js::get (model::pat (self->state.project(), patId), "data"), chId), "notes")[0], "s");
             const bool undone = self->state.undo();
             const auto report = "channel " + chId + ", pattern " + patId + ", front " + self->workspace.layout().front() + "\nbefore: " + before + "\nafter Ctrl+A, Up (handled "
-                              + juce::String (a ? "yes" : "no") + "/" + juce::String (up ? "yes" : "no") + "): " + after + "\nafter undo (" + juce::String (undone ? "yes" : "no") + "): " + pitches() + "\n";
+                              + juce::String (a ? "yes" : "no") + "/" + juce::String (up ? "yes" : "no") + "): " + after + "\nafter undo (" + juce::String (undone ? "yes" : "no") + "): " + pitches() + "\nCtrl+Q handled " + juce::String (q ? "yes" : "no") + ", first note start after quantize: " + juce::String (s0) + "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll-selftest.txt").replaceWithText (report);
             juce::JUCEApplicationBase::quit();
         });

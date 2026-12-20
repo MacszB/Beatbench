@@ -24,7 +24,12 @@ public:
     bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter);
 
     void paint (juce::Graphics&) override;
-    void resized() override { if (shownKey.isEmpty()) refresh(); } // first shown: scroll to the notes
+    void resized() override
+    {
+        toolsButton.setBounds (2, 2, KW - 4, 22);
+        if (shownKey.isEmpty())
+            refresh(); // first shown: scroll to the notes
+    }
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
@@ -44,6 +49,9 @@ private:
     int pitchAt (int y) const { return HI - static_cast<int> (std::floor ((y + scrollY) / static_cast<double> (rowH))); }
     int noteAt (juce::Point<int> p) const; // index in notes(), or -1
 
+    void showTools();
+    void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn);
+    juce::TextButton toolsButton { "Tools" };
     bool isSelected (const juce::var& n) const;
     void pruneSelection();
     model::ProjectState& state;

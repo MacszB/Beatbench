@@ -3,6 +3,8 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 
+#include <map>
+
 namespace bb::ui
 {
 namespace
@@ -17,7 +19,80 @@ juce::String noteName (int n)
 double q8 (double v) { return std::round (v / PianoRoll::FREE) * PianoRoll::FREE; }
 } // namespace
 
-PianoRoll::PianoRoll (model::ProjectState& st) : state (st) {}
+PianoRoll::PianoRoll (model::ProjectState& st) : state (st)
+{
+    toolsButton.setTooltip ("Tools: quantize, humanize, legato, strum, octave up or down (the selected notes, or all of them)");
+    toolsButton.onClick = [this] { showTools(); };
+    addAndMakeVisible (toolsButton);
+}
+
+void PianoRoll::applyTool (const std::function<void (juce::Array<juce::var>&, double)>& fn)
+{
+    // roll.js tools: the selected notes, or every note when none is selected; one undo step
+    auto* ns = notes().getArray();
+    if (ns == nullptr)
+        return;
+    pruneSelection();
+    juce::Array<juce::var> target = selection.isEmpty() ? *ns : selection;
+    state.commit();
+    fn (target, js::toNumber (model::curPat (state.project()), "len"));
+    state.changed();
+    repaint();
+}
+
+void PianoRoll::showTools()
+{
+    juce::PopupMenu m;
+    const double sz = 1; // the snap size (a step)
+    m.addItem ("Quantize starts (Ctrl+Q)", [this, sz] { applyTool ([sz] (auto& t, double len) {
+        for (auto& n : t) js::set (n, "s", q8 (juce::jlimit (0.0, len - std::min (js::toNumber (n, "l"), len), std::round (js::toNumber (n, "s") / sz) * sz))); }); });
+    m.addItem ("Quantize starts and lengths", [this, sz] { applyTool ([sz] (auto& t, double len) {
+        for (auto& n : t)
+        {
+            const double s = q8 (juce::jlimit (0.0, len - sz, std::round (js::toNumber (n, "s") / sz) * sz));
+            double l = std::round (js::toNumber (n, "l") / sz) * sz;
+            js::set (n, "s", s);
+            js::set (n, "l", q8 (juce::jlimit (sz, len - s, l == 0 ? sz : l)));
+        } }); });
+    m.addItem ("Humanize timing and velocity", [this] { applyTool ([] (auto& t, double len) {
+        juce::Random r;
+        for (auto& n : t)
+        {
+            const double v = js::isNullish (js::get (n, "v")) ? .8 : js::toNumber (n, "v");
+            js::set (n, "v", juce::jlimit (.1, 1.0, std::round (v * (.82 + r.nextDouble() * .3) * 100) / 100));
+            js::set (n, "s", q8 (juce::jlimit (0.0, len - js::toNumber (n, "l"), js::toNumber (n, "s") + (r.nextDouble() - .5) * .3)));
+        } }); });
+    m.addItem ("Legato (stretch to the next note)", [this] { applyTool ([this] (auto& t, double len) {
+        std::vector<double> starts;
+        for (auto& n : *notes().getArray()) starts.push_back (js::toNumber (n, "s"));
+        std::sort (starts.begin(), starts.end());
+        for (auto& n : t)
+        {
+            const double s = js::toNumber (n, "s");
+            double next = len;
+            for (auto x : starts) if (x > s + FREE / 2) { next = x; break; }
+            js::set (n, "l", q8 (next - s));
+        } }); });
+    m.addItem ("Strum chords", [this] { applyTool ([] (auto& t, double) {
+        std::map<double, std::vector<juce::var>> by;
+        for (auto& n : t) by[js::toNumber (n, "s")].push_back (n);
+        for (auto& [s, g] : by)
+        {
+            std::sort (g.begin(), g.end(), [] (auto& a, auto& b) { return js::toNumber (a, "p") < js::toNumber (b, "p"); });
+            for (size_t i = 0; i < g.size(); ++i)
+            {
+                const double d = static_cast<double> (i) * .25, l = js::toNumber (g[i], "l");
+                if (l > d + FREE) { js::set (g[i], "s", q8 (s + d)); js::set (g[i], "l", q8 (l - d)); }
+            }
+        } }); });
+    m.addItem ("Octave up", [this] { applyTool ([] (auto& t, double) {
+        for (auto& n : t) if (js::toNumber (n, "p") + 12 > HI) return;
+        for (auto& n : t) js::set (n, "p", js::toNumber (n, "p") + 12); }); });
+    m.addItem ("Octave down", [this] { applyTool ([] (auto& t, double) {
+        for (auto& n : t) if (js::toNumber (n, "p") - 12 < LO) return;
+        for (auto& n : t) js::set (n, "p", js::toNumber (n, "p") - 12); }); });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolsButton));
+}
 
 void PianoRoll::refresh()
 {
@@ -481,6 +556,12 @@ bool PianoRoll::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
         for (auto& n : *ns)
             selection.add (n);
         repaint();
+        return true;
+    }
+    if (ctrl && letter == 'q')
+    {
+        applyTool ([] (auto& t, double len) {
+            for (auto& n : t) js::set (n, "s", q8 (juce::jlimit (0.0, len - std::min (js::toNumber (n, "l"), len), std::round (js::toNumber (n, "s"))))); });
         return true;
     }
     if (ctrl && letter == 'd')

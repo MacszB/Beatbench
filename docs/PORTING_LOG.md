@@ -322,6 +322,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     where they came from), Ctrl+B duplicates after the selection (rounded up to a beat). Selected
     notes show in the accent with a light outline. Coordinate-click checks are flaky (first clicks
     get lost): prefer scripted self-tests (--play-selftest, --roll-selftest, --ab-selftest).
+    **Tools menu done** (button above the keys; Ctrl+Q): quantize starts, quantize starts and
+    lengths, humanize, legato, strum, octave up/down, on the selection or all notes, one undo step;
+    --roll-selftest confirms Ctrl+Q (0.375 -> 0). **Testing rule:** no synthetic mouse/keyboard
+    input (the user games on another monitor): use --*-selftest modes only.
     **Next:** slice
     tool
     (box select, Ctrl-click, Ctrl+A/C/V/B, Delete, arrows), slice tool, tools menu, pitch lane,
