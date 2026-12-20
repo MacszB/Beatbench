@@ -6,8 +6,9 @@ CMakeUserPresets.json
 # Steinberg ASIO SDK: downloaded by the user, not redistributed
 /external/asiosdk/
 
-# Golden renders produced locally (large); the zips the web app writes
-/reference/renders/*.zip
+# Golden renders produced locally (large, regenerated with tools/render-reference.html);
+# only their measurements (tests/fixtures/sounds/) are committed
+/reference/renders/
 
 # Editors and OS
 .vs/

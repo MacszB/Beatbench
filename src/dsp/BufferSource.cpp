@@ -43,7 +43,9 @@ void BufferSource::process (float* const* out, int numChannels, int numSamples) 
             if (playing && ! started)
             {
                 started = true;
-                position = offset * buffer->sampleRate;
+                // Chromium turns the offset into a whole frame (TimeToSampleFrame), so a
+                // random offset plays the samples unchanged instead of interpolating them.
+                position = std::round (offset * buffer->sampleRate);
                 endFrame = length;
                 if (duration >= 0 && ! loop)
                     endFrame = std::min<double> (length, position + duration * buffer->sampleRate);

@@ -173,6 +173,22 @@ void Oscillator::process (float* out, int n, const float* frequencyInput, const 
         frequency.process (fq, m, frequencyInput != nullptr ? frequencyInput + offset : nullptr);
         detune.process (dq, m, detuneInput != nullptr ? detuneInput + offset : nullptr);
 
+        // Chromium quirk: in the quantum where the oscillator starts (at frame `startFrame`),
+        // it reads the parameter values from the quantum's first frame on, not from its own
+        // start, so an event at the start time takes effect min(start, 128 - start) frames late.
+        int startFrame = -1;
+        for (int i = 0; i < m; ++i)
+        {
+            const double t = timeOrigin + static_cast<double> (samplesDone + offset + i) / sr;
+            if (t >= startTime)
+            {
+                const double prev = timeOrigin + static_cast<double> (samplesDone + offset + i - 1) / sr;
+                if (i > 0 && prev < startTime)
+                    startFrame = i;
+                break;
+            }
+        }
+
         for (int i = 0; i < m; ++i)
         {
             const double t = timeOrigin + static_cast<double> (samplesDone + offset + i) / sr;
@@ -182,7 +198,8 @@ void Oscillator::process (float* out, int n, const float* frequencyInput, const 
                 y = 0.0f;
                 continue;
             }
-            const double hz = std::clamp (fq[i] * std::pow (2.0, dq[i] / 1200.0), -sr / 2, sr / 2);
+            const int k = startFrame > 0 ? i - startFrame : i;
+            const double hz = std::clamp (fq[k] * std::pow (2.0, dq[k] / 1200.0), -sr / 2, sr / 2);
             const float* a = nullptr;
             const float* b = nullptr;
             float mix = 0.0f;

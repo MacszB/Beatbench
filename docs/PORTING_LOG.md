@@ -111,17 +111,35 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   output matches event for event (triggers, params, drives, ducks). core.js song queries
   (autoAt, songLen, clipLen...) are in the model. 63/63 tests pass in Debug and Release.
   **Later:** automatic sidechain (ascHit, rhythm), metronome, audio clips (vocal takes).
-- **Next step:** Phase 1, task 5: the 14 legacy sounds. Read audio.js `legacy` (line ~214)
-  and the SYN table; port each sound as a voice built from bb_dsp primitives (noise buffer
-  E.noiseBuf, oscillators, filters, envelopes), triggered from `NoteTrigger`s. Golden check
-  per the plan: `tools/render-reference.html` renders each sound in the browser (Edge) and
-  `bb-cli render-sounds`/`compare` checks 5 ms loudness within 1.5 dB, centroid 10%, tail 5%.
-  Tick plan item `mpdn4es4nd9.33947` when done.
+- **Phase 1, task 5 done:** the 14 legacy sounds. `engine/VoiceGraph` is a per-note Web Audio
+  graph (oscillators, buffer sources, biquads, gains, shapers; audio and audio-rate param
+  connections; topological order; built off the audio thread, process() allocation-free);
+  `engine/Voices` ports `legacy()` and `trig()`'s dispatch; `engine/RenderOne` ports
+  `A.renderOne`. Golden check: `tools/reference-server.mjs` + `tools/render-reference.html`
+  run the web app's own `renderOne` in Chromium (the built-in browser pane), 24 runs per sound;
+  `bb-cli golden-metrics` measures them into `tests/fixtures/sounds/legacy-44100.json`;
+  `bb-cli compare-sounds` and `GoldenSoundsTests` render natively and compare. All 14 pass:
+  loudness within 0.73 dB (most 0.05), centroid 0.2%, tail 0.2%. Noise sounds need averaging:
+  two native seeds alone differ by 2-4 dB in single 5 ms windows.
+  Two **Chromium behaviours** found and reproduced: (1) in the quantum where an oscillator starts,
+  its frequency/detune values are read from the quantum's first frame, so events at the start
+  arrive min(offset, 128 - offset) frames late (measured on 11 start positions); (2) a buffer
+  source's start offset is rounded to a whole frame. These also confirm the wavetables and
+  their normalisation match Chromium (tonal sounds within 0.02 dB).
+  To regenerate: `preview_start reference-server` (`.claude/launch.json`), open
+  `/tools/render-reference.html?set=legacy&runs=24`, then `bb-cli golden-metrics reference\renders\legacy-44100 tests\fixtures\sounds\legacy-44100.json`.
+- **Next step:** Phase 1, task 6: offline render + WAV export + `bb-cli render`. Port A.render:
+  build the Mixer, `sync` at 0 then dk = base, schedule the whole range through the Scheduler
+  into a target that creates voices (Voices) and forwards params/ducks to the Mixer, render
+  `lead + range * sd + (tail ? 3 : .4)` s, voices mixed into strip inputs per quantum. Then the
+  Phase 1 gate: the demo song renders natively (compare to the browser's `A.render`), the
+  legacy golden check passes, and an allocation counter shows no allocations in process().
+  Tick plan item `mpdn4es4nd9.33969` when done.
 
 ## Function table
 
 <!-- functions:begin -->
-1014 functions (todo 968, ported 30, verified 16). Regenerate with `node tools/list-functions.mjs`.
+1014 functions (todo 965, ported 31, verified 18). Regenerate with `node tools/list-functions.mjs`.
 
 | File | Function | Line | C++ | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -187,7 +205,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `A.sync` | 191 |  | todo |  |
 | audio.js | `keepVoice` | 196 |  | todo |  |
 | audio.js | `cutVoices` | 201 |  | todo |  |
-| audio.js | `legacy` | 214 |  | todo |  |
+| audio.js | `legacy` | 214 | src/engine/Voices.cpp | verified | golden check, tests/fixtures/sounds |
 | audio.js | `G` | 220 |  | todo |  |
 | audio.js | `osc` | 221 |  | todo |  |
 | audio.js | `noise` | 222 |  | todo |  |
@@ -198,7 +216,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `crushCurve` | 305 |  | todo |  |
 | audio.js | `pulse` | 311 |  | todo |  |
 | audio.js | `pwave` | 313 |  | todo |  |
-| audio.js | `trig` | 315 |  | todo |  |
+| audio.js | `trig` | 315 | src/engine/Voices.cpp | ported | legacy and step pitch; engines and sampler later |
 | audio.js | `vctx` | 325 |  | todo |  |
 | audio.js | `ins` | 332 |  | todo |  |
 | audio.js | `X.osc` | 338 |  | todo |  |
@@ -251,7 +269,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `A.smpPos` | 892 |  | todo |  |
 | audio.js | `A.previewSample` | 904 |  | todo |  |
 | audio.js | `A.previewPos` | 919 |  | todo |  |
-| audio.js | `A.renderOne` | 921 |  | todo |  |
+| audio.js | `A.renderOne` | 921 | src/engine/RenderOne.cpp | verified | golden check |
 | audio.js | `hash` | 933 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `grooveAt` | 934 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `B.isDrum` | 948 |  | todo |  |

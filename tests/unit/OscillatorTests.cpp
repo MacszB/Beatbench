@@ -136,3 +136,28 @@ TEST_CASE ("Oscillator: audio-rate frequency input (FM)", "[dsp][osc]")
     o.process (y.data(), 480, mod.data());
     CHECK (y[10] == Catch::Approx (std::sin (2 * pi * 1500 * 10 / sr)).margin (2e-4));
 }
+
+TEST_CASE ("Oscillator: Chromium reads params from the start quantum's first frame", "[dsp][osc]")
+{
+    // Measured in Chromium: a detune event at the start time takes effect
+    // min(offset, 128 - offset) frames late, offset = the start's frame within its quantum.
+    for (int startFrame : { 128 + 45, 384 + 57, 384 + 100, 256 })
+    {
+        Oscillator o;
+        o.prepare (44100);
+        o.setWave (PeriodicWave::basic (PeriodicWave::Basic::sine, 44100));
+        o.frequency.setValue (100);
+        const double start = startFrame / 44100.0;
+        o.detune.setValueAtTime (1200, start); // 200 Hz from the start, in theory
+        o.start (start);
+        std::vector<float> y (2048);
+        for (int i = 0; i < 2048; i += 128)
+            o.process (y.data() + i, 128);
+        const int pos = startFrame % 128, late = std::min (pos, 128 - pos) % 128;
+        // the phase after `late` frames at 100 Hz, then 200 Hz
+        const int k = late + 20;
+        const double phase = (late * 100.0 + 20 * 200.0) / 44100.0;
+        INFO ("start frame " << startFrame << ", late " << late);
+        CHECK (y[static_cast<size_t> (startFrame + k)] == Catch::Approx (std::sin (2 * pi * phase)).margin (2e-3));
+    }
+}

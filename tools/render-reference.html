@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beatbench reference renders</title>
+<style>body { font: 14px system-ui, sans-serif; background: #171a20; color: #dfe3ea; margin: 2rem; } #log { white-space: pre; color: #929bad; }</style>
+</head>
+<body>
+<h1>Beatbench reference renders</h1>
+<p>Renders sounds with the web app's own <code>BB.audio.renderOne</code> in this browser and saves the raw
+samples through <code>tools/reference-server.mjs</code>. Query: <code>?set=legacy|all&amp;rate=44100&amp;runs=1</code>.</p>
+<p id="status">Starting...</p>
+<div id="log"></div>
+<!-- the web app's own code, unchanged -->
+<script src="/reference/beatbench-web/core.js"></script>
+<script src="/reference/beatbench-web/sounds.js"></script>
+<script src="/reference/beatbench-web/audio.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), set = q.get('set') || 'legacy', rate = +(q.get('rate') || 44100), runs = +(q.get('runs') || 1);
+  const status = document.getElementById('status'), log = document.getElementById('log');
+  try {
+    const ids = Object.keys(BB.SOUNDS).filter(id => set == 'all' || !BB.SOUNDS[id].eng);
+    let n = 0;
+    for (const id of ids) {
+      // renderOne's defaults: p = root, dur .6, sec 3, vel .85, step true, tone .6.
+      // Several runs (<id>.<k>.f32) let noisy sounds be compared on average.
+      for (let k = 1; k <= runs; k++) {
+        const data = await BB.audio.renderOne(id, { sr: rate });
+        const name = runs > 1 ? `${id}.${k}` : id;
+        const r = await fetch(`/save?set=${set}&name=${encodeURIComponent(name)}&rate=${rate}`, { method: 'POST', body: data.buffer });
+        if (!r.ok) throw new Error(`saving ${name}: ${r.status}`);
+      }
+      n++;
+      log.textContent += `${id}\n`;
+      status.textContent = `${n} / ${ids.length}`;
+    }
+    status.textContent = `done ${n}`;
+    document.title = `done ${n}`;
+  } catch (e) {
+    status.textContent = 'error: ' + e.message;
+    document.title = 'error';
+  }
+})();
+</script>
+</body>
+</html>

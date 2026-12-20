@@ -132,13 +132,21 @@ add_library(bb_engine STATIC
     src/engine/Mixer.cpp
     src/engine/Mixer.h
     src/engine/Scheduler.cpp
-    src/engine/Scheduler.h)
+    src/engine/Scheduler.h
+    src/engine/VoiceGraph.cpp
+    src/engine/VoiceGraph.h
+    src/engine/Voices.cpp
+    src/engine/Voices.h
+    src/engine/RenderOne.cpp
+    src/engine/RenderOne.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
     src/io/WavWriter.h
+    src/io/Analysis.cpp
+    src/io/Analysis.h
     src/platform/AppPaths.cpp
     src/platform/AppPaths.h)
 target_include_directories(bb_io PUBLIC src)
@@ -232,7 +240,8 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/ConvolverTests.cpp
         tests/unit/BufferSourceTests.cpp
         tests/unit/MixerTests.cpp
-        tests/unit/SchedulerTests.cpp)
+        tests/unit/SchedulerTests.cpp
+        tests/unit/GoldenSoundsTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
