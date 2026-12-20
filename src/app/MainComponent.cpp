@@ -83,6 +83,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         rack.refresh();
         roll.refresh();
         playlist.refresh();
+        mixerView.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
@@ -91,6 +92,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("rack").setContent (&rack);
     workspace.window ("roll").setContent (&roll);
     workspace.window ("list").setContent (&playlist);
+    workspace.window ("mix").setContent (&mixerView);
+    mixerView.masterLevel = [this] { return meterLevel; };
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     roll.onAudition = [this] (const juce::var& ch, int pitch)
@@ -292,6 +295,35 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --mix-selftest: open the mixer, select the first channel's strip with a made-up click,
+    // save a picture of the app to %TEMP%\beatbench-mix-selftest.png and quit (no real input).
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--mix-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->workspace.layout().win ("mix").open)
+                self->workspace.toggle ("mix");
+            auto& mv = self->mixerView;
+            const juce::Point<float> p (8 + (ui::MixerView::stripW + 6) * 1 + ui::MixerView::stripW / 2.0f, 20);
+            mv.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
+                                            &mv, &mv, juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false));
+            juce::Timer::callAfterDelay (500, [self]
+            {
+                if (self == nullptr)
+                    return;
+                const auto img = self->createComponentSnapshot (self->getLocalBounds());
+                juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-mix-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (img, out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     initialiseAudio();
     startTimerHz (30);
     updatePinDots();
@@ -473,6 +505,8 @@ void MainComponent::timerCallback()
     if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         state.endGesture(); // a knob drag or tempo drag is one undo step
     debugView.setMeter (meterLevel);
+    if (workspace.layout().win ("mix").open)
+        mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);
 }
 
 void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }

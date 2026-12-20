@@ -349,7 +349,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     a screenshot (no input). Not yet: selection, slice, loop range, automation lanes, track menu,
     overview strip; `Beatbench.exe --list-selftest` (made-up mouse events through the playlist's own handlers)
     confirms place / move a bar / right-click delete.
-  - **Next step:** the mixer window, then
+  - **Mixer done (first part):** `ui/MixerView` in the mix window: master + a strip per channel (name,
+    number, pan, fader, mute/solo lights, master meter; selected strip outlined), the selected strip's
+    effects (EQ low/mid/high, reverb, delay, drive, width; master: width and the clipper mode), all
+    undoable. `--mix-selftest` saves a snapshot (Kick selected, effects shown). Not yet: per-channel
+    meters (needs per-strip metering in the engine), EQ curve and spectrum, sidechain box.
+  - **Next step:** playlist selection (box select, copy/paste/duplicate/delete), then
     the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.

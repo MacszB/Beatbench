@@ -12,6 +12,7 @@
 #include "ui/ChannelRack.h"
 #include "ui/PianoRoll.h"
 #include "ui/Playlist.h"
+#include "ui/MixerView.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -117,6 +118,7 @@ private:
     ui::ChannelRack rack { state };
     ui::PianoRoll roll { state };
     ui::Playlist playlist { state };
+    ui::MixerView mixerView { state };
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;
