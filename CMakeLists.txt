@@ -176,6 +176,13 @@ add_library(bb_dsp STATIC
 target_include_directories(bb_dsp PUBLIC src)
 target_link_libraries(bb_dsp PRIVATE bb_warnings)
 
+# The web app's fonts (assets/fonts, SIL OFL), for the app's look-and-feel
+juce_add_binary_data(bb_fonts
+    NAMESPACE FontData
+    HEADER_NAME FontData.h
+    SOURCES assets/fonts/Inter-Regular.ttf assets/fonts/Inter-Medium.ttf assets/fonts/Inter-SemiBold.ttf
+            assets/fonts/SpaceGrotesk-Medium.ttf assets/fonts/SpaceGrotesk-Bold.ttf)
+
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
@@ -208,8 +215,10 @@ target_sources(BeatbenchNative PRIVATE
     src/app/MainComponent.cpp
     src/app/SoundAbPanel.cpp
     src/app/SoundAbPanel.h
+    src/ui/Theme.cpp
+    src/ui/Theme.h
     src/app/MainComponent.h)
-target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_warnings)
 
 # ---------------------------------------------------------------------------
 # bb-cli: headless command-line tool

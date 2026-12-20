@@ -203,8 +203,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     SemiBold (from the official v4.1 release zip, extras/ttf) and Space Grotesk Medium and Bold (official
     repo, fonts/ttf/static; there is no static 600, Bold stands in). Licences `licenses/Inter-OFL.txt`,
     `licenses/SpaceGrotesk-OFL.txt`; THIRD_PARTY.json updated (licence check passes, 14 components).
-    Next: embed them with `juce_add_binary_data` (a `bb_fonts` target for the app), then build
-    `BeatbenchLookAndFeel` and the widgets (task 1).
+    Embedded with `juce_add_binary_data` (`bb_fonts`, namespace FontData).
+  - Task 1 in progress: `src/ui/Theme` (colour tokens, CSS color-mix, the embedded faces, and
+    `BeatbenchLookAndFeel`: Inter for every default font, bold = SemiBold, buttons with the web
+    gradient/border/radius 6, knobs with an accent value arc, faders) is the app's default look
+    (Main.cpp). **Next:** the shared widgets (`Lcd` in Space Grotesk 600-ish on the LCD gradient,
+    `Knob` with the plan's interactions, `Fader`, `Meter`), then the toolbar replacing the Phase 0
+    content (logo in Space Grotesk, hint LCD, transport, tempo and position LCDs, master knob +
+    meter, window buttons, undo/redo, Project, Export, Settings, Help); keep the A/B panel reachable
+    (a Debug window). Compare with the web app's toolbar (index.html, style.css).
 
 ## Function table
 
