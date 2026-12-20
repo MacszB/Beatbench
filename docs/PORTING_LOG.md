@@ -342,7 +342,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     outlined white .85, muted tracks at .35. Functions: geom, drawBg, drawRuler, patEvents, drawClip,
     drawAudioClip, draw, drawLane, tracks, chips, pickClip, sliceAt, boxSelect, onMove, end,
     zoomX/Y, fit, copy/paste/dup/delClips, key.
-  - **Next step (after the roll's slice tool, optional):** the playlist window, then the mixer, then
+  - **Playlist (first part) done:** `ui/Playlist` in the list window: ruler (click: start marker,
+    Alt: step), tracks, pattern clips with mini events and repeats, current pattern outlined, playhead
+    in Song mode; draw tool (click places the current pattern at the bar, drag moves across tracks,
+    right edge trims/repeats, right-click deletes, Alt by steps), scroll/zoom/track height. Seen in
+    a screenshot (no input). Not yet: selection, slice, loop range, automation lanes, track menu,
+    overview strip; add a --list-selftest before relying on them.
+  - **Next step:** the mixer window, then
     the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.

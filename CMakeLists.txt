@@ -253,6 +253,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/ChannelRack.h
     src/ui/PianoRoll.cpp
     src/ui/PianoRoll.h
+    src/ui/Playlist.cpp
+    src/ui/Playlist.h
     src/ui/Icons.h
     src/app/MainComponent.h)
 target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)

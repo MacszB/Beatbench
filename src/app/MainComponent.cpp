@@ -82,6 +82,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         live.setProject (state.project());
         rack.refresh();
         roll.refresh();
+        playlist.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
@@ -89,6 +90,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     engine.setLivePlayer (&live);
     workspace.window ("rack").setContent (&rack);
     workspace.window ("roll").setContent (&roll);
+    workspace.window ("list").setContent (&playlist);
+    playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
+    playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     roll.onAudition = [this] (const juce::var& ch, int pitch)
     {
         const auto type = js::get (ch, "type").toString();

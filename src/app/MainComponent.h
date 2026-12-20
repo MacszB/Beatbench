@@ -11,6 +11,7 @@
 #include "ui/Browser.h"
 #include "ui/ChannelRack.h"
 #include "ui/PianoRoll.h"
+#include "ui/Playlist.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -115,6 +116,7 @@ private:
     ui::Toast toast;
     ui::ChannelRack rack { state };
     ui::PianoRoll roll { state };
+    ui::Playlist playlist { state };
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;
