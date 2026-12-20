@@ -71,7 +71,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   **To verify** against golden renders: the resampler kernel sizes and alignment follow my
   reading of Chromium's UpSampler/DownSampler, not its source. **To optimise:** the
   resamplers shift their history every sample (use a ring buffer before Phase 2 load tests).
-- **Next step:** the rest of Phase 1, task 2, the DSP primitives in `src/dsp/`, each with
+- `Oscillator` + `PeriodicWave` done: Chromium-style tables (4096 at 44.1/48 kHz, 36 ranges,
+  a third of an octave each, Chromium's +1 range offset, mix of two tables, linear
+  interpolation), built-ins normalised on the fullest table (a 100 Hz saw peaks near 0.95),
+  custom waves with optional normalisation, start/stop, detune, audio-rate inputs.
+  **To verify** against golden renders: built-in normalisation and the range offset.
+  43/43 tests pass in Debug and Release.
+- **Next step:** the rest of Phase 1, task 2 (left: `DynamicsCompressor`, `Convolver`,
+  `BufferSource`, `Analyser`). Original list for reference: the DSP primitives in `src/dsp/`, each with
   AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
   cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
   Q, shelves' fixed slope; coefficients per sample while params move), `Oscillator`
