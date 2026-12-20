@@ -138,7 +138,9 @@ add_library(bb_engine STATIC
     src/engine/Voices.cpp
     src/engine/Voices.h
     src/engine/RenderOne.cpp
-    src/engine/RenderOne.h)
+    src/engine/RenderOne.h
+    src/engine/SongRender.cpp
+    src/engine/SongRender.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -241,7 +243,9 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/BufferSourceTests.cpp
         tests/unit/MixerTests.cpp
         tests/unit/SchedulerTests.cpp
-        tests/unit/GoldenSoundsTests.cpp)
+        tests/unit/GoldenSoundsTests.cpp
+        tests/unit/CompressorGoldenTests.cpp
+        tests/unit/AllocationTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)

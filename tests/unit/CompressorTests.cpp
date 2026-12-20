@@ -62,12 +62,11 @@ TEST_CASE ("Compressor: quiet signals get the makeup gain after the 6 ms look-ah
     bb::dsp::Compressor c;
     c.prepare (sr);
     apply (c, glue);
-    // Chromium's detector starts at 0, so the gain dips at start-up: settle on silence first.
-    std::vector<float> x (96000, 0.0f), y (96000);
+    // No start-up dip (Chromium's detector starts at 0 and clamps the gain for a second).
+    std::vector<float> x (2048, 0.0f), y (2048);
     const float* in[] = { x.data() };
     float* out[] = { y.data() };
-    c.process (in, out, 1, 96000);
-    x[0] = 0.001f; // an impulse far below the threshold
+    x[0] = 0.001f; // an impulse far below the threshold, at once
     c.process (in, out, 1, 2048);
     const int preDelay = static_cast<int> (0.006 * sr); // 288
     CHECK (y[static_cast<size_t> (preDelay - 1)] == 0.0f);

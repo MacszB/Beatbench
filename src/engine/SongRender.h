@@ -1,0 +1,84 @@
+#pragma once
+
+#include "engine/Mixer.h"
+#include "engine/Scheduler.h"
+#include "engine/Voices.h"
+
+#include <functional>
+#include <vector>
+
+namespace bb::engine
+{
+// audio.js A.render: the song, its loop or the current pattern, rendered offline through
+// the same mixer, scheduler and voices as playback. The schedule is made up front (as the
+// web app does in an OfflineAudioContext); voices are built just before their quantum.
+struct SongRenderOptions
+{
+    juce::String what = "song"; // song | loop | pattern
+    int repeats = 1;            // pattern repeats
+    bool tail = true;           // 3 s of tail, else 0.4 s
+    double sampleRate = 44100;
+    unsigned seed = 1;          // noise and the reverb impulse (Math.random in the web app)
+    bool bypassDynamics = false; // diagnostics
+    std::function<void (double)> onProgress;
+};
+
+struct SongRenderResult
+{
+    std::vector<float> left, right;
+    double seconds = 0;
+    int voicesPlayed = 0;
+};
+
+SongRenderResult renderSong (const juce::var& project, const SongRenderOptions& options = {},
+                             const model::SoundCatalog& sounds = model::SoundCatalog::builtIn());
+
+// The export's level rule (export.js encode): turned down only if the peak is above
+// -0.2 dB, so the file never clips. Returns the gain it applied.
+double exportGain (const std::vector<float>& left, const std::vector<float>& right);
+
+// The renderer's moving parts, for tests and the live engine to reuse.
+class VoiceMixer final : public ScheduleTarget
+{
+public:
+    VoiceMixer (Mixer& mixer, VoiceContext& context, const model::SoundCatalog& sounds);
+
+    void setProject (const juce::var& project) { S = project; }
+
+    // ScheduleTarget: params, drives and ducks go to the mixer; notes are kept in time order.
+    void trigger (const NoteTrigger& note) override;
+    void setParam (const juce::String& id, Param which, double value, double t, double tc) override { mixer.setParam (id, which, value, t, tc); }
+    void setDrive (const juce::String& id, double d) override { mixer.setDrive (id, d); }
+    void duck (const juce::String& id, double t, double amount, double release) override { mixer.duck (id, t, amount, release); }
+
+    // One quantum (n <= 128): buildVoices() makes the voices that start before its end (it
+    // allocates: in the app it runs off the audio thread), playQuantum() plays every voice into
+    // its strip and runs the mixer (no allocation). renderQuantum() does both.
+    void buildVoices (int n);
+    void playQuantum (float* const* out, int offset, int n) noexcept;
+    void renderQuantum (float* const* out, int offset, int n)
+    {
+        buildVoices (n);
+        playQuantum (out, offset, n);
+    }
+
+    int voicesPlayed() const noexcept { return played; }
+    size_t activeVoices() const noexcept { return active.size(); }
+
+private:
+    struct Active
+    {
+        std::unique_ptr<VoiceGraph> voice;
+        Strip* strip;
+    };
+    Mixer& mixer;
+    VoiceContext& cx;
+    const model::SoundCatalog& sounds;
+    juce::var S;
+    std::vector<NoteTrigger> pending; // sorted by time once scheduling is done
+    size_t next = 0;
+    bool sorted = false;
+    std::vector<Active> active;
+    int played = 0;
+};
+} // namespace bb::engine

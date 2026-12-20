@@ -3,7 +3,6 @@
 #include "model/JsValue.h"
 
 #include <cmath>
-#include <random>
 #include <set>
 
 namespace bb::engine
@@ -56,16 +55,14 @@ std::vector<float> clipCurve (const juce::String& mode)
     return c;
 }
 
-std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, unsigned seed)
+std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, dsp::JsRandom& random)
 {
-    const int n = static_cast<int> (sampleRate * seconds);
+    const int n = static_cast<int> (sampleRate * seconds); // ac.sampleRate * sec | 0
     const double fade = sampleRate * .012;
-    std::mt19937 rng (seed);
-    std::uniform_real_distribution<double> uni (0.0, 1.0);
     std::vector<std::vector<float>> ir (2, std::vector<float> (static_cast<size_t> (n)));
     for (auto& ch : ir)
         for (int i = 0; i < n; ++i)
-            ch[static_cast<size_t> (i)] = static_cast<float> ((uni (rng) * 2 - 1) * std::pow (1 - static_cast<double> (i) / n, 2.6)
+            ch[static_cast<size_t> (i)] = static_cast<float> ((random.next() * 2 - 1) * std::pow (1 - static_cast<double> (i) / n, 2.6)
                                                               * std::min (1.0, i / fade));
     return ir;
 }
@@ -144,7 +141,7 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
 }
 
 // ---------------------------------------------------------------------------
-void Mixer::prepare (double sampleRate, double startTime, unsigned seed)
+void Mixer::prepare (double sampleRate, double startTime, dsp::JsRandom& random)
 {
     sr = sampleRate;
     startSeconds = startTime;
@@ -179,7 +176,7 @@ void Mixer::prepare (double sampleRate, double startTime, unsigned seed)
     bq (revLp, dsp::Biquad::Type::lowpass, 6500);
     revHp.prepare (sampleRate, startTime);
     revLp.prepare (sampleRate, startTime);
-    reverb.setImpulseResponse (reverbImpulse (sampleRate, 2.6, seed), sampleRate, true);
+    reverb.setImpulseResponse (reverbImpulse (sampleRate, 2.6, random), sampleRate, true);
 
     delayLine = dsp::Delay (2.0);
     delayLine.prepare (sampleRate, 2, startTime);
@@ -321,7 +318,9 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     reverb.process (revIn.channels(), scratch.channels(), 2, n);
     masterIn.addFrom (scratch, n, .9f);
 
-    // delay: dlyIn -> delay -> lowpass 3200 -> (x .38 back into the delay) and x .7 -> masterIn
+    // delay: dlyIn -> delay -> lowpass 3200 -> (x .38 back into the delay) and x .7 -> masterIn.
+    // The delay is at least one quantum, so reading this block before writing it keeps the
+    // feedback sample-exact (Chromium adds a 128-frame block per pass: not reproduced).
     delayLine.read (scratch.channels(), 2, n);
     delayLp.process (scratch.channels(), scratch.channels(), 2, n);
     for (int i = 0; i < n; ++i)
@@ -344,7 +343,8 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
         scratch.l[i] = ll[i] * l + rl[i] * r;
         scratch.r[i] = lr[i] * l + rr[i] * r;
     }
-    glue.process (scratch.channels(), scratch.channels(), 2, n);
+    if (! bypassDynamics)
+        glue.process (scratch.channels(), scratch.channels(), 2, n);
     cpre.process (g, n);
     for (int i = 0; i < n; ++i)
     {
@@ -352,7 +352,8 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
         scratch.r[i] *= g[i];
     }
     clipper.process (scratch.channels(), scratch.channels(), 2, n);
-    limiter.process (scratch.channels(), scratch.channels(), 2, n);
+    if (! bypassDynamics)
+        limiter.process (scratch.channels(), scratch.channels(), 2, n);
     master.process (g, n);
     for (int i = 0; i < n; ++i)
     {

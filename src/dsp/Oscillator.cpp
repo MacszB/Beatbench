@@ -162,6 +162,7 @@ void Oscillator::prepare (double sampleRate, double startAt) noexcept
     samplesDone = 0;
     now = startAt;
     phase = 0.0;
+    running = false;
 }
 
 void Oscillator::process (float* out, int n, const float* frequencyInput, const float* detuneInput) noexcept
@@ -173,22 +174,6 @@ void Oscillator::process (float* out, int n, const float* frequencyInput, const 
         frequency.process (fq, m, frequencyInput != nullptr ? frequencyInput + offset : nullptr);
         detune.process (dq, m, detuneInput != nullptr ? detuneInput + offset : nullptr);
 
-        // Chromium quirk: in the quantum where the oscillator starts (at frame `startFrame`),
-        // it reads the parameter values from the quantum's first frame on, not from its own
-        // start, so an event at the start time takes effect min(start, 128 - start) frames late.
-        int startFrame = -1;
-        for (int i = 0; i < m; ++i)
-        {
-            const double t = timeOrigin + static_cast<double> (samplesDone + offset + i) / sr;
-            if (t >= startTime)
-            {
-                const double prev = timeOrigin + static_cast<double> (samplesDone + offset + i - 1) / sr;
-                if (i > 0 && prev < startTime)
-                    startFrame = i;
-                break;
-            }
-        }
-
         for (int i = 0; i < m; ++i)
         {
             const double t = timeOrigin + static_cast<double> (samplesDone + offset + i) / sr;
@@ -198,8 +183,14 @@ void Oscillator::process (float* out, int n, const float* frequencyInput, const 
                 y = 0.0f;
                 continue;
             }
-            const int k = startFrame > 0 ? i - startFrame : i;
-            const double hz = std::clamp (fq[k] * std::pow (2.0, dq[k] / 1200.0), -sr / 2, sr / 2);
+            const double hz = std::clamp (fq[i] * std::pow (2.0, dq[i] / 1200.0), -sr / 2, sr / 2);
+            if (! running)
+            {
+                // Sub-sample accurate start: a start between two frames begins at the phase
+                // it has reached by the first frame (Chromium does this only sometimes).
+                running = true;
+                phase = (t - startTime) * hz * wave->tableSize();
+            }
             const float* a = nullptr;
             const float* b = nullptr;
             float mix = 0.0f;

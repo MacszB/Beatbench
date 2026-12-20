@@ -8,7 +8,7 @@
 <body>
 <h1>Beatbench reference renders</h1>
 <p>Renders sounds with the web app's own <code>BB.audio.renderOne</code> in this browser and saves the raw
-samples through <code>tools/reference-server.mjs</code>. Query: <code>?set=legacy|all&amp;rate=44100&amp;runs=1</code>.</p>
+samples through <code>tools/reference-server.mjs</code>. Query: <code>?set=legacy|all&amp;rate=44100&amp;runs=1</code>, or <code>?set=song&amp;song=demo&amp;runs=8</code> for the demo song; add <code>&amp;seed=N</code> for seeded (matchable) renders.</p>
 <p id="status">Starting...</p>
 <div id="log"></div>
 <!-- the web app's own code, unchanged -->
@@ -19,17 +19,45 @@ samples through <code>tools/reference-server.mjs</code>. Query: <code>?set=legac
 (async () => {
   const q = new URLSearchParams(location.search), set = q.get('set') || 'legacy', rate = +(q.get('rate') || 44100), runs = +(q.get('runs') || 1);
   const status = document.getElementById('status'), log = document.getElementById('log');
+  // ?seed=N: Math.random becomes mulberry32 (the engine's dsp::JsRandom), reseeded with N + run - 1
+  // right before each render, so renders with random parts can be matched sample for sample.
+  const seed = q.get('seed');
+  const mulberry32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const reseed = k => { if (seed != null) Math.random = mulberry32(+seed + k - 1); };
   try {
+    const save = async (name, body, ext = 'f32') => {
+      const r = await fetch(`/save?set=${set}&name=${encodeURIComponent(name)}&rate=${rate}&ext=${ext}`, { method: 'POST', body });
+      if (!r.ok) throw new Error(`saving ${name}: ${r.status}`);
+    };
+    // ?song=demo: the demo song through the web app's own offline export render (A.render),
+    // saved as <song>-L.<k>.f32 and <song>-R.<k>.f32, with the project as <song>-project.json.
+    if (q.get('song')) {
+      const song = q.get('song');
+      BB.L = BB.L || { cfg: {} };
+      BB.asc = BB.asc || (() => ({ on: false, src: 'auto', chans: {}, trig: [] })); // shell.js is not loaded: sidechain off, as in the demo
+      BB.S = BB.demo();
+      await save(`${song}-project`, JSON.stringify(BB.S), 'json');
+      for (let k = 1; k <= runs; k++) {
+        reseed(k);
+        const { buffer } = await BB.audio.render({ what: 'song', sampleRate: rate });
+        await save(`${song}-L.${k}`, buffer.getChannelData(0).slice().buffer);
+        await save(`${song}-R.${k}`, buffer.getChannelData(1).slice().buffer);
+        status.textContent = `${k} / ${runs}`;
+      }
+      status.textContent = `done ${runs}`;
+      document.title = `done ${runs}`;
+      return;
+    }
     const ids = Object.keys(BB.SOUNDS).filter(id => set == 'all' || !BB.SOUNDS[id].eng);
     let n = 0;
     for (const id of ids) {
       // renderOne's defaults: p = root, dur .6, sec 3, vel .85, step true, tone .6.
       // Several runs (<id>.<k>.f32) let noisy sounds be compared on average.
       for (let k = 1; k <= runs; k++) {
+        reseed(k);
         const data = await BB.audio.renderOne(id, { sr: rate });
         const name = runs > 1 ? `${id}.${k}` : id;
-        const r = await fetch(`/save?set=${set}&name=${encodeURIComponent(name)}&rate=${rate}`, { method: 'POST', body: data.buffer });
-        if (!r.ok) throw new Error(`saving ${name}: ${r.status}`);
+        await save(name, data.buffer);
       }
       n++;
       log.textContent += `${id}\n`;

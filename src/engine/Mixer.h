@@ -3,6 +3,7 @@
 #include "dsp/Biquad.h"
 #include "dsp/Compressor.h"
 #include "dsp/Convolver.h"
+#include "dsp/JsRandom.h"
 #include "dsp/Primitives.h"
 #include "engine/Scheduler.h"
 
@@ -75,9 +76,14 @@ private:
 class Mixer
 {
 public:
-    // Builds the shared buses (reverb impulse from `seed`, as impulse() in audio.js but
-    // repeatable). Not real-time safe.
-    void prepare (double sampleRate, double startTime = 0.0, unsigned seed = 1);
+    // Builds the shared buses; the reverb impulse takes its noise from `random` (audio.js
+    // impulse() with Math.random). Not real-time safe.
+    void prepare (double sampleRate, double startTime, dsp::JsRandom& random);
+    void prepare (double sampleRate, double startTime = 0.0, unsigned seed = 1)
+    {
+        dsp::JsRandom random (seed);
+        prepare (sampleRate, startTime, random);
+    }
 
     double sampleRate() const noexcept { return sr; }
     double time() const noexcept { return now; }
@@ -104,6 +110,9 @@ public:
     dsp::AutomatedParam cpre, master;
     dsp::Delay delayLine { 2.0 };
 
+    // Diagnostics: leave the glue compressor and the limiter out.
+    bool bypassDynamics = false;
+
 private:
     void processQuantum (float* const* out, int offset, int n) noexcept;
 
@@ -123,5 +132,5 @@ private:
 std::vector<float> driveCurve (double d);
 std::vector<float> clipCurve (const juce::String& mode);
 // impulse(ac, sec): stereo noise decaying as (1 - i/n)^2.6 with a 12 ms fade-in.
-std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, unsigned seed);
+std::vector<std::vector<float>> reverbImpulse (double sampleRate, double seconds, dsp::JsRandom& random);
 } // namespace bb::engine

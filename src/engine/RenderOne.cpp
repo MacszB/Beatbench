@@ -10,7 +10,7 @@ std::vector<float> renderOne (const juce::String& type, const RenderOneOptions& 
 {
     VoiceContext cx;
     cx.sampleRate = o.sampleRate;
-    cx.random.seed (o.seed);
+    cx.random = dsp::JsRandom (o.seed);
     cx.noise = VoiceContext::makeNoise (o.sampleRate, cx.random);
 
     auto ch = js::object();
@@ -23,7 +23,7 @@ std::vector<float> renderOne (const juce::String& type, const RenderOneOptions& 
 
     NoteTrigger note;
     note.channelId = "_r";
-    note.time = .01;
+    note.time = o.start;
     note.pitch = o.pitch;
     note.duration = o.duration;
     note.velocity = o.velocity;

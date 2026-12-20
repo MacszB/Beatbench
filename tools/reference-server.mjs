@@ -2,7 +2,8 @@
 // run tools/render-reference.html against the web app's own code, and saves what it renders.
 //
 //   GET  /<path>                  a file of the repository (read only)
-//   POST /save?set=<set>&name=<id>&rate=<hz>   raw float32 samples -> reference/renders/<set>-<hz>/<id>.f32
+//   POST /save?set=<set>&name=<id>&rate=<hz>[&ext=json]   raw float32 samples (or JSON)
+//                                -> reference/renders/<set>-<hz>/<id>.f32 (.json)
 //
 // Usage: node tools/reference-server.mjs   (stop with Ctrl+C)
 
@@ -20,12 +21,13 @@ http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   if (req.method == 'POST' && url.pathname == '/save') {
     const set = url.searchParams.get('set') || 'legacy', name = url.searchParams.get('name') || '', rate = url.searchParams.get('rate') || '44100';
+    const ext = url.searchParams.get('ext') == 'json' ? 'json' : 'f32';
     if (!safe(set) || !safe(name) || !/^\d+$/.test(rate)) { res.writeHead(400); res.end('bad name'); return; }
     const dir = path.join(repo, 'reference', 'renders', `${set}-${rate}`);
     fs.mkdirSync(dir, { recursive: true });
     const chunks = [];
     req.on('data', c => chunks.push(c));
-    req.on('end', () => { fs.writeFileSync(path.join(dir, `${name}.f32`), Buffer.concat(chunks)); res.writeHead(200); res.end('ok'); });
+    req.on('end', () => { fs.writeFileSync(path.join(dir, `${name}.${ext}`), Buffer.concat(chunks)); res.writeHead(200); res.end('ok'); });
     return;
   }
   const file = path.normalize(path.join(repo, decodeURIComponent(url.pathname)));

@@ -34,6 +34,8 @@ struct Comparison
     int worstWindow = -1;
     double centroidError = 0;   // relative
     double tailError = 0;       // relative
+    double energyDiffDb = 0;    // whole-sound energy, native minus reference
+    double windowsWithin = 1;   // share of counted windows within the envelope tolerance
     juce::String summary() const;
 };
 

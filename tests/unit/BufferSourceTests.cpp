@@ -78,3 +78,22 @@ TEST_CASE ("BufferSource: loops between loopStart and loopEnd, stops on time", "
     CHECK (y[49] == 19.0f);
     CHECK (y[50] == 0.0f);
 }
+
+TEST_CASE ("BufferSource: Chromium's whole-frame offset and sub-sample start", "[dsp][bufsrc]")
+{
+    // Measured in Chromium (ramp buffer, value = index): see the porting log
+    struct Case { double startFrame, offsetFrames, rate; int firstFrame; float value; };
+    for (const auto& c : { Case { 100.3, 0, 1, 101, .7f }, Case { 100.7, 0, 1, 101, .3f }, Case { 100.3, 10.4, 1, 101, 10.7f },
+                           Case { 100, 10.4, 1, 100, 10.0f }, Case { 100.5, 0, 2, 101, 1.0f } })
+    {
+        bb::dsp::BufferSource s;
+        s.prepare (sr);
+        s.setBuffer (ramp (400));
+        s.playbackRate.setValue (static_cast<float> (c.rate));
+        s.start (c.startFrame / sr, c.offsetFrames / sr);
+        const auto y = play (s, 256);
+        INFO ("start " << c.startFrame << " offset " << c.offsetFrames);
+        CHECK (y[static_cast<size_t> (c.firstFrame - 1)] == 0.0f);
+        CHECK (y[static_cast<size_t> (c.firstFrame)] == Catch::Approx (c.value).margin (1e-4));
+    }
+}

@@ -116,26 +116,30 @@ void Delay::process (const float* const* in, float* const* out, int numChannels,
 void Delay::read (float* const* out, int numChannels, int numSamples) noexcept
 {
     numChannels = std::min (numChannels, static_cast<int> (lines.size()));
-    float d[quantum];
+    float d[2][quantum];
     for (int offset = 0; offset < numSamples; offset += quantum)
     {
         const int n = std::min (quantum, numSamples - offset);
-        delayTime.process (d, n);
-        for (int i = 0; i < n; ++i)
+        // one delay time for every channel (Chromium reads its automation once per channel,
+        // gliding twice as fast with stereo: a defect, not reproduced)
+        delayTime.process (d[0], n);
+        std::copy (d[0], d[0] + n, d[1]);
+        for (int ch = 0; ch < numChannels; ++ch)
         {
-            // sample i of this block is written later, at writeIndex + i
-            const double delaySamples = std::clamp (static_cast<double> (d[i]), minDelay, maxDelay) * sr;
-            double readPos = writeIndex + offset + i - delaySamples;
-            while (readPos < 0)
-                readPos += size;
-            while (readPos >= size)
-                readPos -= size;
-            const int r0 = static_cast<int> (readPos);
-            const int r1 = r0 + 1 < size ? r0 + 1 : 0;
-            const auto frac = static_cast<float> (readPos - r0);
-            for (int ch = 0; ch < numChannels; ++ch)
+            const auto& line = lines[static_cast<size_t> (ch)];
+            const float* dt = d[std::min (ch, 1)];
+            for (int i = 0; i < n; ++i)
             {
-                const auto& line = lines[static_cast<size_t> (ch)];
+                // sample i of this block is written later, at writeIndex + i
+                const double delaySamples = std::clamp (static_cast<double> (dt[i]), minDelay, maxDelay) * sr;
+                double readPos = writeIndex + offset + i - delaySamples;
+                while (readPos < 0)
+                    readPos += size;
+                while (readPos >= size)
+                    readPos -= size;
+                const int r0 = static_cast<int> (readPos);
+                const int r1 = r0 + 1 < size ? r0 + 1 : 0;
+                const auto frac = static_cast<float> (readPos - r0);
                 const float a = line[static_cast<size_t> (r0)], b = line[static_cast<size_t> (r1)];
                 out[ch][offset + i] = a + (b - a) * frac;
             }

@@ -51,14 +51,13 @@ const Syn& synFor (const juce::String& type)
 }
 } // namespace
 
-std::shared_ptr<const dsp::AudioData> VoiceContext::makeNoise (double sampleRate, std::mt19937& random)
+std::shared_ptr<const dsp::AudioData> VoiceContext::makeNoise (double sampleRate, dsp::JsRandom& random)
 {
     auto d = std::make_shared<dsp::AudioData>();
     d->sampleRate = sampleRate;
     d->channels.assign (1, std::vector<float> (static_cast<size_t> (sampleRate * 2)));
-    std::uniform_real_distribution<double> uni (0.0, 1.0);
-    for (auto& v : d->channels[0])
-        v = static_cast<float> (uni (random) * 2 - 1);
+    for (auto& v : d->channels[0]) // Math.random() * 2 - 1
+        v = static_cast<float> (random.next() * 2 - 1);
     return d;
 }
 

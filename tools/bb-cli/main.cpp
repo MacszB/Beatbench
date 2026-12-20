@@ -1,5 +1,6 @@
 // bb-cli: Beatbench's headless command-line tool.
-// Commands: version, tone, devices, play-tone, render-sound, golden-metrics, compare-sounds.
+// Commands: version, tone, devices, play-tone, render, render-sound, golden-metrics,
+// compare-sounds, compare-song.
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_core/juce_core.h>
@@ -7,6 +8,8 @@
 
 #include "engine/AudioEngine.h"
 #include "engine/RenderOne.h"
+#include "engine/SongRender.h"
+#include "model/Project.h"
 #include "io/Analysis.h"
 #include "io/WavWriter.h"
 #include "model/JsValue.h"
@@ -29,6 +32,11 @@ void printUsage()
                  "  bb-cli play-tone [--type ASIO] [--device NAME] [--seconds S] [--rate HZ] [--buffer N] [--inputs N]\n"
                  "      Plays the test tone live through a device and reports what happened.\n"
                  "      Default device: the first whose name contains Yamaha or Steinberg.\n"
+                 "  bb-cli render <project.json|--demo> <out.wav> [--what song|loop|pattern] [--repeats N]\n"
+                 "               [--no-tail] [--rate HZ] [--bits 16|24|32] [--seed N]\n"
+                 "      Renders a project offline, as the web app's export (no MP3 yet).\n"
+                 "  bb-cli compare-song <metrics.json> <project.json> [--seed N] [--wav out.wav]\n"
+                 "      Renders the project natively as often as the browser did and compares both sides.\n"
                  "  bb-cli render-sound <type> <out.wav|out.f32> [--rate HZ] [--pitch MIDI] [--tone T] [--seed N]\n"
                  "      One sound on its own, as the web app's renderOne (no mixer).\n"
                  "  bb-cli golden-metrics <dir-of-.f32> <out.json> [--rate HZ]\n"
@@ -279,7 +287,133 @@ bb::engine::RenderOneOptions renderOptions (const juce::StringArray& args, doubl
         o.pitch = getOption (args, "--pitch", 60);
     o.tone = getOption (args, "--tone", .6);
     o.seed = static_cast<unsigned> (getOption (args, "--seed", 1));
+    o.start = getOption (args, "--start", .01);
+    o.velocity = getOption (args, "--vel", .85);
     return o;
+}
+
+bool loadProject (const juce::String& arg, juce::var& project)
+{
+    if (arg == "--demo")
+    {
+        project = bb::model::demo();
+        return true;
+    }
+    const auto file = juce::File::getCurrentWorkingDirectory().getChildFile (arg);
+    bb::model::ProjectFile pf;
+    if (auto r = bb::model::readProjectText (file.loadFileAsString(), pf); r.failed())
+    {
+        std::cerr << file.getFullPathName() << ": " << r.getErrorMessage() << "\n";
+        return false;
+    }
+    project = pf.project;
+    return true;
+}
+
+int runRender (const juce::StringArray& args)
+{
+    if (args.size() < 3)
+    {
+        printUsage();
+        return 2;
+    }
+    juce::var project;
+    if (! loadProject (args[1], project))
+        return 1;
+    bb::engine::SongRenderOptions o;
+    o.what = getStringOption (args, "--what", "song");
+    o.repeats = static_cast<int> (getOption (args, "--repeats", 1));
+    o.tail = ! args.contains ("--no-tail");
+    o.sampleRate = getOption (args, "--rate", 44100);
+    o.seed = static_cast<unsigned> (getOption (args, "--seed", 1));
+    o.bypassDynamics = args.contains ("--no-dynamics"); // diagnostics
+    const int bits = static_cast<int> (getOption (args, "--bits", 24));
+    int lastPercent = -1;
+    o.onProgress = [&lastPercent] (double f)
+    {
+        const int p = static_cast<int> (f * 100);
+        if (p / 10 != lastPercent / 10)
+            std::cout << "  " << p << "%\n";
+        lastPercent = p;
+    };
+
+    const auto start = juce::Time::getMillisecondCounterHiRes();
+    const auto r = bb::engine::renderSong (project, o);
+    const double took = (juce::Time::getMillisecondCounterHiRes() - start) / 1000;
+    const double gain = bb::engine::exportGain (r.left, r.right);
+
+    juce::AudioBuffer<float> buffer (2, static_cast<int> (r.left.size()));
+    buffer.copyFrom (0, 0, r.left.data(), static_cast<int> (r.left.size()), static_cast<float> (gain));
+    buffer.copyFrom (1, 0, r.right.data(), static_cast<int> (r.right.size()), static_cast<float> (gain));
+    const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (args[2]);
+    if (auto w = bb::io::writeWav (out, buffer, o.sampleRate, bits); w.failed())
+    {
+        std::cerr << w.getErrorMessage() << "\n";
+        return 1;
+    }
+    if (args.contains ("--f32")) // raw float32 sides too, as the browser renders are saved
+    {
+        out.withFileExtension ("").getSiblingFile (out.getFileNameWithoutExtension() + "-L.f32").replaceWithData (r.left.data(), r.left.size() * sizeof (float));
+        out.getSiblingFile (out.getFileNameWithoutExtension() + "-R.f32").replaceWithData (r.right.data(), r.right.size() * sizeof (float));
+    }
+    std::cout << "Wrote " << out.getFullPathName() << ": " << juce::String (r.seconds, 2) << " s, " << r.voicesPlayed << " notes, peak "
+              << juce::String (20 * std::log10 (std::max (1e-9f, buffer.getMagnitude (0, buffer.getNumSamples()) / static_cast<float> (gain))), 2)
+              << " dBFS, export gain " << juce::String (20 * std::log10 (gain), 2) << " dB, rendered in " << juce::String (took, 2) << " s ("
+              << juce::String (r.seconds / took, 1) << "x real time)\n";
+    return 0;
+}
+
+int runCompareSong (const juce::StringArray& args)
+{
+    if (args.size() < 3)
+    {
+        printUsage();
+        return 2;
+    }
+    const auto reference = juce::JSON::parse (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+    auto* refs = reference.getDynamicObject();
+    juce::var project;
+    if (refs == nullptr || ! loadProject (args[2], project))
+        return 2;
+
+    // the metrics hold <song>-L and <song>-R; render as many runs as the browser did
+    int runs = 1;
+    double rate = 44100;
+    for (auto& p : refs->getProperties())
+    {
+        runs = std::max (runs, static_cast<int> (p.value["runs"]));
+        rate = p.value["sampleRate"];
+    }
+    std::vector<bb::io::SoundMetrics> left, right;
+    bb::engine::SongRenderResult last;
+    for (int run = 1; run <= runs; ++run)
+    {
+        bb::engine::SongRenderOptions o;
+        o.sampleRate = rate;
+        o.seed = static_cast<unsigned> (getOption (args, "--seed", 1)) + static_cast<unsigned> (run - 1);
+        last = bb::engine::renderSong (project, o);
+        left.push_back (bb::io::analyse (last.left.data(), static_cast<int> (last.left.size()), rate));
+        right.push_back (bb::io::analyse (last.right.data(), static_cast<int> (last.right.size()), rate));
+        std::cout << "  native run " << run << " / " << runs << "\n";
+    }
+    int failed = 0;
+    for (auto& p : refs->getProperties())
+    {
+        const auto name = p.name.toString();
+        const auto native = bb::io::average (name.endsWith ("-L") ? left : right);
+        const auto c = bb::io::compare (native, bb::io::SoundMetrics::fromVar (p.value));
+        failed += c.ok ? 0 : 1;
+        std::cout << name.paddedRight (' ', 12) << c.summary() << "\n";
+    }
+    if (const auto wav = getStringOption (args, "--wav", {}); wav.isNotEmpty())
+    {
+        juce::AudioBuffer<float> buffer (2, static_cast<int> (last.left.size()));
+        buffer.copyFrom (0, 0, last.left.data(), static_cast<int> (last.left.size()));
+        buffer.copyFrom (1, 0, last.right.data(), static_cast<int> (last.right.size()));
+        bb::io::writeWav (juce::File::getCurrentWorkingDirectory().getChildFile (wav), buffer, rate, 24);
+    }
+    std::cout << (failed == 0 ? "The song matches.\n" : "The song differs.\n");
+    return failed == 0 ? 0 : 1;
 }
 
 int runRenderSound (const juce::StringArray& args)
@@ -421,6 +555,12 @@ int main (int argc, char* argv[])
 
     if (args[0] == "play-tone")
         return runPlayTone (args);
+
+    if (args[0] == "render")
+        return runRender (args);
+
+    if (args[0] == "compare-song")
+        return runCompareSong (args);
 
     if (args[0] == "render-sound")
         return runRenderSound (args);

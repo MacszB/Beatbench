@@ -37,9 +37,11 @@ void Compressor::prepare (double sampleRate, double startTime) noexcept
 
 void Compressor::reset() noexcept
 {
-    detectorAverage = 0;
+    // Chromium starts the detector at 0, which clamps the gain at start-up for about a second:
+    // a browser defect, not reproduced. At 1 the compressor starts relaxed.
+    detectorAverage = 1;
     compressorGain = 1;
-    meteringGainDb = 0; // Chromium's metering_gain_ starts at 1 (linear, read as dB); 0 dB here
+    meteringGainDb = 0;
     maxAttackCompressionDiffDb = -1;
     for (auto& ch : preDelay)
         ch.fill (0.0f);

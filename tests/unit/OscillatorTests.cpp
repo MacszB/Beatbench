@@ -137,10 +137,9 @@ TEST_CASE ("Oscillator: audio-rate frequency input (FM)", "[dsp][osc]")
     CHECK (y[10] == Catch::Approx (std::sin (2 * pi * 1500 * 10 / sr)).margin (2e-4));
 }
 
-TEST_CASE ("Oscillator: Chromium reads params from the start quantum's first frame", "[dsp][osc]")
+TEST_CASE ("Oscillator: an event at the start time applies from the first frame", "[dsp][osc]")
 {
-    // Measured in Chromium: a detune event at the start time takes effect
-    // min(offset, 128 - offset) frames late, offset = the start's frame within its quantum.
+    // (Chromium applies it up to 64 frames late in the start quantum: a defect, not reproduced.)
     for (int startFrame : { 128 + 45, 384 + 57, 384 + 100, 256 })
     {
         Oscillator o;
@@ -148,16 +147,35 @@ TEST_CASE ("Oscillator: Chromium reads params from the start quantum's first fra
         o.setWave (PeriodicWave::basic (PeriodicWave::Basic::sine, 44100));
         o.frequency.setValue (100);
         const double start = startFrame / 44100.0;
-        o.detune.setValueAtTime (1200, start); // 200 Hz from the start, in theory
+        o.detune.setValueAtTime (1200, start); // 200 Hz from the start
         o.start (start);
         std::vector<float> y (2048);
         for (int i = 0; i < 2048; i += 128)
             o.process (y.data() + i, 128);
-        const int pos = startFrame % 128, late = std::min (pos, 128 - pos) % 128;
-        // the phase after `late` frames at 100 Hz, then 200 Hz
-        const int k = late + 20;
-        const double phase = (late * 100.0 + 20 * 200.0) / 44100.0;
-        INFO ("start frame " << startFrame << ", late " << late);
-        CHECK (y[static_cast<size_t> (startFrame + k)] == Catch::Approx (std::sin (2 * pi * phase)).margin (2e-3));
+        INFO ("start frame " << startFrame);
+        for (int k : { 1, 20, 90 })
+            CHECK (y[static_cast<size_t> (startFrame + k)] == Catch::Approx (std::sin (2 * pi * k * 200.0 / 44100)).margin (2e-3));
     }
+}
+
+TEST_CASE ("Oscillator: a start between frames is sub-sample accurate", "[dsp][osc]")
+{
+    // The first frame carries the phase reached since the start time, with or without automation.
+    for (const double startFrame : { 300.25, 1000.6, 127.5, 2000.1, 100.3, 50.5 })
+        for (const bool automate : { false, true })
+        {
+            Oscillator o;
+            o.prepare (44100);
+            o.setWave (PeriodicWave::basic (PeriodicWave::Basic::sine, 44100));
+            o.frequency.setValue (1000);
+            if (automate)
+                o.frequency.setValueAtTime (1000, 0);
+            o.start (startFrame / 44100);
+            std::vector<float> y (4096);
+            for (int i = 0; i < 4096; i += 128)
+                o.process (y.data() + i, 128);
+            const double first = std::ceil (startFrame - 1e-9);
+            INFO ("start " << startFrame << (automate ? " with automation" : ""));
+            CHECK (y[static_cast<size_t> (first)] == Catch::Approx (std::sin (2 * pi * 1000 * (first - startFrame) / 44100)).margin (1e-3));
+        }
 }

@@ -15,6 +15,7 @@ struct RenderOneOptions
     double duration = .6, seconds = 3, sampleRate = 44100, velocity = .85, tone = .6;
     bool step = true;
     unsigned seed = 1; // noise buffer and offsets (Math.random in the web app)
+    double start = .01; // when the note starts (renderOne uses .01)
 };
 
 std::vector<float> renderOne (const juce::String& type, const RenderOneOptions& options = {},

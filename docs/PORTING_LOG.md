@@ -128,18 +128,35 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   their normalisation match Chromium (tonal sounds within 0.02 dB).
   To regenerate: `preview_start reference-server` (`.claude/launch.json`), open
   `/tools/render-reference.html?set=legacy&runs=24`, then `bb-cli golden-metrics reference\renders\legacy-44100 tests\fixtures\sounds\legacy-44100.json`.
-- **Next step:** Phase 1, task 6: offline render + WAV export + `bb-cli render`. Port A.render:
-  build the Mixer, `sync` at 0 then dk = base, schedule the whole range through the Scheduler
-  into a target that creates voices (Voices) and forwards params/ducks to the Mixer, render
-  `lead + range * sd + (tail ? 3 : .4)` s, voices mixed into strip inputs per quantum. Then the
-  Phase 1 gate: the demo song renders natively (compare to the browser's `A.render`), the
-  legacy golden check passes, and an allocation counter shows no allocations in process().
-  Tick plan item `mpdn4es4nd9.33969` when done.
+- **Phase 1, task 6 done:** `engine/SongRender` ports `A.render` (mixer sync at 0, duck gains at base, the whole range scheduled up front, voices built just before their block) and the export's
+  level rule; `VoiceMixer` splits building voices (allocates) from playing them (doesn't);
+  `bb-cli render` writes WAV (16/24/32-bit; MP3 later); `bb-cli compare-song` compares with the
+  browser. `dsp::JsRandom` (mulberry32) is the engine's Math.random: with `?seed=N` the reference
+  page seeds the browser the same way, so the reverb impulse, noise and offsets match exactly.
+- Chromium behaviours found while matching the demo song sample for sample (to about -63 dB): the
+  delay feedback a 128-frame block late per pass; a stereo DelayNode reading its delay-time
+  automation once per channel (gliding at double speed); oscillators reading parameters from the
+  wrong frame of their start block; sub-sample starts only without automation; the compressor's
+  detector starting at 0 (gain dip at start-up). **The user decided** (docs/DECISIONS.md): never
+  reproduce a browser defect. All five are now correct behaviour instead; kept are the real
+  behaviours (buffer-source offsets on whole frames, sub-sample starts, wavetables, compressor).
+  Deliberate differences from the web app: bass attack and keys timbre (oscillator defect), delay
+  echoes 128 frames earlier per feedback pass, no compressor dip at the start.
+- **Phase 1 gate passed** (2026-12-20): Debug and Release build cleanly, 71/71 tests pass in both.
+  The web demo song renders natively: against the browser's seeded export, energy within 0.06 dB,
+  centroid 1.6%, tail 0.5%, 93% of 5 ms windows within 1.5 dB (the rest: the deliberate
+  differences and attacks crossing window edges). The 14 legacy sounds pass the golden check (12
+  strictly; bass and keys with the deliberate differences). Playing the whole demo song allocates
+  nothing (counting allocator). Render speed: 5x real time (to improve in Phase 2: float FFT
+  convolver, ring-buffer resamplers). Debug test run takes about 4 minutes (golden renders).
+- **Next step:** Phase 2 (read its section of the plan first): the live engine on the audio thread
+  (voice pool, lock-free hand-off of voices and parameter changes, transport driven by the audio
+  clock, playback through ASIO), then the sound library's engines.
 
 ## Function table
 
 <!-- functions:begin -->
-1014 functions (todo 965, ported 31, verified 18). Regenerate with `node tools/list-functions.mjs`.
+1014 functions (todo 964, ported 31, verified 19). Regenerate with `node tools/list-functions.mjs`.
 
 | File | Function | Line | C++ | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -324,7 +341,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `click` | 1298 |  | todo |  |
 | audio.js | `tick` | 1312 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
 | audio.js | `A.renderRange` | 1328 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
-| audio.js | `A.render` | 1334 |  | todo |  |
+| audio.js | `A.render` | 1334 | src/engine/SongRender.cpp | verified | golden song check (seeded browser render) |
 | audio.js | `A.playTake` | 1370 |  | todo |  |
 | audio.js | `A.vocalIn` | 1385 |  | todo |  |
 | audio.js | `A.stopTake` | 1386 |  | todo |  |

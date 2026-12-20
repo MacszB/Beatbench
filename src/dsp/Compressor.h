@@ -10,7 +10,8 @@ namespace bb::dsp
 // a knee curve whose k is solved so the slope after the knee is 1/ratio, a 6 ms
 // look-ahead (pre-delay), the detector and gain envelope run in 32-frame divisions with
 // Chromium's adaptive release polynomial, a sine-warped gain, and makeup gain
-// (1 / curve(1))^0.6. Parameters are k-rate (read once per 128-frame quantum).
+// (1 / curve(1))^0.6. Parameters are k-rate (read once per 128-frame quantum). Unlike Chromium,
+// the detector starts relaxed (no gain dip at start-up).
 class Compressor
 {
 public:

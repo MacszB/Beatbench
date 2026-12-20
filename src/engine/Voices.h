@@ -2,10 +2,10 @@
 
 #include "engine/Scheduler.h"
 #include "engine/VoiceGraph.h"
+#include "dsp/JsRandom.h"
 #include "model/SoundCatalog.h"
 
 #include <memory>
-#include <random>
 
 namespace bb::engine
 {
@@ -15,10 +15,10 @@ struct VoiceContext
 {
     double sampleRate = 48000;
     std::shared_ptr<const dsp::AudioData> noise;
-    std::mt19937 random { 1 };
-    double nextRandom() { return std::uniform_real_distribution<double> (0.0, 1.0) (random); }
+    dsp::JsRandom random { 1 };
+    double nextRandom() { return random.next(); }
 
-    static std::shared_ptr<const dsp::AudioData> makeNoise (double sampleRate, std::mt19937& random);
+    static std::shared_ptr<const dsp::AudioData> makeNoise (double sampleRate, dsp::JsRandom& random);
 };
 
 // audio.js trig(): builds the voice for a note on a channel, or nullptr when the channel

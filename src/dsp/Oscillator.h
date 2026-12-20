@@ -64,6 +64,7 @@ public:
 private:
     std::shared_ptr<const PeriodicWave> wave;
     double sr = 48000.0, now = 0.0, phase = 0.0;
+    bool running = false;
     long long samplesDone = 0;
     double timeOrigin = 0.0;
     double startTime = std::numeric_limits<double>::infinity(), stopTime = std::numeric_limits<double>::infinity();

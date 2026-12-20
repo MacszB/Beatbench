@@ -149,17 +149,25 @@ Comparison compare (const SoundMetrics& a, const SoundMetrics& ref, double envTo
     for (auto d : ref.envelopeDb)
         loudest = std::max (loudest, d);
     const size_t n = std::min (a.envelopeDb.size(), ref.envelopeDb.size());
+    int counted = 0, within = 0;
+    double ea = 0, er = 0;
     for (size_t k = 0; k < n; ++k)
     {
+        ea += std::pow (10.0, a.envelopeDb[k] / 10);
+        er += std::pow (10.0, ref.envelopeDb[k] / 10);
         if (ref.envelopeDb[k] < loudest - 40)
             continue;
         const double diff = std::abs (a.envelopeDb[k] - ref.envelopeDb[k]);
+        ++counted;
+        within += diff <= envTol ? 1 : 0;
         if (diff > c.worstEnvelopeDb)
         {
             c.worstEnvelopeDb = diff;
             c.worstWindow = static_cast<int> (k);
         }
     }
+    c.windowsWithin = counted > 0 ? static_cast<double> (within) / counted : 1.0;
+    c.energyDiffDb = er > 0 && ea > 0 ? 10 * std::log10 (ea / er) : 0.0;
     c.centroidError = ref.centroidHz > 0 ? std::abs (a.centroidHz - ref.centroidHz) / ref.centroidHz : 0;
     c.tailError = ref.tailSeconds > 0 ? std::abs (a.tailSeconds - ref.tailSeconds) / ref.tailSeconds : 0;
     c.ok = c.worstEnvelopeDb <= envTol && c.centroidError <= centroidTol && c.tailError <= tailTol;
@@ -169,6 +177,7 @@ Comparison compare (const SoundMetrics& a, const SoundMetrics& ref, double envTo
 juce::String Comparison::summary() const
 {
     return juce::String (ok ? "OK  " : "FAIL") + "  loudness " + juce::String (worstEnvelopeDb, 2) + " dB (window " + juce::String (worstWindow)
-         + ")  centroid " + juce::String (centroidError * 100, 1) + "%  tail " + juce::String (tailError * 100, 1) + "%";
+         + ")  centroid " + juce::String (centroidError * 100, 1) + "%  tail " + juce::String (tailError * 100, 1) + "%  energy "
+         + juce::String (energyDiffDb, 2) + " dB  windows within " + juce::String (windowsWithin * 100, 1) + "%";
 }
 } // namespace bb::io
