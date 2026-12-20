@@ -238,11 +238,24 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     toolbar; their state and the open categories are saved in %APPDATA%\BeatbenchNative\ui.json.
     SoundCatalog gained categories(), inCategory(), search() and builtInGrooves() (+ test). Checked
     in the running app (Kicks opened, Kick previewed, state saved). 80/80 Release, 78/78 Debug.
-    **Next:** Phase 3, task 3: hints (the hint LCD already shows tooltips under the mouse), tooltips
-    (a TooltipWindow per the `tips` setting), toasts with Undo, the keyboard map (Space play/pause, L
-    mode, Ctrl+Z/Y, Ctrl+, settings, ? help), and the Settings window (settings.js: sidebar +
-    search, sections Interface, Audio, Recording, Editing, Assistant, Export, Storage, Shortcuts,
-    About). Plan item `mpdn4es4nd9.34528`. Then the Phase 3 gate (screenshots next to the web app).
+    **Task 3 done:** `tools/extract-settings.mjs` -> `data/settings.json` (B.CFG0 defaults, SECS, ITEMS,
+    ACCENTS, KEYS); `model/Settings` (defaults, saved values in settings.json, change notices, reset);
+    `ui/SettingsPanel` (dialog over the app: search, the 10 sections, rows with segmented buttons,
+    switches, sliders, accent swatches; Shortcuts list; About; Start over; Audio device opens the
+    device dialog; mics/presets/storage/My sounds rows wait for their features) and `ui/Toast`.
+    Applied now: accent (whole app recolours), Help on hover (hint LCD / tooltips / both), knob
+    speed and scroll wheel, position display; the rest are saved and take effect with their
+    features (a toast says so). Keyboard map on the top-level window (gets keys even with nothing
+    focused): Ctrl+, Space, L, Ctrl+Z/Y/Shift+Z, ?, F5-F9, F12; pin messages are toasts. Checked in
+    the running app (gear, swatch saved, Esc, Ctrl+, and L). Note for test scripts: synthetic
+    modifier keys need ~80 ms between down and the key, or JUCE reads the modifier as up.
+    LNK1235 did not come back in the first Debug build after the Defender exclusion.
+    81/81 Release, 79/79 Debug.
+    **Next: the Phase 3 gate.** Screenshots of the empty workspace next to the web app at the same
+    size (open the web app in the built-in browser via `preview_start reference-server`, page
+    `/reference/beatbench-web/index.html`), every window opens, moves, snaps and pins; report to
+    the user; then Phase 4 (editors: channel rack, piano roll, playlist, mixer). Known gaps to
+    mention: the toolbar does not wrap below ~1500 px; the master knob is not wired to audio yet.
 
 ## Function table
 

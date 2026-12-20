@@ -69,7 +69,7 @@ void DebugView::resized()
 }
 
 // ---------------------------------------------------------------------------
-MainComponent::MainComponent()
+MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.json"))
 {
     addAndMakeVisible (toolbar);
     addAndMakeVisible (workspace);
@@ -98,7 +98,15 @@ MainComponent::MainComponent()
         assistant.setVisible (showAssistant);
     }
     toolbar.setHint ("Beatbench native: hover over anything to see what it does");
-    toolbar.onSettings = [this] { showAudioSettings(); }; // the Settings window comes with task 3
+    toolbar.onSettings = [this] { showSettings(); };
+    addChildComponent (settingsPanel);
+    addChildComponent (toast);
+    settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
+    settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
+    settingsPanel.onResetLayout = [this] { workspace.layout().resetToDefaults(); workspace.resized(); toast.show ("The windows are back where they start"); };
+    settings.onChange = [this] (const juce::String& key) { applySetting (key); };
+    workspace.onToast = [this] (const juce::String& t) { toast.show (t); };
+    applySetting ("*");
     toolbar.onHelp = [this] { showHelpMenu(); };
     toolbar.onWindowButton = [this] (const juce::String& id, bool pin) { windowButton (id, pin); };
     workspace.onLayoutChanged = [this] { updatePinDots(); };
@@ -140,6 +148,8 @@ MainComponent::MainComponent()
 
 MainComponent::~MainComponent()
 {
+    if (keyTarget != nullptr)
+        keyTarget->removeKeyListener (&keyListener);
     stopTimer();
     if (debugWindow != nullptr)
         debugWindow->clearContentComponent();
@@ -313,6 +323,7 @@ void MainComponent::resized()
     if (showAssistant)
         assistant.setBounds (area.removeFromRight (ui::AssistantDock::width));
     workspace.setBounds (area);
+    settingsPanel.setBounds (getLocalBounds());
 }
 
 void MainComponent::windowButton (const juce::String& id, bool pin)
@@ -372,7 +383,16 @@ void MainComponent::updatePinDots()
         toolbar.setPinned (id, workspace.layout().win (id).top);
 }
 
-bool MainComponent::keyPressed (const juce::KeyPress& key)
+void MainComponent::parentHierarchyChanged()
+{
+    if (keyTarget != nullptr)
+        keyTarget->removeKeyListener (&keyListener);
+    keyTarget = getTopLevelComponent();
+    if (keyTarget != nullptr && keyTarget != this)
+        keyTarget->addKeyListener (&keyListener);
+}
+
+bool MainComponent::handleKey (const juce::KeyPress& key)
 {
     // F5-F9 toggle the windows, as in the web app (and FL Studio)
     static const std::pair<int, const char*> keys[] = { { juce::KeyPress::F5Key, "list" }, { juce::KeyPress::F6Key, "rack" },
@@ -389,7 +409,73 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         showDebug();
         return true;
     }
+    // the keyboard map (settings.js KEYS, "Everywhere")
+    const auto ctrl = juce::ModifierKeys::commandModifier;
+    if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))
+    {
+        showSettings();
+        return true;
+    }
+    if (key == juce::KeyPress (juce::KeyPress::spaceKey))
+    {
+        toast.show ("Playback comes with the live engine in Phase 4");
+        return true;
+    }
+    if (key == juce::KeyPress ('l'))
+    {
+        toolbar.toggleMode();
+        return true;
+    }
+    if (key == juce::KeyPress ('z', ctrl, 0) || key == juce::KeyPress ('y', ctrl, 0) || key == juce::KeyPress ('z', ctrl | juce::ModifierKeys::shiftModifier, 0))
+    {
+        toast.show ("Undo and redo come with editing in Phase 4");
+        return true;
+    }
+    if (key.getTextCharacter() == '?')
+    {
+        showHelpMenu();
+        return true;
+    }
     return false;
+}
+
+void MainComponent::showSettings()
+{
+    settingsPanel.refresh();
+    settingsPanel.setVisible (true);
+    settingsPanel.toFront (true);
+    settingsPanel.grabKeyboardFocus();
+}
+
+void MainComponent::applySetting (const juce::String& key)
+{
+    const bool all = key == "*";
+    if (all || key == "accent")
+        if (auto* lf = dynamic_cast<ui::BeatbenchLookAndFeel*> (&getLookAndFeel()))
+        {
+            lf->setAccent (juce::Colour::fromString ("ff" + settings.accentColour().substring (1)));
+            sendLookAndFeelChange();
+            repaint();
+        }
+    if (all || key == "tips")
+    {
+        // bar: the hint LCD; pop: tooltips; both: both (settings.js "Help on hover")
+        const auto tips = settings.get ("tips").toString();
+        toolbar.setHintsFromMouse (tips != "pop");
+        if (tips == "bar")
+            tooltips.reset();
+        else if (tooltips == nullptr)
+            tooltips = std::make_unique<juce::TooltipWindow> (this, 600);
+    }
+    if (all || key == "knob" || key == "wheelKnobs")
+    {
+        const auto speed = settings.get ("knob").toString();
+        toolbar.setKnobOptions (speed == "slow" ? 400 : speed == "fast" ? 100 : 200, static_cast<bool> (settings.get ("wheelKnobs")));
+    }
+    if (all || key == "time")
+        toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
+    if (! all && key != "accent" && key != "tips" && key != "knob" && key != "wheelKnobs" && key != "time")
+        toast.show ("Saved. It takes effect when its feature arrives.");
 }
 
 void MainComponent::showHelpMenu()

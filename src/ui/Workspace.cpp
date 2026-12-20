@@ -149,16 +149,16 @@ void Workspace::toggle (const juce::String& id)
 {
     windows.toggle (id);
     apply();
-    if (windows.buried (id) && onHint)
-        onHint (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
+    if (windows.buried (id) && onToast)
+        onToast (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
 }
 
 void Workspace::pin (const juce::String& id)
 {
     windows.pin (id);
     apply();
-    if (onHint)
-        onHint (WindowLayout::title (id) + (windows.win (id).top ? " stays on top" : " no longer stays on top"));
+    if (onToast)
+        onToast (WindowLayout::title (id) + (windows.win (id).top ? " stays on top" : " no longer stays on top"));
 }
 
 juce::Point<double> Workspace::local (const juce::MouseEvent& e) { return e.getEventRelativeTo (this).position.toDouble(); }

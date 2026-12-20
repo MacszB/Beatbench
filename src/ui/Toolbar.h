@@ -29,6 +29,10 @@ public:
     void setMeter (float left, float right) { meter.setLevels (left, right); }
     void setPinned (const juce::String& window, bool pinned);
     void setHint (const juce::String& text) { hint.setText (text); }
+    void setHintsFromMouse (bool on) { hintsFromMouse = on; } // the "tips" setting: the hint LCD follows the mouse
+    void setKnobOptions (int dragSensitivity, bool wheel);   // "knob" and "wheelKnobs"
+    void setClockDisplay (bool clock) { position.setText (clock ? "0:00" : "1:1:1"); }
+    void toggleMode() { songMode = ! songMode; mode.setSong (songMode); if (onMode) onMode (songMode); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -43,6 +47,7 @@ private:
     } hintWatcher { *this };
     IconButton& button (const juce::String& key, const juce::String& hintText, const juce::String& label = {});
 
+    bool hintsFromMouse = true, songMode = false;
     Logo logo;
     Lcd hint, position;
     TempoLcd tempo;

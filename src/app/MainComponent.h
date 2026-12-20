@@ -5,7 +5,9 @@
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
 #include "ui/AssistantDock.h"
+#include "model/Settings.h"
 #include "ui/Browser.h"
+#include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
 
@@ -47,7 +49,8 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
-    bool keyPressed (const juce::KeyPress&) override;
+    bool keyPressed (const juce::KeyPress& key) override { return handleKey (key); }
+    void parentHierarchyChanged() override;
 
 private:
     void initialiseAudio();
@@ -58,6 +61,18 @@ private:
     void setSidePanels (bool browserOn, bool assistantOn);
     void saveUiState() const;
     void previewSound (const juce::String& id);
+    void showSettings();
+    bool handleKey (const juce::KeyPress&);
+    // The keyboard map listens on the top-level window, so it gets every key that no text field takes,
+    // even when nothing has keyboard focus.
+    struct Keys final : juce::KeyListener
+    {
+        MainComponent& owner;
+        explicit Keys (MainComponent& o) : owner (o) {}
+        bool keyPressed (const juce::KeyPress& k, juce::Component*) override { return owner.handleKey (k); }
+    } keyListener { *this };
+    juce::Component::SafePointer<juce::Component> keyTarget;
+    void applySetting (const juce::String& key);
     void saveDeviceState();
     void showAudioSettings();
     void updateDeviceLabel();
@@ -75,6 +90,10 @@ private:
     ui::AssistantDock assistant;
     bool showBrowser = true, showAssistant = true;
     juce::var project; // the open project (the web app opens its demo song)
+    model::Settings settings;
+    ui::SettingsPanel settingsPanel { settings };
+    ui::Toast toast;
+    std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;
     float selfTestPeak = 0.0f; // --ab-selftest: the loudest output while it plays

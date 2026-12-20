@@ -50,7 +50,8 @@ public:
     void toggle (const juce::String& id);
     void pin (const juce::String& id);
     std::function<void()> onLayoutChanged;       // pinned dots, active buttons
-    std::function<void (const juce::String&)> onHint; // e.g. "Resizing Playlist ..."
+    std::function<void (const juce::String&)> onHint;  // e.g. "Resizing Playlist ..."
+    std::function<void (const juce::String&)> onToast; // e.g. "Mixer stays on top"
 
     void paint (juce::Graphics&) override;
     void resized() override;

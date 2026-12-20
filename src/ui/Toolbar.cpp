@@ -11,7 +11,7 @@ Toolbar::Toolbar()
     addAndMakeVisible (hint);
 
     mode.setTooltip ("Pattern plays the selected pattern on repeat. Song plays the playlist. Shortcut: L");
-    mode.onChange = [this] (bool song) { if (onMode) onMode (song); };
+    mode.onChange = [this] (bool song) { songMode = song; if (onMode) onMode (song); };
     addAndMakeVisible (mode);
 
     button ("play", "Play / pause. Shortcut: Space").onClick = [this] { if (onPlay) onPlay(); };
@@ -83,8 +83,16 @@ void Toolbar::setPinned (const juce::String& window, bool pinned)
         it->second->setPinnedDot (pinned);
 }
 
+void Toolbar::setKnobOptions (int dragSensitivity, bool wheel)
+{
+    master.setMouseDragSensitivity (dragSensitivity);
+    master.setScrollWheelEnabled (wheel);
+}
+
 void Toolbar::showHintFor (const juce::MouseEvent& e)
 {
+    if (! hintsFromMouse)
+        return;
     // the hint LCD shows the hint of the control under the mouse (shell.js hint bar)
     for (auto* c = e.eventComponent; c != nullptr; c = c->getParentComponent())
         if (auto* tip = dynamic_cast<juce::TooltipClient*> (c))

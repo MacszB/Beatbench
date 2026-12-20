@@ -236,6 +236,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/Browser.h
     src/ui/AssistantDock.cpp
     src/ui/AssistantDock.h
+    src/ui/SettingsPanel.cpp
+    src/ui/SettingsPanel.h
     src/ui/Icons.h
     src/app/MainComponent.h)
 target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)

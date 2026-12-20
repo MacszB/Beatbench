@@ -117,7 +117,7 @@ Knob::Knob (double min, double max, double def, const juce::String& label)
 
 void Knob::mouseDrag (const juce::MouseEvent& e)
 {
-    setMouseDragSensitivity (e.mods.isShiftDown() ? 1200 : 200); // Shift for fine
+    juce::Slider::setMouseDragSensitivity (e.mods.isShiftDown() ? normalSensitivity * 6 : normalSensitivity); // Shift for fine
     juce::Slider::mouseDrag (e);
 }
 

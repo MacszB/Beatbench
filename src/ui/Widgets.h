@@ -47,6 +47,10 @@ class Knob final : public juce::Slider
 public:
     Knob (double min, double max, double def, const juce::String& label);
     void mouseDrag (const juce::MouseEvent&) override;
+    void setMouseDragSensitivity (int s) { normalSensitivity = s; juce::Slider::setMouseDragSensitivity (s); }
+
+private:
+    int normalSensitivity = 200;
 };
 
 // .mm: two thin level bars (left, right) with the web app's green-to-coral gradient.
