@@ -174,9 +174,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   again fixes it. Defender's log shows no detection in the repository; real-time protection and
   tamper protection are on and Defender has group-policy settings, so an exclusion is the user's
   (or their admin's) call, not changed here.
-- **Phase 2 gate (pending the user):** 466 of 488 sounds pass the golden check; the user listens to
-  the 22 deliberate differences (in the app's A/B panel with "Only the deliberate differences", or
-  the WAV pairs in `build/listen/ab/`) and accepts or rejects each. Then Phase 3 (UI).
+- A/B panel follow-up: the user found nothing happening; clicking a sound now plays its A/B, the
+  buttons sit at the top, a status line explains silence, and `Beatbench.exe --ab-selftest <id>`
+  checks playback without clicking (kick peak 0.62 through the UR22mkII).
+- **Phase 2 gate passed** (2026-12-20): 466 of 488 sounds pass the golden check; the user listened to
+  the 22 deliberate differences in the A/B panel and accepted them ("They're fine, go on").
+- **Next step:** Phase 3 (UI). Read the plan's "Native UI" section and the Phase 3 checklist first.
 
 ## Function table
 

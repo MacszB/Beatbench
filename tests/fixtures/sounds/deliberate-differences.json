@@ -1,5 +1,6 @@
 {
   "note": "Sounds whose browser render is shaped by a Chromium defect that Beatbench does not reproduce (docs/DECISIONS.md). Proven by rerunning the comparison with Chromium's oscillator behaviour put back: all of these then pass. Each still needs the user's OK after listening (Phase 2 gate).",
+  "accepted": "Accepted by the user after listening in the A/B panel, 2026-12-20 (\"They're fine, go on\").",
   "sounds": {
     "bell-pluck": "Chromium applies the FM modulation (and the other oscillator parameters) up to 64 samples late in the block where a note starts, by an amount that depends on where the note falls; the carrier/modulator phase and so the tone differ. Ours applies them on time, so every note sounds the same.",
     "bright-ep": "Chromium applies the FM modulation (and the other oscillator parameters) up to 64 samples late in the block where a note starts, by an amount that depends on where the note falls; the carrier/modulator phase and so the tone differ. Ours applies them on time, so every note sounds the same.",

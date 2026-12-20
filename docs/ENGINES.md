@@ -96,8 +96,8 @@ Post-stage keys: `vhp`, `vlp`, `crush`, `sat`.
 ## Deliberate differences
 
 Sounds whose browser render is shaped by a Chromium defect Beatbench does not reproduce (docs/DECISIONS.md). Proven by
-rerunning the comparison with Chromium's oscillator behaviour put back: all of them then pass. Each needs the user's OK
-after listening (Phase 2 gate); A/B files: `build/listen/ab/`.
+rerunning the comparison with Chromium's oscillator behaviour put back: all of them then pass.
+**Status:** Accepted by the user after listening in the A/B panel, 2026-12-20 ("They're fine, go on").
 
 | Sound | Engine | Why it differs |
 | --- | --- | --- |
