@@ -179,7 +179,29 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   checks playback without clicking (kick peak 0.62 through the UR22mkII).
 - **Phase 2 gate passed** (2026-12-20): 466 of 488 sounds pass the golden check; the user listened to
   the 22 deliberate differences in the A/B panel and accepted them ("They're fine, go on").
-- **Next step:** Phase 3 (UI). Read the plan's "Native UI" section and the Phase 3 checklist first.
+- **Next step:** Phase 3, UI shell (plan ids: list `mpdn4es4nd9.34387`, items `.34388` look-and-feel,
+  fonts, toolbar, LCDs, knobs, faders, meters; `.34448` window manager with snapping and pinning,
+  browser, assistant dock placeholder; `.34527` hints, tooltips, toasts, keyboard map, Settings).
+  Gate: screenshots of the empty workspace match the web app; every window opens, moves, snaps,
+  pins. Notes from the plan's "Native UI" section:
+  - Tokens (style.css): bg0-3 #171a20 #1d2128 #242932 #2c323d, line #353c48, ink #dfe3ea, dim
+    #929bad, mint #5fd6bd (accent; other shades are color-mix of it, port the mix), coral #ff7a85,
+    sun #f0c66e; buttons gradient #3a414e→#323844, border #485060, radius 6, heights 32/28/26; LCD
+    gradient #0e1115→#14181d, mint Space Grotesk 600 17px; Inter 14px base; rows 36 px.
+    `BeatbenchLookAndFeel` draws buttons, knobs, faders, combos, editors, menus, scrollbars, tips.
+  - Layout: toolbar (logo, hint LCD, transport, master knob + meter, window buttons, undo/redo,
+    Project, Export, Settings, Help); browser left 224 px; workspace with floating windows and a tab
+    strip; assistant dock right 344 px.
+  - `FloatingWindow` + `Workspace` port shell.js: title-bar drag, resize from every edge/corner,
+    snapping to workspace and windows (Alt = free), double-click edge stretches; pin (several,
+    a pinned window never hides another pinned one, mint line + mint dot on its toolbar button,
+    right/Shift-click pins), maximize, close, F5-F9, layout saved per user.
+  - Widgets: Knob (drag, Shift fine, double-click reset, wheel if enabled, right-click Automate),
+    Fader, Meter, Lcd, NavStrip, SegmentedButtons, ColourChip. Hints from `data-h`, guide ids
+    from `data-g` (index.html). Direct2D, one 60 fps VBlankAttachment; test at 100/150/200%.
+  - Fonts: the web app loads Inter (400/500/600) and Space Grotesk (500/600/700) from Google
+    Fonts (both SIL OFL). Embedding them needs the user's OK to download the font files
+    (asked 2026-12-20); until then JUCE's default sans-serif stands in.
 
 ## Function table
 
