@@ -1,0 +1,1392 @@
+[
+ {
+  "name": "minimal old project gets every default",
+  "input": {
+   "bpm": 0,
+   "channels": [
+    {
+     "id": "c1",
+     "type": "kick",
+     "name": "Kick"
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": []
+  },
+  "expected": {
+   "bpm": 120,
+   "channels": [
+    {
+     "id": "c1",
+     "type": "kick",
+     "name": "Kick",
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "v": 2,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null,
+   "cur": "p1"
+  }
+ },
+ {
+  "name": "bpm is clamped and parsed from text",
+  "input": {
+   "bpm": "400",
+   "swing": 0.2,
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": [],
+   "cur": "nope"
+  },
+  "expected": {
+   "bpm": 240,
+   "swing": 0.2,
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "cur": "p1",
+   "v": 2,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null
+  }
+ },
+ {
+  "name": "tracks as a number and clips with bars",
+  "input": {
+   "bpm": 90,
+   "tracks": 3,
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    },
+    {
+     "id": "p2",
+     "name": "P p2",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "cur": "p2",
+   "clips": [
+    {
+     "t": 0,
+     "b": 2,
+     "p": "p1"
+    },
+    {
+     "t": 1,
+     "s": 8,
+     "p": "p2"
+    },
+    {
+     "t": 0,
+     "b": 1
+    },
+    {
+     "t": 2,
+     "s": 0,
+     "a": "tk1",
+     "off": 0.5
+    }
+   ]
+  },
+  "expected": {
+   "bpm": 90,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    }
+   ],
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    },
+    {
+     "id": "p2",
+     "name": "P p2",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "cur": "p2",
+   "clips": [
+    {
+     "t": 0,
+     "p": "p1",
+     "s": 32
+    },
+    {
+     "t": 1,
+     "s": 8,
+     "p": "p2"
+    },
+    {
+     "t": 2,
+     "s": 0,
+     "a": "tk1",
+     "off": 0.5
+    }
+   ],
+   "v": 2,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null
+  }
+ },
+ {
+  "name": "unknown sound type becomes lead; known ids kept",
+  "input": {
+   "channels": [
+    {
+     "id": "a",
+     "type": "nosuchsound"
+    },
+    {
+     "id": "b",
+     "type": "classic-808"
+    },
+    {
+     "id": "c",
+     "type": "pad",
+     "eq": [
+      1,
+      2,
+      3
+     ],
+     "vol": 0
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": []
+  },
+  "expected": {
+   "channels": [
+    {
+     "id": "a",
+     "type": "lead",
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    },
+    {
+     "id": "b",
+     "type": "classic-808",
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    },
+    {
+     "id": "c",
+     "type": "pad",
+     "eq": [
+      1,
+      2,
+      3
+     ],
+     "vol": 0,
+     "dly": 0,
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "v": 2,
+   "bpm": 120,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null,
+   "cur": "p1"
+  }
+ },
+ {
+  "name": "old vocal settings keep their sound; new ones get defaults",
+  "input": {
+   "channels": [
+    {
+     "id": "v1",
+     "type": "vocal",
+     "vox": {
+      "tune": {
+       "speed": 0.001,
+       "amt": 0.5
+      },
+      "fx": {
+       "pitch": 2
+      }
+     }
+    },
+    {
+     "id": "v2",
+     "type": "vocal",
+     "vox": {
+      "tune": {
+       "speed": 0.02
+      },
+      "clean": {
+       "amt": 0.9
+      },
+      "track": 3
+     }
+    },
+    {
+     "id": "v3",
+     "type": "vocal"
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": []
+  },
+  "expected": {
+   "channels": [
+    {
+     "id": "v1",
+     "type": "vocal",
+     "vox": {
+      "tune": {
+       "on": true,
+       "key": "auto",
+       "scale": "auto",
+       "notes": null,
+       "speed": 0.001,
+       "amt": 0.5,
+       "human": 0.3,
+       "flex": 0,
+       "natvib": 0
+      },
+      "fx": {
+       "pitch": 2,
+       "formant": 0,
+       "octave": 0,
+       "octup": 0,
+       "robot": 0,
+       "vocoder": 0,
+       "whisper": 0,
+       "growl": 0,
+       "crush": 0,
+       "radio": 0,
+       "alien": 0,
+       "vib": 0,
+       "vibRate": 5.5,
+       "double": 0,
+       "comp": 0.45,
+       "deess": 0,
+       "air": 0,
+       "tone": 0
+      },
+      "harm": {
+       "a": "off",
+       "b": "off",
+       "level": 0.55,
+       "width": 0.7,
+       "loose": 0.35
+      },
+      "clean": {
+       "on": false,
+       "amt": 0.6,
+       "sens": 0.5,
+       "gate": 0.2,
+       "breath": 0,
+       "low": 75,
+       "hum": "auto"
+      },
+      "preset": "Soft tune"
+     },
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    },
+    {
+     "id": "v2",
+     "type": "vocal",
+     "vox": {
+      "tune": {
+       "on": true,
+       "key": "auto",
+       "scale": "auto",
+       "notes": null,
+       "speed": 0.02,
+       "amt": 1,
+       "human": 0.3,
+       "flex": 0,
+       "natvib": 0.6
+      },
+      "fx": {
+       "pitch": 0,
+       "formant": 0,
+       "octave": 0,
+       "octup": 0,
+       "robot": 0,
+       "vocoder": 0,
+       "whisper": 0,
+       "growl": 0,
+       "crush": 0,
+       "radio": 0,
+       "alien": 0,
+       "vib": 0,
+       "vibRate": 5.5,
+       "double": 0,
+       "comp": 0.45,
+       "deess": 0.3,
+       "air": 0.2,
+       "tone": 0
+      },
+      "harm": {
+       "a": "off",
+       "b": "off",
+       "level": 0.55,
+       "width": 0.7,
+       "loose": 0.35
+      },
+      "clean": {
+       "on": true,
+       "amt": 0.9,
+       "sens": 0.5,
+       "gate": 0.2,
+       "breath": 0,
+       "low": 75,
+       "hum": "auto"
+      },
+      "preset": "Soft tune",
+      "track": 3
+     },
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    },
+    {
+     "id": "v3",
+     "type": "vocal",
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null,
+     "vox": {
+      "tune": {
+       "on": true,
+       "key": "auto",
+       "scale": "auto",
+       "notes": null,
+       "speed": 0.045,
+       "amt": 1,
+       "human": 0.3,
+       "flex": 0,
+       "natvib": 0.6
+      },
+      "fx": {
+       "pitch": 0,
+       "formant": 0,
+       "octave": 0,
+       "octup": 0,
+       "robot": 0,
+       "vocoder": 0,
+       "whisper": 0,
+       "growl": 0,
+       "crush": 0,
+       "radio": 0,
+       "alien": 0,
+       "vib": 0,
+       "vibRate": 5.5,
+       "double": 0,
+       "comp": 0.45,
+       "deess": 0.3,
+       "air": 0.2,
+       "tone": 0
+      },
+      "harm": {
+       "a": "off",
+       "b": "off",
+       "level": 0.55,
+       "width": 0.7,
+       "loose": 0.35
+      },
+      "clean": {
+       "on": true,
+       "amt": 0.6,
+       "sens": 0.5,
+       "gate": 0.2,
+       "breath": 0,
+       "low": 75,
+       "hum": "auto"
+      },
+      "preset": "Soft tune"
+     }
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "v": 2,
+   "bpm": 120,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null,
+   "cur": "p1"
+  }
+ },
+ {
+  "name": "sampler values are clamped and slice points filtered",
+  "input": {
+   "channels": [
+    {
+     "id": "s1",
+     "type": "sampler",
+     "smp": {
+      "sid": "abc",
+      "s": 0.5,
+      "e": 0.2,
+      "la": 0,
+      "lb": 2,
+      "root": 130.6,
+      "fine": -300,
+      "gain": "12",
+      "fi": -1,
+      "fo": 40,
+      "xf": "x",
+      "env": {
+       "a": 0.1
+      },
+      "flt": {
+       "type": "lp"
+      },
+      "sl": {
+       "on": true,
+       "pts": [
+        0.1,
+        0.9,
+        ".6",
+        0.55,
+        "bad"
+       ]
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "type": "sampler",
+     "smp": null
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": []
+  },
+  "expected": {
+   "channels": [
+    {
+     "id": "s1",
+     "type": "sampler",
+     "smp": {
+      "sid": "abc",
+      "name": "",
+      "s": 0.5,
+      "e": 0.501,
+      "fi": 0,
+      "fo": 30,
+      "root": 127,
+      "fine": -100,
+      "gain": 12,
+      "rev": false,
+      "norm": false,
+      "cut": false,
+      "loop": false,
+      "la": 0.5,
+      "lb": 0.501,
+      "xf": 0,
+      "env": {
+       "on": false,
+       "a": 0.1,
+       "d": 0.3,
+       "s": 1,
+       "r": 0.15
+      },
+      "flt": {
+       "type": "lp",
+       "cut": 1,
+       "res": 0.15
+      },
+      "fit": {
+       "beats": 0,
+       "mode": "stretch"
+      },
+      "sl": {
+       "on": true,
+       "by": "equal",
+       "n": 8,
+       "div": 4,
+       "sens": 0.5,
+       "pts": []
+      }
+     },
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    },
+    {
+     "id": "s2",
+     "type": "sampler",
+     "smp": {
+      "sid": null,
+      "name": "",
+      "s": 0,
+      "e": 1,
+      "fi": 0,
+      "fo": 0,
+      "root": 60,
+      "fine": 0,
+      "gain": 0,
+      "rev": false,
+      "norm": false,
+      "cut": false,
+      "loop": false,
+      "la": 0,
+      "lb": 1,
+      "xf": 0,
+      "env": {
+       "on": false,
+       "a": 0,
+       "d": 0.3,
+       "s": 1,
+       "r": 0.15
+      },
+      "flt": {
+       "type": "off",
+       "cut": 1,
+       "res": 0.15
+      },
+      "fit": {
+       "beats": 0,
+       "mode": "stretch"
+      },
+      "sl": {
+       "on": false,
+       "by": "equal",
+       "n": 8,
+       "div": 4,
+       "sens": 0.5,
+       "pts": []
+      }
+     },
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "v": 2,
+   "bpm": 120,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "mwid": 1,
+   "key": 9,
+   "scale": "off",
+   "loop": null,
+   "cur": "p1"
+  }
+ },
+ {
+  "name": "takes, autos, notes, loop and view",
+  "input": {
+   "channels": [
+    {
+     "id": "c1",
+     "type": "lead"
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {
+      "c1": {
+       "notes": [
+        {
+         "p": 60,
+         "s": 0,
+         "l": 2
+        },
+        {
+         "p": 62,
+         "s": 4,
+         "l": 1,
+         "v": 0.3
+        }
+       ]
+      },
+      "c2": {
+       "steps": [
+        1,
+        0,
+        1
+       ]
+      }
+     },
+     "groove": {
+      "type": "shuffle",
+      "amt": 0.7
+     }
+    }
+   ],
+   "clips": [],
+   "takes": [
+    {
+     "id": "t1",
+     "dur": 2
+    },
+    {
+     "id": "t2",
+     "dur": 0
+    },
+    {
+     "dur": 3
+    },
+    null
+   ],
+   "autos": [
+    {
+     "id": "au1",
+     "ch": "c1",
+     "k": "vol",
+     "pts": [
+      {
+       "s": 8,
+       "v": 0.2
+      },
+      {
+       "s": 0,
+       "v": 1
+      },
+      {
+       "s": 4,
+       "v": 0.5
+      }
+     ]
+    },
+    {
+     "ch": "c1",
+     "pts": []
+    },
+    {
+     "id": "au3",
+     "k": "pan",
+     "pts": "x"
+    }
+   ],
+   "loop": {
+    "a": 4,
+    "b": 2
+   },
+   "view": {
+    "zoom": 3
+   },
+   "key": 0,
+   "scale": "major",
+   "clip": {
+    "mode": "soft",
+    "drive": 0.5
+   }
+  },
+  "expected": {
+   "channels": [
+    {
+     "id": "c1",
+     "type": "lead",
+     "dly": 0,
+     "eq": [
+      0,
+      0,
+      0
+     ],
+     "tone": 0.6,
+     "rev": 0.1,
+     "pan": 0,
+     "vol": 0.8,
+     "drv": 0,
+     "wid": 0,
+     "tune": 0,
+     "att": 0,
+     "rel": 0.3333333333333333,
+     "duck": null
+    }
+   ],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {
+      "c1": {
+       "notes": [
+        {
+         "p": 60,
+         "s": 0,
+         "l": 2,
+         "v": 0.8
+        },
+        {
+         "p": 62,
+         "s": 4,
+         "l": 1,
+         "v": 0.3
+        }
+       ],
+       "steps": []
+      },
+      "c2": {
+       "steps": [
+        1,
+        0,
+        1
+       ],
+       "notes": []
+      }
+     },
+     "groove": {
+      "type": "shuffle",
+      "amt": 0.7
+     }
+    }
+   ],
+   "clips": [],
+   "takes": [
+    {
+     "id": "t1",
+     "dur": 2
+    }
+   ],
+   "autos": [
+    {
+     "id": "au1",
+     "ch": "c1",
+     "k": "vol",
+     "pts": [
+      {
+       "s": 0,
+       "v": 1
+      },
+      {
+       "s": 4,
+       "v": 0.5
+      },
+      {
+       "s": 8,
+       "v": 0.2
+      }
+     ]
+    }
+   ],
+   "loop": null,
+   "key": 0,
+   "scale": "major",
+   "clip": {
+    "mode": "soft",
+    "drive": 0.5
+   },
+   "v": 2,
+   "bpm": 120,
+   "swing": 0,
+   "master": 0.85,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "mwid": 1,
+   "cur": "p1"
+  }
+ },
+ {
+  "name": "valid loop kept",
+  "input": {
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {}
+    }
+   ],
+   "clips": [],
+   "loop": {
+    "a": 0,
+    "b": 16
+   },
+   "mwid": 1.5,
+   "master": 0
+  },
+  "expected": {
+   "channels": [],
+   "patterns": [
+    {
+     "id": "p1",
+     "name": "P p1",
+     "len": 16,
+     "data": {},
+     "groove": {
+      "type": "none",
+      "amt": 0.5
+     }
+    }
+   ],
+   "clips": [],
+   "loop": {
+    "a": 0,
+    "b": 16
+   },
+   "mwid": 1.5,
+   "master": 0,
+   "v": 2,
+   "bpm": 120,
+   "swing": 0,
+   "mode": "pattern",
+   "bars": 32,
+   "start": 0,
+   "tracks": [
+    {
+     "name": "Track 1",
+     "mute": false
+    },
+    {
+     "name": "Track 2",
+     "mute": false
+    },
+    {
+     "name": "Track 3",
+     "mute": false
+    },
+    {
+     "name": "Track 4",
+     "mute": false
+    },
+    {
+     "name": "Track 5",
+     "mute": false
+    },
+    {
+     "name": "Track 6",
+     "mute": false
+    },
+    {
+     "name": "Track 7",
+     "mute": false
+    },
+    {
+     "name": "Track 8",
+     "mute": false
+    }
+   ],
+   "takes": [],
+   "autos": [],
+   "clip": {
+    "mode": "off",
+    "drive": 0.3
+   },
+   "key": 9,
+   "scale": "off",
+   "cur": "p1"
+  }
+ }
+]
