@@ -315,13 +315,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     added). Checked in the app (Bass line notes and velocities shown).
     Scroll to the channel's notes when the channel or pattern changes (or the roll is first shown):
     checked in the app (the Bass line opens centred on A2-C3).
-    **Selection done (built, tests pass, not yet confirmed in the app):** Ctrl-click toggles a note,
+    **Selection done and confirmed** (`Beatbench.exe --roll-selftest`: Ctrl+A, Up raised all 7 notes a
+    semitone, one undo restored them): Ctrl-click toggles a note,
     Ctrl-drag box-selects (Ctrl+Shift adds), dragging a selected note moves the group, and with the
     roll in front: Ctrl+A / Ctrl+D, Delete, arrows nudge (Shift: octave / beat), Ctrl+C/X/V (paste
     where they came from), Ctrl+B duplicates after the selection (rounded up to a beat). Selected
-    notes show in the accent with a light outline. The coordinate-click checks are flaky (first
-    clicks get lost): **next, add a scripted self-test** (like --play-selftest) that selects a
-    channel and pattern, opens the roll and applies Ctrl+A / Up, then confirm. **Then:** slice
+    notes show in the accent with a light outline. Coordinate-click checks are flaky (first clicks
+    get lost): prefer scripted self-tests (--play-selftest, --roll-selftest, --ab-selftest).
+    **Next:** slice
     tool
     (box select, Ctrl-click, Ctrl+A/C/V/B, Delete, arrows), slice tool, tools menu, pitch lane,
     playhead; double-click a rack name opens the roll.

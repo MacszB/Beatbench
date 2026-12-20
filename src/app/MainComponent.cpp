@@ -200,6 +200,49 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --roll-selftest: select the first channel with notes and its pattern, open the piano
+    // roll, press Ctrl+A then Up through the key handler, report the pitches to
+    // %TEMP%\beatbench-roll-selftest.txt and quit.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--roll-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            auto& S = self->state.project();
+            juce::String chId, patId;
+            for (auto& p : *js::get (S, "patterns").getArray())
+                if (auto* data = js::get (p, "data").getDynamicObject())
+                    for (auto& cell : data->getProperties())
+                        if (chId.isEmpty() && js::get (cell.value, "notes").size() > 0)
+                        {
+                            chId = cell.name.toString();
+                            patId = js::get (p, "id").toString();
+                        }
+            js::set (S, "sel", chId);
+            js::set (S, "cur", patId);
+            self->state.changed();
+            if (! self->workspace.layout().win ("roll").open)
+                self->workspace.toggle ("roll");
+            const auto pitches = [self, chId, patId]
+            {
+                juce::StringArray a;
+                for (auto& n : *js::get (js::get (js::get (model::pat (self->state.project(), patId), "data"), chId), "notes").getArray())
+                    a.add (juce::String (static_cast<int> (js::toNumber (n, "p"))));
+                return a.joinIntoString (" ");
+            };
+            const auto before = pitches();
+            const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
+            const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));
+            const auto after = pitches();
+            const bool undone = self->state.undo();
+            const auto report = "channel " + chId + ", pattern " + patId + ", front " + self->workspace.layout().front() + "\nbefore: " + before + "\nafter Ctrl+A, Up (handled "
+                              + juce::String (a ? "yes" : "no") + "/" + juce::String (up ? "yes" : "no") + "): " + after + "\nafter undo (" + juce::String (undone ? "yes" : "no") + "): " + pitches() + "\n";
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll-selftest.txt").replaceWithText (report);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     initialiseAudio();
     startTimerHz (30);
     updatePinDots();
