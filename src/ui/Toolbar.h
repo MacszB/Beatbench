@@ -28,6 +28,9 @@ public:
     void setBpm (double bpm) { tempo.setBpm (bpm); }
     void setMeter (float left, float right) { meter.setLevels (left, right); }
     void setPinned (const juce::String& window, bool pinned);
+    void setActive (const juce::String& window, bool open); // .act: the button of an open window is lit
+    // The toolbar wraps onto a second row when it is narrower than one row needs (#top flex-wrap).
+    int heightForWidth (int width) const { return width < oneRowWidth() ? 92 : 50; }
     void setHint (const juce::String& text) { hint.setText (text); }
     void setHintsFromMouse (bool on) { hintsFromMouse = on; } // the "tips" setting: the hint LCD follows the mouse
     void setKnobOptions (int dragSensitivity, bool wheel);   // "knob" and "wheelKnobs"
@@ -46,6 +49,7 @@ private:
         void mouseMove (const juce::MouseEvent& e) override { owner.showHintFor (e); }
     } hintWatcher { *this };
     IconButton& button (const juce::String& key, const juce::String& hintText, const juce::String& label = {});
+    int oneRowWidth() const;
 
     bool hintsFromMouse = true, songMode = false;
     Logo logo;

@@ -112,36 +112,39 @@ void Toolbar::paint (juce::Graphics& g)
     g.drawHorizontalLine (getHeight() - 1, 0, static_cast<float> (getWidth()));
 }
 
+int Toolbar::oneRowWidth() const
+{
+    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32 + 6;
+    const int masterGroup = 28 + 6 + 64;
+    const int windows = windowKeys.size() * 38;
+    const int ends = 4 * 38 + 2 * 76;
+    return 24 + 130 + 10 + 240 + 10 + transport + 10 + masterGroup + 10 + windows + 10 + ends;
+}
+
+void Toolbar::setActive (const juce::String& window, bool open)
+{
+    const auto key = window == "sc" ? juce::String ("ascBtn") : window;
+    if (auto it = buttons.find (key); it != buttons.end())
+        it->second->setToggleState (open, juce::dontSendNotification);
+}
+
 void Toolbar::resized()
 {
-    // padding 7px 12px; 10px between groups, 6px inside a group; .tb 32, .tb.big 42x36, .lcd 34
-    auto area = getLocalBounds().reduced (12, 7);
-    const int cy = area.getCentreY();
+    // padding 7px 12px; 10px between groups, 6px inside a group; .tb 32, .tb.big 42x36, .lcd 34.
+    // When one row does not fit, undo/redo, Project, Export, Settings and Help go to a second row.
+    const bool wrap = getHeight() > 60;
+    auto all = getLocalBounds().reduced (12, 7);
+    auto area = wrap ? all.removeFromTop (36) : all;
     const auto place = [&] (juce::Component& c, int w, int h) { c.setBounds (area.removeFromLeft (w).withSizeKeepingCentre (w, h)); };
     const auto gapIn = [&] { area.removeFromLeft (6); };
     const auto gapOut = [&] { area.removeFromLeft (10); };
-    juce::ignoreUnused (cy);
 
-    // the right-hand groups first, so the hint LCD takes what is left
-    auto right = area;
-    int rightWidth = 0;
-    const auto widthOf = [&] (const juce::StringArray& keys)
-    {
-        int w = 0;
-        for (const auto& k : keys)
-            w += (k == "projBtn" || k == "expBtn" ? 70 : 32) + 6;
-        return w;
-    };
-    rightWidth += widthOf (endKeys) + 10 + widthOf (windowKeys) + 10 + 28 + 6 + 64 + 10;
-    juce::ignoreUnused (right);
-
+    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
+    const int rest = 10 + 28 + 6 + 64 + 10 + windowKeys.size() * 38 + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
     place (logo, 130, 30);
     gapOut();
-    const int transportWidth = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
-    const int hintWidth = juce::jmax (120, area.getWidth() - transportWidth - 10 - rightWidth);
-    place (hint, hintWidth, 34);
+    place (hint, juce::jmax (120, area.getWidth() - transport - 10 - rest), 34);
     gapOut();
-
     place (mode, 84, 34);
     gapIn();
     place (*buttons["play"], 42, 36);
@@ -167,7 +170,13 @@ void Toolbar::resized()
         place (*buttons[k], 32, 32);
         gapIn();
     }
-    gapOut();
+    if (wrap)
+    {
+        area = all.withTrimmedTop (6);
+        area.setHeight (34);
+    }
+    else
+        gapOut();
     for (const auto& k : endKeys)
     {
         place (*buttons[k], k == "projBtn" || k == "expBtn" ? 70 : 32, 32);

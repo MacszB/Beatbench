@@ -251,11 +251,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     modifier keys need ~80 ms between down and the key, or JUCE reads the modifier as up.
     LNK1235 did not come back in the first Debug build after the Defender exclusion.
     81/81 Release, 79/79 Debug.
-    **Next: the Phase 3 gate.** Screenshots of the empty workspace next to the web app at the same
-    size (open the web app in the built-in browser via `preview_start reference-server`, page
-    `/reference/beatbench-web/index.html`), every window opens, moves, snaps and pins; report to
-    the user; then Phase 4 (editors: channel rack, piano roll, playlist, mixer). Known gaps to
-    mention: the toolbar does not wrap below ~1500 px; the master knob is not wired to audio yet.
+    Gate fixes: the buttons of open windows are lit (.act) and the toolbar wraps onto a second row
+    below about 1500 px, as #top's flex-wrap. LNK1235 did not come back in three Debug builds.
+- **Phase 3 gate** (2026-12-20, reported to the user): `docs/screenshots/phase3-web-1560.jpg` (the
+  web app at 1560x900 in Chromium) next to `phase3-native-1560.png` and `phase3-native-1200.png`.
+  Toolbar, browser, assistant dock and window frames match; window contents (channel rack steps,
+  playlist tracks, the assistant's helper and suggestions) come in Phases 4 and 7; the browser's
+  My sounds row and Browse all come with the sampler and sound picker. Windows open, move, snap and
+  pin (WindowLayoutTests + checks with real mouse input). 81/81 Release, 79/79 Debug.
+- **Next step:** Phase 4 (read its section of the plan first: editors). Start with the project state
+  in the app (the demo song as `juce::var`, undo), then the channel rack.
 
 ## Function table
 

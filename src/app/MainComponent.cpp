@@ -143,7 +143,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     initialiseAudio();
     startTimerHz (30);
     updatePinDots();
-    setSize (1560, 900); // the toolbar needs about 1500 px (it wraps in the web app: to do)
+    setSize (1560, 900); // below about 1500 px the toolbar wraps onto a second row
 }
 
 MainComponent::~MainComponent()
@@ -317,7 +317,7 @@ void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }
 void MainComponent::resized()
 {
     auto area = getLocalBounds();
-    toolbar.setBounds (area.removeFromTop (50));
+    toolbar.setBounds (area.removeFromTop (toolbar.heightForWidth (getWidth())));
     if (showBrowser)
         browser.setBounds (area.removeFromLeft (ui::Browser::width));
     if (showAssistant)
@@ -346,6 +346,7 @@ void MainComponent::setSidePanels (bool browserOn, bool assistantOn)
     browser.setVisible (browserOn);
     assistant.setVisible (assistantOn);
     resized();
+    updatePinDots();
     saveUiState();
 }
 
@@ -380,7 +381,12 @@ void MainComponent::previewSound (const juce::String& id)
 void MainComponent::updatePinDots()
 {
     for (const auto& id : ui::WindowLayout::ids())
+    {
         toolbar.setPinned (id, workspace.layout().win (id).top);
+        toolbar.setActive (id, workspace.layout().win (id).open);
+    }
+    toolbar.setActive ("browser", showBrowser);
+    toolbar.setActive ("assist", showAssistant);
 }
 
 void MainComponent::parentHierarchyChanged()
