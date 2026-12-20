@@ -361,10 +361,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     semitones), Attack and Release knobs (undoable); --mix-selftest also saves beatbench-rack-selftest.png.
   - **Project menu done:** New empty project (undoable, tempo from the newBpm setting), Open project
     file (a web project or bundle, migrated), Save project file (the web app's JSON).
-  - **Phase 4 gate reported to the user (2026-12-21), waiting for their try:** the Phase 4 gate (the user builds a beat, arranges and
+  - **Phase 4 gate passed** (2026-12-21, the user: "It worked, go on"). Was: the Phase 4 gate (the user builds a beat, arranges and
     mixes it, and says how it went). Later refinements: rack multi-select, roll slice tool and pitch
     lane, playlist loop range / automation lanes / track menu / overview strip, per-channel meters,
     EQ curve. Tick `.34704` and `.34837` at the gate.
+
+- **Next step:** Phase 5 (read its section of the plan first: list `mpdn4es4nd9.34989`, gate
+  `.35276`). Carry the known Phase 4 gaps listed above as refinements.
 
 ## Function table
 
