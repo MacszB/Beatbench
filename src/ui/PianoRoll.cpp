@@ -19,7 +19,29 @@ double q8 (double v) { return std::round (v / PianoRoll::FREE) * PianoRoll::FREE
 
 PianoRoll::PianoRoll (model::ProjectState& st) : state (st) {}
 
-void PianoRoll::refresh() { repaint(); }
+void PianoRoll::refresh()
+{
+    // a different channel or pattern: scroll so its notes (or middle C) are in the middle
+    const auto key = js::get (state.project(), "sel").toString() + "|" + js::get (state.project(), "cur").toString();
+    if (key != shownKey && getHeight() > 0)
+    {
+        shownKey = key;
+        double lo = 60, hi = 60;
+        bool any = false;
+        if (auto* ns = notes().getArray())
+            for (auto& n : *ns)
+            {
+                const double p = js::toNumber (n, "p");
+                lo = any ? std::min (lo, p) : p;
+                hi = any ? std::max (hi, p) : p;
+                any = true;
+            }
+        const double mid = (lo + hi) / 2;
+        scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())),
+                                (HI - mid) * rowH - gridArea().getHeight() / 2.0);
+    }
+    repaint();
+}
 
 juce::var PianoRoll::channel() const { return model::chan (state.project(), js::get (state.project(), "sel")); }
 

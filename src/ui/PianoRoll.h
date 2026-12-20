@@ -22,6 +22,7 @@ public:
     void refresh();
 
     void paint (juce::Graphics&) override;
+    void resized() override { if (shownKey.isEmpty()) refresh(); } // first shown: scroll to the notes
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
@@ -43,6 +44,7 @@ private:
 
     model::ProjectState& state;
     int rowH = 16;
+    juce::String shownKey; // channel + pattern last shown: a new one scrolls to its notes
     double zoom = 1, scrollX = 0, scrollY = (HI - 72) * 16.0, lastLen = 2;
     struct Drag { int index = -1; bool resize = false, erase = false, velocity = false; double s0 = 0, l0 = 0, x0 = 0; int p0 = 0, y0 = 0; } drag;
 };

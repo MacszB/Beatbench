@@ -313,7 +313,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     right-click/drag erases, Alt = 1/8 step), velocity lane (drag sets velocities), scroll / Shift
     sideways / Ctrl zoom at the mouse / Alt row height. Notes are heard at their pitch (channel tune
     added). Checked in the app (Bass line notes and velocities shown).
-    **Next:** scroll to the channel's notes when the channel or pattern changes; then selection
+    Scroll to the channel's notes when the channel or pattern changes (or the roll is first shown):
+    built and committed, **not yet seen in the app** (the check script's clicks missed; rerun
+    scratchpad drive-roll.ps1 or check by hand). **Next:** selection
     (box select, Ctrl-click, Ctrl+A/C/V/B, Delete, arrows), slice tool, tools menu, pitch lane,
     playhead; double-click a rack name opens the roll.
   - **Next step:** rest of the rack: Ctrl/Shift multi-select and the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
