@@ -142,8 +142,15 @@ void PianoRoll::paint (juce::Graphics& g)
             return;
         }
         const double v = js::isNullish (js::get (n, "v")) ? .8 : js::toNumber (n, "v");
-        g.setColour (c.withAlpha (static_cast<float> (.55 + .45 * v)));
+        const bool sel = isSelected (n);
+        auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
+        g.setColour ((sel && lf != nullptr ? lf->accent() : c).withAlpha (static_cast<float> (.55 + .45 * v)));
         g.fillRoundedRectangle (x + 1, y + 1, w - 2, static_cast<float> (rowH - 2), 4);
+        if (sel) // selected notes turn the accent colour with a light outline (roll.js)
+        {
+            g.setColour (juce::Colour (0xffe9fffa));
+            g.drawRoundedRectangle (x + 1.5f, y + 1.5f, w - 3, static_cast<float> (rowH - 3), 4, 1.5f);
+        }
         g.setColour (juce::Colours::white.withAlpha (.28f));
         g.fillRect (x + 4, y + 2, std::max (0.0f, w - 8), 1.0f);
         if (w > 12)
@@ -176,6 +183,14 @@ void PianoRoll::paint (juce::Graphics& g)
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 14));
         g.drawText ("Pick a channel in the channel rack", area, juce::Justification::centred, false);
+    }
+    if (boxSelecting)
+    {
+        const auto r = juce::Rectangle<int> (boxStart, boxEnd).toFloat();
+        g.setColour (juce::Colour (0x335fd6bd));
+        g.fillRect (r);
+        g.setColour (juce::Colour (0xaa5fd6bd));
+        g.drawRect (r, 1);
     }
     g.restoreState();
 
@@ -232,6 +247,25 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
     auto ns = notes();
     auto* arr = ns.getArray();
     const int hit = noteAt (pos);
+    pruneSelection();
+    if (e.mods.isCommandDown() && ! e.mods.isPopupMenu())
+    {
+        // Ctrl-click a note adds or removes it; Ctrl-drag draws a box (Ctrl+Shift adds to the selection)
+        if (hit >= 0)
+        {
+            const auto n = arr->getReference (hit);
+            if (isSelected (n))
+                selection.removeFirstMatchingValue (n);
+            else
+                selection.add (n);
+            repaint();
+            return;
+        }
+        boxSelecting = true;
+        boxAdd = e.mods.isShiftDown();
+        boxStart = boxEnd = pos;
+        return;
+    }
     state.commit();
     if (e.mods.isPopupMenu())
     {
@@ -269,6 +303,15 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
         drag.resize = pos.x > endX - std::min (8.0, js::toNumber (n, "l") * stepWidth() / 3);
     }
     const auto& n = arr->getReference (drag.index);
+    // the note joins (or starts) the selection; the whole selection moves with it
+    if (! isSelected (n))
+    {
+        selection.clear();
+        selection.add (n);
+    }
+    group.clear();
+    for (auto& x : selection)
+        group.emplace_back (x, js::toNumber (x, "s"), static_cast<int> (js::toNumber (x, "p")));
     drag.s0 = js::toNumber (n, "s");
     drag.l0 = js::toNumber (n, "l");
     drag.p0 = static_cast<int> (js::toNumber (n, "p"));
@@ -283,6 +326,12 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
 void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 {
     const auto pos = e.getPosition();
+    if (boxSelecting)
+    {
+        boxEnd = pos;
+        repaint();
+        return;
+    }
     auto ns = notes();
     auto* arr = ns.getArray();
     if (arr == nullptr)
@@ -328,6 +377,14 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
         const int p = juce::jlimit (LO, HI, drag.p0 - static_cast<int> (std::round ((pos.y - drag.y0) / static_cast<double> (rowH))));
         if (p != static_cast<int> (js::toNumber (n, "p")) && onAudition)
             onAudition (channel(), p);
+        // move the group by the same amount, kept inside the pattern and the key range
+        const double dS = s - drag.s0;
+        const int dP = p - drag.p0;
+        for (auto& [x, s0, p0] : group)
+        {
+            js::set (x, "s", juce::jlimit (0.0, std::max (0.0, len - js::toNumber (x, "l")), s0 + dS));
+            js::set (x, "p", static_cast<double> (juce::jlimit (LO, HI, p0 + dP)));
+        }
         js::set (n, "s", s);
         js::set (n, "p", static_cast<double> (p));
     }
@@ -337,6 +394,25 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 
 void PianoRoll::mouseUp (const juce::MouseEvent&)
 {
+    if (boxSelecting)
+    {
+        boxSelecting = false;
+        if (! boxAdd)
+            selection.clear();
+        const auto r = juce::Rectangle<int> (boxStart, boxEnd);
+        const double s0 = stepAt (r.getX()), s1 = stepAt (r.getRight());
+        const int p0 = pitchAt (r.getBottom()), p1 = pitchAt (r.getY());
+        if (auto* ns = notes().getArray())
+            for (auto& n : *ns)
+            {
+                const double s = js::toNumber (n, "s"), l = js::toNumber (n, "l");
+                const int p = static_cast<int> (js::toNumber (n, "p"));
+                if (s < s1 && s + l > s0 && p >= p0 && p <= p1 && ! isSelected (n))
+                    selection.add (n);
+            }
+        repaint();
+        return;
+    }
     if (drag.velocity)
         state.endGesture();
     drag = {};
@@ -365,5 +441,134 @@ void PianoRoll::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
     else
         scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())), scrollY - d);
     repaint();
+}
+bool PianoRoll::isSelected (const juce::var& n) const
+{
+    for (auto& x : selection)
+        if (x.getDynamicObject() == n.getDynamicObject())
+            return true;
+    return false;
+}
+
+void PianoRoll::pruneSelection()
+{
+    // notes that are no longer in the pattern (after an undo, another channel) leave the selection
+    const auto* ns = notes().getArray();
+    for (int i = selection.size(); --i >= 0;)
+    {
+        bool found = false;
+        if (ns != nullptr)
+            for (auto& n : *ns)
+                found = found || n.getDynamicObject() == selection.getReference (i).getDynamicObject();
+        if (! found)
+            selection.remove (i);
+    }
+}
+
+bool PianoRoll::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
+{
+    auto* ns = notes().getArray();
+    if (ns == nullptr)
+        return false;
+    pruneSelection();
+    const auto mods = key.getModifiers();
+    const bool ctrl = mods.isCommandDown();
+    const double len = js::toNumber (model::curPat (state.project()), "len");
+    const auto changed = [this] { state.changed(); repaint(); };
+    if (ctrl && letter == 'a')
+    {
+        selection.clear();
+        for (auto& n : *ns)
+            selection.add (n);
+        repaint();
+        return true;
+    }
+    if (ctrl && letter == 'd')
+    {
+        selection.clear();
+        repaint();
+        return true;
+    }
+    if (selection.isEmpty() && ! (ctrl && letter == 'v'))
+        return false;
+    if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey || (ctrl && letter == 'x'))
+    {
+        state.commit();
+        if (ctrl)
+            clipboard = selection;
+        for (auto& n : selection)
+            ns->removeFirstMatchingValue (n);
+        selection.clear();
+        changed();
+        return true;
+    }
+    if (ctrl && letter == 'c')
+    {
+        clipboard.clear();
+        for (auto& n : selection)
+            clipboard.add (js::deepCopy (n));
+        return true;
+    }
+    if (ctrl && letter == 'v')
+    {
+        // paste back where they came from (onto the selected channel)
+        if (clipboard.isEmpty())
+            return true;
+        state.commit();
+        selection.clear();
+        for (auto& n : clipboard)
+        {
+            auto copy = js::deepCopy (n);
+            ns->add (copy);
+            selection.add (copy);
+        }
+        changed();
+        return true;
+    }
+    if (ctrl && letter == 'b')
+    {
+        // duplicate right after the selection, rounded up to the beat
+        double a = 1e9, b = 0;
+        for (auto& n : selection)
+        {
+            a = std::min (a, js::toNumber (n, "s"));
+            b = std::max (b, js::toNumber (n, "s") + js::toNumber (n, "l"));
+        }
+        const double shift = std::ceil ((b - a) / 4) * 4;
+        state.commit();
+        juce::Array<juce::var> copies;
+        for (auto& n : selection)
+            if (js::toNumber (n, "s") + shift < len)
+            {
+                auto copy = js::deepCopy (n);
+                js::set (copy, "s", js::toNumber (n, "s") + shift);
+                ns->add (copy);
+                copies.add (copy);
+            }
+        selection = copies;
+        changed();
+        return true;
+    }
+    const int code = key.getKeyCode();
+    if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+    {
+        // arrows nudge: up/down a semitone (Shift an octave), left/right a step (Shift a beat)
+        state.beginGesture();
+        const bool vertical = code == juce::KeyPress::upKey || code == juce::KeyPress::downKey;
+        const double d = (code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey ? 1 : -1) * (mods.isShiftDown() ? (vertical ? 12 : 4) : 1);
+        for (auto& n : selection)
+        {
+            if (vertical)
+                js::set (n, "p", juce::jlimit (static_cast<double> (LO), static_cast<double> (HI), js::toNumber (n, "p") + d));
+            else
+                js::set (n, "s", juce::jlimit (0.0, std::max (0.0, len - js::toNumber (n, "l")), js::toNumber (n, "s") + d));
+        }
+        state.endGesture();
+        changed();
+        if (vertical && onAudition)
+            onAudition (channel(), static_cast<int> (js::toNumber (selection.getFirst(), "p")));
+        return true;
+    }
+    return false;
 }
 } // namespace bb::ui

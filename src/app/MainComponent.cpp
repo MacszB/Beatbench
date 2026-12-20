@@ -495,6 +495,9 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         showDebug();
         return true;
     }
+    // the front window's own keys first (piano roll: selection, copy, paste, nudge)
+    if (workspace.layout().front() == "roll" && workspace.layout().win ("roll").open && roll.handleKey (key, letter))
+        return true;
     // the keyboard map (settings.js KEYS, "Everywhere")
     if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))
     {

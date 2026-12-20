@@ -20,6 +20,8 @@ public:
     std::function<void (const juce::var& channel, int pitch)> onAudition;
     std::function<void (const juce::String& hint)> onHint;
     void refresh();
+    // Keys while the roll is the front window; `letter` is the key's letter (Ctrl+letter normalised).
+    bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter);
 
     void paint (juce::Graphics&) override;
     void resized() override { if (shownKey.isEmpty()) refresh(); } // first shown: scroll to the notes
@@ -42,7 +44,13 @@ private:
     int pitchAt (int y) const { return HI - static_cast<int> (std::floor ((y + scrollY) / static_cast<double> (rowH))); }
     int noteAt (juce::Point<int> p) const; // index in notes(), or -1
 
+    bool isSelected (const juce::var& n) const;
+    void pruneSelection();
     model::ProjectState& state;
+    juce::Array<juce::var> selection, clipboard; // note objects (shared with the project)
+    bool boxSelecting = false, boxAdd = false;
+    juce::Point<int> boxStart, boxEnd;
+    std::vector<std::tuple<juce::var, double, int>> group; // selected notes' start and pitch when a move began
     int rowH = 16;
     juce::String shownKey; // channel + pattern last shown: a new one scrolls to its notes
     double zoom = 1, scrollX = 0, scrollY = (HI - 72) * 16.0, lastLen = 2;
