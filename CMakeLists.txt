@@ -19,7 +19,7 @@ option(BB_ASAN "Build with AddressSanitizer (win-asan preset)" OFF)
 
 # ASIO (plan: Windows environment setup, step 6). BB_ASIO picks where the
 # Steinberg ASIO headers come from:
-#   AUTO     - EXTERNAL when external/asiosdk/common/asio.h exists, else OFF
+#   AUTO     - EXTERNAL when external/asiosdk/common/asio.h exists, else BUNDLED
 #   EXTERNAL - the SDK the user unpacked into external/asiosdk (not in git)
 #   BUNDLED  - the copy JUCE 8.0.18 ships in juce_audio_devices/native/asio
 #              (Steinberg ASIO License or GPLv3; see docs/DECISIONS.md)
@@ -33,7 +33,7 @@ if(BB_ASIO_MODE STREQUAL "AUTO")
     if(EXISTS "${BB_ASIO_SDK_DIR}/common/asio.h")
         set(BB_ASIO_MODE "EXTERNAL")
     else()
-        set(BB_ASIO_MODE "OFF")
+        set(BB_ASIO_MODE "BUNDLED")
     endif()
 endif()
 if(BB_ASIO_MODE STREQUAL "EXTERNAL" AND NOT EXISTS "${BB_ASIO_SDK_DIR}/common/asio.h")
@@ -102,6 +102,7 @@ target_compile_definitions(bb_juce
         JUCE_STRICT_REFCOUNTEDPOINTER=1
         JUCE_MODAL_LOOPS_PERMITTED=0
         BB_VERSION_STRING="${PROJECT_VERSION}"
+        BB_ASIO_SOURCE="${BB_ASIO_MODE}"
     INTERFACE
         $<TARGET_PROPERTY:bb_juce,COMPILE_DEFINITIONS>)
 

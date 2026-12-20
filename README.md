@@ -50,7 +50,8 @@ Outputs:
 
 `BB_ASIO` (CMake cache variable) picks where the ASIO headers come from:
 
-- `AUTO` (default): `EXTERNAL` when `external/asiosdk/common/asio.h` exists, otherwise `OFF`
+- `AUTO` (default): `EXTERNAL` when `external/asiosdk/common/asio.h` exists, otherwise `BUNDLED`,
+  so ASIO is always on
 - `EXTERNAL`: the Steinberg SDK you unpacked into `external/asiosdk` (kept out of git)
 - `BUNDLED`: the copy JUCE 8.0.18 ships (Steinberg ASIO License or GPLv3)
 - `OFF`: WASAPI only

@@ -118,7 +118,7 @@ Add-Result 'Edge or Chrome' ($browsers.Count -gt 0) $(if ($browsers) { $browsers
 
 # 8. Steinberg ASIO SDK (user step)
 $asioH = Join-Path $RepoRoot 'external\asiosdk\common\asio.h'
-Add-Result 'Steinberg ASIO SDK' (Test-Path $asioH) $(if (Test-Path $asioH) { $asioH } else { 'user step: unpack to external\asiosdk (build uses WASAPI until then)' }) $false
+Add-Result 'Steinberg ASIO SDK' (Test-Path $asioH) $(if (Test-Path $asioH) { "$asioH (used by the build)" } else { 'optional: unpack to external\asiosdk; until then the build uses the ASIO headers bundled with JUCE' }) $false
 
 # 9. UR22mkII driver (user step)
 $asioDrivers = @(Get-ChildItem 'HKLM:\SOFTWARE\ASIO' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })

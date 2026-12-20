@@ -25,11 +25,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 - Phase 0 gate: Debug and Release build cleanly with /W4 /WX, 5/5 tests pass in both, the
   app opens and plays the test tone through WASAPI. **Open:** the tone through ASIO on the
-  UR22mkII. Waiting for the user to (a) install the Yamaha Steinberg USB driver and connect
-  the UR22mkII, (b) choose the ASIO header source: JUCE's bundled copy (`BB_ASIO=BUNDLED`,
-  Steinberg ASIO License or GPLv3) or the SDK from Steinberg in `external/asiosdk`.
-- **Next step:** rebuild with the chosen `BB_ASIO`, pick the UR22mkII in Audio settings,
-  play the tone, then start Phase 1 (project model, `migrate()`, web JSON round trip).
+  UR22mkII.
+- ASIO is now always built in: Steinberg's SDK from `external/asiosdk` when present,
+  otherwise the headers bundled with JUCE (user asked for both). Debug and Release rebuilt,
+  5/5 tests pass, the app starts and closes cleanly.
+- **Next step:** the user installs the Yamaha Steinberg USB driver and connects the
+  UR22mkII; then pick it in Audio settings, play the tone, and start Phase 1 (project model,
+  `migrate()`, web JSON round trip).
 
 ## Function table
 

@@ -142,7 +142,8 @@ void MainComponent::updateDeviceLabel()
         text << "No audio device open. Use Audio settings to pick one.";
     }
 
-    text << "\n\nASIO in this build: " << (JUCE_ASIO ? "yes" : "no (WASAPI only until the ASIO SDK is added)");
+    text << "\n\nASIO in this build: "
+         << (JUCE_ASIO ? "yes, headers " BB_ASIO_SOURCE : "no (BB_ASIO=OFF, WASAPI only)");
     deviceLabel.setText (text, juce::dontSendNotification);
 }
 
