@@ -217,7 +217,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     font is small). Task 2 source: shell.js lines 174-410 (restack, hides, defaults, place, pickFront,
     updBtns, buried, tabs, B.win, B.side, fitWins; EOUT 7 / EIN 5 / ECOR 16 / SNAP 9, MIN sizes,
     edgeAt, showEdge, snapLines, snapTo, resizeWin, stretchWin, title-bar drag), WINS at line 5.
-    **Next:** wire the master knob and meter; then task 2: Workspace +
+    Task 2 logic done: ``src/ui/WindowLayout`` (bb_ui_logic, 5 tests) ports all of it.
+    **Next:** ``src/ui/Workspace`` (a component holding one ``FloatingWindow`` per id; mouse handling
+    calls WindowLayout's edgeAt/beginResize/beginDrag/moveTo/end/stretch; title bar 32 px with pin,
+    maximize and close; pinned = mint line on the title bar; cursors per edge; layout saved to
+    %APPDATA%\BeatbenchNative\layout.json), the toolbar's window buttons (click toggles,
+    Shift/right-click pins, setPinned dots), F5-F9; then the browser (224 px), the assistant dock
+    placeholder (344 px) and a Debug window for the A/B panel. Old note: task 2: Workspace +
     FloatingWindow (the A/B panel and device info become a Debug window), browser, assistant dock.
 
 ## Function table
