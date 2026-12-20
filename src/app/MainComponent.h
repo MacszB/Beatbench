@@ -4,6 +4,7 @@
 
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
+#include "engine/LivePlayer.h"
 #include "ui/AssistantDock.h"
 #include "model/ProjectState.h"
 #include "model/Settings.h"
@@ -64,6 +65,8 @@ private:
     void previewSound (const juce::String& id);
     void showSettings();
     void undo (bool redo);
+    void togglePlay();
+    void edit (const std::function<void (juce::var&)>& change, bool gesture = false); // one undoable change
     bool handleKey (const juce::KeyPress&);
     // The keyboard map listens on the top-level window, so it gets every key that no text field takes,
     // even when nothing has keyboard focus.
@@ -91,6 +94,7 @@ private:
     ui::Browser browser;
     ui::AssistantDock assistant;
     bool showBrowser = true, showAssistant = true;
+    engine::LivePlayer live;
     model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };

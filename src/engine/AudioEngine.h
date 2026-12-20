@@ -4,6 +4,8 @@
 
 #include "engine/TestTone.h"
 
+namespace bb::engine { class LivePlayer; }
+
 #include <atomic>
 #include <deque>
 #include <memory>
@@ -37,6 +39,9 @@ public:
     bool isClipPlaying() const noexcept { return clipPlaying.load(); }
     bool isDeviceRunning() const noexcept { return deviceRunning.load(); }
 
+    // Live playback (set once, before the device starts; prepared for the device's rate when it starts).
+    void setLivePlayer (engine::LivePlayer* player) noexcept { live.store (player); }
+
     // Peak of the last block (any thread), for a simple meter.
     float getOutputPeak() const noexcept { return outputPeak.load(); }
     double getSampleRate() const noexcept { return sampleRate.load(); }
@@ -68,6 +73,7 @@ private:
     size_t clipPos = 0;                              // audio thread only
     std::atomic<bool> clipPlaying { false };
     std::atomic<bool> deviceRunning { false };
+    std::atomic<engine::LivePlayer*> live { nullptr };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
 };

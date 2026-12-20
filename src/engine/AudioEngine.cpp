@@ -1,5 +1,7 @@
 #include "engine/AudioEngine.h"
 
+#include "engine/LivePlayer.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -24,6 +26,9 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
 
     if (playTone)
         tone.addTo (outputs, numOutputs, numSamples);
+
+    if (auto* player = live.load (std::memory_order_acquire))
+        player->read (outputs, numOutputs, numSamples);
 
     // the one-shot clip (a new one starts from its beginning)
     if (const auto* next = nextClip.load (std::memory_order_acquire); next != clip)
@@ -80,6 +85,8 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
     prepare (device != nullptr ? device->getCurrentSampleRate() : 48000.0);
+    if (auto* player = live.load())
+        player->prepare (getSampleRate()); // starts its render-ahead thread at this rate
     deviceRunning.store (true);
 }
 

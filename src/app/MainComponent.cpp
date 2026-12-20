@@ -76,7 +76,22 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addChildComponent (browser);
     addChildComponent (assistant);
     browser.setProject (state.project());
-    state.onChange = [this] { browser.setProject (state.project()); };
+    state.onChange = [this]
+    {
+        browser.setProject (state.project());
+        live.setProject (state.project());
+        toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
+        toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
+        toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
+    };
+    engine.setLivePlayer (&live);
+    state.changed(); // show the project's tempo, mode and master; the player gets it
+    toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
+    toolbar.onPlay = [this] { togglePlay(); };
+    toolbar.onStop = [this] { live.stop(); toolbar.setPlaying (false); toolbar.setPosition ("1:1:1"); };
+    toolbar.onTempo = [this] (double bpm) { edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); }, true); };
+    toolbar.onMode = [this] (bool song) { edit ([song] (juce::var& S) { js::set (S, "mode", song ? "song" : "pattern"); }); };
+    toolbar.onMaster = [this] (double v) { edit ([v] (juce::var& S) { js::set (S, "master", v); }, true); };
     toolbar.onUndo = [this] { undo (false); };
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
@@ -142,6 +157,28 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --play-selftest: play the open project for 4 s through the device, write the output
+    // peak and the playhead to %TEMP%\beatbench-play-selftest.txt and quit.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--play-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (2000, [self]
+        {
+            if (self == nullptr)
+                return;
+            self->selfTestPeak = 0.0f;
+            self->togglePlay();
+            juce::Timer::callAfterDelay (4000, [self]
+            {
+                if (self == nullptr)
+                    return;
+                const auto report = "playing: " + juce::String (self->live.isPlaying() ? "yes" : "no") + "\npeak: " + juce::String (self->selfTestPeak, 4)
+                                  + "\nstep heard: " + juce::String (self->live.currentStep(), 2) + "\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-play-selftest.txt").replaceWithText (report);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     initialiseAudio();
     startTimerHz (30);
     updatePinDots();
@@ -150,6 +187,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    engine.setLivePlayer (nullptr);
     if (keyTarget != nullptr)
         keyTarget->removeKeyListener (&keyListener);
     stopTimer();
@@ -311,6 +349,15 @@ void MainComponent::timerCallback()
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
     toolbar.setMeter (meterLevel, meterLevel);
+    if (live.isPlaying())
+    {
+        // bar : beat : step of what is being heard
+        const auto step = std::max (0.0, live.currentStep());
+        const int s = static_cast<int> (step);
+        toolbar.setPosition (juce::String (s / 16 + 1) + ":" + juce::String (s % 16 / 4 + 1) + ":" + juce::String (s % 4 + 1));
+    }
+    if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        state.endGesture(); // a knob drag or tempo drag is one undo step
     debugView.setMeter (meterLevel);
 }
 
@@ -426,7 +473,7 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
     }
     if (key == juce::KeyPress (juce::KeyPress::spaceKey))
     {
-        toast.show ("Playback comes with the live engine in Phase 4");
+        togglePlay();
         return true;
     }
     if (key == juce::KeyPress ('l'))
@@ -450,6 +497,28 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         return true;
     }
     return false;
+}
+
+void MainComponent::togglePlay()
+{
+    if (live.isPlaying())
+        live.stop();
+    else
+        live.play();
+    toolbar.setPlaying (live.isPlaying());
+}
+
+void MainComponent::edit (const std::function<void (juce::var&)>& change, bool gesture)
+{
+    // B.c1 / B.commit, the change, then everything that shows or plays the project follows
+    if (gesture)
+        state.beginGesture();
+    else
+        state.commit();
+    change (state.project());
+    state.changed();
+    if (! gesture)
+        state.endGesture();
 }
 
 void MainComponent::undo (bool redo)

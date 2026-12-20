@@ -1,0 +1,166 @@
+#include "engine/LivePlayer.h"
+
+#include "model/JsValue.h"
+#include "model/Project.h"
+
+namespace bb::engine
+{
+LivePlayer::LivePlayer() : juce::Thread ("Beatbench render-ahead") {}
+
+LivePlayer::~LivePlayer() { release(); }
+
+void LivePlayer::prepare (double sampleRate)
+{
+    release();
+    sr = sampleRate;
+    const int capacity = static_cast<int> (sr * 0.5);
+    fifo.setTotalSize (capacity);
+    fifo.reset();
+    ringL.assign (static_cast<size_t> (capacity), 0.0f);
+    ringR.assign (static_cast<size_t> (capacity), 0.0f);
+
+    context = std::make_unique<VoiceContext>();
+    context->sampleRate = sr;
+    context->random = dsp::JsRandom (1);
+    mixer = std::make_unique<Mixer>();
+    mixer->prepare (sr, 0.0, context->random);
+    context->noise = VoiceContext::makeNoise (sr, context->random);
+    scheduler = std::make_unique<Scheduler>();
+    voices = std::make_unique<VoiceMixer> (*mixer, *context, model::SoundCatalog::builtIn());
+    {
+        const std::scoped_lock guard (lock);
+        projectChanged = ! js::isNullish (project) && project.isObject();
+        pendingProject = project;
+    }
+    renderedTime = 0;
+    heardTime = 0;
+    startThread (juce::Thread::Priority::highest);
+}
+
+void LivePlayer::release()
+{
+    stopThread (2000);
+    playing = false;
+}
+
+void LivePlayer::setProject (const juce::var& p)
+{
+    const std::scoped_lock guard (lock);
+    project = p;
+    pendingProject = js::deepCopy (p); // the render thread gets its own copy
+    projectChanged = true;
+}
+
+void LivePlayer::play()
+{
+    const std::scoped_lock guard (lock);
+    startRequested = true;
+    stopRequested = false;
+    playing = true;
+}
+
+void LivePlayer::stop()
+{
+    const std::scoped_lock guard (lock);
+    stopRequested = true;
+    startRequested = false;
+    playing = false;
+}
+
+double LivePlayer::currentStep() const noexcept
+{
+    // the step at the rendered time, moved back by what is still waiting in the ring buffer
+    return stepAtRendered.load() - (renderedTime.load() - heardTime.load()) / stepSeconds.load();
+}
+
+void LivePlayer::read (float* const* out, int numOutputs, int numSamples) noexcept
+{
+    int start1, size1, start2, size2;
+    fifo.prepareToRead (numSamples, start1, size1, start2, size2);
+    const auto copy = [&] (int from, int count, int to)
+    {
+        for (int ch = 0; ch < numOutputs; ++ch)
+            if (out[ch] != nullptr)
+            {
+                const auto& src = ch == 0 ? ringL : ringR;
+                for (int i = 0; i < count; ++i)
+                    out[ch][to + i] += src[static_cast<size_t> (from + i)];
+            }
+    };
+    copy (start1, size1, 0);
+    copy (start2, size2, size1);
+    fifo.finishedRead (size1 + size2);
+    heardTime = heardTime.load() + (size1 + size2) / sr;
+}
+
+void LivePlayer::run()
+{
+    while (! threadShouldExit())
+    {
+        const double buffered = fifo.getNumReady() / sr;
+        if (buffered < aheadSeconds && fifo.getFreeSpace() >= dsp::quantum)
+            renderOne();
+        else
+            wait (2);
+    }
+}
+
+void LivePlayer::renderOne()
+{
+    const double now = mixer->time();
+    {
+        const std::scoped_lock guard (lock);
+        if (projectChanged)
+        {
+            projectChanged = false;
+            scheduler->setProject (pendingProject);
+            voices->setProject (pendingProject);
+            mixer->sync (pendingProject, now, transport.isPlaying());
+            stepSeconds = model::stepSec (pendingProject);
+        }
+        if (startRequested)
+        {
+            startRequested = false;
+            // A.start: strips' duck gains back at base, the transport from the start marker
+            if (const auto* channels = js::get (scheduler->project(), "channels").getArray())
+                for (auto& c : *channels)
+                    if (auto* s = mixer->findStrip (js::get (c, "id").toString()))
+                        s->dk.setTargetAtTime (static_cast<float> (s->base()), now, .02);
+            transport.start (*scheduler, now);
+        }
+        if (stopRequested)
+        {
+            stopRequested = false;
+            transport.stop();
+            voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
+        }
+    }
+
+    // schedule the steps that start before the end of this quantum (plus a little), then render it
+    const double qEnd = now + dsp::quantum / sr;
+    if (transport.isPlaying())
+        transport.tick (*scheduler, now, qEnd - now + 0.005, *voices);
+
+    float l[dsp::quantum] {}, r[dsp::quantum] {};
+    float* out[] = { l, r };
+    voices->renderQuantum (out, 0, dsp::quantum);
+
+    int start1, size1, start2, size2;
+    fifo.prepareToWrite (dsp::quantum, start1, size1, start2, size2);
+    for (int i = 0; i < size1; ++i)
+    {
+        ringL[static_cast<size_t> (start1 + i)] = l[i];
+        ringR[static_cast<size_t> (start1 + i)] = r[i];
+    }
+    for (int i = 0; i < size2; ++i)
+    {
+        ringL[static_cast<size_t> (start2 + i)] = l[size1 + i];
+        ringR[static_cast<size_t> (start2 + i)] = r[size1 + i];
+    }
+    fifo.finishedWrite (size1 + size2);
+
+    renderedTime = mixer->time();
+    if (transport.isPlaying())
+        stepAtRendered = transport.position() - (transport.nextStepTime() - mixer->time()) / stepSeconds.load();
+}
+} // namespace bb::engine

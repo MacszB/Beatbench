@@ -275,13 +275,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     The app holds the open project there (the demo song, as the web app opens it); toolbar
     undo/redo and Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z work with "Undone" / "Nothing to undo" toasts.
     82/82 Release.
-  - **Next step:** live playback first (so every editor can be heard): `engine/LiveEngine` in
-    AudioEngine's callback, reusing Scheduler + Transport (Phase 1) with the audio clock, Mixer,
-    VoiceGraph voices built off the audio thread (a worker builds the next ~100 ms of voices from
-    the scheduler and hands them over a lock-free FIFO), play/stop/Space/position LCD wired, master
-    knob -> Mixer master. Then the channel rack (rack.js), piano roll (roll.js), playlist (list.js),
-    mixer (rack.js mixer part / shell.js), each reading and editing `state.project()` with
-    beginGesture/endGesture around edits and `state.changed()` after.
+  - **Live playback done:** `engine/LivePlayer` (render-ahead thread, 40 ms, lock-free ring read by
+    AudioEngine; see DECISIONS). Play/stop/Space, the position LCD (bar:beat:step heard), tempo LCD,
+    Pat/Song and the master knob edit the project through `edit()` (undoable; drags are one step).
+    `Beatbench.exe --play-selftest` plays 4 s and reports: peak 0.79, step 31.8 (expected ~32).
+  - **Next step:** the channel rack window (rack.js): rows per channel (mute light, pan/vol knobs,
+    insert number, name button, 16+ step cells with velocity), pattern selector, add channel; edits
+    through `edit()` with gestures; then the piano roll, playlist and mixer.
 
 ## Function table
 

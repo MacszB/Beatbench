@@ -142,7 +142,9 @@ add_library(bb_engine STATIC
     src/engine/RenderOne.cpp
     src/engine/RenderOne.h
     src/engine/SongRender.cpp
-    src/engine/SongRender.h)
+    src/engine/SongRender.h
+    src/engine/LivePlayer.cpp
+    src/engine/LivePlayer.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 

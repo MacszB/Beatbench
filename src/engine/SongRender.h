@@ -63,6 +63,7 @@ public:
     }
 
     int voicesPlayed() const noexcept { return played; }
+    void dropPending() { pending.erase (pending.begin() + static_cast<std::ptrdiff_t> (next), pending.end()); } // notes not started yet
     size_t activeVoices() const noexcept { return active.size(); }
 
 private:

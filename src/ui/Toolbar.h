@@ -35,6 +35,8 @@ public:
     void setHintsFromMouse (bool on) { hintsFromMouse = on; } // the "tips" setting: the hint LCD follows the mouse
     void setKnobOptions (int dragSensitivity, bool wheel);   // "knob" and "wheelKnobs"
     void setClockDisplay (bool clock) { position.setText (clock ? "0:00" : "1:1:1"); }
+    void setSongMode (bool song) { songMode = song; mode.setSong (song); }
+    void setMaster (double v) { master.setValue (v, juce::dontSendNotification); }
     void toggleMode() { songMode = ! songMode; mode.setSong (songMode); if (onMode) onMode (songMode); }
 
     void paint (juce::Graphics&) override;
