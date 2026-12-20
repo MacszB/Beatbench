@@ -285,9 +285,21 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     again fixes it. Next try: embedded debug info in Debug (CMAKE_MSVC_DEBUG_INFORMATION_FORMAT
     Embedded, /Z7; needs a full Debug rebuild), in case parallel compiles writing one PDB through
     mspdbsrv corrupt objects.
-  - **Next step:** the channel rack window (rack.js): rows per channel (mute light, pan/vol knobs,
-    insert number, name button, 16+ step cells with velocity), pattern selector, add channel; edits
-    through `edit()` with gestures; then the piano roll, playlist and mixer.
+  - **Channel rack (first part) done:** `ui/ChannelRack` in the rack window: a bar (previous/next
+    pattern, pattern name, New, + Add channel with a category > sound menu) and a row per channel
+    (on/off light, right-click solos; pan and volume knobs; insert number; name button selects and
+    plays it; step cells as rack.js: click toggles, drag paints, right-click erases, Shift-click
+    soft hit 50%, wheel over a lit step changes velocity in tenths; channels with notes show a mini
+    piano roll), drawn from style.css. Every edit goes through ProjectState (undoable). Checked in
+    the app: a click lit a step, Ctrl+Z took it back.
+    Keyboard fixes: clicks on things that take no typing give focus back to the main view (a text
+    box no longer keeps the shortcuts); Ctrl+letter can arrive as its control code (Ctrl+Z = 26),
+    now mapped back to the letter.
+  - **Next step:** rest of the rack (rack.js): channel right-click menu (rename, clone, delete,
+    change sound, step tools), Ctrl/Shift multi-select, pattern length/groove/swing, clone/rename
+    pattern, the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
+    (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
+    are done.
 
 ## Function table
 

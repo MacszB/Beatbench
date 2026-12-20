@@ -80,11 +80,21 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     {
         browser.setProject (state.project());
         live.setProject (state.project());
+        rack.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
     };
     engine.setLivePlayer (&live);
+    workspace.window ("rack").setContent (&rack);
+    rack.onAudition = [this] (const juce::var& ch)
+    {
+        // A.audition: hear the channel (not while playing, and only if "Play sounds while editing" is on)
+        const auto type = js::get (ch, "type").toString();
+        if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")) && type != "vocal" && type != "sampler")
+            previewSound (type);
+    };
+    rack.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     state.changed(); // show the project's tempo, mode and master; the player gets it
     toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
     toolbar.onPlay = [this] { togglePlay(); };
@@ -130,6 +140,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     debugView.onAudioSettings = [this] { showAudioSettings(); };
     setWantsKeyboardFocus (true);
+    addMouseListener (&focusReturn, true);
     // keyboard focus starts on the main view (F5-F9 work, the browser's search shows its placeholder)
     juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this)] { if (self != nullptr) self->grabKeyboardFocus(); });
 
@@ -187,6 +198,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    removeMouseListener (&focusReturn);
     engine.setLivePlayer (nullptr);
     if (keyTarget != nullptr)
         keyTarget->removeKeyListener (&keyListener);
@@ -449,6 +461,12 @@ void MainComponent::parentHierarchyChanged()
 
 bool MainComponent::handleKey (const juce::KeyPress& key)
 {
+    // Ctrl+letter can arrive as its control character (Ctrl+Z as code 26): use the letter
+    const int keyCode = key.getKeyCode();
+    const juce::juce_wchar letter = key.getModifiers().isCtrlDown() && keyCode >= 1 && keyCode <= 26 ? static_cast<juce::juce_wchar> ('a' + keyCode - 1)
+                                                                                         : juce::CharacterFunctions::toLowerCase (static_cast<juce::juce_wchar> (keyCode));
+    const bool ctrlOnly = key.getModifiers().isCommandDown() && ! key.getModifiers().isShiftDown() && ! key.getModifiers().isAltDown();
+    const bool ctrlShift = key.getModifiers().isCommandDown() && key.getModifiers().isShiftDown();
     // F5-F9 toggle the windows, as in the web app (and FL Studio)
     static const std::pair<int, const char*> keys[] = { { juce::KeyPress::F5Key, "list" }, { juce::KeyPress::F6Key, "rack" },
                                                          { juce::KeyPress::F7Key, "roll" }, { juce::KeyPress::F8Key, "voc" },
@@ -465,7 +483,6 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         return true;
     }
     // the keyboard map (settings.js KEYS, "Everywhere")
-    const auto ctrl = juce::ModifierKeys::commandModifier;
     if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))
     {
         showSettings();
@@ -481,12 +498,12 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         toolbar.toggleMode();
         return true;
     }
-    if (key == juce::KeyPress ('z', ctrl, 0))
+    if (ctrlOnly && letter == 'z')
     {
         undo (false);
         return true;
     }
-    if (key == juce::KeyPress ('y', ctrl, 0) || key == juce::KeyPress ('z', ctrl | juce::ModifierKeys::shiftModifier, 0))
+    if ((ctrlOnly && letter == 'y') || (ctrlShift && letter == 'z'))
     {
         undo (true);
         return true;

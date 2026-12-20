@@ -9,6 +9,7 @@
 #include "model/ProjectState.h"
 #include "model/Settings.h"
 #include "ui/Browser.h"
+#include "ui/ChannelRack.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -77,6 +78,18 @@ private:
         bool keyPressed (const juce::KeyPress& k, juce::Component*) override { return owner.handleKey (k); }
     } keyListener { *this };
     juce::Component::SafePointer<juce::Component> keyTarget;
+    // A click on anything that takes no typing (a window, the rack, a button) gives keyboard focus back
+    // to the main view, so a text box clicked earlier does not keep the shortcuts (Ctrl+Z, L, Space).
+    struct FocusReturn final : juce::MouseListener
+    {
+        MainComponent& owner;
+        explicit FocusReturn (MainComponent& o) : owner (o) {}
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (dynamic_cast<juce::TextEditor*> (e.eventComponent) == nullptr && ! e.eventComponent->getWantsKeyboardFocus())
+                owner.grabKeyboardFocus();
+        }
+    } focusReturn { *this };
     void applySetting (const juce::String& key);
     void saveDeviceState();
     void showAudioSettings();
@@ -99,6 +112,7 @@ private:
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };
     ui::Toast toast;
+    ui::ChannelRack rack { state };
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;
