@@ -295,9 +295,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     Keyboard fixes: clicks on things that take no typing give focus back to the main view (a text
     box no longer keeps the shortcuts); Ctrl+letter can arrive as its control code (Ctrl+Z = 26),
     now mapped back to the letter.
-  - **Next step:** rest of the rack (rack.js): channel right-click menu (rename, clone, delete,
-    change sound, step tools), Ctrl/Shift multi-select, pattern length/groove/swing, clone/rename
-    pattern, the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
+  - **Rack, second part done:** channel right-click menu (rename, change sound, clone, move up/down,
+    delete with an Undo toast, Steps: shift, reverse, fill every 2/4/8, accent, humanize, reset,
+    clear); pattern bar: Clone, Rename, length 1-16 bars, groove, swing knob.
+  - **User preference (2026-12-21):** just proceed when there is no real decision; plan installs
+    and downloads need no OK (still stop for admin/licence prompts, gate listening, usage limits).
+  - **Next step:** rest of the rack: Ctrl/Shift multi-select and the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.
 

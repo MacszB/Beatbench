@@ -28,8 +28,59 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     nextPat.onClick = [this] { changePattern (1); };
     newPat.onClick = [this] { newPattern(); };
     addChannel.onClick = [this] { addChannelMenu(); };
-    for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel })
+    for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel, &clonePat, &renamePat })
         addAndMakeVisible (b);
+    clonePat.setTooltip ("Copy this pattern into a new one");
+    renamePat.setTooltip ("Rename this pattern");
+    clonePat.onClick = [this]
+    {
+        state.commit();
+        auto copy = js::deepCopy (pattern());
+        js::set (copy, "id", model::nid());
+        js::set (copy, "name", js::get (copy, "name").toString() + " 2");
+        js::get (state.project(), "patterns").getArray()->add (copy);
+        js::set (state.project(), "cur", js::get (copy, "id"));
+        state.changed();
+    };
+    renamePat.onClick = [this]
+    {
+        auto* w = new juce::AlertWindow ("Rename pattern", {}, juce::MessageBoxIconType::NoIcon);
+        w->addTextEditor ("name", js::get (pattern(), "name").toString());
+        w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w] (int r)
+        {
+            const auto name = w->getTextEditorContents ("name").trim();
+            if (r == 1 && name.isNotEmpty())
+            {
+                state.commit();
+                js::set (model::curPat (state.project()), "name", name);
+                state.changed();
+            }
+        }), true);
+    };
+    // pattern length (16 steps a bar), groove and the song's swing (rack.js #patLen, #patGroove)
+    for (int bars : { 1, 2, 4, 8, 16 })
+        lengthBox.addItem (juce::String (bars) + (bars == 1 ? " bar" : " bars"), bars * 16);
+    lengthBox.setTooltip ("Length of this pattern");
+    lengthBox.onChange = [this] { patternSettingsChanged(); };
+    const std::pair<const char*, const char*> grooves[] = { { "none", "No groove" }, { "shuffle", "Shuffle (MPC)" }, { "triplet", "Triplet swing" },
+                                                            { "laid", "Laid back" }, { "push", "Push (rushed)" }, { "drunk", "Drunk (loose, human)" } };
+    int gid = 1;
+    for (auto& [k, n] : grooves)
+        grooveBox.addItem (n, gid++);
+    grooveBox.setTooltip ("Groove: moves the steps of this pattern off the grid for feel");
+    grooveBox.onChange = [this] { patternSettingsChanged(); };
+    swingKnob = std::make_unique<Knob> (0.0, 1.0, 0.0, "Swing");
+    swingKnob->setTooltip ("Swing: pushes every second step later");
+    swingKnob->onValueChange = [this]
+    {
+        state.beginGesture();
+        js::set (state.project(), "swing", swingKnob->getValue());
+        state.changed();
+    };
+    for (auto* c : std::initializer_list<juce::Component*> { &lengthBox, &grooveBox, swingKnob.get() })
+        addAndMakeVisible (c);
     refresh();
 }
 
@@ -38,6 +89,13 @@ juce::var ChannelRack::pattern() const { return model::curPat (state.project());
 void ChannelRack::refresh()
 {
     patName.setButtonText (js::get (pattern(), "name").toString());
+    lengthBox.setSelectedId (static_cast<int> (js::toNumber (pattern(), "len")), juce::dontSendNotification);
+    {
+        static const juce::StringArray keys { "none", "shuffle", "triplet", "laid", "push", "drunk" };
+        const auto g = js::get (js::get (pattern(), "groove"), "type").toString();
+        grooveBox.setSelectedId (std::max (0, keys.indexOf (g)) + 1, juce::dontSendNotification);
+    }
+    swingKnob->setValue (js::toNumber (state.project(), "swing"), juce::dontSendNotification);
     rebuildRows();
     resized();
     repaint();
@@ -109,6 +167,16 @@ void ChannelRack::resized()
     nextPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (8);
     newPat.setBounds (bar.removeFromLeft (56));
+    bar.removeFromLeft (4);
+    clonePat.setBounds (bar.removeFromLeft (60));
+    bar.removeFromLeft (4);
+    renamePat.setBounds (bar.removeFromLeft (70));
+    bar.removeFromLeft (10);
+    lengthBox.setBounds (bar.removeFromLeft (90));
+    bar.removeFromLeft (8);
+    grooveBox.setBounds (bar.removeFromLeft (170));
+    bar.removeFromLeft (8);
+    swingKnob->setBounds (bar.removeFromLeft (28));
     addChannel.setBounds (bar.removeFromRight (130));
     for (size_t i = 0; i < rows.size(); ++i)
     {
@@ -296,6 +364,11 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
         repaint();
         return;
     }
+    if (nameBounds (r).contains (p) && e.mods.isPopupMenu())
+    {
+        channelMenu (r);
+        return;
+    }
     if (nameBounds (r).contains (p))
     {
         js::set (state.project(), "sel", id); // selecting is not an undo step
@@ -381,6 +454,161 @@ void ChannelRack::newPattern()
     pats->add (p);
     js::set (state.project(), "cur", js::get (p, "id"));
     state.changed();
+}
+
+void ChannelRack::patternSettingsChanged()
+{
+    static const juce::StringArray keys { "none", "shuffle", "triplet", "laid", "push", "drunk" };
+    state.commit();
+    auto p = model::curPat (state.project());
+    js::set (p, "len", static_cast<double> (lengthBox.getSelectedId()));
+    auto groove = js::get (p, "groove");
+    if (! groove.isObject())
+    {
+        groove = js::object();
+        js::set (p, "groove", groove);
+    }
+    js::set (groove, "type", keys[grooveBox.getSelectedId() - 1]);
+    // cells follow the new length (B.cell sizes them)
+    if (auto* chans = js::get (state.project(), "channels").getArray())
+        for (auto& c : *chans)
+            if (js::has (js::get (p, "data"), js::get (c, "id").toString()))
+                model::cell (p, js::get (c, "id").toString());
+    state.changed();
+}
+
+void ChannelRack::stepTool (const juce::String& id, const std::function<void (juce::Array<juce::var>&)>& fn)
+{
+    state.commit();
+    if (auto* a = js::get (model::cell (pattern(), id), "steps").getArray())
+        fn (*a);
+    state.changed();
+}
+
+void ChannelRack::channelMenu (int r)
+{
+    // rack.js: the channel's right-click menu, with its step tools
+    const auto id = rows[static_cast<size_t> (r)].id;
+    const auto ch = model::chan (state.project(), id);
+    const auto name = js::get (ch, "name").toString();
+    juce::PopupMenu m, steps, sounds;
+    m.addSectionHeader (name);
+    m.addItem ("Rename...", [this, id] { renameChannel (id); });
+    const auto& cat = model::SoundCatalog::builtIn();
+    for (auto& c : cat.categories())
+    {
+        juce::PopupMenu sub;
+        for (auto* s : cat.inCategory (c.name))
+            sub.addItem (s->name, [this, id, sid = s->id] { changeSound (id, sid); });
+        sounds.addSubMenu (c.name, sub);
+    }
+    m.addSubMenu ("Change sound", sounds);
+    m.addItem ("Clone", [this, id] { cloneChannel (id); });
+    m.addItem ("Move up", r > 0, false, [this, id] { moveChannel (id, -1); });
+    m.addItem ("Move down", r + 1 < static_cast<int> (rows.size()), false, [this, id] { moveChannel (id, 1); });
+    m.addItem ("Delete", [this, id] { deleteChannel (id); });
+    const auto every = [] (int n) { return [n] (juce::Array<juce::var>& a) { for (int i = 0; i < a.size(); ++i) a.set (i, i % n == 0 ? 1.0 : 0.0); }; };
+    steps.addItem ("Shift left", [this, id] { stepTool (id, [] (auto& a) { if (! a.isEmpty()) { auto v = a.removeAndReturn (0); a.add (v); } }); });
+    steps.addItem ("Shift right", [this, id] { stepTool (id, [] (auto& a) { if (! a.isEmpty()) { auto v = a.removeAndReturn (a.size() - 1); a.insert (0, v); } }); });
+    steps.addItem ("Reverse", [this, id] { stepTool (id, [] (auto& a) { std::reverse (a.begin(), a.end()); }); });
+    steps.addItem ("Fill every 2 steps", [this, id, every] { stepTool (id, every (2)); });
+    steps.addItem ("Fill every 4 steps", [this, id, every] { stepTool (id, every (4)); });
+    steps.addItem ("Fill every 8 steps", [this, id, every] { stepTool (id, every (8)); });
+    steps.addItem ("Accent the beats", [this, id] { stepTool (id, [] (auto& a) { for (int i = 0; i < a.size(); ++i) if (js::toNumber (a[i]) != 0) a.set (i, i % 4 == 0 ? 1.0 : .6); }); });
+    steps.addItem ("Humanize velocity", [this, id] { stepTool (id, [] (auto& a)
+    {
+        juce::Random rnd;
+        for (int i = 0; i < a.size(); ++i)
+            if (const double v = js::toNumber (a[i]); v != 0)
+                a.set (i, juce::jlimit (.3, 1.0, std::round (v * (.72 + rnd.nextDouble() * .28) * 100) / 100));
+    }); });
+    steps.addItem ("Reset velocity", [this, id] { stepTool (id, [] (auto& a) { for (int i = 0; i < a.size(); ++i) if (js::toNumber (a[i]) != 0) a.set (i, 1.0); }); });
+    steps.addItem ("Clear steps", [this, id] { stepTool (id, [] (auto& a) { for (int i = 0; i < a.size(); ++i) a.set (i, 0.0); }); });
+    m.addSubMenu ("Steps", steps);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (nameBounds (r))));
+}
+
+void ChannelRack::renameChannel (const juce::String& id)
+{
+    auto* w = new juce::AlertWindow ("Rename channel", {}, juce::MessageBoxIconType::NoIcon);
+    w->addTextEditor ("name", js::get (model::chan (state.project(), id), "name").toString());
+    w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, id] (int r)
+    {
+        const auto name = w->getTextEditorContents ("name").trim();
+        if (r == 1 && name.isNotEmpty())
+        {
+            state.commit();
+            js::set (model::chan (state.project(), id), "name", name);
+            state.changed();
+        }
+    }), true);
+}
+
+void ChannelRack::changeSound (const juce::String& id, const juce::String& soundId)
+{
+    // the channel keeps its steps, notes and mixer settings; its sound, name and colour change
+    state.commit();
+    auto ch = model::chan (state.project(), id);
+    const auto fresh = model::mkCh (soundId);
+    for (auto* k : { "type", "name", "color" })
+        js::set (ch, k, js::get (fresh, k));
+    state.changed();
+    if (onAudition)
+        onAudition (ch);
+}
+
+void ChannelRack::cloneChannel (const juce::String& id)
+{
+    state.commit();
+    auto* chans = js::get (state.project(), "channels").getArray();
+    const auto src = model::chan (state.project(), id);
+    auto copy = js::deepCopy (src);
+    const auto newId = model::nid();
+    js::set (copy, "id", newId);
+    js::set (copy, "name", js::get (src, "name").toString() + " 2");
+    chans->insert (chans->indexOf (src) + 1, copy);
+    if (auto* pats = js::get (state.project(), "patterns").getArray())
+        for (auto& p : *pats)
+            if (js::has (js::get (p, "data"), id))
+                js::set (js::get (p, "data"), newId, js::deepCopy (js::get (js::get (p, "data"), id)));
+    state.changed();
+}
+
+void ChannelRack::moveChannel (const juce::String& id, int delta)
+{
+    state.commit();
+    auto* chans = js::get (state.project(), "channels").getArray();
+    const int i = chans->indexOf (model::chan (state.project(), id));
+    if (i >= 0 && i + delta >= 0 && i + delta < chans->size())
+        chans->swap (i, i + delta);
+    state.changed();
+}
+
+void ChannelRack::deleteChannel (const juce::String& id)
+{
+    // rack.js delCh: its cells in every pattern, ducks that follow it and its automation go too
+    state.commit();
+    auto& S = state.project();
+    auto* chans = js::get (S, "channels").getArray();
+    const auto ch = model::chan (S, id);
+    const auto name = js::get (ch, "name").toString();
+    chans->removeFirstMatchingValue (ch);
+    if (auto* pats = js::get (S, "patterns").getArray())
+        for (auto& p : *pats)
+            js::remove (js::get (p, "data"), id);
+    for (auto& c : *chans)
+        if (js::get (js::get (c, "duck"), "src").toString() == id)
+            js::set (c, "duck", juce::var());
+    if (auto* autos = js::get (S, "autos").getArray())
+        for (int i = autos->size(); --i >= 0;)
+            if (js::get (autos->getReference (i), "ch").toString() == id)
+                autos->remove (i);
+    js::set (S, "sel", chans->isEmpty() ? juce::var() : js::get (chans->getReference (0), "id"));
+    state.changed();
+    if (onToast)
+        onToast (name + " deleted: Ctrl+Z brings it back");
 }
 
 void ChannelRack::addChannelMenu()

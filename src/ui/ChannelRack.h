@@ -18,6 +18,7 @@ public:
     explicit ChannelRack (model::ProjectState& state);
     std::function<void (const juce::var& channel)> onAudition; // hear a channel once
     std::function<void (const juce::String& hint)> onHint;
+    std::function<void (const juce::String& text)> onToast;
     void refresh(); // after any change to the project
 
     void paint (juce::Graphics&) override;
@@ -48,6 +49,17 @@ private:
     void addChannelMenu();
     void changePattern (int delta);
     void newPattern();
+    void channelMenu (int row);
+    void stepTool (const juce::String& id, const std::function<void (juce::Array<juce::var>&)>& fn);
+    void deleteChannel (const juce::String& id);
+    void cloneChannel (const juce::String& id);
+    void renameChannel (const juce::String& id);
+    void moveChannel (const juce::String& id, int delta);
+    void changeSound (const juce::String& id, const juce::String& soundId);
+    void patternSettingsChanged();
+    juce::ComboBox lengthBox, grooveBox;
+    juce::TextButton clonePat { "Clone" }, renamePat { "Rename" };
+    std::unique_ptr<Knob> swingKnob;
 
     model::ProjectState& state;
     std::vector<Row> rows;

@@ -95,6 +95,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             previewSound (type);
     };
     rack.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    rack.onToast = [this] (const juce::String& t) { toast.show (t, [this] { undo (false); }); };
     state.changed(); // show the project's tempo, mode and master; the player gets it
     toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
     toolbar.onPlay = [this] { togglePlay(); };
