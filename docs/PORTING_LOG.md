@@ -86,20 +86,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   min 0.000125), stereo IR per channel, zero-latency uniform partitioned overlap-save in
   128-frame blocks (FIFO with one block of latency for other sizes). **To optimise:**
   non-uniform partitions if the 2.6 s reverb costs too much (about 1000 MACs/sample/channel).
-- **Next step:** finish Phase 1, task 2 with `BufferSource` (AudioBufferSourceNode: start
-  offset/duration, playbackRate + detune a-rate, loop with loopStart/loopEnd, linear
-  interpolation, stop) and `Analyser` (time-domain ring for the meters; spectrum later), each
-  with tests; then run all tests in Debug and Release, commit, tick plan item
-  `mpdn4es4nd9.33762` (update op: ref node `ee80eb33-ea7e`, container project
-  `DufrutAXuqjtceciGpTbAw`, payload `{ops:[{op:'set',target:{kind:'blocks',ids:[...]},attrs:{checked:true}}]}`).
-  Then task 3: channel strip, sends and master (audio.js `build` and the strip code). Original list for reference: the DSP primitives in `src/dsp/`, each with
-  AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
-  cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
-  Q, shelves' fixed slope; coefficients per sample while params move), `Oscillator`
-  (band-limited sine/square/saw/triangle and PeriodicWave tables, frequency + detune),
-  `WaveShaper` (curve lookup as the spec, 2x/4x oversampling), `Delay`, `StereoPanner`
-  (equal power), `DynamicsCompressor` (Chromium's algorithm: pre-delay 6 ms, knee curve,
-  attack/release envelope, makeup gain), `Convolver` (normalisation as the spec), `Gain`.
+- **Phase 1, task 2 done:** `BufferSource` (start/offset/duration, stop, k-rate playbackRate
+  and detune, buffer-rate scaling, loops, linear interpolation) completes `bb_dsp`:
+  AutomatedParam, Biquad, Gain, StereoPanner, Delay, WaveShaper (+ resamplers), Oscillator +
+  PeriodicWave, Compressor, Convolver + Fft, BufferSource. `Analyser` moves to Phase 3 (meters).
+  All tests pass in Debug and Release.
+- **Next step:** Phase 1, task 3: channel strip, sends and master. Read audio.js `build`
+  (lines 34-70) and the strip code (lines 70-130); build `src/engine/Mixer` from the bb_dsp
+  primitives exactly as the graph wires the Web Audio nodes (see the plan's channel strip
+  chain), with tests per stage. Tick plan item `mpdn4es4nd9.33840` when done (update op: ref
+  node `ee80eb33-ea7e`, container project `DufrutAXuqjtceciGpTbAw`, payload
+  `{ops:[{op:'set',target:{kind:'blocks',ids:[...]},attrs:{checked:true}}]}`).
 
 ## Function table
 
