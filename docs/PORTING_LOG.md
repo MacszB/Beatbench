@@ -279,6 +279,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     AudioEngine; see DECISIONS). Play/stop/Space, the position LCD (bar:beat:step heard), tempo LCD,
     Pat/Song and the master knob edit the project through `edit()` (undoable; drags are one step).
     `Beatbench.exe --play-selftest` plays 4 s and reports: peak 0.79, step 31.8 (expected ~32).
+  - **Open issue (Debug builds):** LNK1235 "corrupt or invalid COFF symbol table" on a Debug static
+    library (bb_engine.lib most often) still happens now and then, also with the user's Defender
+    exclusion for build\ and with each archive deleted before it is written (PRE_LINK). Building
+    again fixes it. Next try: embedded debug info in Debug (CMAKE_MSVC_DEBUG_INFORMATION_FORMAT
+    Embedded, /Z7; needs a full Debug rebuild), in case parallel compiles writing one PDB through
+    mspdbsrv corrupt objects.
   - **Next step:** the channel rack window (rack.js): rows per channel (mute light, pan/vol knobs,
     insert number, name button, 16+ step cells with velocity), pattern selector, add channel; edits
     through `edit()` with gestures; then the piano roll, playlist and mixer.

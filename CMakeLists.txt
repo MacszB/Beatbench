@@ -214,6 +214,13 @@ target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_data bb_warnings)
 # ---------------------------------------------------------------------------
 # The app
 # ---------------------------------------------------------------------------
+# Debug static libraries sometimes come out corrupt (LNK1235), also with Defender excluded; building
+# again fixes it. Writing each archive fresh (not updating the old one in place) is a first measure;
+# it did not cure it (see docs/PORTING_LOG.md).
+foreach(lib bb_juce bb_engine bb_io bb_dsp bb_ui_logic bb_model)
+    add_custom_command(TARGET ${lib} PRE_LINK COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE:${lib}> VERBATIM)
+endforeach()
+
 juce_add_gui_app(BeatbenchNative
     PRODUCT_NAME "Beatbench"
     COMPANY_NAME "Beatbench"
