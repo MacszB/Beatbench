@@ -1,0 +1,49 @@
+#pragma once
+
+#include "model/ProjectState.h"
+#include "ui/Theme.h"
+
+#include <functional>
+
+// The piano roll (roll.js) for the selected channel in the current pattern: piano keys on the
+// left (click to hear a note), the note grid (other channels' notes as ghosts), and the velocity
+// lane below. Draw tool: click empty space to add a note (the last length used), drag a note to
+// move it, drag its right end to change its length, right-click to erase; Alt places off the
+// grid (1/8 step). Scroll moves up and down, Shift+scroll sideways, Ctrl+scroll zooms, Alt+scroll
+// changes the row height. Drag in the velocity lane to set velocities. Every edit is undoable.
+namespace bb::ui
+{
+class PianoRoll final : public juce::Component
+{
+public:
+    explicit PianoRoll (model::ProjectState& state);
+    std::function<void (const juce::var& channel, int pitch)> onAudition;
+    std::function<void (const juce::String& hint)> onHint;
+    void refresh();
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+    static constexpr int HI = 96, LO = 24, KW = 64, VH = 84;
+    static constexpr double FREE = .125;
+
+private:
+    juce::var channel() const;
+    juce::var notes() const; // the selected channel's notes in the current pattern (created if needed)
+    double stepWidth() const;
+    juce::Rectangle<int> gridArea() const { return getLocalBounds().withTrimmedLeft (KW).withTrimmedBottom (VH); }
+    juce::Rectangle<int> velArea() const { return getLocalBounds().withTrimmedLeft (KW).removeFromBottom (VH); }
+    double stepAt (int x) const { return (x - KW + scrollX) / stepWidth(); }
+    int pitchAt (int y) const { return HI - static_cast<int> (std::floor ((y + scrollY) / static_cast<double> (rowH))); }
+    int noteAt (juce::Point<int> p) const; // index in notes(), or -1
+
+    model::ProjectState& state;
+    int rowH = 16;
+    double zoom = 1, scrollX = 0, scrollY = (HI - 72) * 16.0, lastLen = 2;
+    struct Drag { int index = -1; bool resize = false, erase = false, velocity = false; double s0 = 0, l0 = 0, x0 = 0; int p0 = 0, y0 = 0; } drag;
+};
+} // namespace bb::ui

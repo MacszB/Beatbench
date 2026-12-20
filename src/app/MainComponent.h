@@ -10,6 +10,7 @@
 #include "model/Settings.h"
 #include "ui/Browser.h"
 #include "ui/ChannelRack.h"
+#include "ui/PianoRoll.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -63,7 +64,7 @@ private:
     void updatePinDots();
     void setSidePanels (bool browserOn, bool assistantOn);
     void saveUiState() const;
-    void previewSound (const juce::String& id);
+    void previewSound (const juce::String& id, std::optional<double> pitch = {});
     void showSettings();
     void undo (bool redo);
     void togglePlay();
@@ -113,6 +114,7 @@ private:
     ui::SettingsPanel settingsPanel { settings };
     ui::Toast toast;
     ui::ChannelRack rack { state };
+    ui::PianoRoll roll { state };
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;

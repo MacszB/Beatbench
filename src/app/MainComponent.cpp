@@ -81,12 +81,21 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         browser.setProject (state.project());
         live.setProject (state.project());
         rack.refresh();
+        roll.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
     };
     engine.setLivePlayer (&live);
     workspace.window ("rack").setContent (&rack);
+    workspace.window ("roll").setContent (&roll);
+    roll.onAudition = [this] (const juce::var& ch, int pitch)
+    {
+        const auto type = js::get (ch, "type").toString();
+        if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")) && type != "vocal" && type != "sampler")
+            previewSound (type, pitch + (js::truthy (js::get (ch, "tune")) ? static_cast<double> (js::get (ch, "tune")) : 0.0));
+    };
+    roll.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     rack.onAudition = [this] (const juce::var& ch)
     {
         // A.audition: hear the channel (not while playing, and only if "Play sounds while editing" is on)
@@ -424,13 +433,16 @@ void MainComponent::saveUiState() const
     platform::getAppDataFile ("ui.json").replaceWithText (juce::JSON::toString (juce::var (o)));
 }
 
-void MainComponent::previewSound (const juce::String& id)
+void MainComponent::previewSound (const juce::String& id, std::optional<double> pitch)
 {
     // the browser's preview: the sound on its own, at the device's rate (the web app plays it through a
     // preview strip; that comes with the live engine)
     engine::RenderOneOptions o;
     o.sampleRate = engine.getSampleRate();
     o.seconds = 2.5;
+    o.pitch = pitch;
+    if (pitch)
+        o.duration = .3; // a note, as A.audition (step sounds keep their own length)
     const auto x = engine::renderOne (id, o);
     auto clip = std::make_shared<AudioEngine::Clip>();
     clip->left.resize (x.size());

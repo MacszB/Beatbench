@@ -300,6 +300,22 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     clear); pattern bar: Clone, Rename, length 1-16 bars, groove, swing knob.
   - **User preference (2026-12-21):** just proceed when there is no real decision; plan installs
     and downloads need no OK (still stop for admin/licence prompts, gate listening, usage limits).
+  - **Piano roll notes (roll.js):** HI 96, LO 24, key column KW 64, velocity lane VH 84, FREE .125
+    (off-grid step), note row RH 16 (Alt+scroll 8-40), step width SW = clamp(max(14, (view-6)/len) *
+    zoom, 4, 240); background: rows #282d36 (white) / #20242c (black), C rows line #3a4253, step
+    lines #5d6679 (bar) / #3b4252 (beat) / #2a2f39; notes in the channel colour, alpha .55+.45*v,
+    radius 4, a light top line, a dark grip at the right end, the note name when wider than 36 px,
+    selected notes in the accent with a #e9fffa outline; other channels' notes as ghosts
+    rgba(255,255,255,.07); keys: white #d8dce3, black #1a1d23 at 62% width, C labels.
+  - **Piano roll (first part) done:** `ui/PianoRoll` in the roll window, for the selected channel
+    (S.sel) in the current pattern: keys (click hears the note), grid with ghosts of other channels,
+    draw tool (click adds a note of the last length, drag moves with snap, drag the right end resizes,
+    right-click/drag erases, Alt = 1/8 step), velocity lane (drag sets velocities), scroll / Shift
+    sideways / Ctrl zoom at the mouse / Alt row height. Notes are heard at their pitch (channel tune
+    added). Checked in the app (Bass line notes and velocities shown).
+    **Next:** scroll to the channel's notes when the channel or pattern changes; then selection
+    (box select, Ctrl-click, Ctrl+A/C/V/B, Delete, arrows), slice tool, tools menu, pitch lane,
+    playhead; double-click a rack name opens the roll.
   - **Next step:** rest of the rack: Ctrl/Shift multi-select and the inspector (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors
     are done.
