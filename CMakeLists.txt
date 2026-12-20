@@ -106,6 +106,11 @@ target_compile_definitions(bb_juce
     INTERFACE
         $<TARGET_PROPERTY:bb_juce,COMPILE_DEFINITIONS>)
 
+option(BB_ASIO_DEBUG "Log every ASIO driver call (JUCE_ASIO_DEBUGGING); bb-cli prints the log" OFF)
+if(BB_ASIO_DEBUG)
+    target_compile_definitions(bb_juce PUBLIC JUCE_ASIO_DEBUGGING=1)
+endif()
+
 if(BB_ASIO_MODE STREQUAL "EXTERNAL")
     target_compile_definitions(bb_juce PUBLIC JUCE_ASIO_USE_EXTERNAL_SDK=1)
     target_include_directories(bb_juce SYSTEM PUBLIC "${BB_ASIO_SDK_DIR}/common")

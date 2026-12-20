@@ -22,7 +22,7 @@ void printUsage()
                  "      Renders the 440 Hz test tone through the engine to a 24-bit WAV.\n"
                  "  bb-cli devices\n"
                  "      Lists the audio driver types and their devices.\n"
-                 "  bb-cli play-tone [--type ASIO] [--device NAME] [--seconds S] [--rate HZ] [--buffer N]\n"
+                 "  bb-cli play-tone [--type ASIO] [--device NAME] [--seconds S] [--rate HZ] [--buffer N] [--inputs N]\n"
                  "      Plays the test tone live through a device and reports what happened.\n"
                  "      Default device: the first whose name contains Yamaha or Steinberg.\n";
 }
@@ -54,6 +54,12 @@ int runDevices()
     }
     return 0;
 }
+
+// Prints JUCE log messages (for example the ASIO driver log of a BB_ASIO_DEBUG build).
+struct StderrLogger final : juce::Logger
+{
+    void logMessage (const juce::String& message) override { std::cerr << message << "\n"; }
+};
 
 // Forwards to the engine and records what the driver did, for the report.
 struct MonitoringCallback final : juce::AudioIODeviceCallback
@@ -97,6 +103,10 @@ int runPlayTone (const juce::StringArray& args)
     }
 
     juce::ScopedJuceInitialiser_GUI juceInit;
+    StderrLogger logger;
+    juce::Logger::setCurrentLogger (&logger);
+    const juce::ScopeGuard resetLogger { [] { juce::Logger::setCurrentLogger (nullptr); } };
+
     juce::AudioDeviceManager manager;
     juce::OwnedArray<juce::AudioIODeviceType> types;
     manager.createAudioDeviceTypes (types);
@@ -146,9 +156,26 @@ int runPlayTone (const juce::StringArray& args)
                   << ", outputs [" << device->getOutputChannelNames().joinIntoString (", ") << "]\n";
     }
 
-    juce::BigInteger outputs;
+    juce::BigInteger inputs, outputs;
     outputs.setRange (0, 2, true);
-    const auto error = device->open ({}, outputs, rate, buffer > 0 ? buffer : device->getDefaultBufferSize());
+    if (const auto numInputs = static_cast<int> (getOption (args, "--inputs", 0.0)); numInputs > 0)
+        inputs.setRange (0, numInputs, true);
+    const auto bufferSize = buffer > 0 ? buffer : device->getDefaultBufferSize();
+    auto error = device->open (inputs, outputs, rate, bufferSize);
+    if (error.isNotEmpty())
+    {
+        // Some ASIO drivers (Yamaha Steinberg USB) answer a sample-rate change with
+        // kAsioResetRequest and refuse to create buffers until reset. JUCE resets on a
+        // message-thread timer, which a console tool never runs: retry once instead.
+        // A reset means unloading and reloading the driver, so the retry uses a fresh
+        // device object; the hardware is at the new rate by now, so it needs no reset.
+        std::cout << "First open failed (" << error << "), reloading the driver and retrying once...\n";
+        device.reset();
+        juce::Thread::sleep (600);
+        device.reset (type->createDevice (deviceName, inputName));
+        error = device != nullptr ? device->open (inputs, outputs, rate, bufferSize)
+                                  : juce::String ("Could not create the device");
+    }
     if (error.isNotEmpty())
     {
         std::cerr << "Opening the device failed: " << error << "\n";

@@ -58,6 +58,7 @@ void MainComponent::initialiseAudio()
     preferred.sampleRate = 48000.0;
 
     auto error = deviceManager.initialise (2, 2, saved.get(), true, {}, saved != nullptr ? nullptr : &preferred);
+    juce::AudioDeviceManager::AudioDeviceSetup firstRunSetup;
 
     // First run: prefer the Steinberg/Yamaha ASIO driver (UR22mkII) when the
     // build has ASIO and the driver is installed; otherwise stay on WASAPI.
@@ -78,6 +79,7 @@ void MainComponent::initialiseAudio()
                     setup.outputDeviceName = name;
                     setup.inputDeviceName = name;
                     setup.sampleRate = 48000.0;
+                    firstRunSetup = setup;
                     error = deviceManager.setAudioDeviceSetup (setup, true);
                     break;
                 }
@@ -90,8 +92,44 @@ void MainComponent::initialiseAudio()
         DBG ("Audio device: " << error); // the label shows "No audio device open"
     }
 
+    // Some ASIO drivers (Yamaha Steinberg USB, as on the UR22mkII) answer a
+    // sample-rate change with kAsioResetRequest and refuse their buffers until the
+    // driver is reloaded. AudioDeviceManager drops the failed device, so JUCE's own
+    // reset timer never runs. Retry once with a fresh device: the hardware is at the
+    // new rate by then, so no reset is needed. (bb-cli play-tone does the same.)
+    if (error.isNotEmpty() && deviceManager.getCurrentAudioDeviceType() == "ASIO")
+    {
+        const auto requested = firstRunSetup;
+        const bool hadSavedState = saved != nullptr;
+        juce::Component::SafePointer<MainComponent> safeThis (this);
+        juce::Timer::callAfterDelay (600, [safeThis, requested, hadSavedState]
+        {
+            if (safeThis == nullptr || safeThis->deviceManager.getCurrentAudioDevice() != nullptr)
+                return;
+
+            juce::String retryError;
+            if (hadSavedState)
+            {
+                auto state = juce::XmlDocument::parse (platform::getAppDataFile (deviceStateFile));
+                retryError = safeThis->deviceManager.initialise (2, 2, state.get(), true);
+            }
+            else
+            {
+                retryError = safeThis->deviceManager.setAudioDeviceSetup (requested, true);
+            }
+
+            if (retryError.isNotEmpty())
+            {
+                DBG ("Audio device retry: " << retryError);
+            }
+            safeThis->updateDeviceLabel();
+        });
+    }
+
     deviceManager.addAudioCallback (&engine);
     deviceManager.addChangeListener (this);
+    if (deviceManager.getCurrentAudioDevice() != nullptr)
+        saveDeviceState();
     updateDeviceLabel();
 }
 

@@ -34,9 +34,19 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   Through ASIO, "Yamaha Steinberg USB ASIO" does not load (no rates or buffers offered,
   "Device could not be opened"), while "FL Studio ASIO" loads fine, so our ASIO path works.
   Windows has not been restarted since the driver (and VS) install; both installers ask for it.
-- **Next step:** after the user restarts Windows, run
-  `bb-cli play-tone --type ASIO --seconds 6`; if OK, check the app's Audio settings,
-  close the Phase 0 gate and start Phase 1 (project model, `migrate()`, web JSON round trip).
+- After the restart the Yamaha driver loads, but opening it at a new sample rate failed
+  ("Can't create i/o buffers", ASE_InvalidMode). With `BB_ASIO_DEBUG=ON` the driver log shows
+  why: the rate change makes the driver send kAsioResetRequest, and it refuses buffers until
+  it is reloaded. JUCE reloads on a timer that dies with the failed device. Fix: retry once
+  with a fresh device after 600 ms, in `bb-cli play-tone` and in the app's startup.
+  **Known gap:** changing the rate in the Audio settings dialog can still fail the first
+  time (pick it again); handle it properly with the Settings audio page in Phase 3.
+- **Phase 0 gate passed** (2026-12-20): Debug and Release build cleanly, 5/5 tests pass in
+  both, and the test tone plays through ASIO on the UR22mkII: 48 kHz, 512-sample buffer,
+  18.5 ms output latency, peak -12.00 dBFS. The app opens the UR22mkII over ASIO on its own.
+- **Next step:** Phase 1, task 1: project model (ValueTree mirroring `B.S`), `migrate()`,
+  `voxFill`/`smpFill`, web JSON import/export with round-trip tests. Start by generating the
+  function table below from the JavaScript files.
 
 ## Function table
 
