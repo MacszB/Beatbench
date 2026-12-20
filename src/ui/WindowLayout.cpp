@@ -53,6 +53,7 @@ void WindowLayout::resetToDefaults (int numChannels)
     wins["voc"] = with (box (1060, 720, std::round (W * .06), std::round (H * .05)), false, 2);
     wins["sc"] = with (box (940, 560, std::round (W * .08), std::round (H * .07)), false, 2);
     wins["smp"] = with (box (1000, 660, std::round (W * .07), std::round (H * .05)), false, 2);
+    haveLayout = true;
     restack ({});
     pickFront();
 }
@@ -61,7 +62,7 @@ void WindowLayout::setWorkspaceSize (double width, double height)
 {
     W = width;
     H = height;
-    if (wins.empty())
+    if (! haveLayout)
     {
         resetToDefaults();
         prevW = W;
@@ -405,6 +406,7 @@ juce::var WindowLayout::toVar() const
 
 void WindowLayout::fromVar (const juce::var& v)
 {
+    haveLayout = true;
     for (const auto& id : ids())
         if (const auto s = v[juce::Identifier (id)]; s.isObject())
         {

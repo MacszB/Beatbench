@@ -83,3 +83,12 @@ TEST_CASE ("WindowLayout: saves and restores", "[ui][windows]")
     CHECK (b.win ("mix").top);
     CHECK (b.front() == a.front());
 }
+
+TEST_CASE ("WindowLayout: asking for a window before the first size still gives the defaults", "[ui][windows]")
+{
+    WindowLayout L;
+    CHECK_FALSE (L.win ("rack").top); // e.g. the toolbar's pin dots, before the workspace has a size
+    L.setWorkspaceSize (1400, 800);
+    CHECK (L.win ("rack").open);
+    CHECK (L.win ("list").w == 1400);
+}

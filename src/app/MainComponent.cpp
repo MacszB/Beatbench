@@ -19,24 +19,65 @@ const juce::Colour coral { 0xffff7a85 };
 constexpr auto deviceStateFile = "audio-device.xml";
 } // namespace
 
-MainComponent::MainComponent()
+DebugView::DebugView (AudioEngine& e) : engine (e)
 {
     deviceLabel.setColour (juce::Label::textColourId, dim);
     deviceLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (deviceLabel);
-
-    settingsButton.onClick = [this] { showAudioSettings(); };
+    settingsButton.onClick = [this] { if (onAudioSettings) onAudioSettings(); };
     addAndMakeVisible (settingsButton);
-
-    toneButton.setColour (juce::ToggleButton::textColourId, ink);
-    toneButton.setColour (juce::ToggleButton::tickColourId, mint);
     toneButton.onClick = [this] { engine.setTestToneEnabled (toneButton.getToggleState()); };
     addAndMakeVisible (toneButton);
     abPanel = std::make_unique<SoundAbPanel> (engine);
     addAndMakeVisible (*abPanel);
+    setSize (980, 760);
+}
+
+void DebugView::paint (juce::Graphics& g)
+{
+    g.fillAll (bg0);
+    g.setColour (bg2);
+    g.fillRoundedRectangle (meterArea.toFloat(), 4.0f);
+    g.setColour (line);
+    g.drawRoundedRectangle (meterArea.toFloat(), 4.0f, 1.0f);
+    const auto db = juce::Decibels::gainToDecibels (meterLevel, -60.0f);
+    const auto fraction = juce::jmap (db, -60.0f, 0.0f, 0.0f, 1.0f);
+    auto bar = meterArea.reduced (3).toFloat();
+    g.setColour (meterLevel > 0.98f ? coral : mint);
+    g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * fraction), 3.0f);
+    g.setColour (ink);
+    g.setFont (juce::FontOptions (13.0f));
+    g.drawText (meterLevel > 0.0f ? juce::String (db, 1) + " dBFS" : juce::String ("silence"), meterArea.reduced (8, 0), juce::Justification::centredRight);
+}
+
+void DebugView::resized()
+{
+    auto area = getLocalBounds().reduced (24, 16);
+    auto buttons = area.removeFromTop (32);
+    settingsButton.setBounds (buttons.removeFromLeft (160));
+    buttons.removeFromLeft (16);
+    toneButton.setBounds (buttons.removeFromLeft (320));
+    area.removeFromTop (12);
+    meterArea = area.removeFromTop (28);
+    area.removeFromTop (12);
+    deviceLabel.setBounds (area.removeFromTop (110));
+    area.removeFromTop (8);
+    abPanel->setBounds (area.expanded (24, 0).withBottom (getHeight()));
+}
+
+// ---------------------------------------------------------------------------
+MainComponent::MainComponent()
+{
     addAndMakeVisible (toolbar);
-    toolbar.onSettings = [this] { showAudioSettings(); }; // the Settings window comes with task 3
+    addAndMakeVisible (workspace);
     toolbar.setHint ("Beatbench native: hover over anything to see what it does");
+    toolbar.onSettings = [this] { showAudioSettings(); }; // the Settings window comes with task 3
+    toolbar.onHelp = [this] { showHelpMenu(); };
+    toolbar.onWindowButton = [this] (const juce::String& id, bool pin) { windowButton (id, pin); };
+    workspace.onLayoutChanged = [this] { updatePinDots(); };
+    workspace.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    debugView.onAudioSettings = [this] { showAudioSettings(); };
+    setWantsKeyboardFocus (true);
 
     // Beatbench.exe --ab-selftest <sound id>: play that sound's A/B through the open device, write
     // what happened to %TEMP%\beatbench-ab-selftest.txt and quit (a check without clicking).
@@ -50,7 +91,7 @@ MainComponent::MainComponent()
             if (self == nullptr)
                 return;
             self->selfTestPeak = 0.0f;
-            const auto started = self->abPanel->selfTest (id);
+            const auto started = self->debugView.ab().selfTest (id);
             juce::Timer::callAfterDelay (2500, [self, started]
             {
                 if (self == nullptr)
@@ -64,12 +105,15 @@ MainComponent::MainComponent()
     }
     initialiseAudio();
     startTimerHz (30);
+    updatePinDots();
     setSize (1560, 900); // the toolbar needs about 1500 px (it wraps in the web app: to do)
 }
 
 MainComponent::~MainComponent()
 {
     stopTimer();
+    if (debugWindow != nullptr)
+        debugWindow->clearContentComponent();
     deviceManager.removeChangeListener (this);
     deviceManager.removeAudioCallback (&engine);
     deviceManager.closeAudioDevice();
@@ -211,7 +255,7 @@ void MainComponent::updateDeviceLabel()
 
     text << "\n\nASIO in this build: "
          << (JUCE_ASIO ? "yes, headers " BB_ASIO_SOURCE : "no (BB_ASIO=OFF, WASAPI only)");
-    deviceLabel.setText (text, juce::dontSendNotification);
+    debugView.setDeviceText (text);
 }
 
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -226,52 +270,81 @@ void MainComponent::timerCallback()
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
     toolbar.setMeter (meterLevel, meterLevel);
-    repaint (meterArea);
+    debugView.setMeter (meterLevel);
 }
 
-void MainComponent::paint (juce::Graphics& g)
-{
-    g.fillAll (bg0);
-
-    g.setColour (dim);
-    g.setFont (juce::FontOptions (13.0f));
-    g.drawText ("Beatbench native " BB_VERSION_STRING " - Phase 3: UI shell (workspace and windows next)", getLocalBounds().reduced (24, 0).withTrimmedTop (toolbar.getBottom() + 8).withHeight (20), juce::Justification::centredRight);
-
-    // Peak meter
-    g.setColour (bg2);
-    g.fillRoundedRectangle (meterArea.toFloat(), 4.0f);
-    g.setColour (line);
-    g.drawRoundedRectangle (meterArea.toFloat(), 4.0f, 1.0f);
-
-    const auto db = juce::Decibels::gainToDecibels (meterLevel, -60.0f);
-    const auto fraction = juce::jmap (db, -60.0f, 0.0f, 0.0f, 1.0f);
-    auto bar = meterArea.reduced (3).toFloat();
-    g.setColour (meterLevel > 0.98f ? coral : mint);
-    g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * fraction), 3.0f);
-
-    g.setColour (ink);
-    g.setFont (juce::FontOptions (13.0f));
-    g.drawText (meterLevel > 0.0f ? juce::String (db, 1) + " dBFS" : juce::String ("silence"),
-                meterArea.reduced (8, 0), juce::Justification::centredRight);
-}
+void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }
 
 void MainComponent::resized()
 {
-    toolbar.setBounds (getLocalBounds().removeFromTop (50));
-    auto area = getLocalBounds().withTrimmedTop (50).reduced (24, 12);
-    area.removeFromTop (24);
+    auto area = getLocalBounds();
+    toolbar.setBounds (area.removeFromTop (50));
+    workspace.setBounds (area);
+}
 
-    auto buttons = area.removeFromTop (32);
-    settingsButton.setBounds (buttons.removeFromLeft (160));
-    buttons.removeFromLeft (16);
-    toneButton.setBounds (buttons.removeFromLeft (320));
+void MainComponent::windowButton (const juce::String& id, bool pin)
+{
+    if (! ui::WindowLayout::ids().contains (id))
+    {
+        toolbar.setHint (id == "browser" ? "The browser comes next in Phase 3" : "The assistant comes in Phase 7");
+        return;
+    }
+    if (pin)
+        workspace.pin (id);
+    else
+        workspace.toggle (id);
+}
 
-    area.removeFromTop (16);
-    meterArea = area.removeFromTop (28);
-    area.removeFromTop (16);
-    deviceLabel.setBounds (area.removeFromTop (110));
-    area.removeFromTop (8);
-    if (abPanel != nullptr)
-        abPanel->setBounds (area.expanded (24, 0).withBottom (getHeight()));
+void MainComponent::updatePinDots()
+{
+    for (const auto& id : ui::WindowLayout::ids())
+        toolbar.setPinned (id, workspace.layout().win (id).top);
+}
+
+bool MainComponent::keyPressed (const juce::KeyPress& key)
+{
+    // F5-F9 toggle the windows, as in the web app (and FL Studio)
+    static const std::pair<int, const char*> keys[] = { { juce::KeyPress::F5Key, "list" }, { juce::KeyPress::F6Key, "rack" },
+                                                         { juce::KeyPress::F7Key, "roll" }, { juce::KeyPress::F8Key, "voc" },
+                                                         { juce::KeyPress::F9Key, "mix" } };
+    for (const auto& [code, id] : keys)
+        if (key.getKeyCode() == code)
+        {
+            workspace.toggle (id);
+            return true;
+        }
+    if (key == juce::KeyPress (juce::KeyPress::F12Key))
+    {
+        showDebug();
+        return true;
+    }
+    return false;
+}
+
+void MainComponent::showHelpMenu()
+{
+    juce::PopupMenu m;
+    m.addItem ("Debug: audio device and sound A/B (F12)", [this] { showDebug(); });
+    m.addItem ("Reset the window layout", [this] { workspace.layout().resetToDefaults(); workspace.resized(); });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
+}
+
+void MainComponent::showDebug()
+{
+    if (debugWindow == nullptr)
+    {
+        struct W final : juce::DocumentWindow
+        {
+            W() : juce::DocumentWindow ("Beatbench debug", bg0, juce::DocumentWindow::allButtons) {}
+            void closeButtonPressed() override { setVisible (false); }
+        };
+        debugWindow = std::make_unique<W>();
+        debugWindow->setUsingNativeTitleBar (true);
+        debugWindow->setContentNonOwned (&debugView, true);
+        debugWindow->setResizable (true, false);
+        debugWindow->centreAroundComponent (this, debugWindow->getWidth(), debugWindow->getHeight());
+    }
+    debugWindow->setVisible (true);
+    debugWindow->toFront (true);
 }
 } // namespace bb

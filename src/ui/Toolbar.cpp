@@ -44,9 +44,9 @@ Toolbar::Toolbar()
     for (const auto& key : windowKeys)
     {
         auto* b = buttons[key].get();
-        b->onClick = [this, key] { if (onWindowButton) onWindowButton (key, juce::ModifierKeys::getCurrentModifiers().isShiftDown()); };
+        b->onClick = [this, key, b] { if (onWindowButton) onWindowButton (key, b->lastClick.isShiftDown() || b->lastClick.isPopupMenu()); };
     }
-    buttons["ascBtn"]->onClick = [this] { if (onWindowButton) onWindowButton ("sc", juce::ModifierKeys::getCurrentModifiers().isShiftDown()); };
+    buttons["ascBtn"]->onClick = [this] { auto& b = *buttons["ascBtn"]; if (onWindowButton) onWindowButton ("sc", b.lastClick.isShiftDown() || b.lastClick.isPopupMenu()); };
 
     button ("undo", "Undo (Ctrl+Z)").onClick = [this] { if (onUndo) onUndo(); };
     button ("redo", "Redo (Ctrl+Y)").onClick = [this] { if (onRedo) onRedo(); };

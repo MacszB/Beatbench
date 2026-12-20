@@ -1,0 +1,235 @@
+#include "ui/Workspace.h"
+
+#include "platform/AppPaths.h"
+
+namespace bb::ui
+{
+namespace
+{
+juce::MouseCursor cursorFor (const juce::String& e)
+{
+    if (e == "n" || e == "s") return juce::MouseCursor::UpDownResizeCursor;
+    if (e == "e" || e == "w") return juce::MouseCursor::LeftRightResizeCursor;
+    if (e == "ne" || e == "sw") return juce::MouseCursor::TopRightCornerResizeCursor;
+    return juce::MouseCursor::TopLeftCornerResizeCursor;
+}
+
+juce::Colour accentOf (const juce::Component& c)
+{
+    if (auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&c.getLookAndFeel()))
+        return lf->accent();
+    return juce::Colour (0xff5fd6bd);
+}
+} // namespace
+
+FloatingWindow::FloatingWindow (const juce::String& windowId, const juce::String& windowTitle) : id (windowId), title (windowTitle)
+{
+    for (auto* b : { &pinButton, &maxButton, &closeButton })
+        addAndMakeVisible (b);
+    pinButton.setTooltip ("Keep on top: stays above the other windows, even when you click them");
+    maxButton.setTooltip ("Maximize or restore (double-click the title bar)");
+    closeButton.setTooltip ("Close");
+    pinButton.onClick = [this] { if (onPin) onPin(); };
+    maxButton.onClick = [this] { if (onMax) onMax(); };
+    closeButton.onClick = [this] { if (onClose) onClose(); };
+    setTitle (windowTitle);
+}
+
+void FloatingWindow::setContent (juce::Component* c)
+{
+    if (content != nullptr)
+        removeChildComponent (content);
+    content = c;
+    if (content != nullptr)
+        addAndMakeVisible (content);
+    resized();
+}
+
+void FloatingWindow::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    g.setColour (colours::bg1);
+    g.fillRoundedRectangle (r, 8);
+    // title bar
+    auto bar = r.withHeight (titleHeight);
+    g.setGradientFill (juce::ColourGradient (colours::bg3, 0, 0, colours::bg2, 0, bar.getBottom(), false));
+    g.fillRoundedRectangle (bar.withHeight (titleHeight + 8), 8);
+    g.setColour (colours::bg1);
+    g.fillRect (bar.withTop (static_cast<float> (titleHeight)).withHeight (8));
+    if (pinned) // pinned windows show a thin mint line along the title bar
+    {
+        g.setColour (accentOf (*this));
+        g.fillRect (bar.withHeight (2).reduced (6, 0));
+    }
+    g.setColour (front ? colours::ink : colours::dim);
+    g.setFont (font (Face::interSemiBold, 13.5f));
+    g.drawText (title, bar.reduced (12, 0).withTrimmedRight (100), juce::Justification::centredLeft, true);
+    g.setColour (colours::line);
+    g.drawHorizontalLine (titleHeight, 0, r.getWidth());
+    g.setColour (front ? colours::line.brighter (0.3f) : colours::line);
+    g.drawRoundedRectangle (r.reduced (0.5f), 8, 1);
+    if (content == nullptr)
+    {
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interRegular, 13));
+        g.drawText (title + " comes in Phase 4", getLocalBounds().withTrimmedTop (titleHeight), juce::Justification::centred, false);
+    }
+}
+
+void FloatingWindow::resized()
+{
+    auto bar = getLocalBounds().removeFromTop (titleHeight).reduced (6, 4);
+    for (auto* b : { &closeButton, &maxButton, &pinButton })
+    {
+        b->setBounds (bar.removeFromRight (26).withSizeKeepingCentre (26, 24));
+        bar.removeFromRight (4);
+    }
+    if (content != nullptr)
+        content->setBounds (getLocalBounds().withTrimmedTop (titleHeight + 1).reduced (1));
+}
+
+// ---------------------------------------------------------------------------
+Workspace::Workspace()
+{
+    for (const auto& id : WindowLayout::ids())
+    {
+        auto f = std::make_unique<FloatingWindow> (id, WindowLayout::title (id));
+        f->onPin = [this, id] { pin (id); };
+        f->onMax = [this, id] { windows.toggleMax (id); apply(); };
+        f->onClose = [this, id] { windows.close (id); apply(); };
+        addChildComponent (*f);
+        frames[id] = std::move (f);
+    }
+    addMouseListener (&mouse, true); // the workspace's and every window's events
+}
+
+Workspace::~Workspace() { removeMouseListener (&mouse); }
+
+void Workspace::resized()
+{
+    windows.setWorkspaceSize (getWidth(), getHeight());
+    if (! loaded)
+    {
+        loaded = true;
+        const auto saved = juce::JSON::parse (platform::getAppDataFile ("layout.json"));
+        if (saved.isObject())
+            windows.fromVar (saved);
+        windows.setWorkspaceSize (getWidth(), getHeight());
+    }
+    apply();
+}
+
+void Workspace::paint (juce::Graphics& g) { g.fillAll (colours::bg0); }
+
+void Workspace::apply()
+{
+    const auto order = windows.stackingOrder();
+    for (const auto& id : WindowLayout::ids())
+    {
+        auto& f = *frames.at (id);
+        const auto& w = windows.win (id);
+        f.setVisible (w.open);
+        f.setBounds (windows.boundsOf (id));
+        f.setPinned (w.top);
+        f.setFront (windows.front() == id);
+    }
+    for (const auto& id : order) // bottom to top
+        frames.at (id)->toFront (false);
+    save();
+    if (onLayoutChanged)
+        onLayoutChanged();
+}
+
+void Workspace::save() const
+{
+    platform::getAppDataFile ("layout.json").replaceWithText (juce::JSON::toString (windows.toVar()));
+}
+
+void Workspace::toggle (const juce::String& id)
+{
+    windows.toggle (id);
+    apply();
+    if (windows.buried (id) && onHint)
+        onHint (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
+}
+
+void Workspace::pin (const juce::String& id)
+{
+    windows.pin (id);
+    apply();
+    if (onHint)
+        onHint (WindowLayout::title (id) + (windows.win (id).top ? " stays on top" : " no longer stays on top"));
+}
+
+juce::Point<double> Workspace::local (const juce::MouseEvent& e) { return e.getEventRelativeTo (this).position.toDouble(); }
+
+void Workspace::onMove (const juce::MouseEvent& e)
+{
+    const auto p = local (e);
+    const auto edge = windows.edgeAt (p.x, p.y);
+    e.eventComponent->setMouseCursor (edge ? cursorFor (edge->e) : juce::MouseCursor::NormalCursor);
+}
+
+void Workspace::onDown (const juce::MouseEvent& e)
+{
+    if (dynamic_cast<juce::Button*> (e.eventComponent) != nullptr || ! e.mods.isLeftButtonDown())
+        return;
+    const auto p = local (e);
+    if (const auto edge = windows.edgeAt (p.x, p.y))
+    {
+        windows.beginResize (*edge, p.x, p.y);
+        if (onHint)
+            onHint ("Resizing " + WindowLayout::title (edge->id) + ": edges snap to the workspace and other windows; hold Alt to place freely");
+        apply();
+        return;
+    }
+    const auto id = windows.windowAt (p.x, p.y);
+    if (id.isEmpty())
+        return;
+    if (windows.front() != id)
+    {
+        windows.focus (id);
+        apply();
+    }
+    auto& f = *frames.at (id);
+    if (f.isOnTitleBar (e.getEventRelativeTo (&f).getPosition()))
+        windows.beginDrag (id, p.x, p.y);
+}
+
+void Workspace::onDrag (const juce::MouseEvent& e)
+{
+    if (! windows.interacting())
+        return;
+    const auto p = local (e);
+    windows.moveTo (p.x, p.y, e.mods.isAltDown());
+    for (const auto& id : WindowLayout::ids())
+        frames.at (id)->setBounds (windows.boundsOf (id));
+}
+
+void Workspace::onUp (const juce::MouseEvent&)
+{
+    if (! windows.interacting())
+        return;
+    windows.end();
+    apply();
+}
+
+void Workspace::onDoubleClick (const juce::MouseEvent& e)
+{
+    if (dynamic_cast<juce::Button*> (e.eventComponent) != nullptr)
+        return;
+    const auto p = local (e);
+    if (const auto edge = windows.edgeAt (p.x, p.y))
+    {
+        windows.stretch (*edge);
+        apply();
+        return;
+    }
+    const auto id = windows.windowAt (p.x, p.y);
+    if (id.isNotEmpty() && frames.at (id)->isOnTitleBar (e.getEventRelativeTo (frames.at (id).get()).getPosition()))
+    {
+        windows.toggleMax (id);
+        apply();
+    }
+}
+} // namespace bb::ui

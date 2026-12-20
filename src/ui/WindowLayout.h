@@ -75,6 +75,7 @@ private:
 
     std::map<juce::String, WinState> wins;
     juce::String frontId;
+    bool haveLayout = false; // defaults or a saved layout applied
     double W = 1200, H = 700, prevW = 0, prevH = 0;
 
     enum class Mode { none, resize, drag } mode = Mode::none;

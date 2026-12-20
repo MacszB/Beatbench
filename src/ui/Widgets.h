@@ -69,6 +69,8 @@ public:
     void setPinnedDot (bool on) { pinned = on; repaint(); }
     void setAccentFill (bool on) { accentFill = on; repaint(); } // #play.on: coral
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+    void clicked (const juce::ModifierKeys& m) override { lastClick = m; }
+    juce::ModifierKeys lastClick; // the keys and mouse button of the last click (right/Shift-click pins)
 
 private:
     std::unique_ptr<juce::Drawable> icon;

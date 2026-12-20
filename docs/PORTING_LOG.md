@@ -218,13 +218,19 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     updBtns, buried, tabs, B.win, B.side, fitWins; EOUT 7 / EIN 5 / ECOR 16 / SNAP 9, MIN sizes,
     edgeAt, showEdge, snapLines, snapTo, resizeWin, stretchWin, title-bar drag), WINS at line 5.
     Task 2 logic done: ``src/ui/WindowLayout`` (bb_ui_logic, 5 tests) ports all of it.
-    **Next:** ``src/ui/Workspace`` (a component holding one ``FloatingWindow`` per id; mouse handling
-    calls WindowLayout's edgeAt/beginResize/beginDrag/moveTo/end/stretch; title bar 32 px with pin,
-    maximize and close; pinned = mint line on the title bar; cursors per edge; layout saved to
-    %APPDATA%\BeatbenchNative\layout.json), the toolbar's window buttons (click toggles,
-    Shift/right-click pins, setPinned dots), F5-F9; then the browser (224 px), the assistant dock
-    placeholder (344 px) and a Debug window for the A/B panel. Old note: task 2: Workspace +
-    FloatingWindow (the A/B panel and device info become a Debug window), browser, assistant dock.
+    Task 2 window manager done: `src/ui/Workspace` (one `FloatingWindow` per id, title bar 32 px with
+    drawn pin/maximize/close icons, mint line when pinned; drag, resize from every edge and corner,
+    snapping, Alt free, double-click edge stretches, double-click title maximizes; layout saved to
+    %APPDATA%\BeatbenchNative\layout.json). Toolbar window buttons toggle, Shift- or right-click pins,
+    mint dots; F5-F9 toggle; Help menu has "Debug" (F12: the old device info, test tone, meter and
+    sound A/B panel in their own window) and "Reset the window layout". Checked in the running app
+    with real mouse input (drag moved the rack exactly; pinned rack stays above a clicked playlist).
+    79/79 Release, 77/77 Debug.
+    **Next (rest of task 2):** the browser on the left (224 px, toggled by its toolbar button: search,
+    Sounds with categories from data/sounds.json, Patterns, Grooves; clicking a sound previews it),
+    and the assistant dock placeholder on the right (344 px). Window contents stay placeholders until
+    Phase 4. Then tick plan item `mpdn4es4nd9.34449` and start task 3 (hints, tooltips, toasts,
+    keyboard map, Settings window).
 
 ## Function table
 
