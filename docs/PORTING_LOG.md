@@ -82,8 +82,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   makeup (1/curve(1))^0.6, detector starting at 0 so the gain dips at start-up).
   **To verify** against golden renders (written from memory of Chromium's source).
   Divisions align to 128-frame quanta only when callers pass multiples of 128.
-- **Next step:** the rest of Phase 1, task 2 (left: `Convolver`, `BufferSource`,
-  `Analyser`). Original list for reference: the DSP primitives in `src/dsp/`, each with
+- `Convolver` + `Fft` done: Chromium's normalisation (-58 dB, x 44.1k/IR rate, RMS power,
+  min 0.000125), stereo IR per channel, zero-latency uniform partitioned overlap-save in
+  128-frame blocks (FIFO with one block of latency for other sizes). **To optimise:**
+  non-uniform partitions if the 2.6 s reverb costs too much (about 1000 MACs/sample/channel).
+- **Next step:** finish Phase 1, task 2 with `BufferSource` (AudioBufferSourceNode: start
+  offset/duration, playbackRate + detune a-rate, loop with loopStart/loopEnd, linear
+  interpolation, stop) and `Analyser` (time-domain ring for the meters; spectrum later), each
+  with tests; then run all tests in Debug and Release, commit, tick plan item
+  `mpdn4es4nd9.33762` (update op: ref node `ee80eb33-ea7e`, container project
+  `DufrutAXuqjtceciGpTbAw`, payload `{ops:[{op:'set',target:{kind:'blocks',ids:[...]},attrs:{checked:true}}]}`).
+  Then task 3: channel strip, sends and master (audio.js `build` and the strip code). Original list for reference: the DSP primitives in `src/dsp/`, each with
   AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
   cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
   Q, shelves' fixed slope; coefficients per sample while params move), `Oscillator`

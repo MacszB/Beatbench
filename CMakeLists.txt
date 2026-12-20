@@ -152,7 +152,9 @@ add_library(bb_dsp STATIC
     src/dsp/Oscillator.cpp
     src/dsp/Oscillator.h
     src/dsp/Compressor.cpp
-    src/dsp/Compressor.h)
+    src/dsp/Compressor.h
+    src/dsp/Convolver.cpp
+    src/dsp/Convolver.h)
 target_include_directories(bb_dsp PUBLIC src)
 target_link_libraries(bb_dsp PRIVATE bb_warnings)
 
@@ -220,7 +222,8 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
         tests/unit/OscillatorTests.cpp
-        tests/unit/CompressorTests.cpp)
+        tests/unit/CompressorTests.cpp
+        tests/unit/ConvolverTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
