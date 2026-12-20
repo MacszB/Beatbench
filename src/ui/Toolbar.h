@@ -1,0 +1,57 @@
+#pragma once
+
+#include "ui/Widgets.h"
+
+#include <map>
+
+// The web app's toolbar (index.html <header id="top">, style.css #top): logo, hint LCD, transport
+// (Pat/Song, play, stop, tempo, position, metronome, sidechain), master knob and meter, window
+// buttons, undo/redo, Project, Export, Settings, Help. The hint LCD shows the hint (data-h) of
+// whatever the mouse is over.
+namespace bb::ui
+{
+class Toolbar final : public juce::Component
+{
+public:
+    Toolbar();
+    ~Toolbar() override;
+
+    // Actions the app wires up (window ids as index.html's data-open: list, rack, roll, mix, voc,
+    // smp, browser, assist, sc).
+    std::function<void()> onPlay, onStop, onSettings, onHelp, onProject, onExport, onUndo, onRedo, onMetronome;
+    std::function<void (const juce::String& window, bool pin)> onWindowButton;
+    std::function<void (double)> onTempo, onMaster;
+    std::function<void (bool)> onMode;
+
+    void setPlaying (bool playing);
+    void setPosition (const juce::String& barBeatStep) { position.setText (barBeatStep); }
+    void setBpm (double bpm) { tempo.setBpm (bpm); }
+    void setMeter (float left, float right) { meter.setLevels (left, right); }
+    void setPinned (const juce::String& window, bool pinned);
+    void setHint (const juce::String& text) { hint.setText (text); }
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    void showHintFor (const juce::MouseEvent&);
+    struct HintWatcher final : juce::MouseListener
+    {
+        Toolbar& owner;
+        explicit HintWatcher (Toolbar& t) : owner (t) {}
+        void mouseMove (const juce::MouseEvent& e) override { owner.showHintFor (e); }
+    } hintWatcher { *this };
+    IconButton& button (const juce::String& key, const juce::String& hintText, const juce::String& label = {});
+
+    Logo logo;
+    Lcd hint, position;
+    TempoLcd tempo;
+    ModeSwitch mode;
+    Knob master { 0.0, 1.2, 0.85, "Master volume" };
+    StereoMeter meter;
+    std::map<juce::String, std::unique_ptr<IconButton>> buttons;
+    juce::StringArray transportKeys { "play", "stop" }, transportAfterKeys { "metro", "ascBtn" };
+    juce::StringArray windowKeys { "list", "rack", "roll", "mix", "voc", "smp", "browser", "assist" };
+    juce::StringArray endKeys { "undo", "redo", "projBtn", "expBtn", "setBtn", "helpBtn" };
+};
+} // namespace bb::ui

@@ -210,7 +210,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     (Main.cpp). `src/ui/Widgets` done (builds): `Lcd` (.lcd), `TempoLcd` (drag/scroll/double-click to
     type, Shift fine), `Knob` (drag, Shift fine, double-click reset), `StereoMeter` (.mm),
     `IconButton` (.tb with the index.html SVG icons, pinned dot, #play.on coral), `ModeSwitch`
-    (.psw), `Logo`. **Next:** the toolbar replacing the Phase 0
+    (.psw), `Logo`. `src/ui/Toolbar` done: the web app's header (icons generated from index.html by
+    `tools/extract-icons.mjs` into `src/ui/Icons.h`), the hint LCD shows the data-h text under the
+    mouse, Settings opens the audio settings for now; the window is 1560x900 (the toolbar needs about
+    1500 px; **to do:** wrap it onto two rows when narrower, as #top's flex-wrap; the hint LCD's
+    font is small). **Next:** wire the master knob and meter; then task 2: Workspace +
+    FloatingWindow (the A/B panel and device info become a Debug window), browser, assistant dock.
+    Old wording: the toolbar replacing the Phase 0
     content (logo in Space Grotesk, hint LCD, transport, tempo and position LCDs, master knob +
     meter, window buttons, undo/redo, Project, Export, Settings, Help); keep the A/B panel reachable
     (a Debug window). Compare with the web app's toolbar (index.html, style.css).

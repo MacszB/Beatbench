@@ -1,0 +1,169 @@
+#include "ui/Toolbar.h"
+
+#include "ui/Icons.h"
+
+namespace bb::ui
+{
+Toolbar::Toolbar()
+{
+    addAndMakeVisible (logo);
+    hint.setFontHeight (14);
+    addAndMakeVisible (hint);
+
+    mode.setTooltip ("Pattern plays the selected pattern on repeat. Song plays the playlist. Shortcut: L");
+    mode.onChange = [this] (bool song) { if (onMode) onMode (song); };
+    addAndMakeVisible (mode);
+
+    button ("play", "Play / pause. Shortcut: Space").onClick = [this] { if (onPlay) onPlay(); };
+    button ("stop", "Stop and go back to the start").onClick = [this] { if (onStop) onStop(); };
+    tempo.setTooltip ("Tempo: drag up or down, scroll, or double-click to type a number");
+    tempo.setBpm (120);
+    tempo.onChange = [this] (double v) { if (onTempo) onTempo (v); };
+    addAndMakeVisible (tempo);
+    position.setTooltip ("Position: bar : beat : step");
+    position.setText ("1:1:1");
+    addAndMakeVisible (position);
+    button ("metro", "Metronome: a click on every beat while playing").onClick = [this] { if (onMetronome) onMetronome(); };
+    button ("ascBtn", "Sidechain: opens or closes the window where you switch the automatic sidechain on or off, draw its curve and pick the trigger");
+
+    master.setTooltip ("Master volume");
+    master.onValueChange = [this] { if (onMaster) onMaster (master.getValue()); };
+    addAndMakeVisible (master);
+    meter.setTooltip ("Master output level");
+    addAndMakeVisible (meter);
+
+    const auto windowHint = [] (const juce::String& what) { return what + " Right-click or Shift-click to keep it on top of the other windows."; };
+    button ("list", windowHint ("Playlist: arrange patterns into a song (F5)."));
+    button ("rack", windowHint ("Channel rack: build beats with steps (F6)."));
+    button ("roll", windowHint ("Piano roll: write melodies and chords (F7)."));
+    button ("mix", windowHint ("Mixer: levels, panning, EQ and effects (F9)."));
+    button ("voc", windowHint ("Vocal studio: record or import vocals with noise cancel, auto-tune, voice changer, harmonies and presets (F8)."));
+    button ("smp", windowHint ("Sampler: trim, fade, tune, stretch, loop and chop a sound of your own on a sampler channel."));
+    button ("browser", "Browser: sounds, patterns and grooves");
+    button ("assist", "Assistant: ask where things are or for musical ideas");
+    for (const auto& key : windowKeys)
+    {
+        auto* b = buttons[key].get();
+        b->onClick = [this, key] { if (onWindowButton) onWindowButton (key, juce::ModifierKeys::getCurrentModifiers().isShiftDown()); };
+    }
+    buttons["ascBtn"]->onClick = [this] { if (onWindowButton) onWindowButton ("sc", juce::ModifierKeys::getCurrentModifiers().isShiftDown()); };
+
+    button ("undo", "Undo (Ctrl+Z)").onClick = [this] { if (onUndo) onUndo(); };
+    button ("redo", "Redo (Ctrl+Y)").onClick = [this] { if (onRedo) onRedo(); };
+    button ("projBtn", "Save a copy, load a project, restore a backup or start over", "Project").onClick = [this] { if (onProject) onProject(); };
+    button ("expBtn", "Export the song, the loop range or the current pattern", "Export").onClick = [this] { if (onExport) onExport(); };
+    button ("setBtn", "Settings: look, audio, recording, editing, the assistant, export and storage (Ctrl+,)").onClick = [this] { if (onSettings) onSettings(); };
+    button ("helpBtn", "Help: quick start and shortcuts").onClick = [this] { if (onHelp) onHelp(); };
+
+    juce::Desktop::getInstance().addGlobalMouseListener (&hintWatcher);
+}
+
+Toolbar::~Toolbar() { juce::Desktop::getInstance().removeGlobalMouseListener (&hintWatcher); }
+
+IconButton& Toolbar::button (const juce::String& key, const juce::String& hintText, const juce::String& label)
+{
+    auto b = std::make_unique<IconButton> (label.isNotEmpty() ? label : key, label.isNotEmpty() ? juce::String() : juce::String (icons::get (key.toStdString())));
+    b->setButtonText (label);
+    b->setTooltip (hintText);
+    addAndMakeVisible (*b);
+    auto& ref = *b;
+    buttons[key] = std::move (b);
+    return ref;
+}
+
+void Toolbar::setPlaying (bool playing)
+{
+    buttons["play"]->setAccentFill (playing);
+}
+
+void Toolbar::setPinned (const juce::String& window, bool pinned)
+{
+    const auto key = window == "sc" ? juce::String ("ascBtn") : window;
+    if (auto it = buttons.find (key); it != buttons.end())
+        it->second->setPinnedDot (pinned);
+}
+
+void Toolbar::showHintFor (const juce::MouseEvent& e)
+{
+    // the hint LCD shows the hint of the control under the mouse (shell.js hint bar)
+    for (auto* c = e.eventComponent; c != nullptr; c = c->getParentComponent())
+        if (auto* tip = dynamic_cast<juce::TooltipClient*> (c))
+            if (const auto text = tip->getTooltip(); text.isNotEmpty())
+            {
+                hint.setText (text);
+                return;
+            }
+}
+
+void Toolbar::paint (juce::Graphics& g)
+{
+    // #top: gradient #2b303a -> #22262e, bottom border #111418, a soft shadow
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2b303a), 0, 0, juce::Colour (0xff22262e), 0, static_cast<float> (getHeight()), false));
+    g.fillAll();
+    g.setColour (juce::Colour (0xff111418));
+    g.drawHorizontalLine (getHeight() - 1, 0, static_cast<float> (getWidth()));
+}
+
+void Toolbar::resized()
+{
+    // padding 7px 12px; 10px between groups, 6px inside a group; .tb 32, .tb.big 42x36, .lcd 34
+    auto area = getLocalBounds().reduced (12, 7);
+    const int cy = area.getCentreY();
+    const auto place = [&] (juce::Component& c, int w, int h) { c.setBounds (area.removeFromLeft (w).withSizeKeepingCentre (w, h)); };
+    const auto gapIn = [&] { area.removeFromLeft (6); };
+    const auto gapOut = [&] { area.removeFromLeft (10); };
+    juce::ignoreUnused (cy);
+
+    // the right-hand groups first, so the hint LCD takes what is left
+    auto right = area;
+    int rightWidth = 0;
+    const auto widthOf = [&] (const juce::StringArray& keys)
+    {
+        int w = 0;
+        for (const auto& k : keys)
+            w += (k == "projBtn" || k == "expBtn" ? 70 : 32) + 6;
+        return w;
+    };
+    rightWidth += widthOf (endKeys) + 10 + widthOf (windowKeys) + 10 + 28 + 6 + 64 + 10;
+    juce::ignoreUnused (right);
+
+    place (logo, 130, 30);
+    gapOut();
+    const int transportWidth = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
+    const int hintWidth = juce::jmax (120, area.getWidth() - transportWidth - 10 - rightWidth);
+    place (hint, hintWidth, 34);
+    gapOut();
+
+    place (mode, 84, 34);
+    gapIn();
+    place (*buttons["play"], 42, 36);
+    gapIn();
+    place (*buttons["stop"], 42, 36);
+    gapIn();
+    place (tempo, 120, 34);
+    gapIn();
+    place (position, 90, 34);
+    gapIn();
+    for (const auto& k : transportAfterKeys)
+    {
+        place (*buttons[k], 32, 32);
+        gapIn();
+    }
+    gapOut();
+    place (master, 28, 28);
+    gapIn();
+    place (meter, 64, 16);
+    gapOut();
+    for (const auto& k : windowKeys)
+    {
+        place (*buttons[k], 32, 32);
+        gapIn();
+    }
+    gapOut();
+    for (const auto& k : endKeys)
+    {
+        place (*buttons[k], k == "projBtn" || k == "expBtn" ? 70 : 32, 32);
+        gapIn();
+    }
+}
+} // namespace bb::ui

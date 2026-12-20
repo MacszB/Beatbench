@@ -34,6 +34,9 @@ MainComponent::MainComponent()
     addAndMakeVisible (toneButton);
     abPanel = std::make_unique<SoundAbPanel> (engine);
     addAndMakeVisible (*abPanel);
+    addAndMakeVisible (toolbar);
+    toolbar.onSettings = [this] { showAudioSettings(); }; // the Settings window comes with task 3
+    toolbar.setHint ("Beatbench native: hover over anything to see what it does");
 
     // Beatbench.exe --ab-selftest <sound id>: play that sound's A/B through the open device, write
     // what happened to %TEMP%\beatbench-ab-selftest.txt and quit (a check without clicking).
@@ -61,7 +64,7 @@ MainComponent::MainComponent()
     }
     initialiseAudio();
     startTimerHz (30);
-    setSize (960, 760);
+    setSize (1560, 900); // the toolbar needs about 1500 px (it wraps in the web app: to do)
 }
 
 MainComponent::~MainComponent()
@@ -222,6 +225,7 @@ void MainComponent::timerCallback()
     const auto peak = engine.getOutputPeak();
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
+    toolbar.setMeter (meterLevel, meterLevel);
     repaint (meterArea);
 }
 
@@ -229,14 +233,9 @@ void MainComponent::paint (juce::Graphics& g)
 {
     g.fillAll (bg0);
 
-    auto area = getLocalBounds().reduced (24);
-    auto header = area.removeFromTop (40);
-    g.setColour (coral);
-    g.setFont (juce::FontOptions (26.0f, juce::Font::bold));
-    g.drawText ("Beatbench", header, juce::Justification::centredLeft);
     g.setColour (dim);
-    g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("Native  " BB_VERSION_STRING "  -  Phase 2: sound library", header, juce::Justification::centredRight);
+    g.setFont (juce::FontOptions (13.0f));
+    g.drawText ("Beatbench native " BB_VERSION_STRING " - Phase 3: UI shell (workspace and windows next)", getLocalBounds().reduced (24, 0).withTrimmedTop (toolbar.getBottom() + 8).withHeight (20), juce::Justification::centredRight);
 
     // Peak meter
     g.setColour (bg2);
@@ -258,8 +257,9 @@ void MainComponent::paint (juce::Graphics& g)
 
 void MainComponent::resized()
 {
-    auto area = getLocalBounds().reduced (24);
-    area.removeFromTop (56);
+    toolbar.setBounds (getLocalBounds().removeFromTop (50));
+    auto area = getLocalBounds().withTrimmedTop (50).reduced (24, 12);
+    area.removeFromTop (24);
 
     auto buttons = area.removeFromTop (32);
     settingsButton.setBounds (buttons.removeFromLeft (160));
