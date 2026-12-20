@@ -214,7 +214,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     `tools/extract-icons.mjs` into `src/ui/Icons.h`), the hint LCD shows the data-h text under the
     mouse, Settings opens the audio settings for now; the window is 1560x900 (the toolbar needs about
     1500 px; **to do:** wrap it onto two rows when narrower, as #top's flex-wrap; the hint LCD's
-    font is small). **Next:** wire the master knob and meter; then task 2: Workspace +
+    font is small). Task 2 source: shell.js lines 174-410 (restack, hides, defaults, place, pickFront,
+    updBtns, buried, tabs, B.win, B.side, fitWins; EOUT 7 / EIN 5 / ECOR 16 / SNAP 9, MIN sizes,
+    edgeAt, showEdge, snapLines, snapTo, resizeWin, stretchWin, title-bar drag), WINS at line 5.
+    **Next:** wire the master knob and meter; then task 2: Workspace +
     FloatingWindow (the A/B panel and device info become a Debug window), browser, assistant dock.
 
 ## Function table
