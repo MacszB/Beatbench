@@ -366,8 +366,19 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     lane, playlist loop range / automation lanes / track menu / overview strip, per-channel meters,
     EQ curve. Tick `.34704` and `.34837` at the gate.
 
-- **Next step:** Phase 5 (read its section of the plan first: list `mpdn4es4nd9.34989`, gate
-  `.35276`). Carry the known Phase 4 gaps listed above as refinements.
+- **Phase 5: Samples, MIDI and export** (plan list `mpdn4es4nd9.34989`). Items: `.34990` My sounds
+  library, audio import (incl. the Media Foundation decoder), drag and drop; `.35079` sampler window
+  and voice, time-stretch, chop; `.35125` MIDI file import with its dialog, live MIDI input with
+  per-device, per-channel routing, key splits, layers and multi-channel recording; `.35199` MP3
+  export with LAME, WAV and FLAC export, `.bbz` projects, autosave, backups. Gate (`.35276`): a web
+  project with samples and MIDI imports and exports identically; two MIDI inputs play two
+  different instruments live and both record into their own channels.
+  Order: (1) export dialog in the app (WAV/FLAC via renderSong + juce writers; then MP3 with LAME:
+  download per the plan's licence notes, LGPL, add to THIRD_PARTY.json; the user OK'd plan
+  downloads), (2) `.bbz` save/open + autosave + backups (bkEvery/bkKeep settings), (3) samples:
+  sampler voice (samples.js / audio.js smpTrig) + My sounds + import, (4) MIDI file import
+  (midi.js), (5) live MIDI routing and recording (midi.js; revisit the render-ahead latency
+  decision, docs/DECISIONS.md). Phase 4 gaps (above) remain refinements.
 
 ## Function table
 
