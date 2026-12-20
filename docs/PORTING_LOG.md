@@ -347,7 +347,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     in Song mode; draw tool (click places the current pattern at the bar, drag moves across tracks,
     right edge trims/repeats, right-click deletes, Alt by steps), scroll/zoom/track height. Seen in
     a screenshot (no input). Not yet: selection, slice, loop range, automation lanes, track menu,
-    overview strip; add a --list-selftest before relying on them.
+    overview strip; `Beatbench.exe --list-selftest` (made-up mouse events through the playlist's own handlers)
+    confirms place / move a bar / right-click delete.
   - **Next step:** the mixer window, then
     the rest of the rack (Ctrl/Shift multi-select and the inspector) (tone/tune/att/rel knobs) and the rack's bottom bar; then the piano roll
     (roll.js), the playlist (list.js) and the mixer. Phase 4 boxes stay unticked until all editors

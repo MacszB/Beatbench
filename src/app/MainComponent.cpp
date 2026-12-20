@@ -252,6 +252,46 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --list-selftest: drive the playlist through its own mouse handlers with made-up events
+    // (no real input): place the current pattern on Track 5 at bar 3, drag it a bar right, then
+    // right-click it away; report the clips to %TEMP%\beatbench-list-selftest.txt and quit.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--list-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            auto& pl = self->playlist;
+            const auto ev = [&pl] (juce::Point<float> p, juce::ModifierKeys mods, juce::Point<float> down)
+            {
+                return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, mods, 0, 0, 0, 0, 0, &pl, &pl, juce::Time::getCurrentTime(), down,
+                                         juce::Time::getCurrentTime(), 1, false);
+            };
+            const auto describe = [self]
+            {
+                juce::StringArray a;
+                for (auto& k : *js::get (self->state.project(), "clips").getArray())
+                    a.add ("t" + juce::String (static_cast<int> (js::toNumber (k, "t"))) + "@" + juce::String (js::toNumber (k, "s")));
+                return a.joinIntoString (" ");
+            };
+            const auto sw = 64.0f / 16; // default zoom: 64 px a bar
+            const juce::Point<float> at (ui::Playlist::TLW + 32 * sw + 10, ui::Playlist::RU + 4 * 50 + 25), right = at + juce::Point<float> (16 * sw, 0);
+            const auto before = describe();
+            const auto left = juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier);
+            pl.mouseDown (ev (at, left, at));
+            const auto placed = describe();
+            pl.mouseDown (ev (at, left, at)); // grab the new clip
+            pl.mouseDrag (ev (right, left, at));
+            pl.mouseUp (ev (right, {}, at));
+            const auto moved = describe();
+            pl.mouseDown (ev (right, juce::ModifierKeys (juce::ModifierKeys::rightButtonModifier), right));
+            const auto deleted = describe();
+            const auto report = "before: " + before + "\nplaced: " + placed + "\nmoved: " + moved + "\ndeleted: " + deleted + "\n";
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.txt").replaceWithText (report);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     initialiseAudio();
     startTimerHz (30);
     updatePinDots();
