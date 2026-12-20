@@ -53,7 +53,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   saved bundles, as shell.js `loadAny`). Tests against golden output of the web app's own
   code (`tools/make-model-fixtures.mjs`): 8 `migrate()` cases and the demo song match byte
   for byte; 14/14 tests pass in Debug and Release. Function table: 8 verified, 6 ported.
-- **Next step:** Phase 1, task 2: `AutomatedParam` (Web Audio AudioParam timeline:
+- Phase 1, task 2 in progress. **Done:** `bb_dsp` with `AutomatedParam` (`src/dsp/`):
+  spec-exact timeline (setValue, linear/exponential ramps, setTarget, value curves, cancel,
+  cancelAndHold), cached closed-form segments, whole-sample time (sample k at k/sr), old
+  events folded away so the fixed 64-event list never fills; 14 tests against the spec
+  formulas, including X.hit and the release pattern. audio.js uses: Gain, BufferSource,
+  Oscillator (sine/square/sawtooth/triangle/custom PeriodicWave, detune), WaveShaper (2x and
+  4x oversampling), Biquad (bandpass, highpass, lowpass, highshelf, lowshelf, notch,
+  peaking), Delay (max 2 s, 0.05 s, 0.06 s), Analyser, Splitter/Merger, DynamicsCompressor
+  (glue, limiter, vocal comp), Convolver (one, the reverb), StereoPanner (one per strip).
+- **Next step:** the rest of Phase 1, task 2: (was: `AutomatedParam` (Web Audio AudioParam timeline:
   setValueAtTime, linear/exponential ramps, setTargetAtTime, cancel) and the DSP primitives
   (biquad cookbook with Q in dB for LP/HP, spec DynamicsCompressor, convolver normalisation,
   StereoPanner, band-limited oscillators, WaveShaper with oversampling), each tested against

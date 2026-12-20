@@ -141,6 +141,13 @@ target_include_directories(bb_io PUBLIC src)
 target_link_libraries(bb_io PUBLIC bb_juce PRIVATE bb_warnings)
 
 # Project model: the web app's project JSON (B.S), migrate() and the factories in core.js
+# DSP primitives with Web Audio behaviour (no JUCE needed)
+add_library(bb_dsp STATIC
+    src/dsp/AutomatedParam.cpp
+    src/dsp/AutomatedParam.h)
+target_include_directories(bb_dsp PUBLIC src)
+target_link_libraries(bb_dsp PRIVATE bb_warnings)
+
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
@@ -200,8 +207,9 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/TestToneTests.cpp
         tests/unit/WavWriterTests.cpp
         tests/unit/JsonTests.cpp
-        tests/unit/ModelTests.cpp)
-    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_warnings Catch2::Catch2WithMain)
+        tests/unit/ModelTests.cpp
+        tests/unit/AutomatedParamTests.cpp)
+    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
 
