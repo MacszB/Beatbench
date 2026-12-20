@@ -80,10 +80,12 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
     prepare (device != nullptr ? device->getCurrentSampleRate() : 48000.0);
+    deviceRunning.store (true);
 }
 
 void AudioEngine::audioDeviceStopped()
 {
+    deviceRunning.store (false);
     outputPeak.store (0.0f);
 }
 } // namespace bb

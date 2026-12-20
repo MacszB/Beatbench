@@ -40,7 +40,7 @@ SoundAbPanel::SoundAbPanel (AudioEngine& e) : engine (e)
     title.setColour (juce::Label::textColourId, ink);
     info.setColour (juce::Label::textColourId, dim);
     info.setJustificationType (juce::Justification::topLeft);
-    info.setText (renders.isDirectory() ? "Pick a sound. A/B plays the browser's render, then Beatbench's."
+    info.setText (renders.isDirectory() ? "Click a sound (or move with the arrow keys): it plays the browser's version, a short pause, then Beatbench's."
                                         : "No browser renders found (reference/renders/all-44100): run tools/render-reference.html?set=all&seed=1 first. Native still plays.",
                   juce::dontSendNotification);
     filter.setTextToShowWhenEmpty ("Search sounds", dim);
@@ -54,11 +54,12 @@ SoundAbPanel::SoundAbPanel (AudioEngine& e) : engine (e)
     browserButton.onClick = [this] { play (true, false); };
     nativeButton.onClick = [this] { play (false, true); };
     abButton.onClick = [this] { play (true, true); };
-    stopButton.onClick = [this] { engine.stopClip(); };
+    stopButton.onClick = [this] { engine.stopClip(); playingWhat = {}; status.setText ("Stopped", juce::dontSendNotification); };
     browserButton.setEnabled (renders.isDirectory());
     abButton.setEnabled (renders.isDirectory());
 
-    for (auto* c : std::initializer_list<juce::Component*> { &title, &info, &filter, &onlyDeliberate, &list, &browserButton, &nativeButton, &abButton, &stopButton })
+    status.setColour (juce::Label::textColourId, mint);
+    for (auto* c : std::initializer_list<juce::Component*> { &title, &info, &status, &filter, &onlyDeliberate, &list, &browserButton, &nativeButton, &abButton, &stopButton })
         addAndMakeVisible (c);
     applyFilter();
 }
@@ -73,22 +74,23 @@ void SoundAbPanel::resized()
 {
     auto area = getLocalBounds().reduced (12, 10);
     title.setBounds (area.removeFromTop (22));
+    // search, filter and the play buttons on one row at the top, so they are always in view
     auto top = area.removeFromTop (28);
-    filter.setBounds (top.removeFromLeft (220));
+    filter.setBounds (top.removeFromLeft (200));
     top.removeFromLeft (10);
-    onlyDeliberate.setBounds (top.removeFromLeft (260));
-    area.removeFromTop (6);
-    auto buttons = area.removeFromBottom (30);
+    onlyDeliberate.setBounds (top.removeFromLeft (230));
+    top.removeFromLeft (10);
     for (auto* b : { &abButton, &browserButton, &nativeButton, &stopButton })
     {
-        b->setBounds (buttons.removeFromLeft (90));
-        buttons.removeFromLeft (8);
+        b->setBounds (top.removeFromLeft (b == &abButton ? 90 : 72));
+        top.removeFromLeft (6);
     }
-    area.removeFromBottom (6);
-    info.setBounds (area.removeFromRight (std::min (320, area.getWidth() / 2)).withTrimmedLeft (10));
+    area.removeFromTop (6);
+    auto side = area.removeFromRight (std::min (320, area.getWidth() / 2)).withTrimmedLeft (10);
+    status.setBounds (side.removeFromTop (22));
+    info.setBounds (side);
     list.setBounds (area);
 }
-
 void SoundAbPanel::applyFilter()
 {
     const auto q = filter.getText().trim().toLowerCase();
@@ -131,6 +133,7 @@ void SoundAbPanel::selectedRowsChanged (int)
 {
     if (const auto* r = selectedRow())
     {
+        play (true, true); // clicking or arrowing to a sound plays it, as the web app's sound picker does
         const auto it = deliberate.find (r->id);
         info.setText (r->name + " (" + r->id + ")\n\n"
                           + (it != deliberate.end() ? "Deliberately different from the browser:\n" + it->second
@@ -140,6 +143,28 @@ void SoundAbPanel::selectedRowsChanged (int)
 }
 
 void SoundAbPanel::listBoxItemDoubleClicked (int, const juce::MouseEvent&) { play (true, true); }
+
+void SoundAbPanel::timerCallback()
+{
+    if (! engine.isClipPlaying())
+    {
+        stopTimer();
+        status.setText (playingWhat.isNotEmpty() ? "Done: " + playingWhat : juce::String(), juce::dontSendNotification);
+    }
+}
+
+juce::String SoundAbPanel::selfTest (const juce::String& id)
+{
+    for (size_t row = 0; row < shown.size(); ++row)
+        if (all[static_cast<size_t> (shown[row])].id == id)
+        {
+            list.selectRow (static_cast<int> (row)); // plays A/B
+            return "selected " + id + "; device running: " + juce::String (engine.isDeviceRunning() ? "yes" : "no") + ", rate "
+                 + juce::String (engine.getSampleRate()) + "; clip playing: " + juce::String (engine.isClipPlaying() ? "yes" : "no")
+                 + "; status: " + status.getText();
+        }
+    return "no sound " + id;
+}
 
 std::vector<float> SoundAbPanel::browserRender (const juce::String& id, double rate) const
 {
@@ -181,6 +206,19 @@ void SoundAbPanel::play (bool browser, bool native)
         append (std::vector<float> (static_cast<size_t> (rate * 0.3), 0.0f)); // a short gap between them
     if (native)
         append (nativeRender (r->id, rate));
+    if (clip->left.empty())
+    {
+        status.setText ("Nothing to play: no browser render for " + r->id, juce::dontSendNotification);
+        return;
+    }
+    if (! engine.isDeviceRunning())
+    {
+        status.setText ("No audio device is running: open Audio settings", juce::dontSendNotification);
+        return;
+    }
+    playingWhat = r->name + (browser && native ? " (browser, then Beatbench)" : browser ? " (browser)" : " (Beatbench)");
+    status.setText ("Playing " + playingWhat, juce::dontSendNotification);
     engine.playClip (std::move (clip));
+    startTimerHz (10);
 }
 } // namespace bb

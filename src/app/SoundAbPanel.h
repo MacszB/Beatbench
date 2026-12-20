@@ -12,13 +12,17 @@ namespace bb
 // (reference/renders/all-44100, from tools/render-reference.html) and as Beatbench renders it,
 // one after the other, for the listening check. Sounds marked "≠" are deliberate differences
 // (tests/fixtures/sounds/deliberate-differences.json); selecting one shows why.
-class SoundAbPanel final : public juce::Component, private juce::ListBoxModel
+class SoundAbPanel final : public juce::Component, private juce::ListBoxModel, private juce::Timer
 {
 public:
     explicit SoundAbPanel (AudioEngine& engine);
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    // Self-test (Beatbench.exe --ab-selftest <sound id>): select the sound and play A/B; returns
+    // a description of what happened once it has had time to play.
+    juce::String selfTest (const juce::String& id);
 
 private:
     struct Row
@@ -37,6 +41,8 @@ private:
     std::vector<float> browserRender (const juce::String& id, double rate) const; // resampled to rate
     std::vector<float> nativeRender (const juce::String& id, double rate) const;
     void play (bool browser, bool native);
+    void timerCallback() override;
+    void returnKeyPressed (int) override { play (true, true); }
 
     AudioEngine& engine;
     juce::File repo, renders;
@@ -44,10 +50,11 @@ private:
     std::vector<Row> all;
     std::vector<int> shown;
 
-    juce::Label title, info;
+    juce::Label title, info, status;
     juce::TextEditor filter;
     juce::ToggleButton onlyDeliberate { "Only the deliberate differences" };
     juce::ListBox list;
-    juce::TextButton browserButton { "Browser" }, nativeButton { "Native" }, abButton { "A/B" }, stopButton { "Stop" };
+    juce::TextButton abButton { "Play A/B" }, browserButton { "Browser" }, nativeButton { "Native" }, stopButton { "Stop" };
+    juce::String playingWhat;
 };
 } // namespace bb

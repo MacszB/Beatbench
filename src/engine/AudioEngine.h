@@ -35,6 +35,7 @@ public:
     void playClip (std::shared_ptr<const Clip> clip);
     void stopClip() { playClip (nullptr); }
     bool isClipPlaying() const noexcept { return clipPlaying.load(); }
+    bool isDeviceRunning() const noexcept { return deviceRunning.load(); }
 
     // Peak of the last block (any thread), for a simple meter.
     float getOutputPeak() const noexcept { return outputPeak.load(); }
@@ -66,6 +67,7 @@ private:
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
     std::atomic<bool> clipPlaying { false };
+    std::atomic<bool> deviceRunning { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
 };

@@ -35,6 +35,30 @@ MainComponent::MainComponent()
     abPanel = std::make_unique<SoundAbPanel> (engine);
     addAndMakeVisible (*abPanel);
 
+    // Beatbench.exe --ab-selftest <sound id>: play that sound's A/B through the open device, write
+    // what happened to %TEMP%\beatbench-ab-selftest.txt and quit (a check without clicking).
+    const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+    if (const int i = args.indexOf ("--ab-selftest"); i >= 0 && i + 1 < args.size())
+    {
+        const auto id = args[i + 1];
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (2000, [self, id]
+        {
+            if (self == nullptr)
+                return;
+            self->selfTestPeak = 0.0f;
+            const auto started = self->abPanel->selfTest (id);
+            juce::Timer::callAfterDelay (2500, [self, started]
+            {
+                if (self == nullptr)
+                    return;
+                const auto report = started + "\npeak while playing: " + juce::String (self->selfTestPeak, 4) + "\nstill playing: "
+                                  + juce::String (self->engine.isClipPlaying() ? "yes" : "no") + "\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-ab-selftest.txt").replaceWithText (report);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     initialiseAudio();
     startTimerHz (30);
     setSize (960, 760);
@@ -196,6 +220,7 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
 void MainComponent::timerCallback()
 {
     const auto peak = engine.getOutputPeak();
+    selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
     repaint (meterArea);
 }

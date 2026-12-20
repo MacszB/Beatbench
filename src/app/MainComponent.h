@@ -40,6 +40,7 @@ private:
     float meterLevel = 0.0f;
     juce::Rectangle<int> meterArea;
     std::unique_ptr<SoundAbPanel> abPanel;
+    float selfTestPeak = 0.0f; // --ab-selftest: the loudest output while it plays
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };
