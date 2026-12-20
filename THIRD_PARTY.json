@@ -5,10 +5,16 @@
       "name": "JUCE",
       "version": "8.0.18-security",
       "license": "AGPL-3.0-only OR LicenseRef-JUCE-8",
-      "licenseFiles": ["JUCE-LICENSE.md"],
+      "licenseFiles": [
+        "JUCE-LICENSE.md"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security",
       "submodule": "external/JUCE",
-      "usedIn": ["app", "tools", "tests"],
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
       "shipped": true,
       "attribution": "Made with JUCE"
     },
@@ -16,30 +22,42 @@
       "name": "FLAC (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "BSD-3-Clause",
-      "licenseFiles": ["FLAC-BSD.txt"],
+      "licenseFiles": [
+        "FLAC-BSD.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_audio_formats/codecs/flac",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "Ogg Vorbis (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "BSD-3-Clause",
-      "licenseFiles": ["OggVorbis-BSD.txt"],
+      "licenseFiles": [
+        "OggVorbis-BSD.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_audio_formats/codecs/oggvorbis",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "Independent JPEG Group jpeglib (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "IJG",
-      "licenseFiles": ["jpeglib-IJG-README.txt"],
+      "licenseFiles": [
+        "jpeglib-IJG-README.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_graphics/image_formats/jpglib",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true,
       "attribution": "This software is based in part on the work of the Independent JPEG Group."
     },
@@ -47,60 +65,84 @@
       "name": "libpng (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "Zlib",
-      "licenseFiles": ["libpng-LICENSE.txt"],
+      "licenseFiles": [
+        "libpng-LICENSE.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_graphics/image_formats/pnglib",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "zlib (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "Zlib",
-      "licenseFiles": ["zlib-README.txt"],
+      "licenseFiles": [
+        "zlib-README.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_core/zip/zlib",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "HarfBuzz (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "MIT-Modern-Variant",
-      "licenseFiles": ["HarfBuzz-COPYING.txt"],
+      "licenseFiles": [
+        "HarfBuzz-COPYING.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_graphics/fonts/harfbuzz",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "SheenBidi (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "Apache-2.0",
-      "licenseFiles": ["SheenBidi-Apache-2.0.txt"],
+      "licenseFiles": [
+        "SheenBidi-Apache-2.0.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_graphics/unicode/sheenbidi",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "GLEW, Mesa and Khronos headers (bundled in JUCE's juce_gl.h)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "BSD-3-Clause AND MIT",
-      "licenseFiles": ["GLEW-Mesa-Khronos.txt"],
+      "licenseFiles": [
+        "GLEW-Mesa-Khronos.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/blob/8.0.18-security/modules/juce_opengl/opengl/juce_gl.h",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true
     },
     {
       "name": "VST3 SDK headers (bundled in JUCE)",
       "version": "as bundled in JUCE 8.0.18",
       "license": "MIT",
-      "licenseFiles": ["VST3-SDK-MIT.txt"],
+      "licenseFiles": [
+        "VST3-SDK-MIT.txt"
+      ],
       "source": "https://github.com/juce-framework/JUCE/tree/8.0.18-security/modules/juce_audio_processors_headless/format_types/VST3_SDK",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": true,
       "note": "Part of juce_audio_processors_headless, which juce_audio_utils depends on. Plug-in hosting is off (JUCE_PLUGINHOST_VST3=0); listed so the notices stay complete if it is compiled in."
     },
@@ -108,10 +150,14 @@
       "name": "Steinberg ASIO SDK headers",
       "version": "as bundled in JUCE 8.0.18, or the SDK the user unpacks into external/asiosdk",
       "license": "LicenseRef-Steinberg-ASIO OR GPL-3.0-only",
-      "licenseFiles": ["Steinberg-ASIO-LICENSE.txt"],
+      "licenseFiles": [
+        "Steinberg-ASIO-LICENSE.txt"
+      ],
       "source": "https://www.steinberg.net/developers/",
       "partOf": "JUCE",
-      "usedIn": ["app"],
+      "usedIn": [
+        "app"
+      ],
       "shipped": "only in ASIO builds (BB_ASIO=EXTERNAL or BUNDLED)",
       "attribution": "ASIO is a trademark and software of Steinberg Media Technologies GmbH"
     },
@@ -119,11 +165,43 @@
       "name": "Catch2",
       "version": "3.16.1",
       "license": "BSL-1.0",
-      "licenseFiles": ["Catch2-LICENSE.txt"],
+      "licenseFiles": [
+        "Catch2-LICENSE.txt"
+      ],
       "source": "https://github.com/catchorg/Catch2/tree/v3.16.1",
       "fetchContent": "catch2",
-      "usedIn": ["tests"],
+      "usedIn": [
+        "tests"
+      ],
       "shipped": false
+    },
+    {
+      "name": "Inter",
+      "version": "4.1",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "Inter-OFL.txt"
+      ],
+      "source": "https://github.com/rsms/inter/releases/tag/v4.1 (Regular, Medium, SemiBold static TTFs)",
+      "usedIn": [
+        "app"
+      ],
+      "shipped": true,
+      "attribution": "Inter by The Inter Project Authors, SIL Open Font License 1.1"
+    },
+    {
+      "name": "Space Grotesk",
+      "version": "master (static TTFs)",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "SpaceGrotesk-OFL.txt"
+      ],
+      "source": "https://github.com/floriankarsten/space-grotesk/tree/master/fonts/ttf/static (Medium, Bold)",
+      "usedIn": [
+        "app"
+      ],
+      "shipped": true,
+      "attribution": "Space Grotesk by The Space Grotesk Project Authors, SIL Open Font License 1.1"
     }
   ]
 }

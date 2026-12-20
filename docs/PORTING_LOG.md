@@ -199,9 +199,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - Widgets: Knob (drag, Shift fine, double-click reset, wheel if enabled, right-click Automate),
     Fader, Meter, Lcd, NavStrip, SegmentedButtons, ColourChip. Hints from `data-h`, guide ids
     from `data-g` (index.html). Direct2D, one 60 fps VBlankAttachment; test at 100/150/200%.
-  - Fonts: the web app loads Inter (400/500/600) and Space Grotesk (500/600/700) from Google
-    Fonts (both SIL OFL). Embedding them needs the user's OK to download the font files
-    (asked 2026-12-20); until then JUCE's default sans-serif stands in.
+  - Fonts (user OK'd the download, 2026-12-20): `assets/fonts/` holds Inter 4.1 Regular, Medium,
+    SemiBold (from the official v4.1 release zip, extras/ttf) and Space Grotesk Medium and Bold (official
+    repo, fonts/ttf/static; there is no static 600, Bold stands in). Licences `licenses/Inter-OFL.txt`,
+    `licenses/SpaceGrotesk-OFL.txt`; THIRD_PARTY.json updated (licence check passes, 14 components).
+    Next: embed them with `juce_add_binary_data` (a `bb_fonts` target for the app), then build
+    `BeatbenchLookAndFeel` and the widgets (task 1).
 
 ## Function table
 
