@@ -65,6 +65,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 - `Biquad` done (spec cookbook formulas, Chromium edge cases, per-sample coefficients while
   params move, 128-sample quanta; 4 tests: textbook gains, edge cases, response, moving
   frequency vs a per-sample reference).
+- `Gain`, `StereoPanner` (spec mono/stereo rules), `Delay` (linear interpolation, minimum
+  delay for feedback loops) and `WaveShaper` (spec lookup; 2x/4x with half-band resamplers:
+  Blackman sinc, up 128 taps, down 256 taps, latency 128 / 192 frames) done with tests.
+  **To verify** against golden renders: the resampler kernel sizes and alignment follow my
+  reading of Chromium's UpSampler/DownSampler, not its source. **To optimise:** the
+  resamplers shift their history every sample (use a ring buffer before Phase 2 load tests).
 - **Next step:** the rest of Phase 1, task 2, the DSP primitives in `src/dsp/`, each with
   AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
   cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking

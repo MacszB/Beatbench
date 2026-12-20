@@ -146,7 +146,9 @@ add_library(bb_dsp STATIC
     src/dsp/AutomatedParam.cpp
     src/dsp/AutomatedParam.h
     src/dsp/Biquad.cpp
-    src/dsp/Biquad.h)
+    src/dsp/Biquad.h
+    src/dsp/Primitives.cpp
+    src/dsp/Primitives.h)
 target_include_directories(bb_dsp PUBLIC src)
 target_link_libraries(bb_dsp PRIVATE bb_warnings)
 
@@ -211,7 +213,8 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/JsonTests.cpp
         tests/unit/ModelTests.cpp
         tests/unit/AutomatedParamTests.cpp
-        tests/unit/BiquadTests.cpp)
+        tests/unit/BiquadTests.cpp
+        tests/unit/PrimitivesTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
