@@ -77,8 +77,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   custom waves with optional normalisation, start/stop, detune, audio-rate inputs.
   **To verify** against golden renders: built-in normalisation and the range offset.
   43/43 tests pass in Debug and Release.
-- **Next step:** the rest of Phase 1, task 2 (left: `DynamicsCompressor`, `Convolver`,
-  `BufferSource`, `Analyser`). Original list for reference: the DSP primitives in `src/dsp/`, each with
+- `Compressor` done: Chromium's DynamicsCompressorKernel as I know it (knee k solved for
+  slope 1/ratio, 6 ms pre-delay, 32-frame divisions, adaptive release polynomial, sine warp,
+  makeup (1/curve(1))^0.6, detector starting at 0 so the gain dips at start-up).
+  **To verify** against golden renders (written from memory of Chromium's source).
+  Divisions align to 128-frame quanta only when callers pass multiples of 128.
+- **Next step:** the rest of Phase 1, task 2 (left: `Convolver`, `BufferSource`,
+  `Analyser`). Original list for reference: the DSP primitives in `src/dsp/`, each with
   AutomatedParam inputs and tests against the Web Audio spec formulas: `Biquad` (Audio EQ
   cookbook as the spec gives it: Q in dB for lowpass/highpass, bandpass/notch/allpass/peaking
   Q, shelves' fixed slope; coefficients per sample while params move), `Oscillator`
