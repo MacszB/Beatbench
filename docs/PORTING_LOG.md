@@ -44,30 +44,24 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 - **Phase 0 gate passed** (2026-12-20): Debug and Release build cleanly, 5/5 tests pass in
   both, and the test tone plays through ASIO on the UR22mkII: 48 kHz, 512-sample buffer,
   18.5 ms output latency, peak -12.00 dBFS. The app opens the UR22mkII over ASIO on its own.
-- Phase 1, task 1 in progress. Done so far: the function table below (`tools/list-functions.mjs`,
-  1014 functions), golden fixtures from the web app's own code
-  (`tools/make-model-fixtures.mjs` → `tests/fixtures/model/`: `demo.json`, `migrate-cases.json`
-  (8 cases), `sound-ids.json`; Math.random seeded), and `src/model/JsValue.h/.cpp`
-  (JavaScript-style helpers on `juce::var`; not yet in CMake or compiled).
-- **Next step (design decided):**
-  1. **Done:** JsValue's own JSON parser and writer, byte-identical to `JSON.stringify`:
-     every number a double; numbers printed by ECMAScript Number::toString (shortest digits
-     via `std::to_chars`, exponent form at ≥1e21 or <1e-6); integer-like keys first; JS
-     undefined = absent property, JSON null = void var. Also `looseEquals` (==) and `jsRound`.
-  2. `src/model/SoundCatalog` from `data/sounds.json`, embedded with `juce_add_binary_data`
-     (fields id, name, kind, color, root, def).
-  3. `src/model/Project.h/.cpp` (`bb::model`), the project kept as a `juce::var` shaped like
-     `B.S` (ValueTree comes later with undo/UI): `nid`, `mkCh`, `mkPat`, `cell`, `voxFill`,
-     `smpFill`, `mkVocal`, `mkSampler`, `valid`, `migrate`, `demo`, `blank`, plus
-     load/save project JSON. Port core.js lines 54-191 line for line.
-  4. Tests: each migrate case equals `expected`; `demo()` equals `demo.json` after renaming
-     ids in order of first appearance; JSON writer round trip of `demo.json`. Then the
-     `bb_model` library in CMake, commit, tick plan item `.33690`.
-
+- **Phase 1, task 1 done:** `bb_model` (`src/model/`). The project is a `juce::var` shaped
+  exactly like the web app's `B.S` (a ValueTree layer comes with undo and the UI).
+  `JsValue`: JavaScript semantics on `juce::var` plus our own JSON reader and writer,
+  byte-identical to `JSON.stringify`. `SoundCatalog`: `data/sounds.json` embedded with
+  `juce_add_binary_data`. `Project`: core.js lines 54-191 ported line for line (`migrate`,
+  `voxFill`, `smpFill`, factories, `demo`, `blank`) and `readProjectText` (bare projects and
+  saved bundles, as shell.js `loadAny`). Tests against golden output of the web app's own
+  code (`tools/make-model-fixtures.mjs`): 8 `migrate()` cases and the demo song match byte
+  for byte; 14/14 tests pass in Debug and Release. Function table: 8 verified, 6 ported.
+- **Next step:** Phase 1, task 2: `AutomatedParam` (Web Audio AudioParam timeline:
+  setValueAtTime, linear/exponential ramps, setTargetAtTime, cancel) and the DSP primitives
+  (biquad cookbook with Q in dB for LP/HP, spec DynamicsCompressor, convolver normalisation,
+  StereoPanner, band-limited oscillators, WaveShaper with oversampling), each tested against
+  the Web Audio spec formulas. Read audio.js first for which nodes and parameters it uses.
 ## Function table
 
 <!-- functions:begin -->
-1014 functions (todo 1014). Regenerate with `node tools/list-functions.mjs`.
+1014 functions (todo 1000, ported 6, verified 8). Regenerate with `node tools/list-functions.mjs`.
 
 | File | Function | Line | C++ | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -270,16 +264,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.$` | 5 |  | todo |  |
 | core.js | `B.$$` | 6 |  | todo |  |
 | core.js | `B.esc` | 7 |  | todo |  |
-| core.js | `B.clamp` | 8 |  | todo |  |
-| core.js | `B.nid` | 9 |  | todo |  |
+| core.js | `B.clamp` | 8 | src/model/JsValue.cpp | ported | js::clamp |
+| core.js | `B.nid` | 9 | src/model/Project.cpp | ported | ModelTests |
 | core.js | `B.musSpan` | 12 |  | todo |  |
 | core.js | `B.on` | 22 |  | todo |  |
 | core.js | `B.emit` | 23 |  | todo |  |
 | core.js | `B.autoAt` | 45 |  | todo |  |
 | core.js | `B.autoName` | 51 |  | todo |  |
-| core.js | `B.mkCh` | 54 |  | todo |  |
-| core.js | `B.mkPat` | 58 |  | todo |  |
-| core.js | `B.cell` | 59 |  | todo |  |
+| core.js | `B.mkCh` | 54 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
+| core.js | `B.mkPat` | 58 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
+| core.js | `B.cell` | 59 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `B.applyNames` | 71 |  | todo |  |
 | core.js | `B.octOf` | 72 |  | todo |  |
 | core.js | `B.noteName` | 73 |  | todo |  |
@@ -287,12 +281,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.parseNote` | 75 |  | todo |  |
 | core.js | `B.inScale` | 90 |  | todo |  |
 | core.js | `B.triad` | 96 |  | todo |  |
-| core.js | `B.valid` | 114 |  | todo |  |
-| core.js | `B.migrate` | 115 |  | todo |  |
+| core.js | `B.valid` | 114 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
+| core.js | `B.migrate` | 115 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `N` | 134 |  | todo |  |
-| core.js | `B.demo` | 135 |  | todo |  |
+| core.js | `B.demo` | 135 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `st` | 139 |  | todo |  |
-| core.js | `B.blank` | 151 |  | todo |  |
+| core.js | `B.blank` | 151 | src/model/Project.cpp | ported | ModelTests |
 | core.js | `B.pat` | 157 |  | todo |  |
 | core.js | `B.curPat` | 158 |  | todo |  |
 | core.js | `B.chan` | 159 |  | todo |  |
@@ -301,11 +295,11 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.norm` | 163 |  | todo |  |
 | core.js | `B.findCh` | 164 |  | todo |  |
 | core.js | `B.findPat` | 165 |  | todo |  |
-| core.js | `B.voxFill` | 173 |  | todo |  |
-| core.js | `B.mkVocal` | 177 |  | todo |  |
-| core.js | `B.smpFill` | 183 |  | todo |  |
-| core.js | `B.mkSampler` | 191 |  | todo |  |
-| core.js | `B.rootOf` | 193 |  | todo |  |
+| core.js | `B.voxFill` | 173 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
+| core.js | `B.mkVocal` | 177 | src/model/Project.cpp | ported | ModelTests |
+| core.js | `B.smpFill` | 183 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
+| core.js | `B.mkSampler` | 191 | src/model/Project.cpp | ported | ModelTests |
+| core.js | `B.rootOf` | 193 | src/model/Project.cpp | ported | ModelTests |
 | core.js | `B.take` | 194 |  | todo |  |
 | core.js | `B.stepSec` | 195 |  | todo |  |
 | core.js | `B.clipOk` | 196 |  | todo |  |

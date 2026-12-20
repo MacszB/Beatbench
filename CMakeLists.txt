@@ -141,11 +141,20 @@ target_include_directories(bb_io PUBLIC src)
 target_link_libraries(bb_io PUBLIC bb_juce PRIVATE bb_warnings)
 
 # Project model: the web app's project JSON (B.S), migrate() and the factories in core.js
+juce_add_binary_data(bb_data
+    NAMESPACE BinaryData
+    HEADER_NAME BinaryData.h
+    SOURCES data/sounds.json data/grooves.json)
+
 add_library(bb_model STATIC
     src/model/JsValue.cpp
-    src/model/JsValue.h)
+    src/model/JsValue.h
+    src/model/Project.cpp
+    src/model/Project.h
+    src/model/SoundCatalog.cpp
+    src/model/SoundCatalog.h)
 target_include_directories(bb_model PUBLIC src)
-target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_warnings)
+target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_data bb_warnings)
 
 # ---------------------------------------------------------------------------
 # The app
@@ -190,7 +199,8 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
     add_executable(bb-tests
         tests/unit/TestToneTests.cpp
         tests/unit/WavWriterTests.cpp
-        tests/unit/JsonTests.cpp)
+        tests/unit/JsonTests.cpp
+        tests/unit/ModelTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)

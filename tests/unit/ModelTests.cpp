@@ -1,0 +1,129 @@
+#include "model/JsValue.h"
+#include "model/Project.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+// Golden fixtures come from the web app's own core.js (tools/make-model-fixtures.mjs).
+namespace
+{
+juce::String fixture (const char* name)
+{
+    return juce::File (BB_FIXTURES_DIR).getChildFile ("model").getChildFile (name).loadFileAsString();
+}
+
+juce::var parsed (const juce::String& text)
+{
+    juce::var v;
+    const auto result = bb::js::parseJson (text, v);
+    INFO (result.getErrorMessage());
+    REQUIRE (result.wasOk());
+    return v;
+}
+
+// Random ids differ between runs: rename them #0, #1, ... in order of first use.
+juce::String withNumberedIds (const juce::var& project)
+{
+    using bb::js::get;
+    juce::StringArray ids;
+    for (auto* list : { "channels", "patterns", "autos" })
+        if (auto* items = get (project, list).getArray())
+            for (auto& item : *items)
+                ids.addIfNotAlreadyThere (get (item, "id").toString());
+
+    auto text = bb::js::toJson (project);
+    for (int i = 0; i < ids.size(); ++i)
+        text = text.replace ("\"" + ids[i] + "\"", "\"#" + juce::String (i) + "\"");
+    return text;
+}
+} // namespace
+
+TEST_CASE ("migrate() matches the web app on old and odd projects", "[model][migrate]")
+{
+    const auto cases = parsed (fixture ("migrate-cases.json"));
+    REQUIRE (cases.size() >= 8);
+    for (auto& c : *cases.getArray())
+    {
+        INFO (bb::js::get (c, "name").toString());
+        const auto input = bb::js::deepCopy (bb::js::get (c, "input"));
+        const auto expected = bb::js::get (c, "expected");
+        const auto result = bb::model::migrate (input);
+
+        juce::String where;
+        CHECK (bb::js::deepEqual (result, expected, &where));
+        INFO ("first difference: " << where);
+        CHECK (bb::js::toJson (result) == bb::js::toJson (expected)); // key order too
+    }
+}
+
+TEST_CASE ("migrate() refuses what is not a project", "[model][migrate]")
+{
+    CHECK (bb::model::migrate (juce::var()).isVoid());
+    CHECK (bb::model::migrate (parsed ("{\"channels\":[],\"patterns\":[],\"clips\":[]}")).isVoid());
+    CHECK (bb::model::migrate (parsed ("{\"channels\":[],\"patterns\":[{}]}")).isVoid());
+    CHECK (bb::model::migrate (parsed ("[1,2]")).isVoid());
+}
+
+TEST_CASE ("demo() builds the web app's demo song", "[model][demo]")
+{
+    const auto expected = parsed (fixture ("demo.min.json"));
+    CHECK (withNumberedIds (bb::model::demo()) == withNumberedIds (expected));
+}
+
+TEST_CASE ("The built-in sound catalog is the web app's B.SOUNDS", "[model][sounds]")
+{
+    const auto ids = parsed (fixture ("sound-ids.json"));
+    const auto& all = bb::model::SoundCatalog::builtIn().all();
+    REQUIRE (static_cast<int> (all.size()) == ids.size());
+    for (int i = 0; i < ids.size(); ++i)
+        CHECK (all[static_cast<size_t> (i)].id == ids[i].toString());
+
+    const auto& sounds = bb::model::SoundCatalog::builtIn();
+    REQUIRE (sounds.find ("kick") != nullptr);
+    CHECK (sounds.find ("kick")->legacy());
+    CHECK (bb::model::rootOf (bb::model::mkCh ("supersaw-lead")) == 72);
+    CHECK (bb::js::get (bb::model::mkCh ("supersaw-lead"), "rev") == juce::var (.25)); // its `def`
+    CHECK (bb::js::get (bb::model::mkCh ("no-such-sound"), "name").toString() == "Lead");
+}
+
+TEST_CASE ("blank(), cell() and the channel factories", "[model]")
+{
+    using bb::js::get;
+    const auto p = bb::model::blank (32, 300);
+    CHECK (static_cast<double> (get (p, "bpm")) == 240.0);
+    CHECK (get (p, "channels").size() == 4);
+    CHECK (static_cast<double> (get (get (p, "patterns")[0], "len")) == 32.0);
+    CHECK (get (p, "tracks").size() == 8);
+
+    auto pat = bb::model::mkPat ("P", 4);
+    auto c = bb::model::cell (pat, "x");
+    CHECK (bb::js::toJson (c) == "{\"steps\":[0,0,0,0],\"notes\":[]}");
+    bb::js::set (pat, "len", 2.0);
+    CHECK (bb::js::toJson (bb::model::cell (pat, "x")) == "{\"steps\":[0,0],\"notes\":[]}");
+
+    const auto vocal = bb::model::mkVocal();
+    CHECK (get (get (get (vocal, "vox"), "clean"), "on") == juce::var (true));
+    CHECK_FALSE (bb::js::has (get (vocal, "vox"), "track"));
+    const auto sampler = bb::model::mkSampler ("abc", "Loop");
+    CHECK (get (get (sampler, "smp"), "name").toString() == "Loop");
+    CHECK (bb::model::rootOf (sampler) == 60);
+    CHECK (bb::model::nid().length() == 8);
+    CHECK (bb::model::nid() != bb::model::nid());
+}
+
+TEST_CASE ("Project files open as the web app opens them", "[model][file]")
+{
+    bb::model::ProjectFile file;
+    REQUIRE (bb::model::readProjectText (fixture ("demo.min.json"), file).wasOk());
+    CHECK (file.bundle.isVoid());
+    CHECK (bb::model::projectToJson (file.project) == fixture ("demo.min.json").trimEnd()); // round trip
+
+    const auto bundle = "{\"beatbench\":2,\"id\":\"x\",\"project\":" + fixture ("demo.min.json").trimEnd()
+                      + ",\"takes\":[],\"samples\":[],\"presets\":{\"voc\":[],\"asc\":[]}}";
+    REQUIRE (bb::model::readProjectText (bundle, file).wasOk());
+    CHECK (bb::js::has (file.bundle, "takes"));
+    CHECK_FALSE (bb::js::has (file.bundle, "project"));
+    CHECK (bb::model::projectToJson (file.project) == fixture ("demo.min.json").trimEnd());
+
+    CHECK (bb::model::readProjectText ("not json", file).getErrorMessage() == "Could not read that file.");
+    CHECK (bb::model::readProjectText ("{\"a\":1}", file).getErrorMessage() == "That does not look like a Beatbench project.");
+}

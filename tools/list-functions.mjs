@@ -8,13 +8,17 @@
 // table can be regenerated any time. Rows whose function disappeared are kept
 // and marked "gone from JS".
 //
-// Usage: node tools/list-functions.mjs [repoRoot]
+// Usage: node tools/list-functions.mjs
+//        node tools/list-functions.mjs --mark <file> <cpp> <status> <notes> <fn> [fn...]
+//          sets the C++ location, status and notes of the named functions
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repo = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const markArgs = process.argv[2] == '--mark' ? process.argv.slice(3) : null;
+if (markArgs && markArgs.length < 5) throw new Error('--mark <file> <cpp> <status> <notes> <fn> [fn...]');
 const web = path.join(repo, 'reference', 'beatbench-web');
 const logPath = path.join(repo, 'docs', 'PORTING_LOG.md');
 const BEGIN = '<!-- functions:begin -->';
@@ -60,6 +64,14 @@ const rows = found.map(f => {
   existing.delete(`${f.file}|${f.fn}`);
   return { ...f, cpp: old?.cpp ?? '', status: old?.status || 'todo', notes: old?.notes ?? '' };
 });
+if (markArgs) {
+  const [file, cpp, status, notes, ...fns] = markArgs;
+  for (const fn of fns) {
+    const row = rows.find(r => r.file == file && r.fn == fn);
+    if (!row) throw new Error(`no function ${fn} in ${file}`);
+    Object.assign(row, { cpp, status, notes });
+  }
+}
 for (const [key, old] of existing) {
   const [file, fn] = key.split('|');
   rows.push({ file, fn, line: '', cpp: old.cpp, status: old.status, notes: (old.notes ? old.notes + '; ' : '') + 'gone from JS' });

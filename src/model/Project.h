@@ -1,0 +1,59 @@
+#pragma once
+
+#include "model/SoundCatalog.h"
+
+#include <juce_core/juce_core.h>
+
+// The project model, ported line for line from the web app's core.js (lines 54-191).
+// A project is a juce::var shaped exactly like the web app's B.S, so it reads and
+// writes the same JSON. In these vars a JSON null is a void var and a JavaScript
+// undefined is a missing property (see model/JsValue.h).
+namespace bb::model
+{
+// B.nid: 8 random base-36 characters.
+juce::String nid();
+
+// B.mkCh(type, o): a channel playing sound `type` (unknown types play `lead`).
+juce::var mkCh (const juce::String& type, const juce::var& overrides = {}, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
+// B.mkPat(name, len)
+juce::var mkPat (const juce::String& name, double len = 16);
+
+// B.cell(p, id): the pattern's cell for channel `id`, created and sized to the pattern.
+juce::var cell (const juce::var& pattern, const juce::String& channelId);
+
+// B.VOX0 / B.voxFill / B.mkVocal: vocal channel settings; old settings keep their sound.
+juce::var vox0();
+juce::var voxFill (const juce::var& v = juce::var::undefined());
+juce::var mkVocal (const juce::String& name = "Vocals");
+
+// B.SMP0 / B.smpFill / B.mkSampler: sampler channel settings, clamped.
+juce::var smp0();
+juce::var smpFill (const juce::var& v = juce::var::undefined());
+juce::var mkSampler (const juce::var& sid = {}, const juce::String& name = "Sampler", const juce::var& overrides = {});
+
+// B.rootOf: the note a channel plays at its own pitch.
+int rootOf (const juce::var& channel, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
+// B.valid / B.migrate: brings a project of any version to the current shape, in place.
+// Returns the project, or a void var when it is not a Beatbench project.
+bool valid (const juce::var& d);
+juce::var migrate (const juce::var& d, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
+// B.demo / B.blank
+juce::var demo (const SoundCatalog& sounds = SoundCatalog::builtIn());
+juce::var blank (double patLen = 16, double newBpm = 120, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
+// A project file as the web app opens it (shell.js loadAny): either a bare project or a
+// saved bundle {beatbench, project, takes, samples, presets, lib}. The bundle's other
+// parts (vocal take and sample audio) are kept for the phases that use them.
+struct ProjectFile
+{
+    juce::var project; // migrated
+    juce::var bundle;  // the whole bundle without "project"; void for a bare project
+};
+juce::Result readProjectText (const juce::String& text, ProjectFile& result, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
+// JSON.stringify(B.S)
+juce::String projectToJson (const juce::var& project);
+} // namespace bb::model
