@@ -468,4 +468,90 @@ juce::String projectToJson (const juce::var& project)
 {
     return js::toJson (project);
 }
+juce::var findById (const juce::var& list, const juce::var& id)
+{
+    if (auto* items = list.getArray())
+        for (auto& x : *items)
+            if (js::looseEquals (get (x, "id"), id))
+                return x;
+    return juce::var::undefined();
+}
+
+juce::var pat (const juce::var& S, const juce::var& id) { return findById (get (S, "patterns"), id); }
+
+juce::var curPat (const juce::var& S)
+{
+    const auto p = pat (S, get (S, "cur"));
+    return truthy (p) ? p : get (S, "patterns")[0];
+}
+
+juce::var chan (const juce::var& S, const juce::var& id) { return findById (get (S, "channels"), id); }
+
+juce::var take (const juce::var& S, const juce::var& id) { return findById (get (S, "takes"), id); }
+
+double stepSec (const juce::var& S) { return 60 / toNumber (S, "bpm") / 4; }
+
+bool clipOk (const juce::var& S, const juce::var& k)
+{
+    return truthy (get (k, "a")) ? truthy (take (S, get (k, "a"))) : truthy (pat (S, get (k, "p")));
+}
+
+double clipSec (const juce::var& S, const juce::var& k)
+{
+    // Math.max(.02, k.len ?? ((t ? t.dur : 1) - (k.off || 0)))
+    const auto t = take (S, get (k, "a"));
+    const auto off = get (k, "off");
+    const double len = js::isNullish (get (k, "len")) ? (truthy (t) ? toNumber (t, "dur") : 1.0) - (truthy (off) ? toNumber (off) : 0.0)
+                                                      : toNumber (k, "len");
+    return std::max (.02, len);
+}
+
+double clipLen (const juce::var& S, const juce::var& k)
+{
+    if (truthy (get (k, "a")))
+        return clipSec (S, k) / stepSec (S);
+    if (! js::isNullish (get (k, "len")))
+        return toNumber (k, "len");
+    const auto p = pat (S, get (k, "p"));
+    const double len = truthy (p) ? toNumber (p, "len") : 0.0;
+    return truthy (len) ? len : 16.0;
+}
+
+double songLen (const juce::var& S)
+{
+    double e = 64;
+    if (auto* clips = get (S, "clips").getArray())
+        for (auto& k : *clips)
+            if (clipOk (S, k))
+                e = std::max (e, toNumber (k, "s") + clipLen (S, k));
+    return std::ceil (e / 16) * 16;
+}
+
+std::pair<double, double> paramRange (const juce::String& k)
+{
+    if (k == "pan") return { -1, 1 };
+    if (k == "eq0" || k == "eq1" || k == "eq2") return { -12, 12 };
+    if (k == "tune") return { -24, 24 };
+    if (k == "master") return { 0, 1.2 };
+    if (k == "mwid") return { 0, 2 };
+    return { 0, 1 }; // vol, tone, rev, dly, drv, wid, att, rel, ascamt, and B.PR's fallback
+}
+
+std::optional<double> autoAt (const juce::var& a, double pos)
+{
+    const auto* p = get (a, "pts").getArray();
+    if (p == nullptr || p->isEmpty())
+        return std::nullopt;
+    const auto s = [&] (int i) { return toNumber (p->getReference (i), "s"); };
+    const auto v = [&] (int i) { return toNumber (p->getReference (i), "v"); };
+    if (pos <= s (0))
+        return v (0);
+    for (int i = 1; i < p->size(); ++i)
+        if (pos <= s (i))
+        {
+            const double f = (pos - s (i - 1)) / std::max (1e-6, s (i) - s (i - 1));
+            return v (i - 1) + (v (i) - v (i - 1)) * f;
+        }
+    return v (p->size() - 1);
+}
 } // namespace bb::model

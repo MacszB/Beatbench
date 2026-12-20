@@ -190,3 +190,17 @@ TEST_CASE ("Mixer: master width 0 sums to mono; the delay echoes at 3/4 beat", "
             echoPeak = i;
     CHECK (std::abs (echoPeak - (576 + 18000)) <= 3);
 }
+
+TEST_CASE ("Mixer: a duck dips the strip's gain and lets it back (audio.js env)", "[engine][mixer]")
+{
+    bb::engine::Mixer m;
+    m.prepare (sr);
+    auto& s = m.strip ("x");
+    m.duck ("x", 0.1, 0.7, 0.22);
+    // dip: setTarget(base * .3, .1, .009/3 + .0004); back: setTarget(base, .1 + .034, .22/3)
+    const double tau1 = .009 / 3 + .0004, tau2 = .22 / 3;
+    const double atDip = 1 + (0.3 - 1) * (1 - std::exp (-(0.134 - 0.1) / tau1));
+    CHECK (s.dk.valueAt (0.0999) == Catch::Approx (1.0));
+    CHECK (s.dk.valueAt (0.134) == Catch::Approx (atDip).epsilon (1e-4));
+    CHECK (s.dk.valueAt (0.134 + tau2) == Catch::Approx (1 + (atDip - 1) * std::exp (-1.0)).epsilon (1e-4));
+}

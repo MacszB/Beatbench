@@ -102,15 +102,26 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   Delay has read/write for loops. 59/59 tests pass in Debug and Release. **Later:** vocal
   chain (vchain/vset), sidechain (ascSync, duck), meters; strips are created in `sync`
   (allocates: make it real-time safe in Phase 2).
-- **Next step:** Phase 1, task 4: transport, scheduler, swing, grooves, automation. Read
-  audio.js from the voices section (line ~193) through the scheduler (`trig`, the step
-  loop around lines 1150-1300, `applyAuto`, groove handling) and core.js `applyGroove`.
-  Tick plan item `mpdn4es4nd9.33874` when done.
+- **Phase 1, task 4 done:** `src/engine/Scheduler` ports grooveAt (all five grooves, the drunk
+  hash), fire, stepSong (swing, automation, track mutes, clip offsets), stepPattern, applyAuto,
+  the channel duck map and A.render's step loop, behind a `ScheduleTarget` (the mixer takes
+  parameter calls, drives and ducks, with audio.js `env`). `Transport` ports start, seek and
+  tick (pattern wrap, song loop). Golden check: `tools/make-scheduler-fixtures.mjs` lifts the
+  web app's own scheduler functions out of audio.js and runs them on six projects; the C++
+  output matches event for event (triggers, params, drives, ducks). core.js song queries
+  (autoAt, songLen, clipLen...) are in the model. 63/63 tests pass in Debug and Release.
+  **Later:** automatic sidechain (ascHit, rhythm), metronome, audio clips (vocal takes).
+- **Next step:** Phase 1, task 5: the 14 legacy sounds. Read audio.js `legacy` (line ~214)
+  and the SYN table; port each sound as a voice built from bb_dsp primitives (noise buffer
+  E.noiseBuf, oscillators, filters, envelopes), triggered from `NoteTrigger`s. Golden check
+  per the plan: `tools/render-reference.html` renders each sound in the browser (Edge) and
+  `bb-cli render-sounds`/`compare` checks 5 ms loudness within 1.5 dB, centroid 10%, tail 5%.
+  Tick plan item `mpdn4es4nd9.33947` when done.
 
 ## Function table
 
 <!-- functions:begin -->
-1014 functions (todo 992, ported 14, verified 8). Regenerate with `node tools/list-functions.mjs`.
+1014 functions (todo 968, ported 30, verified 16). Regenerate with `node tools/list-functions.mjs`.
 
 | File | Function | Line | C++ | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -160,7 +171,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `build` | 32 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
 | audio.js | `setDrive` | 67 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
 | audio.js | `strip` | 71 | src/engine/Mixer.cpp | ported | MixerTests; vocal chain and sidechain later |
-| audio.js | `audible` | 89 |  | todo |  |
+| audio.js | `audible` | 89 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `vchain` | 91 |  | todo |  |
 | audio.js | `growlCurve` | 120 |  | todo |  |
 | audio.js | `vcrushCurve` | 122 |  | todo |  |
@@ -206,7 +217,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `ENG.snare` | 405 |  | todo |  |
 | audio.js | `ENG.clap` | 429 |  | todo |  |
 | audio.js | `ENG.metal` | 443 |  | todo |  |
-| audio.js | `env` | 445 |  | todo |  |
+| audio.js | `env` | 445 | src/engine/Mixer.cpp | ported | MixerTests |
 | audio.js | `ENG.membrane` | 466 |  | todo |  |
 | audio.js | `ENG.noisy` | 476 |  | todo |  |
 | audio.js | `ENG.va` | 496 |  | todo |  |
@@ -241,8 +252,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `A.previewSample` | 904 |  | todo |  |
 | audio.js | `A.previewPos` | 919 |  | todo |  |
 | audio.js | `A.renderOne` | 921 |  | todo |  |
-| audio.js | `hash` | 933 |  | todo |  |
-| audio.js | `grooveAt` | 934 |  | todo |  |
+| audio.js | `hash` | 933 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
+| audio.js | `grooveAt` | 934 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `B.isDrum` | 948 |  | todo |  |
 | audio.js | `B.isKick` | 949 |  | todo |  |
 | audio.js | `bend` | 962 |  | todo |  |
@@ -269,32 +280,32 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | audio.js | `band` | 1111 |  | todo |  |
 | audio.js | `ascSync` | 1124 |  | todo |  |
 | audio.js | `duck` | 1140 |  | todo |  |
-| audio.js | `applyAuto` | 1141 |  | todo |  |
+| audio.js | `applyAuto` | 1141 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `A.autoValue` | 1159 |  | todo |  |
-| audio.js | `duckMap` | 1160 |  | todo |  |
-| audio.js | `fire` | 1167 |  | todo |  |
-| audio.js | `stepSong` | 1181 |  | todo |  |
+| audio.js | `duckMap` | 1160 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
+| audio.js | `fire` | 1167 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
+| audio.js | `stepSong` | 1181 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `audioClip` | 1194 |  | todo |  |
 | audio.js | `clipSrc` | 1202 |  | todo |  |
 | audio.js | `fadeOut` | 1211 |  | todo |  |
 | audio.js | `stopClips` | 1214 |  | todo |  |
 | audio.js | `A.refreshClips` | 1217 |  | todo |  |
-| audio.js | `stepPattern` | 1244 |  | todo |  |
+| audio.js | `stepPattern` | 1244 | src/engine/Scheduler.cpp | verified | tests/fixtures/scheduler (web app output) |
 | audio.js | `stepDur` | 1251 |  | todo |  |
-| audio.js | `A.loopLen` | 1252 |  | todo |  |
+| audio.js | `A.loopLen` | 1252 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
 | audio.js | `A.isPlaying` | 1253 |  | todo |  |
-| audio.js | `A.start` | 1254 |  | todo |  |
+| audio.js | `A.start` | 1254 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
 | audio.js | `reset` | 1266 |  | todo |  |
 | audio.js | `A.pause` | 1273 |  | todo |  |
 | audio.js | `A.held` | 1277 |  | todo |  |
 | audio.js | `A.hold` | 1278 |  | todo |  |
-| audio.js | `A.seek` | 1283 |  | todo |  |
+| audio.js | `A.seek` | 1283 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
 | audio.js | `A.stop` | 1294 |  | todo |  |
 | audio.js | `A.modeChanged` | 1295 |  | todo |  |
 | audio.js | `A.clickAt` | 1296 |  | todo |  |
 | audio.js | `click` | 1298 |  | todo |  |
-| audio.js | `tick` | 1312 |  | todo |  |
-| audio.js | `A.renderRange` | 1328 |  | todo |  |
+| audio.js | `tick` | 1312 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
+| audio.js | `A.renderRange` | 1328 | src/engine/Scheduler.cpp | ported | Transport; metronome, fades, hold later |
 | audio.js | `A.render` | 1334 |  | todo |  |
 | audio.js | `A.playTake` | 1370 |  | todo |  |
 | audio.js | `A.vocalIn` | 1385 |  | todo |  |
@@ -318,7 +329,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.musSpan` | 12 |  | todo |  |
 | core.js | `B.on` | 22 |  | todo |  |
 | core.js | `B.emit` | 23 |  | todo |  |
-| core.js | `B.autoAt` | 45 |  | todo |  |
+| core.js | `B.autoAt` | 45 | src/model/Project.cpp | ported | SchedulerTests |
 | core.js | `B.autoName` | 51 |  | todo |  |
 | core.js | `B.mkCh` | 54 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `B.mkPat` | 58 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
@@ -336,9 +347,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.demo` | 135 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `st` | 139 |  | todo |  |
 | core.js | `B.blank` | 151 | src/model/Project.cpp | ported | ModelTests |
-| core.js | `B.pat` | 157 |  | todo |  |
-| core.js | `B.curPat` | 158 |  | todo |  |
-| core.js | `B.chan` | 159 |  | todo |  |
+| core.js | `B.pat` | 157 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.curPat` | 158 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.chan` | 159 | src/model/Project.cpp | ported | SchedulerTests |
 | core.js | `B.selCh` | 160 |  | todo |  |
 | core.js | `B.pcol` | 161 |  | todo |  |
 | core.js | `B.norm` | 163 |  | todo |  |
@@ -349,13 +360,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 | core.js | `B.smpFill` | 183 | src/model/Project.cpp | verified | tests/fixtures/model (web app output) |
 | core.js | `B.mkSampler` | 191 | src/model/Project.cpp | ported | ModelTests |
 | core.js | `B.rootOf` | 193 | src/model/Project.cpp | ported | ModelTests |
-| core.js | `B.take` | 194 |  | todo |  |
-| core.js | `B.stepSec` | 195 |  | todo |  |
-| core.js | `B.clipOk` | 196 |  | todo |  |
-| core.js | `B.clipSec` | 197 |  | todo |  |
-| core.js | `B.clipLen` | 198 |  | todo |  |
+| core.js | `B.take` | 194 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.stepSec` | 195 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.clipOk` | 196 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.clipSec` | 197 | src/model/Project.cpp | ported | SchedulerTests |
+| core.js | `B.clipLen` | 198 | src/model/Project.cpp | ported | SchedulerTests |
 | core.js | `B.posText` | 200 |  | todo |  |
-| core.js | `B.songLen` | 201 |  | todo |  |
+| core.js | `B.songLen` | 201 | src/model/Project.cpp | ported | SchedulerTests |
 | core.js | `B.chFor` | 202 |  | todo |  |
 | core.js | `B.applyGroove` | 205 |  | todo |  |
 | core.js | `B.snap` | 219 |  | todo |  |

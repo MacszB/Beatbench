@@ -4,6 +4,9 @@
 
 #include <juce_core/juce_core.h>
 
+#include <optional>
+#include <utility>
+
 // The project model, ported line for line from the web app's core.js (lines 54-191).
 // A project is a juce::var shaped exactly like the web app's B.S, so it reads and
 // writes the same JSON. In these vars a JSON null is a void var and a JavaScript
@@ -56,4 +59,21 @@ juce::Result readProjectText (const juce::String& text, ProjectFile& result, con
 
 // JSON.stringify(B.S)
 juce::String projectToJson (const juce::var& project);
+
+// Song queries (core.js): finding things, clip lengths and the song's length in steps.
+juce::var findById (const juce::var& list, const juce::var& id); // list.find(x => x.id == id)
+juce::var pat (const juce::var& S, const juce::var& id);         // B.pat
+juce::var curPat (const juce::var& S);                           // B.curPat
+juce::var chan (const juce::var& S, const juce::var& id);        // B.chan
+juce::var take (const juce::var& S, const juce::var& id);        // B.take
+double stepSec (const juce::var& S);                             // 60 / bpm / 4
+bool clipOk (const juce::var& S, const juce::var& clip);
+double clipSec (const juce::var& S, const juce::var& clip);      // audio clips, seconds
+double clipLen (const juce::var& S, const juce::var& clip);      // steps
+double songLen (const juce::var& S);                             // steps, whole bars, at least 4 bars
+
+// B.PR: a parameter's range, and B.autoAt: an automation lane's value (0..1) at a song
+// step, or nullopt when it has no points.
+std::pair<double, double> paramRange (const juce::String& key);
+std::optional<double> autoAt (const juce::var& lane, double pos);
 } // namespace bb::model

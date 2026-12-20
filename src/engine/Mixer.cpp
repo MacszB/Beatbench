@@ -266,6 +266,41 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
     delayLine.delayTime.setTargetAtTime (static_cast<float> (std::min (1.9, 60 / toNumber (S, "bpm") * .75)), t, .05);
 }
 
+void Mixer::setParam (const juce::String& id, ScheduleTarget::Param which, double value, double t, double tc)
+{
+    using P = ScheduleTarget::Param;
+    const auto v = static_cast<float> (value);
+    if (which == P::master)
+    {
+        master.setTargetAtTime (v, t, tc);
+        return;
+    }
+    auto& s = strip (id);
+    switch (which)
+    {
+        case P::out: s.out.setTargetAtTime (v, t, tc); break;
+        case P::pan: s.pan.pan.setTargetAtTime (v, t, tc); break;
+        case P::rs: s.rs.setTargetAtTime (v, t, tc); break;
+        case P::ds: s.ds.setTargetAtTime (v, t, tc); break;
+        case P::lo: s.lo.gain.setTargetAtTime (v, t, tc); break;
+        case P::mid: s.mid.gain.setTargetAtTime (v, t, tc); break;
+        case P::hi: s.hi.gain.setTargetAtTime (v, t, tc); break;
+        case P::hz: s.hz.delayTime.setTargetAtTime (v, t, tc); break;
+        case P::master: break;
+    }
+}
+
+void Mixer::setDrive (const juce::String& id, double drive) { strip (id).setDrive (drive); }
+
+void Mixer::duck (const juce::String& id, double t, double amount, double release)
+{
+    // audio.js env(s, t, amt, rel, 'manual'): {att .009, hold .025, k 3}
+    constexpr double att = .009, hold = .025, k = 3;
+    auto& s = strip (id);
+    s.dk.setTargetAtTime (static_cast<float> (s.base() * (1 - amount)), t, att / 3 + .0004);
+    s.dk.setTargetAtTime (static_cast<float> (s.base()), t + att + hold, std::max (.005, release / k));
+}
+
 void Mixer::process (float* const* out, int numSamples) noexcept
 {
     for (int offset = 0; offset < numSamples; offset += quantum)

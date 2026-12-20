@@ -1,0 +1,290 @@
+#include "engine/Scheduler.h"
+
+#include "model/JsValue.h"
+#include "model/Project.h"
+
+#include <cmath>
+#include <cstdint>
+
+namespace bb::engine
+{
+namespace
+{
+using js::get;
+using js::toNumber;
+using js::truthy;
+
+bool audible (const juce::var& ch, bool solo)
+{
+    return ! truthy (get (ch, "mute")) && (! solo || truthy (get (ch, "solo")));
+}
+
+// JavaScript ToInt32
+std::int32_t toInt32 (double v)
+{
+    if (! std::isfinite (v))
+        return 0;
+    const double m = std::fmod (std::trunc (v), 4294967296.0);
+    const auto u = static_cast<std::uint32_t> (static_cast<std::int64_t> (m < 0 ? m + 4294967296.0 : m));
+    return static_cast<std::int32_t> (u);
+}
+
+// `x % 2` is truthy
+bool odd (double x) { return std::fmod (x, 2.0) != 0.0; }
+
+// `n.x ?? d` and `n.x || 0` for numbers
+double orDefault (const juce::var& obj, const char* key, double d)
+{
+    const auto v = get (obj, key);
+    return js::isNullish (v) ? d : toNumber (v);
+}
+double orZero (const juce::var& obj, const char* key)
+{
+    const auto v = get (obj, key);
+    return truthy (v) ? toNumber (v) : 0.0;
+}
+} // namespace
+
+Scheduler::Scheduler (const model::SoundCatalog& catalog) : sounds (catalog) {}
+
+double Scheduler::hash (double a, double b)
+{
+    std::int32_t h = toInt32 (a * 374761393 + b * 668265263);
+    h = static_cast<std::int32_t> (static_cast<std::uint32_t> (h ^ static_cast<std::int32_t> (static_cast<std::uint32_t> (h) >> 13))
+                                   * 1274126177u); // Math.imul
+    h ^= static_cast<std::int32_t> (static_cast<std::uint32_t> (h) >> 16);
+    return static_cast<double> (static_cast<std::uint32_t> (h) % 1000) / 1000;
+}
+
+std::pair<double, double> Scheduler::grooveAt (const juce::var& p, double l, const juce::var& ch, int ci, const model::SoundCatalog& sounds)
+{
+    const auto g = get (p, "groove");
+    const auto type = get (g, "type").toString();
+    if (! truthy (g) || ! truthy (get (g, "type")) || type == "none")
+        return { 0, 1 };
+    const double a = orDefault (g, "amt", .5), q = std::fmod (l, 4.0);
+    if (type == "shuffle")
+        return { odd (l) ? a * .33 : 0, odd (l) ? 1 - .15 * a : 1 };
+    if (type == "triplet")
+        return { q == 2 ? a * .667 : odd (q) ? a * .333 : 0, q == 0 ? 1 : 1 - .1 * a };
+    if (type == "laid")
+        return { (std::fmod (l, 8.0) == 4 ? .14 : odd (l) ? .08 : .02) * a, q == 0 ? 1 : 1 - .12 * a };
+    if (type == "push")
+        return { q != 0 ? -.08 * a : 0, q != 0 ? 1 - .08 * a : 1 };
+    if (type == "drunk")
+    {
+        const double r1 = hash (ci + 1, l + 1), r2 = hash (l + 7, ci + 3);
+        const auto* info = sounds.find (get (ch, "type").toString());
+        const juce::String cat = info != nullptr ? info->cat : juce::String();
+        const bool snareLike = cat.contains ("Snares") || cat.contains ("Claps") || cat.contains ("Rims");
+        const double bias = cat == "Kicks" ? -.04 : snareLike ? .1 : 0;
+        return { ((r1 - .5) * .36 + bias) * a, 1 - .22 * a * r2 };
+    }
+    return { 0, 1 };
+}
+
+void Scheduler::setProject (const juce::var& project)
+{
+    S = project;
+    solo = false;
+    duckers.clear();
+    const auto* channels = get (S, "channels").getArray();
+    if (channels == nullptr)
+        return;
+    for (auto& c : *channels)
+        solo = solo || truthy (get (c, "solo"));
+    // duckMap: a channel's own duck setting (the automatic sidechain comes with its phase)
+    for (auto& c : *channels)
+    {
+        const auto d = get (c, "duck");
+        const auto src = get (d, "src");
+        if (truthy (d) && truthy (src) && ! js::looseEquals (src, get (c, "id")) && audible (c, solo))
+            duckers[src.toString()].push_back ({ get (c, "id").toString(), orDefault (d, "amt", .7), orDefault (d, "rel", .22) });
+    }
+}
+
+void Scheduler::fire (const juce::var& p, double l, double t, double sd, ScheduleTarget& target)
+{
+    const auto* channels = get (S, "channels").getArray();
+    const auto data = get (p, "data");
+    for (int ci = 0; ci < channels->size(); ++ci)
+    {
+        const auto& ch = channels->getReference (ci);
+        const auto id = get (ch, "id").toString();
+        const auto c = get (data, id);
+        if (! truthy (c) || get (ch, "type").toString() == "vocal" || ! audible (ch, solo))
+            continue;
+        const auto [go, gv] = grooveAt (p, l, ch, ci, sounds);
+        const double tt = t + go * sd;
+        bool hit = false;
+
+        const auto t0 = tone.find (id);
+        const auto toneNow = t0 == tone.end() ? std::optional<double>() : std::optional<double> (t0->second);
+
+        // const v = +c.steps[l]: a missing index is undefined, NaN
+        double v = std::numeric_limits<double>::quiet_NaN();
+        if (const auto* steps = get (c, "steps").getArray(); steps != nullptr && l >= 0 && l == std::floor (l) && l < steps->size())
+            v = toNumber (steps->getReference (static_cast<int> (l)));
+        if (v != 0 && ! std::isnan (v))
+        {
+            target.trigger ({ id, tt, std::nullopt, sd * .9, std::min (1.0, v) * .95 * gv, 0, true, toneNow });
+            hit = true;
+        }
+        if (const auto* notes = get (c, "notes").getArray())
+            for (auto& n : *notes)
+            {
+                const double s = toNumber (n, "s");
+                if (s >= l && s < l + 1)
+                {
+                    target.trigger ({ id, tt + (s - l) * sd, toNumber (n, "p"), toNumber (n, "l") * sd * .98,
+                                      orDefault (n, "v", .8) * gv, orZero (n, "b"), false, toneNow });
+                    hit = true;
+                }
+            }
+        if (hit)
+            if (const auto it = duckers.find (id); it != duckers.end())
+                for (auto& d : it->second)
+                    target.duck (d.channelId, tt, d.amount, d.release);
+    }
+}
+
+void Scheduler::applyAuto (const juce::var& a, double v, double t, ScheduleTarget& target)
+{
+    const auto k = get (a, "k").toString();
+    const auto [lo, hi] = model::paramRange (k);
+    const double val = lo + v * (hi - lo);
+    using P = ScheduleTarget::Param;
+    if (get (a, "ch").toString() == "g")
+    {
+        if (k == "master")
+            target.setParam ("g", P::master, val, t, .02);
+        return; // 'ascamt' comes with the sidechain
+    }
+    const auto ch = model::chan (S, get (a, "ch"));
+    if (! truthy (ch))
+        return;
+    const auto id = get (ch, "id").toString();
+    if (k == "vol") target.setParam (id, P::out, audible (ch, solo) ? val * val : 0, t, .02);
+    else if (k == "pan") target.setParam (id, P::pan, val, t, .02);
+    else if (k == "rev") target.setParam (id, P::rs, val, t, .02);
+    else if (k == "dly") target.setParam (id, P::ds, val * .8, t, .02);
+    else if (k == "eq0") target.setParam (id, P::lo, val, t, .02);
+    else if (k == "eq1") target.setParam (id, P::mid, val, t, .02);
+    else if (k == "eq2") target.setParam (id, P::hi, val, t, .02);
+    else if (k == "wid") target.setParam (id, P::hz, val * .014, t, .02);
+    else if (k == "drv") target.setDrive (id, val);
+    else if (k == "tone") tone[id] = val;
+}
+
+void Scheduler::stepSong (double pos, double nextT, double sd, ScheduleTarget& target)
+{
+    const double t = nextT + (odd (pos) ? toNumber (S, "swing") * sd * .5 : 0);
+    if (const auto* autos = get (S, "autos").getArray())
+        for (auto& a : *autos)
+            if (const auto v = model::autoAt (a, pos))
+                applyAuto (a, *v, nextT, target);
+
+    const auto tracks = get (S, "tracks");
+    if (const auto* clips = get (S, "clips").getArray())
+        for (auto& k : *clips)
+        {
+            const double ti = toNumber (k, "t"); // S.tracks[k.t]: undefined unless a valid index
+            const auto track = ti >= 0 && ti == std::floor (ti) && ti < tracks.size() ? tracks[static_cast<int> (ti)] : juce::var();
+            if (truthy (track) && truthy (get (track, "mute")))
+                continue;
+            if (truthy (get (k, "a")))
+            {
+                target.audioClip (k, pos, nextT, sd);
+                continue;
+            }
+            const auto p = model::pat (S, get (k, "p"));
+            if (! truthy (p))
+                continue;
+            const double l = pos - toNumber (k, "s");
+            if (l >= 0 && l < model::clipLen (S, k))
+                fire (p, std::fmod (orZero (k, "off") + l, toNumber (p, "len")), t, sd, target);
+        }
+}
+
+void Scheduler::stepPattern (const juce::var& p, double l, double nextT, double sd, ScheduleTarget& target)
+{
+    fire (p, l, nextT + (odd (l) ? toNumber (S, "swing") * sd * .5 : 0), sd, target);
+}
+
+Scheduler::Range Scheduler::renderRange (const juce::String& what, int repeats) const
+{
+    if (what == "pattern")
+        return { 0, toNumber (model::curPat (S), "len") * repeats };
+    const auto loop = get (S, "loop");
+    if (what == "loop" && truthy (loop))
+        return { toNumber (loop, "a"), toNumber (loop, "b") };
+    return { 0, model::songLen (S) };
+}
+
+void Scheduler::scheduleRender (const juce::String& what, int repeats, ScheduleTarget& target, double lead)
+{
+    reset();
+    const double sd = model::stepSec (S);
+    const auto range = renderRange (what, repeats);
+    const auto p = model::curPat (S);
+    const double patLen = toNumber (p, "len");
+    for (double i = range.a; i < range.b; ++i)
+    {
+        const double t = lead + (i - range.a) * sd;
+        if (what == "pattern")
+            stepPattern (p, std::fmod (i, patLen), t, sd, target);
+        else
+            stepSong (i, t, sd, target);
+    }
+}
+
+// ---------------------------------------------------------------------------
+double Transport::loopLen (const juce::var& S)
+{
+    return get (S, "mode").toString() == "song" ? model::songLen (S) : toNumber (model::curPat (S), "len");
+}
+
+void Transport::start (Scheduler& scheduler, double now, double at)
+{
+    const auto& S = scheduler.project();
+    playing = true;
+    const bool song = get (S, "mode").toString() == "song";
+    pos = song ? std::min (toNumber (S, "start") * 16, loopLen (S) - 1) : 0;
+    const auto lp = get (S, "loop");
+    if (song && truthy (lp) && (pos < toNumber (lp, "a") || pos >= toNumber (lp, "b")))
+        pos = toNumber (lp, "a");
+    nextT = std::max (now + .05, at);
+}
+
+void Transport::seek (Scheduler& scheduler, double s, double now)
+{
+    if (! playing)
+        return;
+    const double sd = model::stepSec (scheduler.project()), L = loopLen (scheduler.project());
+    s = std::clamp (s, 0.0, std::max (0.0, L - .001));
+    const double k = std::ceil (s - 1e-6);
+    pos = k;
+    nextT = now + .03 + (k - s) * sd;
+}
+
+void Transport::tick (Scheduler& scheduler, double now, double ahead, ScheduleTarget& target)
+{
+    if (! playing)
+        return;
+    const auto& S = scheduler.project();
+    const double sd = model::stepSec (S);
+    while (nextT < now + ahead)
+    {
+        const bool song = get (S, "mode").toString() == "song";
+        const auto lp = song ? get (S, "loop") : juce::var();
+        if (truthy (lp) ? pos >= toNumber (lp, "b") : pos >= loopLen (S))
+            pos = truthy (lp) ? toNumber (lp, "a") : 0;
+        if (song)
+            scheduler.stepSong (pos, nextT, sd, target);
+        else
+            scheduler.stepPattern (model::curPat (S), pos, nextT, sd, target);
+        nextT += sd;
+        ++pos;
+    }
+}
+} // namespace bb::engine

@@ -4,6 +4,7 @@
 #include "dsp/Compressor.h"
 #include "dsp/Convolver.h"
 #include "dsp/Primitives.h"
+#include "engine/Scheduler.h"
 
 #include <juce_core/juce_core.h>
 
@@ -88,6 +89,11 @@ public:
     // audio.js syncE: sets every strip and master parameter from the project at time t,
     // with the same time constants. Creates and removes strips (not real-time safe yet).
     void sync (const juce::var& project, double t, bool isPlaying);
+
+    // The scheduler's parameter calls (applyAuto) and ducks (audio.js env, 'manual' shape).
+    void setParam (const juce::String& channelId, ScheduleTarget::Param which, double value, double t, double timeConstant);
+    void setDrive (const juce::String& channelId, double drive);
+    void duck (const juce::String& channelId, double t, double amount, double release);
 
     // Renders numSamples into out[0], out[1] (replacing). Whole quanta keep the reverb
     // latency-free; process in multiples of 128.
