@@ -137,6 +137,8 @@ add_library(bb_engine STATIC
     src/engine/VoiceGraph.h
     src/engine/Voices.cpp
     src/engine/Voices.h
+    src/engine/Engines.cpp
+    src/engine/Engines.h
     src/engine/RenderOne.cpp
     src/engine/RenderOne.h
     src/engine/SongRender.cpp
@@ -248,7 +250,13 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/AllocationTests.cpp)
     target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
-    catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
+    # The golden checks render hundreds of sounds: Release runs them, Debug skips the [slow] ones
+    # (run them there with: bb-tests "[slow]").
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST TEST_SPEC "~[slow]")
+    else()
+        catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
+    endif()
 
     # Licence manifest check (plan: Licence compliance > Repository and build)
     find_program(BB_PWSH NAMES pwsh powershell)

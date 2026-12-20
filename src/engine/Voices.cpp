@@ -1,5 +1,7 @@
 #include "engine/Voices.h"
 
+#include "engine/Engines.h"
+
 #include "model/JsValue.h"
 
 #include <cmath>
@@ -279,6 +281,6 @@ std::unique_ptr<VoiceGraph> makeVoice (const juce::var& ch, const NoteTrigger& n
     const double p = note.pitch ? *note.pitch : S->root;
     if (S->legacy())
         return makeLegacyVoice (ch, note.time, p, note.duration, note.velocity, note.bend, note.tone, now, context);
-    return nullptr; // the sound library's engines come with Phase 2
+    return makeEngineVoice (ch, *S, note, p + orZero (ch, "tune"), now, context); // vctx(ch, S, t, p + (ch.tune || 0), ...)
 }
 } // namespace bb::engine

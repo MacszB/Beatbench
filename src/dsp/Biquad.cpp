@@ -125,17 +125,17 @@ double Biquad::magnitude (const Coefficients& c, double sampleRate, double frequ
     return std::abs ((c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2));
 }
 
-void Biquad::process (const float* const* in, float* const* out, int numChannels, int numSamples) noexcept
+void Biquad::process (const float* const* in, float* const* out, int numChannels, int numSamples, const float* frequencyInput) noexcept
 {
     numChannels = std::min (numChannels, maxChannels);
     for (int offset = 0; offset < numSamples; offset += quantum)
-        processQuantum (in, out, numChannels, offset, std::min (quantum, numSamples - offset));
+        processQuantum (in, out, numChannels, offset, std::min (quantum, numSamples - offset), frequencyInput != nullptr ? frequencyInput + offset : nullptr);
 }
 
-void Biquad::processQuantum (const float* const* in, float* const* out, int numChannels, int offset, int n) noexcept
+void Biquad::processQuantum (const float* const* in, float* const* out, int numChannels, int offset, int n, const float* frequencyInput) noexcept
 {
     float fq[quantum], qq[quantum], gq[quantum], dq[quantum];
-    bool still = frequency.process (fq, n);
+    bool still = frequency.process (fq, n, frequencyInput);
     still = Q.process (qq, n) && still;
     still = gain.process (gq, n) && still;
     still = detune.process (dq, n) && still;

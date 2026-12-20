@@ -37,8 +37,9 @@ public:
     AutomatedParam gain;      // dB, default 0 (shelves and peaking)
     AutomatedParam detune;    // cents, default 0
 
-    // In place is allowed (in == out).
-    void process (const float* const* in, float* const* out, int numChannels, int numSamples) noexcept;
+    // In place is allowed (in == out). frequencyInput (may be null) is an audio-rate input added
+    // to the frequency parameter, as an LFO connected to it in Web Audio.
+    void process (const float* const* in, float* const* out, int numChannels, int numSamples, const float* frequencyInput = nullptr) noexcept;
 
     // The spec's coefficients for the given values (frequency in Hz).
     static Coefficients coefficients (Type type, double sampleRate, double frequencyHz, double q, double gainDb, double detuneCents) noexcept;
@@ -47,7 +48,7 @@ public:
     static double magnitude (const Coefficients& c, double sampleRate, double frequencyHz) noexcept;
 
 private:
-    void processQuantum (const float* const* in, float* const* out, int numChannels, int offset, int n) noexcept;
+    void processQuantum (const float* const* in, float* const* out, int numChannels, int offset, int n, const float* frequencyInput) noexcept;
 
     Type type = Type::lowpass;
     double sr = 48000.0;

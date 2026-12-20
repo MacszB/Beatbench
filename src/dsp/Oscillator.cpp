@@ -77,7 +77,8 @@ std::shared_ptr<const PeriodicWave> PeriodicWave::create (const float* real, con
     {
         const int partials = w->partialsInRange (r);
         std::vector<std::complex<double>> spectrum (static_cast<size_t> (w->size));
-        for (int k = 1; k < std::min (components, partials); ++k)
+        // partials 1..numberOfPartials are kept (Chromium clears from number_of_partials + 1)
+        for (int k = 1; k < std::min (components, partials + 1); ++k)
         {
             const double a = real != nullptr ? real[k] : 0.0, b = imag != nullptr ? imag[k] : 0.0;
             spectrum[static_cast<size_t> (k)] = { a, -b }; // Re((a - ib) e^{i k t}) = a cos + b sin

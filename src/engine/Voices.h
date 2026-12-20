@@ -14,6 +14,7 @@ namespace bb::engine
 struct VoiceContext
 {
     double sampleRate = 48000;
+    double bpm = 120; // B.S.bpm (fx lengths are in beats)
     std::shared_ptr<const dsp::AudioData> noise;
     dsp::JsRandom random { 1 };
     double nextRandom() { return random.next(); }
@@ -22,7 +23,7 @@ struct VoiceContext
 };
 
 // audio.js trig(): builds the voice for a note on a channel, or nullptr when the channel
-// makes no sound this way (vocal tracks; sampler and engine sounds come in later phases).
+// makes no sound this way (vocal tracks; the sampler comes in a later phase).
 // `now` is when the graph is built (no event of the note is earlier).
 std::unique_ptr<VoiceGraph> makeVoice (const juce::var& channel, const NoteTrigger& note, double now, VoiceContext& context,
                                        const model::SoundCatalog& sounds = model::SoundCatalog::builtIn());

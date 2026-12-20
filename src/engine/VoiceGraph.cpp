@@ -196,10 +196,9 @@ void VoiceGraph::process (float* out, int n) noexcept
             }
             case Kind::biquad:
             {
-                // audio-rate inputs into filter params are not used by the voices yet
                 const float* i[] = { in };
                 float* o[] = { y };
-                node.filter->process (i, o, 1, n);
+                node.filter->process (i, o, 1, n, hasMod ? mod : nullptr); // an LFO into its frequency
                 break;
             }
             case Kind::gain:

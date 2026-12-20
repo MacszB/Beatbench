@@ -79,6 +79,7 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     // then each noise voice's start offset.
     VoiceContext cx;
     cx.sampleRate = sr;
+    cx.bpm = model::stepSec (S) > 0 ? 15 / model::stepSec (S) : 120;
     cx.random = dsp::JsRandom (o.seed);
     Mixer mixer;
     mixer.prepare (sr, 0.0, cx.random);

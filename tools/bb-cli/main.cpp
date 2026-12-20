@@ -513,7 +513,7 @@ int runCompareSounds (const juce::StringArray& args)
         const auto native = bb::io::average (list);
         const auto c = bb::io::compare (native, ref);
         failed += c.ok ? 0 : 1;
-        std::cout << juce::String (p.name.toString()).paddedRight (' ', 22) << c.summary() << "  (peak " << juce::String (native.peakDb, 1)
+        std::cout << (juce::String (p.name.toString()) + " ").paddedRight (' ', 24) << c.summary() << "  (peak " << juce::String (native.peakDb, 1)
                   << " vs " << juce::String (ref.peakDb, 1) << " dB)\n";
         if (wavDir.isNotEmpty())
         {
