@@ -127,3 +127,21 @@ TEST_CASE ("Project files open as the web app opens them", "[model][file]")
     CHECK (bb::model::readProjectText ("not json", file).getErrorMessage() == "Could not read that file.");
     CHECK (bb::model::readProjectText ("{\"a\":1}", file).getErrorMessage() == "That does not look like a Beatbench project.");
 }
+
+TEST_CASE ("SoundCatalog: categories, category lists, search and grooves", "[model][sounds]")
+{
+    const auto& c = bb::model::SoundCatalog::builtIn();
+    REQUIRE (c.categories().size() == 20);
+    CHECK (c.categories().front().name == "Kicks");
+    CHECK (c.categories().front().color == "#f0717d");
+    size_t total = 0;
+    for (auto& cat : c.categories())
+        total += c.inCategory (cat.name).size();
+    CHECK (total == c.all().size());
+    const auto hits = c.search ("808");
+    REQUIRE_FALSE (hits.empty());
+    CHECK (hits.front()->name.contains ("808"));
+    CHECK (c.search ("dark kick").size() >= 1);
+    CHECK (bb::model::SoundCatalog::builtInGrooves().size() == 8);
+    CHECK (bb::model::SoundCatalog::builtInGrooves().front().name == "Four on the floor");
+}

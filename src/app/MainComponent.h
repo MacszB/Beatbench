@@ -4,6 +4,8 @@
 
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
+#include "ui/AssistantDock.h"
+#include "ui/Browser.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
 
@@ -53,6 +55,9 @@ private:
     void showHelpMenu();
     void windowButton (const juce::String& id, bool pin);
     void updatePinDots();
+    void setSidePanels (bool browserOn, bool assistantOn);
+    void saveUiState() const;
+    void previewSound (const juce::String& id);
     void saveDeviceState();
     void showAudioSettings();
     void updateDeviceLabel();
@@ -66,6 +71,10 @@ private:
     float meterLevel = 0.0f;
     ui::Toolbar toolbar;
     ui::Workspace workspace;
+    ui::Browser browser;
+    ui::AssistantDock assistant;
+    bool showBrowser = true, showAssistant = true;
+    juce::var project; // the open project (the web app opens its demo song)
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;
     float selfTestPeak = 0.0f; // --ab-selftest: the loudest output while it plays

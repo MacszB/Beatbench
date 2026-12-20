@@ -20,6 +20,12 @@ struct SoundInfo
     bool legacy() const { return engine.isEmpty(); }
 };
 
+// One entry of B.CATS: a category's name, colour and kind (drum or synth), in the web app's order.
+struct SoundCategory
+{
+    juce::String name, color, kind;
+};
+
 class SoundCatalog
 {
 public:
@@ -32,9 +38,24 @@ public:
     const SoundInfo* find (const juce::String& id) const; // B.SOUNDS[id]
     bool contains (const juce::String& id) const { return find (id) != nullptr; }
     const std::vector<SoundInfo>& all() const { return sounds; }
+    const std::vector<SoundCategory>& categories() const { return cats; }
+    std::vector<const SoundInfo*> inCategory (const juce::String& cat) const; // B.catIds, by `ord`
+    // B.searchSounds, simplified: every word must appear in the name, category, tags or description;
+    // names that start with the query come first.
+    std::vector<const SoundInfo*> search (const juce::String& query, size_t limit = 500) const;
+
+    // The built-in groove patterns (data/grooves.json, B.GROOVES).
+    struct Groove
+    {
+        juce::String name, tag;
+        double bpm = 120, swing = 0;
+        std::map<juce::String, juce::String> parts; // sound id -> "x---x---..."
+    };
+    static const std::vector<Groove>& builtInGrooves();
 
 private:
     std::vector<SoundInfo> sounds;
+    std::vector<SoundCategory> cats;
     std::map<juce::String, size_t> byId;
 };
 } // namespace bb::model

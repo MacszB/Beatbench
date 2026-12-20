@@ -226,11 +226,23 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     sound A/B panel in their own window) and "Reset the window layout". Checked in the running app
     with real mouse input (drag moved the rack exactly; pinned rack stays above a clicked playlist).
     79/79 Release, 77/77 Debug.
-    **Next (rest of task 2):** the browser on the left (224 px, toggled by its toolbar button: search,
-    Sounds with categories from data/sounds.json, Patterns, Grooves; clicking a sound previews it),
-    and the assistant dock placeholder on the right (344 px). Window contents stay placeholders until
-    Phase 4. Then tick plan item `mpdn4es4nd9.34449` and start task 3 (hints, tooltips, toasts,
-    keyboard map, Settings window).
+    Build note (2026-12-20): Debug static libraries kept coming out corrupt (LNK1235, `bb_engine.lib`
+    three times, then `bb_model.lib`). The user then added a Defender exclusion for
+    `C:\Dev\BeatbenchNative\build`. Watch whether LNK1235 comes back; if it does, Defender was not
+    the cause (next suspects: lib.exe on large /Zi objects, /bigobj).
+    **Task 2 done:** `src/ui/Browser` (224 px: search; Sounds by the 20 categories from
+    data/sounds.json, opening and closing, a search lists up to 60 matches; Patterns of the open
+    project, which is the demo song for now; the 8 built-in Grooves; clicking a sound previews it at
+    the device rate, level .64 as A.preview) and `src/ui/AssistantDock` (344 px placeholder: header,
+    Clear, close, input and Send, which explains the assistant comes in Phase 7). Both toggle from the
+    toolbar; their state and the open categories are saved in %APPDATA%\BeatbenchNative\ui.json.
+    SoundCatalog gained categories(), inCategory(), search() and builtInGrooves() (+ test). Checked
+    in the running app (Kicks opened, Kick previewed, state saved). 80/80 Release, 78/78 Debug.
+    **Next:** Phase 3, task 3: hints (the hint LCD already shows tooltips under the mouse), tooltips
+    (a TooltipWindow per the `tips` setting), toasts with Undo, the keyboard map (Space play/pause, L
+    mode, Ctrl+Z/Y, Ctrl+, settings, ? help), and the Settings window (settings.js: sidebar +
+    search, sections Interface, Audio, Recording, Editing, Assistant, Export, Storage, Shortcuts,
+    About). Plan item `mpdn4es4nd9.34528`. Then the Phase 3 gate (screenshots next to the web app).
 
 ## Function table
 

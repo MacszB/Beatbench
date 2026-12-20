@@ -1,5 +1,8 @@
 #include "app/MainComponent.h"
 
+#include "engine/RenderOne.h"
+#include "model/JsValue.h"
+#include "model/Project.h"
 #include "platform/AppPaths.h"
 
 namespace bb
@@ -70,6 +73,30 @@ MainComponent::MainComponent()
 {
     addAndMakeVisible (toolbar);
     addAndMakeVisible (workspace);
+    addChildComponent (browser);
+    addChildComponent (assistant);
+    project = model::demo();
+    browser.setProject (project);
+    browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
+    browser.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    browser.onOpenCategoriesChanged = [this] { saveUiState(); };
+    assistant.onClose = [this] { setSidePanels (showBrowser, false); };
+    {
+        // the side panels' state (shell.js B.L.sb / B.L.sa, B.L.bopen); first run: both open
+        const auto ui = juce::JSON::parse (platform::getAppDataFile ("ui.json"));
+        if (ui.isObject())
+        {
+            showBrowser = ui["browser"];
+            showAssistant = ui["assistant"];
+            juce::StringArray cats;
+            if (auto* a = ui["openCategories"].getArray())
+                for (auto& c : *a)
+                    cats.add (c.toString());
+            browser.setOpenCategories (cats);
+        }
+        browser.setVisible (showBrowser);
+        assistant.setVisible (showAssistant);
+    }
     toolbar.setHint ("Beatbench native: hover over anything to see what it does");
     toolbar.onSettings = [this] { showAudioSettings(); }; // the Settings window comes with task 3
     toolbar.onHelp = [this] { showHelpMenu(); };
@@ -78,6 +105,8 @@ MainComponent::MainComponent()
     workspace.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     debugView.onAudioSettings = [this] { showAudioSettings(); };
     setWantsKeyboardFocus (true);
+    // keyboard focus starts on the main view (F5-F9 work, the browser's search shows its placeholder)
+    juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this)] { if (self != nullptr) self->grabKeyboardFocus(); });
 
     // Beatbench.exe --ab-selftest <sound id>: play that sound's A/B through the open device, write
     // what happened to %TEMP%\beatbench-ab-selftest.txt and quit (a check without clicking).
@@ -279,20 +308,62 @@ void MainComponent::resized()
 {
     auto area = getLocalBounds();
     toolbar.setBounds (area.removeFromTop (50));
+    if (showBrowser)
+        browser.setBounds (area.removeFromLeft (ui::Browser::width));
+    if (showAssistant)
+        assistant.setBounds (area.removeFromRight (ui::AssistantDock::width));
     workspace.setBounds (area);
 }
 
 void MainComponent::windowButton (const juce::String& id, bool pin)
 {
-    if (! ui::WindowLayout::ids().contains (id))
+    if (id == "browser" || id == "assist")
     {
-        toolbar.setHint (id == "browser" ? "The browser comes next in Phase 3" : "The assistant comes in Phase 7");
+        setSidePanels (id == "browser" ? ! showBrowser : showBrowser, id == "assist" ? ! showAssistant : showAssistant);
         return;
     }
     if (pin)
         workspace.pin (id);
     else
         workspace.toggle (id);
+}
+
+void MainComponent::setSidePanels (bool browserOn, bool assistantOn)
+{
+    showBrowser = browserOn;
+    showAssistant = assistantOn;
+    browser.setVisible (browserOn);
+    assistant.setVisible (assistantOn);
+    resized();
+    saveUiState();
+}
+
+void MainComponent::saveUiState() const
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("browser", showBrowser);
+    o->setProperty ("assistant", showAssistant);
+    juce::Array<juce::var> cats;
+    for (auto& c : browser.openCategories())
+        cats.add (c);
+    o->setProperty ("openCategories", cats);
+    platform::getAppDataFile ("ui.json").replaceWithText (juce::JSON::toString (juce::var (o)));
+}
+
+void MainComponent::previewSound (const juce::String& id)
+{
+    // the browser's preview: the sound on its own, at the device's rate (the web app plays it through a
+    // preview strip; that comes with the live engine)
+    engine::RenderOneOptions o;
+    o.sampleRate = engine.getSampleRate();
+    o.seconds = 2.5;
+    const auto x = engine::renderOne (id, o);
+    auto clip = std::make_shared<AudioEngine::Clip>();
+    clip->left.resize (x.size());
+    for (size_t i = 0; i < x.size(); ++i)
+        clip->left[i] = x[i] * 0.64f; // the preview strip's level (A.preview: out .64)
+    clip->right = clip->left;
+    engine.playClip (std::move (clip));
 }
 
 void MainComponent::updatePinDots()
