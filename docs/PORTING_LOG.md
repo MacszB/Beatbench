@@ -50,7 +50,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   (8 cases), `sound-ids.json`; Math.random seeded), and `src/model/JsValue.h/.cpp`
   (JavaScript-style helpers on `juce::var`; not yet in CMake or compiled).
 - **Next step (design decided):**
-  1. Add to JsValue our own JSON parser and writer, byte-identical to `JSON.stringify`:
+  1. **Done:** JsValue's own JSON parser and writer, byte-identical to `JSON.stringify`:
      every number a double; numbers printed by ECMAScript Number::toString (shortest digits
      via `std::to_chars`, exponent form at ≥1e21 or <1e-6); integer-like keys first; JS
      undefined = absent property, JSON null = void var. Also `looseEquals` (==) and `jsRound`.

@@ -50,6 +50,20 @@ juce::var deepCopy (const juce::var& v);
 // object keys in any order.
 bool deepEqual (const juce::var& a, const juce::var& b, juce::String* whereDifferent = nullptr);
 
-// Writes compact JSON.
+// JavaScript `a == b` for the values JSON can hold.
+bool looseEquals (const juce::var& a, const juce::var& b);
+
+// Math.round: halves round towards +infinity.
+double jsRound (double v);
+
+// ECMAScript Number::toString(10), as JSON.stringify prints finite numbers.
+juce::String numberToString (double v);
+
+// JSON.parse: every number becomes a double, null a void var; objects keep their
+// key order. Fails with a message naming the offset.
+juce::Result parseJson (const juce::String& text, juce::var& result);
+
+// JSON.stringify(v) (compact), byte for byte: integer-like keys first, absent
+// (undefined) properties never written, NaN and Infinity written as null.
 juce::String toJson (const juce::var& v);
 } // namespace bb::js

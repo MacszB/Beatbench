@@ -31,8 +31,17 @@ const B = sandbox.BB;
 const clone = x => JSON.parse(JSON.stringify(x));
 
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'demo.json'), JSON.stringify(B.demo(), null, 1) + '\n');
+const demo = B.demo();
+fs.writeFileSync(path.join(out, 'demo.json'), JSON.stringify(demo, null, 1) + '\n');
 fs.writeFileSync(path.join(out, 'sound-ids.json'), JSON.stringify(Object.keys(B.SOUNDS)) + '\n');
+// JSON.stringify's exact output, for the C++ JSON writer: the demo song compact, and awkward values
+fs.writeFileSync(path.join(out, 'demo.min.json'), JSON.stringify(demo));
+const awkward = { numbers: [0, -0, 1, -1.5, 0.1, 1 / 3, 2 / 3, 0.8, 1 / 3 * 3, 1e21, 1e20, 123456789012345680000, 1e-6, 1e-7, 1.5e-7,
+    5e-324, 1.7976931348623157e308, 2 ** 53 + 2, 0.000001234, 100, 1e6, 12.5e-3, NaN, Infinity],
+  strings: ['plain', 'quote " backslash \\ slash /', 'tab\tnew\nline\rcr\bbs\fff', '\u0001\u001f\u007f', 'ünïcødé ♯♭ 🎵', ''],
+  '10': 'ten', '2': 'two', b: 1, a: 2, '01': 'not an index', '': 'empty key', nested: { arr: [null, true, false, [], {}] } };
+fs.writeFileSync(path.join(out, 'awkward.json'), JSON.stringify(awkward, null, 1) + '\n');
+fs.writeFileSync(path.join(out, 'awkward.min.json'), JSON.stringify(awkward));
 
 const pat = (id, extra = {}) => ({ id, name: 'P ' + id, len: 16, data: {}, ...extra });
 const cases = [
