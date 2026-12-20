@@ -1,0 +1,110 @@
+{
+ "generatedBy": "tools/extract-sounds.mjs",
+ "sources": {
+  "core.js": "ff440237401e6e169a3362b512e4da8afe3952e1aa53ccf842748ba453b1cbd5",
+  "sounds.js": "58842ccd159cc2cfefd2bb0411574fc1c278125476a1026abe73ebfeafcc4a0a"
+ },
+ "names": {
+  "none": "No groove",
+  "shuffle": "Shuffle (MPC)",
+  "triplet": "Triplet swing",
+  "laid": "Laid back",
+  "push": "Push (rushed)",
+  "drunk": "Drunk (loose, human)"
+ },
+ "grooves": [
+  {
+   "name": "Four on the floor",
+   "tag": "house",
+   "bpm": 124,
+   "swing": 0.06,
+   "parts": {
+    "kick": "x---x---x---x---",
+    "clap": "----x-------x---",
+    "openhat": "--x---x---x---x-",
+    "hat": "x-x-x-x-x-x-x-x-"
+   }
+  },
+  {
+   "name": "Trap bounce",
+   "tag": "trap",
+   "bpm": 140,
+   "swing": 0,
+   "parts": {
+    "kick": "x------x-x------",
+    "clap": "--------x-------",
+    "hat": "x-x-x-x-x-xxx-x-",
+    "openhat": "-------------x--"
+   }
+  },
+  {
+   "name": "Boom bap",
+   "tag": "hip hop",
+   "bpm": 90,
+   "swing": 0.28,
+   "parts": {
+    "kick": "x-------x-x-----",
+    "snare": "----x-------x---",
+    "hat": "x-x-x-x-x-x-x-x-"
+   }
+  },
+  {
+   "name": "Dembow",
+   "tag": "reggaeton",
+   "bpm": 96,
+   "swing": 0,
+   "parts": {
+    "kick": "x---x---x---x---",
+    "snare": "---x--x----x--x-",
+    "hat": "x-x-x-x-x-x-x-x-"
+   }
+  },
+  {
+   "name": "Two-step breaks",
+   "tag": "drum and bass",
+   "bpm": 172,
+   "swing": 0,
+   "parts": {
+    "kick": "x---------x-----",
+    "snare": "----x-------x---",
+    "hat": "x-x-x-x-x-x-x-x-",
+    "shaker": "-x-x-x-x-x-x-x-x"
+   }
+  },
+  {
+   "name": "Warehouse techno",
+   "tag": "techno",
+   "bpm": 130,
+   "swing": 0,
+   "parts": {
+    "kick": "x---x---x---x---",
+    "openhat": "--x---x---x---x-",
+    "rim": "---x---x---x--x-"
+   }
+  },
+  {
+   "name": "Lo-fi nod",
+   "tag": "lofi chill",
+   "bpm": 82,
+   "swing": 0.32,
+   "parts": {
+    "kick": "x------x--x-----",
+    "snare": "----x-------x---",
+    "hat": "x-x-x-x-x-x-x-xx",
+    "shaker": "--x---x---x---x-"
+   }
+  },
+  {
+   "name": "Afro swing",
+   "tag": "afrobeats",
+   "bpm": 104,
+   "swing": 0.12,
+   "parts": {
+    "kick": "x--x---x--x-----",
+    "rim": "---x--x----x--x-",
+    "shaker": "x-xxx-xxx-xxx-xx",
+    "clap": "----x-------x---"
+   }
+  }
+ ]
+}
