@@ -139,6 +139,67 @@ public:
     juce::Slider s;
     std::function<void (double)> onSet;
 };
+// vocals.js the voice pad: pitch across (-12..12 semitones), size (formant) up and down (up smaller,
+// down bigger); double-click for the original voice
+class VoicePad final : public juce::Component
+{
+public:
+    std::function<std::pair<double, double>()> values;   // pitch, formant
+    std::function<void (double pitch, double formant)> onSet;
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = pad().toFloat();
+        g.setColour (juce::Colour (0xff14171c));
+        g.fillRoundedRectangle (r, 8);
+        g.setColour (juce::Colour (0xff232832));
+        g.drawVerticalLine (static_cast<int> (r.getCentreX()), r.getY() + 6, r.getBottom() - 6);
+        g.drawHorizontalLine (static_cast<int> (r.getCentreY()), r.getX() + 6, r.getRight() - 6);
+        g.setColour (juce::Colour (0xff2c323c));
+        g.drawRoundedRectangle (r, 8, 1);
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interRegular, 11));
+        g.drawText ("Lower", r.reduced (6).toNearestInt(), juce::Justification::centredLeft, false);
+        g.drawText ("Higher", r.reduced (6).toNearestInt(), juce::Justification::centredRight, false);
+        g.drawText ("Smaller", r.reduced (4).toNearestInt(), juce::Justification::centredTop, false);
+        g.drawText ("Bigger", r.reduced (4).toNearestInt(), juce::Justification::centredBottom, false);
+        const auto [p, f] = values ? values() : std::pair<double, double> { 0, 0 };
+        const float x = r.getX() + static_cast<float> ((p + 12) / 24) * r.getWidth(), y = r.getY() + static_cast<float> ((12 - f) / 24) * r.getHeight();
+        g.setColour (mint.withAlpha (.3f));
+        g.fillEllipse (x - 11, y - 11, 22, 22);
+        g.setColour (mint);
+        g.fillEllipse (x - 6, y - 6, 12, 12);
+        g.setColour (colours::ink);
+        g.setFont (font (Face::interMedium, 12));
+        const auto st = [] (double v) { return v == 0 ? juce::String ("0") : (v > 0 ? "+" : "") + juce::String (v, std::fmod (v, 1) != 0 ? 1 : 0) + " st"; };
+        g.drawText ("Pitch " + st (p) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "Size " + st (f), pad().getRight() + 14, pad().getY(), 200, 18, juce::Justification::centredLeft, false);
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interRegular, 11));
+        g.drawFittedText ("Drag to design the voice: left and right move the pitch, up and down the size (formant). Double-click for the original voice.",
+                          pad().getRight() + 14, pad().getY() + 22, std::max (60, getWidth() - pad().getRight() - 14), 48, juce::Justification::topLeft, 3);
+    }
+    juce::Rectangle<int> pad() const { return { 0, 0, getHeight(), getHeight() }; }
+    void mouseDown (const juce::MouseEvent& e) override { setFrom (e.position); }
+    void mouseDrag (const juce::MouseEvent& e) override { setFrom (e.position); }
+    void mouseDoubleClick (const juce::MouseEvent&) override
+    {
+        if (onSet)
+            onSet (0, 0);
+        repaint();
+    }
+
+private:
+    void setFrom (juce::Point<float> m)
+    {
+        const auto r = pad().toFloat();
+        const double x = std::clamp ((m.x - r.getX()) / r.getWidth(), 0.0f, 1.0f), y = std::clamp ((m.y - r.getY()) / r.getHeight(), 0.0f, 1.0f);
+        const double pitch = std::round ((x * 2 - 1) * 12), formant = std::round ((1 - y * 2) * 24) / 2;
+        if (values && values() == std::make_pair (pitch, formant))
+            return;
+        if (onSet)
+            onSet (pitch, formant);
+        repaint();
+    }
+};
 } // namespace
 
 VocalView::VocalView (model::ProjectState& st) : state (st)
@@ -705,7 +766,49 @@ void VocalView::rebuild()
         sliders (tuneDefs);
     }
     else if (tab == "voice")
+    {
+        auto pad = std::make_unique<VoicePad>();
+        auto* padRaw = pad.get();
+        pad->values = [this]
+        {
+            const auto fx = js::get (js::get (track(), "vox"), "fx");
+            return std::make_pair (js::toNumber (js::get (fx, "pitch")), js::toNumber (js::get (fx, "formant")));
+        };
+        add (std::move (pad));
+        const auto first = items.size();
         sliders (voiceDefs);
+        SliderRow *pitchRow = nullptr, *formRow = nullptr;
+        for (auto k = first; k < items.size(); ++k)
+            if (auto* row = dynamic_cast<SliderRow*> (items[k].get()))
+            {
+                if (juce::String (row->def.key) == "fx.pitch")
+                    pitchRow = row;
+                else if (juce::String (row->def.key) == "fx.formant")
+                    formRow = row;
+            }
+        // the pad moves both sliders, and they move the dot
+        padRaw->onSet = [this, pitchRow, formRow] (double p, double f)
+        {
+            set ("fx.pitch", p, true);
+            set ("fx.formant", f, true);
+            for (auto [row, v] : { std::pair<SliderRow*, double> { pitchRow, p }, { formRow, f } })
+                if (row != nullptr)
+                {
+                    row->s.setValue (v, juce::dontSendNotification);
+                    row->repaint();
+                }
+        };
+        for (auto* row : { pitchRow, formRow })
+            if (row != nullptr)
+            {
+                const auto key = juce::String (row->def.key);
+                row->onSet = [this, key, padRaw] (double v)
+                {
+                    set (key, v, true);
+                    padRaw->repaint();
+                };
+            }
+    }
     else if (tab == "harm")
     {
         for (auto which : { "harm.a", "harm.b" })
@@ -844,7 +947,7 @@ void VocalView::resized()
     int y = 0;
     for (auto& c : items)
     {
-        const int h = dynamic_cast<SliderRow*> (c.get()) != nullptr ? 38 : 30;
+        const int h = dynamic_cast<SliderRow*> (c.get()) != nullptr ? 38 : dynamic_cast<VoicePad*> (c.get()) != nullptr ? 156 : 30;
         c->setBounds (0, y, std::min (W, 420), h - 4);
         y += h;
     }

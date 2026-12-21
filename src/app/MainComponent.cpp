@@ -1527,6 +1527,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 out.truncate();
                 juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
                 out.flush();
+                // the Voice tab too (the pitch/size pad)
+                self->vocalView.showTabFor ("voc-pad");
+                juce::FileOutputStream out2 (dir.getChildFile ("beatbench-voc-voice.png"));
+                out2.setPosition (0);
+                out2.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out2);
+                out2.flush();
                 juce::JUCEApplicationBase::quit();
             };
             // --vocdel: then the vocal channel is deleted in the rack while the song plays
