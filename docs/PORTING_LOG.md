@@ -647,6 +647,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     roll's right-click menus, the browser's menus, toolbar right-click menus, hints.
     (8) design quality and feel (spacing, hover states, consistency), checked with pictures. Rebuild the
     installer at the end.
+  - DONE since: rack multi-select (Ctrl-click / Ctrl A / Ctrl D, group menu, one undo step each), never
+    smaller button text, + Add channel keeps its width, --frame-selftest saves beatbench-frame.png.
+    Installer rebuilt (97fb0ae).
+  - NEXT (the user's request, 2026-12-21, about 2 hours, no questions): find and fix as many bugs, rough
+    spots and missing features as possible; add worthwhile improvements; make it look better, run faster
+    and feel more intuitive. Check each with self-tests and pictures (--frame-selftest whole window,
+    --mix / --sc / --voc / --livemidi / --list / --rack* self-tests), commit each, note it here. Ideas
+    queued: hover highlights and pressed states on custom-painted controls; empty states with hints (an
+    empty rack, an empty playlist); tooltips on every unlabelled icon; mixer bottom scroll bar overlap;
+    piano roll and playlist zoom-to-mouse checks; first-run guidance; startup time; idle CPU (timers
+    that repaint when nothing changes); the [perf] test on a quiet PC.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
