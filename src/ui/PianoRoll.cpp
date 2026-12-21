@@ -766,10 +766,13 @@ bool PianoRoll::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
     }
     if (ctrl && (letter == 'c' || letter == 'x'))
     {
-        // roll.js copyNotes: the selection, or all of them
-        const juce::Array<juce::var> a = selection.isEmpty() ? *ns : selection;
+        // roll.js copyNotes: the selection, or (copying) all of them; cutting needs a selection
+        const juce::Array<juce::var> a = ! selection.isEmpty() ? selection : letter == 'x' ? juce::Array<juce::var>() : *ns;
         if (a.isEmpty())
+        {
+            toast (letter == 'x' ? "Select notes to cut first (Ctrl-drag around them)" : "No notes to copy");
             return true;
+        }
         double s0 = 1e9, e0 = 0;
         for (auto& n : a)
         {
