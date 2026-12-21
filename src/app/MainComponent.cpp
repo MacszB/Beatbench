@@ -2215,6 +2215,30 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 }
                 rep << name << ": " << juce::String (perEvent * 1000, 0) << " us per drag event, a paint " << juce::String (juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t1) * 1000, 2) << " ms\n";
             }
+            {
+                // painting and erasing steps: 300 drag events along the first row, there and back
+                auto& rk = self->rack;
+                rk.scrollRows (-100000);
+                const auto a0 = rk.stepCentreForTest (0, 0), a15 = rk.stepCentreForTest (0, 15);
+                const auto stroke = [&] (bool erase)
+                {
+                    const auto mods = juce::ModifierKeys (erase ? juce::ModifierKeys::rightButtonModifier : juce::ModifierKeys::leftButtonModifier);
+                    const auto mk = [&rk, mods] (juce::Point<int> p) { return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p.toFloat(), mods, 0, 0, 0, 0, 0, &rk, &rk,
+                                                                                                juce::Time::getCurrentTime(), p.toFloat(), juce::Time::getCurrentTime(), 1, false); };
+                    rk.mouseDown (mk (a0));
+                    const auto t0 = juce::Time::getHighResolutionTicks();
+                    for (int i = 1; i <= 300; ++i)
+                        rk.mouseDrag (mk (a0 + (a15 - a0) * i / 300));
+                    const double per = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1e6 / 300;
+                    rk.mouseUp (mk (a15));
+                    return per;
+                };
+                const double erase = stroke (true), paint = stroke (false);
+                juce::String row;
+                for (auto& v : *js::get (model::cell (model::curPat (self->state.project()), js::get (js::get (self->state.project(), "channels")[0], "id").toString()), "steps").getArray())
+                    row << (js::toNumber (v) > 0 ? "x" : "-");
+                rep << "rack strokes over 16 steps: erase " << juce::String (erase, 1) << " us per event, paint " << juce::String (paint, 1) << " us per event; the row after painting: " << row << "\n";
+            }
             // a scrolling panel moved by the app-wide pan: the sidechain window's side list
             std::function<juce::Viewport* (juce::Component&)> findView = [&findView] (juce::Component& c) -> juce::Viewport*
             {

@@ -107,7 +107,12 @@ private:
     juce::Rectangle<int> armBounds (int row) const { return laneBounds (row).withWidth (laneBounds (row).getHeight()).reduced (5); }
     bool isAudio (int row) const;
     void inputMenu (int row);
-    void setStep (int row, int step, double value);
+    void setStep (int row, int step, double value, bool inStroke = false);
+    // a paint or erase stroke: each step changes and is drawn at once; the project is told (the player, the
+    // other views) at most 20 times a second and when the stroke ends, and the sound plays at most every 90 ms
+    bool strokeDirty = false;
+    double strokeToldMs = 0, strokeHeardMs = 0;
+    void tellStroke (bool now);
     void addChannelMenu();
     void changePattern (int delta);
     void newPattern();

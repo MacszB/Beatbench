@@ -555,7 +555,7 @@ std::pair<int, int> ChannelRack::hitStep (juce::Point<int> p) const
     return { r, -1 };
 }
 
-void ChannelRack::setStep (int r, int s, double value)
+void ChannelRack::setStep (int r, int s, double value, bool inStroke)
 {
     auto cellVar = model::cell (pattern(), rows[static_cast<size_t> (r)].id);
     auto* steps = js::get (cellVar, "steps").getArray();
@@ -564,10 +564,33 @@ void ChannelRack::setStep (int r, int s, double value)
     if ((js::toNumber (steps->getReference (s)) != 0) == (value != 0) && value != .5)
         return; // setStep: nothing to change
     steps->set (s, value);
-    state.changed();
-    repaint (rowBounds (r));
-    if (value > 0 && onAudition)
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (inStroke)
+    {
+        repaint (stepBounds (r, s).expanded (2)); // just this step
+        strokeDirty = true;
+        tellStroke (false);
+    }
+    else
+    {
+        state.changed();
+        repaint (rowBounds (r));
+    }
+    if (value > 0 && onAudition && (! inStroke || now - strokeHeardMs >= 90))
+    {
+        strokeHeardMs = now;
         onAudition (model::chan (state.project(), rows[static_cast<size_t> (r)].id));
+    }
+}
+
+void ChannelRack::tellStroke (bool now)
+{
+    const double t = juce::Time::getMillisecondCounterHiRes();
+    if (! strokeDirty || (! now && t - strokeToldMs < 50))
+        return;
+    strokeDirty = false;
+    strokeToldMs = t;
+    state.changed();
 }
 
 void ChannelRack::mouseDown (const juce::MouseEvent& e)
@@ -627,7 +650,8 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
         paintValue = e.mods.isPopupMenu() ? 0 : (v0 != 0 ? 0 : 1);
         erasing = e.mods.isPopupMenu();
         paintLast = p;
-        setStep (r, s, paintValue);
+        strokeToldMs = strokeHeardMs = 0; // (the first step is told and heard at once)
+        setStep (r, s, paintValue, true);
         return;
     }
     if (ledBounds (r).expanded (4).contains (p))
@@ -718,7 +742,7 @@ void ChannelRack::mouseDrag (const juce::MouseEvent& e)
         lastS = s;
         const auto* steps = js::get (model::cell (pattern(), rows[static_cast<size_t> (r)].id), "steps").getArray();
         if (steps != nullptr && s < steps->size() && js::toNumber (steps->getReference (s)) != paintValue)
-            setStep (r, s, paintValue);
+            setStep (r, s, paintValue, true);
     }
     paintLast = to;
 }
@@ -726,6 +750,7 @@ void ChannelRack::mouseDrag (const juce::MouseEvent& e)
 void ChannelRack::mouseUp (const juce::MouseEvent&)
 {
     paintRow = -1;
+    tellStroke (true); // the stroke's last steps
     if (panFromY >= 0)
     {
         panFromY = -1;
