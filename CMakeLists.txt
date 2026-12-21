@@ -144,7 +144,9 @@ add_library(bb_engine STATIC
     src/engine/SongRender.cpp
     src/engine/SongRender.h
     src/engine/LivePlayer.cpp
-    src/engine/LivePlayer.h)
+    src/engine/LivePlayer.h
+    src/sampler/SampleStore.cpp
+    src/sampler/SampleStore.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -153,6 +155,10 @@ add_library(bb_io STATIC
     src/io/WavWriter.h
     src/io/Mp3Writer.cpp
     src/io/Mp3Writer.h
+    src/io/AudioImport.cpp
+    src/io/AudioImport.h
+    src/platform/windows/MediaFoundationDecoder.cpp
+    src/platform/windows/MediaFoundationDecoder.h
     src/io/Analysis.cpp
     src/io/Analysis.h
     src/platform/AppPaths.cpp
@@ -317,6 +323,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/JsonTests.cpp
         tests/unit/ModelTests.cpp
         tests/unit/ProjectStoreTests.cpp
+        tests/unit/SampleStoreTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
