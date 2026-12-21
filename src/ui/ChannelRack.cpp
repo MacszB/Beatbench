@@ -95,6 +95,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     grooveBox.setTooltip ("Groove: moves the steps of this pattern off the grid for feel");
     grooveBox.onChange = [this] { patternSettingsChanged(); };
     swingKnob = std::make_unique<Knob> (0.0, 1.0, 0.0, "Swing");
+    swingKnob->setKey ("swing");
     swingKnob->setTooltip ("Swing: pushes every second step later");
     swingKnob->onValueChange = [this]
     {
@@ -109,6 +110,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
                            Def { "rel", "Release", 0, 1, 1.0 / 3, 0 } })
     {
         InspKnob k { d.key, d.label, std::make_unique<Knob> (d.min, d.max, d.def, d.label) };
+        k.knob->setKey (d.key);
         if (d.step > 0)
             k.knob->setRange (d.min, d.max, d.step);
         k.knob->onValueChange = [this, key = juce::String (d.key), kn = k.knob.get()]
@@ -170,8 +172,10 @@ void ChannelRack::rebuildRows()
         else
         {
             r.id = id;
-            r.pan = std::make_unique<Knob> (-1.0, 1.0, 0.0, "pan");
-            r.vol = std::make_unique<Knob> (0.0, 1.0, 0.8, "volume");
+            r.pan = std::make_unique<Knob> (-1.0, 1.0, 0.0, "Pan");
+            r.vol = std::make_unique<Knob> (0.0, 1.0, 0.8, "Volume");
+            r.pan->setKey ("pan");
+            r.vol->setKey ("vol");
             for (auto* k : { r.pan.get(), r.vol.get() })
             {
                 addAndMakeVisible (k);

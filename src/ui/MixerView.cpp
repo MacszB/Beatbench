@@ -62,6 +62,7 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
     };
     damt = std::make_unique<Knob> (0.0, 1.0, .7, "Duck amount");
     drel = std::make_unique<Knob> (.04, .6, .22, "Duck release");
+    drel->setKey ("drel");
     for (auto* k : { damt.get(), drel.get() })
         k->onValueChange = [this, k]
         {
@@ -192,7 +193,8 @@ void MixerView::rebuild()
             addAndMakeVisible (*s.fader);
             if (id != "master")
             {
-                s.pan = std::make_unique<Knob> (-1.0, 1.0, 0.0, "pan");
+                s.pan = std::make_unique<Knob> (-1.0, 1.0, 0.0, "Pan");
+                s.pan->setKey ("pan");
                 s.pan->onValueChange = [this, id, k = s.pan.get()] { set (id, "pan", k->getValue()); };
                 addAndMakeVisible (*s.pan);
             }
@@ -261,6 +263,7 @@ void MixerView::rebuildFx()
         for (auto& d : defs)
         {
             FxKnob f { d.key, d.label, std::make_unique<Knob> (d.min, d.max, d.def, d.label) };
+            f.knob->setKey (d.key);
             const auto key = juce::String (d.key);
             f.knob->onValueChange = [this, key, k = f.knob.get()]
             {

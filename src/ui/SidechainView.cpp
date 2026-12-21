@@ -378,6 +378,7 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
     depth = std::make_unique<Knob> (0.0, 1.0, .6, "Sidechain depth");
     depth->onValueChange = [this] { const double v = depth->getValue(); change ([v] (juce::var& a) { js::set (a, "amt", v); }, true); };
     timing = std::make_unique<Knob> (-.04, .04, 0.0, "Sidechain timing: early ducks before the hit, late after it");
+    timing->setKey ("ascoff");
     timing->onValueChange = [this] { const double v = timing->getValue(); change ([v] (juce::var& a) { js::set (a, "off", v); }, true); };
     for (auto* b : { &onBtn, &offBtn, &snapBtn, &velBtn })
         b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));

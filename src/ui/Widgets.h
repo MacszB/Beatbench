@@ -49,9 +49,15 @@ public:
     Knob (double min, double max, double def, const juce::String& label);
     void mouseDrag (const juce::MouseEvent&) override;
     void setMouseDragSensitivity (int s) { normalSensitivity = s; juce::Slider::setMouseDragSensitivity (s); }
+    // shell.js: the hint over a knob is its name, its value and how to change it (plus its own tooltip)
+    juce::String getTooltip() override;
+    // the web app's parameter key (B.PR: vol, pan, eq0, tune, ...): how its value reads ("centered", "+3.0 dB")
+    void setKey (const juce::String& k) { key = k; }
+    static juce::String format (const juce::String& key, double v); // shell.js fmt
 
 private:
     int normalSensitivity = 200;
+    juce::String key;
 };
 
 // .mm: two thin level bars (left, right) with the web app's green-to-coral gradient.

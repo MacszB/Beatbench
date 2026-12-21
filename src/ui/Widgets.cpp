@@ -113,6 +113,41 @@ Knob::Knob (double min, double max, double def, const juce::String& label)
     setTitle (label);
     setTooltip (label);
     setPopupDisplayEnabled (true, true, nullptr);
+    textFromValueFunction = [this] (double v) { return format (key, v); }; // (the pop-up while dragging reads the same)
+}
+
+juce::String Knob::format (const juce::String& k, double v)
+{
+    const auto r = [] (double x) { return juce::String (juce::roundToInt (x)); };
+    if (k == "pan")
+        return std::abs (v) < .01 ? juce::String ("centered") : r (std::abs (v) * 100) + "% " + (v < 0 ? "left" : "right");
+    if (k.startsWith ("eq"))
+        return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB";
+    if (k == "swing")
+        return r (v / .6 * 100) + "%";
+    if (k == "tune")
+        return (v > 0 ? "+" : "") + (std::abs (std::fmod (v, 1.0)) > .01 ? juce::String (v, 2) : r (v)) + " semitones";
+    if (k == "att")
+        return r (v * v * 800) + " ms extra attack";
+    if (k == "rel")
+        return r ((.5 + 1.5 * v) * 100) + "% length";
+    if (k == "drel")
+        return r (v * 1000) + " ms release";
+    if (k == "mwid")
+        return r (v * 100) + "% width";
+    if (k == "ascoff")
+        return std::abs (v) < .0005 ? juce::String ("on the hit")
+                                   : (v > 0 ? "+" : juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92"))) + r (std::abs (v) * 1000) + " ms " + (v > 0 ? "late" : "early");
+    return r (v * 100) + "%";
+}
+
+juce::String Knob::getTooltip()
+{
+    const auto dot = juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "));
+    // its own tooltip leads when it has one ("Kick tone"), else its name; then the value
+    const auto own = juce::Slider::getTooltip(), head = own.isNotEmpty() ? own : getTitle();
+    const auto value = getTextFromValue (getValue()).trim();
+    return (head.isEmpty() ? value : head + (head.containsChar (':') ? dot : juce::String (": ")) + value) + dot + "drag, scroll or double-click to reset";
 }
 
 void Knob::mouseDrag (const juce::MouseEvent& e)

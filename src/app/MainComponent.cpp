@@ -1684,6 +1684,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 const auto onStep = at (self->rack.stepCentreForTest (row, 0));
                 const auto empty = at ({ self->rack.getWidth() - 4, self->rack.getHeight() / 2 });
                 rep << "hint over a step: \"" << onStep << "...\"; over empty space: \"" << empty << "...\"\n";
+                int shown = 0;
+                for (auto* c : self->rack.getChildren())
+                    if (auto* k = dynamic_cast<ui::Knob*> (c); k != nullptr && shown < 4)
+                    {
+                        rep << "  knob hint: " << k->getTooltip() << "\n";
+                        ++shown;
+                    }
             }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();
