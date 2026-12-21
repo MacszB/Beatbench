@@ -470,7 +470,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
-        NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import
+        VOCAL STUDIO FIRST CUT DONE (ui/VocalView in 'voc'): track combo, + Vocal track, Record (count-in
+        from the countIn setting captures `pre`; latency = render-ahead + device + recOffset trimmed),
+        Import audio, takes list (play processed, delete with undo), tabs with all sliders, harmony
+        voices, Hold for original, status. NOT YET: a --voc-selftest (snapshot + import + processing),
+        presets (vocals.js 363-423), Detect key button, rename takes, the pitch graph (580-700),
+        live monitoring while recording.
+        Was NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import
         audio (io::decodeAudioFile -> mono -> addTake: S.takes {id, ch, name, dur, sr} + clip {a, t: lane,
         s: start*16}), Record (count-in = settings countIn bars capturing `pre`, then live.play and the
         take; Stop -> addTake at the start marker; recOffset setting), takes list (select, play a preview

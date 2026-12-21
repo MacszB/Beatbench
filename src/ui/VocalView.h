@@ -1,0 +1,49 @@
+#pragma once
+
+#include "model/ProjectState.h"
+#include "ui/Theme.h"
+
+#include <functional>
+
+// The vocal studio (vocals.js window): a vocal track and its takes (record, import, play, delete), and
+// its settings in tabs: Auto-tune, Voice, Harmony, Noise cancel (vocals.js TUNE, FXS, HARM, CLEAN).
+// Live effects (compressor, de-esser, radio, growl, crush, alien, doubler, tone, air) are heard at
+// once; the rest is worked out on each take in the background.
+namespace bb::ui
+{
+class VocalView final : public juce::Component, private juce::Timer
+{
+public:
+    explicit VocalView (model::ProjectState& state);
+    ~VocalView() override;
+    void refresh();
+    void setStatus (const juce::String& s) { status = s; repaint(); }
+
+    std::function<void (const juce::String& channelId)> onRecord;  // start or stop (the app owns the recorder)
+    std::function<bool()> isRecording;
+    std::function<float()> inputLevel;
+    std::function<void (const juce::String& channelId)> onImport;
+    std::function<void (const juce::String& takeId)> onPlayTake;
+    std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
+    std::function<juce::String (const juce::String& takeId)> cleanInfo; // what noise cancel found
+    std::function<void (bool)> onHoldOriginal;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    void timerCallback() override;
+    juce::var track() const;
+    void rebuild();
+    void set (const juce::String& key, const juce::var& v, bool gesture);
+    juce::String shown, tab = "tune", builtFor, status;
+
+    model::ProjectState& state;
+    juce::ComboBox trackBox;
+    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, import { "Import audio..." }, hold { "Hold for original" };
+    juce::OwnedArray<juce::TextButton> tabs;
+    juce::Viewport takesView, panelView;
+    juce::Component takesList, panel;
+    std::vector<std::unique_ptr<juce::Component>> items, takeItems;
+};
+} // namespace bb::ui

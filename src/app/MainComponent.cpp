@@ -100,7 +100,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     sampler::SampleStore::shared().setFolder (persist ? platform::getAppDataFile ("samples") : selfTestData.getChildFile ("samples"));
     vocals::TakeStore::shared().setFolder (persist ? platform::getAppDataFile ("takes") : selfTestData.getChildFile ("takes"));
     vocals::VocalProcessor::shared().onProcessed = [this] { live.setProject (state.project()); };
-    vocals::VocalProcessor::shared().onStatus = [this] (const juce::String& s) { if (s.isNotEmpty()) toolbar.setHint (s + "..."); };
+    vocals::VocalProcessor::shared().onStatus = [this] (const juce::String& s)
+    {
+        if (s.isNotEmpty())
+            toolbar.setHint (s + "...");
+        vocalView.setStatus (s.isNotEmpty() ? s + "..." : juce::String());
+    };
     state.onChange = [this]
     {
         // the samples this project plays, loaded here so the render thread never reads the disk
@@ -121,6 +126,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         playlist.refresh();
         mixerView.refresh();
         sidechainView.refresh();
+        vocalView.refresh();
         samplerView.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
@@ -134,6 +140,60 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("mix").setContent (&mixerView);
     workspace.window ("smp").setContent (&samplerView);
     workspace.window ("sc").setContent (&sidechainView);
+    workspace.window ("voc").setContent (&vocalView);
+    vocalView.onRecord = [this] (const juce::String& id) { toggleVocalRecord (id); };
+    vocalView.isRecording = [this] { return vocalRecording; };
+    vocalView.inputLevel = [this] { return engine.getInputPeak(); };
+    vocalView.onToast = [this] (const juce::String& m, std::function<void()> u) { toast.show (m, std::move (u)); };
+    vocalView.onHoldOriginal = [this] (bool on) { vocals::VocalProcessor::shared().bypass = on; live.setProject (state.project()); };
+    vocalView.cleanInfo = [] (const juce::String& id)
+    {
+        const auto i = vocals::VocalProcessor::shared().info (id);
+        if (! i)
+            return juce::String ("Listening...");
+        return i->clean.db < -90 ? juce::String ("No background noise to speak of")
+                                 : "Background noise at " + juce::String (i->clean.db, 0) + " dB, learned from the " + i->clean.src + (i->clean.hum > 0 ? ", " + juce::String (i->clean.hum, 0) + " Hz hum removed" : juce::String());
+    };
+    vocalView.onPlayTake = [this] (const juce::String& id)
+    {
+        const auto a = vocals::VocalProcessor::shared().audioFor (id);
+        if (a == nullptr)
+            return;
+        // the take as it is now (processed), resampled to the device
+        auto clip = std::make_shared<AudioEngine::Clip>();
+        const double ratio = a->sampleRate / std::max (1.0, engine.getSampleRate());
+        const auto n = static_cast<size_t> (a->raw.size() / ratio);
+        clip->left.resize (n);
+        clip->right.resize (n);
+        for (size_t i = 0; i < n; ++i)
+        {
+            const double p = i * ratio;
+            const auto k = std::min (a->raw.size() - 1, static_cast<size_t> (p));
+            clip->left[i] = a->raw[k];
+            clip->right[i] = a->right.size() > k ? a->right[k] : a->raw[k];
+        }
+        engine.playClip (std::move (clip));
+    };
+    vocalView.onImport = [this] (const juce::String& chId)
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Import a vocal", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.wav;*.mp3;*.m4a;*.ogg;*.flac;*.aif;*.aiff");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this, chId] (const juce::FileChooser& fc)
+        {
+            io::DecodedAudio d;
+            if (! fc.getResult().existsAsFile() || io::decodeAudioFile (fc.getResult(), d, 600).failed())
+            {
+                if (fc.getResult().existsAsFile())
+                    toast.show ("That file couldn't be read as audio (or it is over 10 minutes)");
+                return;
+            }
+            std::vector<float> mono (d.channels[0].size(), 0.0f);
+            for (auto& c : d.channels)
+                for (size_t i = 0; i < mono.size(); ++i)
+                    mono[i] += c[i] / static_cast<float> (d.channels.size());
+            const auto name = addTake (std::move (mono), d.sampleRate, chId, {}, fc.getResult().getFileNameWithoutExtension().substring (0, 40));
+            toast.show (name + " imported", [this] { undo (false); });
+        });
+    };
     sidechainView.onBypass = [this] (bool on) { live.setSidechainBypass (on); };
     sidechainView.onToast = [this] (const juce::String& t) { toast.show (t); };
     sidechainView.onListen = [this] { runAutopilot(); };
@@ -1960,6 +2020,130 @@ void MainComponent::runAutopilot()
     state.changed();
 }
 
+juce::String MainComponent::addTake (std::vector<float> raw, double sr, const juce::String& chId0, std::vector<float> pre, const juce::String& name0)
+{
+    // vocals.js addTake: a take on the track, a clip at the start marker on its lane
+    auto chId = chId0;
+    state.commit();
+    auto& S = state.project();
+    if (! js::get (S, "takes").isArray())
+        js::set (S, "takes", juce::Array<juce::var>());
+    if (! js::truthy (model::chan (S, chId)))
+    {
+        auto c = model::mkVocal();
+        js::get (S, "channels").getArray()->add (c);
+        chId = js::get (c, "id").toString();
+    }
+    int n = 1;
+    for (auto& t : *js::get (S, "takes").getArray())
+        n += js::get (t, "ch").toString() == chId ? 1 : 0;
+    const auto id = juce::Uuid().toString().substring (0, 8);
+    const auto name = name0.isNotEmpty() ? name0 : "Take " + juce::String (n);
+    auto tk = js::object();
+    js::set (tk, "id", id);
+    js::set (tk, "ch", chId);
+    js::set (tk, "name", name);
+    js::set (tk, "dur", raw.size() / sr);
+    js::set (tk, "sr", sr);
+    js::get (S, "takes").getArray()->add (tk);
+    vocals::TakeStore::shared().put (id, std::move (raw), sr, std::move (pre));
+    // the lane: where this track's takes already are, else the first empty track, else a new one
+    auto* clips = js::get (S, "clips").getArray();
+    auto* tracks = js::get (S, "tracks").getArray();
+    int lane = -1;
+    for (auto& k : *clips)
+        if (lane < 0 && js::truthy (js::get (k, "a")) && js::get (model::take (S, js::get (k, "a")), "ch").toString() == chId)
+            lane = static_cast<int> (js::toNumber (k, "t"));
+    for (int t = 0; lane < 0 && t < tracks->size(); ++t)
+    {
+        bool used = false;
+        for (auto& k : *clips)
+            used = used || static_cast<int> (js::toNumber (k, "t")) == t;
+        if (! used)
+            lane = t;
+    }
+    if (lane < 0)
+    {
+        auto lane0 = js::object();
+        js::set (lane0, "name", "Track " + juce::String (tracks->size() + 1));
+        js::set (lane0, "mute", false);
+        tracks->add (lane0);
+        lane = tracks->size() - 1;
+    }
+    auto k = js::object();
+    js::set (k, "a", id);
+    js::set (k, "t", lane);
+    js::set (k, "s", js::toNumber (S, "start") * 16);
+    clips->add (k);
+    const double end = std::ceil ((js::toNumber (k, "s") + model::clipLen (S, k)) / 16) + 2;
+    if (end > js::toNumber (S, "bars"))
+        js::set (S, "bars", end);
+    state.changed();
+    return name;
+}
+
+void MainComponent::toggleVocalRecord (const juce::String& chId)
+{
+    if (! vocalRecording)
+    {
+        // count-in: the room on its own (for noise clean-up), then the song plays and the take begins
+        vocalRecording = true;
+        vrec = {};
+        vrec.channel = chId;
+        vrec.counting = true;
+        if (live.isPlaying())
+            togglePlay();
+        engine.startRecording (-1);
+        const double bars = std::max (0.0, static_cast<double> (settings.get ("countIn")));
+        vrec.countMs = bars * 4 * 60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
+        vrec.startMs = juce::Time::getMillisecondCounterHiRes();
+        toast.show (bars > 0 ? "Count-in: " + juce::String (bars, 0) + (bars == 1 ? " bar" : " bars") + ", then sing" : juce::String ("Recording: sing"));
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (static_cast<int> (vrec.countMs), [self]
+        {
+            if (self == nullptr || ! self->vocalRecording)
+                return;
+            self->engine.takeRecorded (self->vrec.pre);
+            self->vrec.counting = false;
+            self->togglePlay();
+        });
+        vocalView.refresh();
+        return;
+    }
+    vocalRecording = false;
+    engine.stopRecording();
+    engine.takeRecorded (vrec.raw);
+    if (live.isPlaying())
+        togglePlay();
+    vocalView.refresh();
+    if (vrec.counting)
+        return; // stopped during the count-in: nothing to keep
+    // line the take up with the beat: what was heard came out late by the render-ahead and the device
+    double lat = live.aheadTime() + static_cast<double> (settings.get ("recOffset")) / 1000;
+    if (auto* d = deviceManager.getCurrentAudioDevice())
+        lat += (d->getOutputLatencyInSamples() + d->getInputLatencyInSamples()) / std::max (1.0, d->getCurrentSampleRate());
+    const double sr = engine.getSampleRate();
+    const auto skip = static_cast<size_t> (std::max (0.0, lat * sr));
+    if (vrec.raw.size() <= skip + static_cast<size_t> (sr * .4))
+    {
+        toast.show ("That was too short to keep. Press Record and sing for a bit longer.");
+        return;
+    }
+    std::vector<float> raw (vrec.raw.begin() + static_cast<long> (skip), vrec.raw.end());
+    float peak = 0;
+    size_t clipped = 0;
+    for (auto v : raw)
+    {
+        peak = std::max (peak, std::abs (v));
+        clipped += std::abs (v) > .985f ? 1 : 0;
+    }
+    const auto name = addTake (std::move (raw), sr, vrec.channel, std::move (vrec.pre), {});
+    toast.show (name + " recorded"
+                    + (clipped > vrec.raw.size() * 2e-4 ? juce::String (juce::CharPointer_UTF8 (" Â· ")) + "it clipped: move back from the mic or turn its level down"
+                       : peak < .05f ? juce::String (juce::CharPointer_UTF8 (" Â· ")) + "it came in very quiet: move closer or turn the mic up" : juce::String()),
+                [this] { undo (false); });
+}
+
 void MainComponent::applyAhead()
 {
     // how far ahead the live player renders (Settings > Audio engine): live notes are heard that much later
@@ -2206,7 +2390,7 @@ void MainComponent::applySetting (const juce::String& key)
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "engine", "smpPreview", "smpMax" };
+    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "countIn", "recOffset", "engine", "smpPreview", "smpMax" };
     if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
 }

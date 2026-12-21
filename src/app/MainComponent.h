@@ -14,6 +14,7 @@
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
 #include "ui/SidechainView.h"
+#include "ui/VocalView.h"
 #include "ui/SamplerView.h"
 #include "ui/MidiImportDialog.h"
 #include "ui/MidiPanel.h"
@@ -156,6 +157,12 @@ private:
     ui::Playlist playlist { state };
     ui::MixerView mixerView { state };
     ui::SidechainView sidechainView { state, settings };
+    ui::VocalView vocalView { state };
+    // vocals.js record / addTake
+    void toggleVocalRecord (const juce::String& channelId);
+    juce::String addTake (std::vector<float> raw, double sr, const juce::String& channelId, std::vector<float> pre, const juce::String& name);
+    struct VocalRec { juce::String channel; std::vector<float> pre, raw; bool counting = false; double startMs = 0, countMs = 0; } vrec;
+    bool vocalRecording = false;
     void runAutopilot();
     juce::String autopilotSig;
     int autopilotWait = -1, autopilotTick = 0;
