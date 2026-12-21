@@ -668,29 +668,187 @@ bool Playlist::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
         repaint();
         return true;
     }
+    const auto dot = juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "));
+    const auto nClips = [] (int n) { return juce::String (n) + (n == 1 ? " clip" : " clips"); };
+    const auto toast = [this] (const juce::String& t) { if (onToast) onToast (t); };
+    // list.js spanOf: where a group starts and the musical span it covers (on the grid)
+    const auto spanOf = [this] (const juce::Array<juce::var>& a)
+    {
+        double s0 = 1e9, e0 = 0;
+        for (auto& k : a)
+        {
+            s0 = std::min (s0, js::toNumber (k, "s"));
+            e0 = std::max (e0, js::toNumber (k, "s") + model::clipLen (state.project(), k));
+        }
+        const double sp = e0 - s0, unit = snapOn ? static_cast<double> (snap) : 1.0;
+        double span = std::max (1.0, sp);
+        if (snapOn)
+        {
+            // core.js B.musSpan
+            if (! (sp > 0))
+                span = unit;
+            else if (sp > 16)
+                span = std::ceil (sp / 16 - 1e-6) * 16;
+            else
+            {
+                double u = 16;
+                while (u / 2 >= sp - 1e-6 && u / 2 >= unit - 1e-6)
+                    u /= 2;
+                span = u;
+            }
+        }
+        return std::pair<double, double> { s0, span };
+    };
+    if (key == juce::KeyPress::escapeKey && ! selection.isEmpty())
+    {
+        selection.clear();
+        repaint();
+        return true;
+    }
+    if (! ctrl && (letter == '+' || letter == '=' || letter == '-' || letter == '_'))
+    {
+        zoomBy (letter == '+' || letter == '=' ? 1.3 : 1 / 1.3);
+        return true;
+    }
+    if (ctrl && (letter == 'c' || letter == 'x'))
+    {
+        // list.js copyClips
+        if (selection.isEmpty())
+        {
+            toast ("Select clips first: Ctrl-drag around them, or Ctrl-click each one");
+            return true;
+        }
+        clipboard.clear();
+        for (auto& k : selection)
+            clipboard.add (js::deepCopy (k));
+        std::tie (cbS0, cbSpan) = spanOf (selection);
+        cbLast = -1;
+        if (letter == 'x')
+        {
+            state.commit();
+            for (auto& k : selection)
+                clips->removeFirstMatchingValue (k);
+            selection.clear();
+            done();
+        }
+        toast ((letter == 'x' ? "Cut " : "Copied ") + nClips (clipboard.size()) + dot + "Ctrl+V pastes at the start marker");
+        return true;
+    }
     if (ctrl && letter == 'v')
     {
-        // paste at the start marker, keeping the clips' spacing and tracks (list.js pasteClips)
-        if (clipboard.isEmpty())
+        // list.js pasteClips: at the start marker (click the ruler to move it); pasting again tiles forward
+        juce::Array<juce::var> items;
+        for (auto& c : clipboard)
+            if (model::clipOk (state.project(), c))
+                items.add (c);
+        if (items.isEmpty())
+        {
+            toast ("Nothing to paste" + dot + "select clips and press Ctrl+C first");
             return true;
-        double first = 1e9;
-        for (auto& k : clipboard)
-            first = std::min (first, js::toNumber (k, "s"));
-        const double at = js::toNumber (state.project(), "start") * 16;
+        }
+        double at = js::toNumber (state.project(), "start") * 16;
+        const bool there = at == cbS0 && std::all_of (items.begin(), items.end(), [clips] (const juce::var& c) {
+            return std::any_of (clips->begin(), clips->end(), [&c] (const juce::var& k) {
+                return js::looseEquals (js::get (k, "p"), js::get (c, "p")) && js::looseEquals (js::get (k, "a"), js::get (c, "a"))
+                       && js::toNumber (k, "t") == js::toNumber (c, "t") && js::toNumber (k, "s") == js::toNumber (c, "s"); }); });
+        if (at == cbLast || there)
+            at = (cbLast >= 0 ? cbLast : cbS0) + cbSpan;
         state.commit();
         selection.clear();
-        for (auto& k : clipboard)
+        for (auto& c : items)
         {
-            auto copy = js::deepCopy (k);
-            js::set (copy, "s", at + js::toNumber (k, "s") - first);
-            clips->add (copy);
-            selection.add (copy);
+            auto k = js::deepCopy (c);
+            js::set (k, "s", js::toNumber (c, "s") + at - cbS0);
+            clips->add (k);
+            grow (k);
+            selection.add (k);
         }
+        cbLast = at;
         done();
+        toast ("Pasted " + nClips (items.size()) + " at bar " + juce::String (std::round ((at / 16 + 1) * 100) / 100));
         return true;
     }
     if (selection.isEmpty())
-        return false;
+    {
+        // list.js: with nothing selected the arrows move the view (a bar or a track; Shift four times as far)
+        const int code = key.getKeyCode();
+        if (ctrl && letter == 'b')
+        {
+            toast ("Select clips to duplicate first");
+            return true;
+        }
+        if (ctrl || key.getModifiers().isAltDown())
+            return false;
+        const double m = key.getModifiers().isShiftDown() ? 4 : 1;
+        const auto* autos = js::get (state.project(), "autos").getArray();
+        const double maxY = std::max (0.0, lanesTop() + (autos != nullptr ? autos->size() : 0) * AH - getHeight());
+        if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+            scrollX = std::max (0.0, scrollX + (code == juce::KeyPress::rightKey ? 1 : -1) * barWidth() * m);
+        else if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
+            scrollY = juce::jlimit (0.0, maxY, scrollY + (code == juce::KeyPress::downKey ? 1 : -1) * trackH * m);
+        else
+            return false;
+        repaint();
+        if (onViewChange)
+            onViewChange();
+        return true;
+    }
+    if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
+    {
+        state.commit();
+        const int n = selection.size();
+        for (auto& k : selection)
+            clips->removeFirstMatchingValue (k);
+        selection.clear();
+        done();
+        toast ("Deleted " + nClips (n) + dot + "Ctrl+Z brings them back");
+        return true;
+    }
+    if (ctrl && letter == 'b')
+    {
+        // list.js dupClips: right after the selection, by its musical span
+        const double span = spanOf (selection).second;
+        state.commit();
+        juce::Array<juce::var> copies;
+        for (auto& k : selection)
+        {
+            auto copy = js::deepCopy (k);
+            js::set (copy, "s", js::toNumber (k, "s") + span);
+            clips->add (copy);
+            grow (copy);
+            copies.add (copy);
+        }
+        selection = copies;
+        done();
+        toast ("Duplicated " + nClips (copies.size()) + " after the selection");
+        return true;
+    }
+    {
+        // list.js: arrows nudge the selection, a grid step (Shift four; Alt a single step) or a track
+        const int code = key.getKeyCode();
+        const bool h = code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey, v = code == juce::KeyPress::upKey || code == juce::KeyPress::downKey;
+        if (! ctrl && (h || v))
+        {
+            const double ds = h ? (code == juce::KeyPress::rightKey ? 1 : -1) * (snapOn && ! key.getModifiers().isAltDown() ? snap : 1) * (key.getModifiers().isShiftDown() ? 4 : 1) : 0;
+            const double dt = v ? (code == juce::KeyPress::downKey ? 1 : -1) : 0;
+            for (auto& k : selection)
+                if (! (js::toNumber (k, "s") + ds >= 0 && js::toNumber (k, "t") + dt >= 0 && js::toNumber (k, "t") + dt < tracks()))
+                {
+                    toast ("The selection is already at the edge");
+                    return true;
+                }
+            state.commit();
+            for (auto& k : selection)
+            {
+                js::set (k, "s", js::toNumber (k, "s") + ds);
+                js::set (k, "t", js::toNumber (k, "t") + dt);
+                grow (k);
+            }
+            done();
+            return true;
+        }
+    }
+    return false;
     if (ctrl && (letter == 'c' || letter == 'x'))
     {
         clipboard.clear();

@@ -406,6 +406,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     playlistWindow.onToast = [this] (const juce::String& t) { toast.show (t); };
     playlistWindow.onNewPattern = [this] { rack.newPatternFromOutside(); };
     playlistWindow.onEditPattern = [this] { rack.renamePatternFromOutside(); };
+    playlistWindow.onPatternMenu = [this] { rack.patternMenu (js::get (state.project(), "cur").toString()); };
+    browser.onPatternMenu = [this] (const juce::String& id) { rack.patternMenu (id); };
+    rack.onShowRack = [this] { workspace.show ("rack"); };
     roll.onAudition = [this] (const juce::var& ch, int pitch)
     {
         const auto type = js::get (ch, "type").toString();
@@ -436,6 +439,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     rack.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     rack.onToast = [this] (const juce::String& t) { toast.show (t, [this] { undo (false); }); };
+    rack.onNote = [this] (const juce::String& t) { toast.show (t); };
     state.changed(); // show the project's tempo, mode and master; the player gets it
     toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
     toolbar.onPlay = [this] { togglePlay(); };
@@ -847,6 +851,32 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             if (! self->workspace.layout().win ("list").open)
                 self->workspace.toggle ("list");
             self->playlistWindow.refresh();
+            {
+                // the keys' messages (list.js): duplicate with nothing picked, copy, paste twice (tiles on), the edge
+                juce::StringArray said;
+                const auto keep = pl.onToast;
+                pl.onToast = [&said] (const juce::String& t) { said.add (t); };
+                const auto key = [&pl] (juce::juce_wchar c, bool ctrl) { pl.handleKey (juce::KeyPress (c, ctrl ? juce::ModifierKeys::commandModifier : juce::ModifierKeys(), c), c); };
+                const auto nClips = [&S] { return js::get (S, "clips").size(); };
+                key ('d', true);
+                key ('b', true);
+                key ('a', true);
+                key ('c', true);
+                const int k0 = nClips();
+                key ('v', true);
+                const int k1 = nClips();
+                key ('v', true);
+                const int k2 = nClips();
+                for (int i = 0; i < 400; ++i)
+                    pl.handleKey (juce::KeyPress (juce::KeyPress::leftKey), 0);
+                pl.handleKey (juce::KeyPress (juce::KeyPress::escapeKey), 0);
+                report << "clips " << k0 << ", pasted " << k1 << ", pasted again " << k2 << "; said: ";
+                juce::StringArray uniq;
+                for (auto& t : said)
+                    uniq.addIfNotAlreadyThere (t);
+                report << uniq.joinIntoString (" | ") << "\n";
+                pl.onToast = keep;
+            }
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.txt").replaceWithText (report);
             juce::Timer::callAfterDelay (300, [self]
             {
@@ -1651,6 +1681,32 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 }
                 else
                     rep << "slice test: no clip without off found\n";
+            }
+            {
+                // deleting a pattern takes its clips too and is one undo step; the last one stays
+                juce::StringArray said;
+                const auto keepT = self->rack.onToast, keepN = self->rack.onNote;
+                self->rack.onToast = self->rack.onNote = [&said] (const juce::String& t) { said.add (t); };
+                auto& S = self->state.project();
+                const int p0 = js::get (S, "patterns").size(), k0 = js::get (S, "clips").size();
+                self->rack.deletePattern (js::get (S, "cur").toString());
+                const int p1 = js::get (S, "patterns").size(), k1 = js::get (S, "clips").size();
+                self->undo (false);
+                const int p2 = js::get (self->state.project(), "patterns").size(), k2 = js::get (self->state.project(), "clips").size();
+                // only one left: refused
+                self->state.commit();
+                auto* pats = js::get (self->state.project(), "patterns").getArray();
+                while (pats->size() > 1)
+                    pats->remove (pats->size() - 1);
+                js::set (self->state.project(), "cur", js::get (pats->getReference (0), "id"));
+                self->state.changed();
+                self->rack.deletePattern (js::get (self->state.project(), "cur").toString());
+                const int p3 = js::get (self->state.project(), "patterns").size();
+                self->undo (false);
+                rep << "delete pattern: patterns " << p0 << " -> " << p1 << ", clips " << k0 << " -> " << k1 << "; undo: " << p2 << ", " << k2
+                    << "; the only one: " << p3 << " left; said: " << said.joinIntoString (" | ") << "\n";
+                self->rack.onToast = keepT;
+                self->rack.onNote = keepN;
             }
             self->updateTitle();
             rep << "window title after the edits: " << self->getTopLevelComponent()->getName() << "\n";

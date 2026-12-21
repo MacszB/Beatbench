@@ -20,7 +20,8 @@ public:
     explicit ChannelRack (model::ProjectState& state);
     std::function<void (const juce::var& channel)> onAudition; // hear a channel once
     std::function<void (const juce::String& hint)> onHint;
-    std::function<void (const juce::String& text)> onToast;
+    std::function<void (const juce::String& text)> onToast; // after a change (the toast offers Undo)
+    std::function<void (const juce::String& text)> onNote;  // nothing changed: a refusal or a note (no Undo)
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
     std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer, onOpenVocal; // the channel in the piano roll / mixer / vocal studio
@@ -76,6 +77,16 @@ public:
     juce::Point<int> nameCentreForTest (int row) const { return nameBounds (row).getCentre(); }
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }
+    // shell.js B.patMenu / B.deletePattern: a pattern's menu (rename, open in the rack, clone, delete), from the
+    // rack's pattern button, the playlist's and the browser's patterns
+    void patternMenu (const juce::String& patternId);
+    void deletePattern (const juce::String& patternId);
+    std::function<void()> onShowRack; // "Open in channel rack"
+    struct RightClick final : juce::MouseListener
+    {
+        bool down = false;
+        void mouseDown (const juce::MouseEvent& e) override { down = e.mods.isPopupMenu(); }
+    } patNameClick;
 
 private:
     struct Row

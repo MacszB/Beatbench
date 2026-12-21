@@ -489,7 +489,9 @@ void Browser::mouseDown (const juce::MouseEvent& e)
     }
     else if (r.kind == Kind::pattern)
     {
-        if (onSelectPattern)
+        if (e.mods.isPopupMenu() && onPatternMenu)
+            onPatternMenu (r.id);
+        else if (onSelectPattern)
             onSelectPattern (r.id);
     }
     else if (r.kind == Kind::groove)

@@ -33,6 +33,7 @@ public:
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     // patterns and grooves
     std::function<void (const juce::String& patternId)> onSelectPattern, onRenamePattern;
+    std::function<void (const juce::String& patternId)> onPatternMenu; // right-click a pattern (shell.js B.patMenu)
     std::function<void (int grooveIndex)> onGroove;
     // the My sounds folder at a point (for files dropped on the browser): "" for the top
     juce::String libFolderAt (juce::Point<int> p) const;

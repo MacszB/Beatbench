@@ -31,6 +31,29 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel, &clonePat, &renamePat })
         addAndMakeVisible (b);
     clonePat.setTooltip ("Copy this pattern into a new one");
+    patName.setTooltip ("The pattern being edited: click to pick another, right-click for rename, clone or delete");
+    patName.addMouseListener (&patNameClick, false);
+    patName.onClick = [this]
+    {
+        if (patNameClick.down)
+        {
+            patternMenu (js::get (state.project(), "cur").toString());
+            return;
+        }
+        // pick a pattern (the web's select), and the pattern's actions under them
+        juce::PopupMenu m;
+        if (auto* pats = js::get (state.project(), "patterns").getArray())
+            for (auto& p : *pats)
+                m.addItem (js::get (p, "name").toString(), true, js::looseEquals (js::get (p, "id"), js::get (state.project(), "cur")), [this, id = js::get (p, "id")]
+                {
+                    js::set (state.project(), "cur", id);
+                    state.changed();
+                });
+        m.addSeparator();
+        m.addItem ("New pattern", [this] { newPattern(); });
+        m.addItem ("This pattern...", [this] { patternMenu (js::get (state.project(), "cur").toString()); });
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&patName));
+    };
     renamePat.setTooltip ("Rename this pattern");
     clonePat.onClick = [this]
     {
@@ -720,6 +743,66 @@ void ChannelRack::scrollRows (int px)
     repaint();
 }
 
+void ChannelRack::patternMenu (const juce::String& id)
+{
+    const auto& S = state.project();
+    const auto p = model::pat (S, id);
+    if (! js::truthy (p))
+        return;
+    int n = 0;
+    if (auto* clips = js::get (S, "clips").getArray())
+        for (auto& k : *clips)
+            n += js::looseEquals (js::get (k, "p"), id) ? 1 : 0;
+    const int count = js::get (S, "patterns").size();
+    const auto select = [this, id] { js::set (state.project(), "cur", id); state.changed(); };
+    juce::PopupMenu m;
+    m.addSectionHeader (js::get (p, "name").toString());
+    m.addItem ("Rename and color... (F2)", [this, select] { select(); renamePat.triggerClick(); });
+    m.addItem ("Open in channel rack", [this, select] { select(); if (onShowRack) onShowRack(); });
+    m.addItem ("Clone", [this, select] { select(); clonePat.triggerClick(); });
+    m.addSeparator();
+    m.addItem (count > 1 ? "Delete pattern" + (n > 0 ? " and its " + juce::String (n) + (n == 1 ? " clip" : " clips") : juce::String())
+                         : juce::String ("Delete pattern (it's the only one)"),
+               [this, id] { deletePattern (id); });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
+void ChannelRack::deletePattern (const juce::String& id)
+{
+    auto& S = state.project();
+    auto* pats = js::get (S, "patterns").getArray();
+    const auto p = model::pat (S, id);
+    if (pats == nullptr || ! js::truthy (p))
+        return;
+    if (pats->size() < 2)
+    {
+        if (onNote)
+            onNote ("A project needs at least one pattern");
+        return;
+    }
+    state.commit();
+    const int i = pats->indexOf (p);
+    int n = 0;
+    if (auto* clips = js::get (S, "clips").getArray())
+        for (int k = clips->size(); --k >= 0;)
+            if (js::looseEquals (js::get (clips->getReference (k), "p"), id))
+            {
+                clips->remove (k);
+                ++n;
+            }
+    static const char* const PCOL[] { "#f0717d", "#5fd6bd", "#8193f5", "#f3a65f", "#cf86ec", "#e9cf6a", "#6fd3e2", "#f08fb5" }; // B.PCOL
+    for (int k = 0; k < pats->size(); ++k) // the other patterns keep their colours (B.pcol picks by position)
+        if (! js::get (pats->getReference (k), "color").isString())
+            js::set (pats->getReference (k), "color", PCOL[k % 8]);
+    pats->remove (i);
+    if (js::looseEquals (js::get (S, "cur"), id))
+        js::set (S, "cur", js::get (pats->getReference (std::min (i, pats->size() - 1)), "id"));
+    state.changed();
+    if (onToast)
+        onToast (js::get (p, "name").toString() + " deleted" + (n > 0 ? " with its " + juce::String (n) + (n == 1 ? " clip" : " clips") : juce::String())
+                 + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "Ctrl+Z brings it back");
+}
+
 void ChannelRack::changePattern (int delta)
 {
     auto* pats = js::get (state.project(), "patterns").getArray();
@@ -1086,14 +1169,18 @@ juce::var copiedCell; // a channel's steps and notes copied (kept while the app 
 void ChannelRack::copyCell (const juce::String& id)
 {
     copiedCell = js::deepCopy (model::cell (pattern(), id));
-    if (onToast)
-        onToast ("Steps and notes copied: Ctrl+V pastes them onto the selected channel");
+    if (onNote)
+        onNote ("Steps and notes copied: Ctrl+V pastes them onto the selected channel");
 }
 
 void ChannelRack::pasteCell (const juce::String& id)
 {
     if (! copiedCell.isObject())
+    {
+        if (onNote)
+            onNote ("Nothing to paste" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "copy a channel with Ctrl+C first");
         return;
+    }
     state.commit();
     js::set (js::get (pattern(), "data"), id, js::deepCopy (copiedCell));
     state.changed();

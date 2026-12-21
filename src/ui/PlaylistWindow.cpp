@@ -52,6 +52,7 @@ PlaylistWindow::PlaylistWindow (model::ProjectState& st, Playlist& g, model::Set
         m.addSeparator();
         m.addItem ("Rename and color... (F2)", [this] { if (onEditPattern) onEditPattern(); });
         m.addItem ("New pattern", [this] { if (onNewPattern) onNewPattern(); });
+        m.addItem ("This pattern (clone, delete)...", [this] { if (onPatternMenu) onPatternMenu(); });
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&pattern));
     };
     snapButton.setTooltip ("Snap clips to the grid on or off. Hold Alt while dragging to place freely.");

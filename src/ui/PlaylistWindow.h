@@ -16,6 +16,7 @@ public:
     void refresh(); // after the project or the view changed
     std::function<void (const juce::String& message)> onToast;
     std::function<void()> onNewPattern, onEditPattern; // B.newPattern, B.editPattern (F2)
+    std::function<void()> onPatternMenu;              // B.patMenu for the current pattern
     std::function<void (juce::PopupMenu&, const juce::String& channelId)> extendAutoMenu; // the plug-ins' parameters
 
     void paint (juce::Graphics&) override;
