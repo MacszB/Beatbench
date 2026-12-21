@@ -1,5 +1,6 @@
 #include "ui/SettingsPanel.h"
 #include "ui/AssistantSettings.h"
+#include "ui/AboutWindows.h"
 
 namespace bb::ui
 {
@@ -376,8 +377,10 @@ std::unique_ptr<juce::Component> SettingsPanel::makeRow (const model::Settings::
     if (it.type == "keys")
         return std::make_unique<ShortcutList> (settings, search.getText().trim());
     if (it.type == "about")
-        return std::make_unique<ActionsRow> ("About Beatbench", "Beatbench native " BB_VERSION_STRING ". Made with JUCE. Fonts: Inter and Space Grotesk (SIL Open Font License). "
-                                             "Licences: the licenses folder next to the program.", std::vector<std::pair<juce::String, std::function<void()>>> {});
+        return std::make_unique<ActionsRow> ("About Beatbench", "Beatbench native " BB_VERSION_STRING ". Made with JUCE. Every open-source component and its licence is listed, "
+                                             "and THIRD_PARTY_NOTICES.txt sits next to the program.",
+                                             std::vector<std::pair<juce::String, std::function<void()>>> { { "About Beatbench", [this] { showAbout (this); } },
+                                                                                                           { "Open-source licences", [this] { showLicences (this); } } });
     // mics, presets, storage, libtools: their features come in later phases
     return {};
 }

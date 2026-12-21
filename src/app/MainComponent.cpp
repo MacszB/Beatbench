@@ -1,6 +1,7 @@
 #include "app/MainComponent.h"
 
 #include "engine/RenderOne.h"
+#include "ui/AboutWindows.h"
 #include "engine/SongRender.h"
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
@@ -992,6 +993,31 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     juce::JUCEApplicationBase::quit();
                 });
+            });
+        });
+    }
+    // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            ui::showAbout (self.getComponent());
+            ui::showLicences (self.getComponent());
+            juce::Timer::callAfterDelay (700, []
+            {
+                int n = 0;
+                for (int i = 0; i < juce::Desktop::getInstance().getNumComponents(); ++i)
+                    if (auto* w = dynamic_cast<juce::DialogWindow*> (juce::Desktop::getInstance().getComponent (i)))
+                    {
+                        juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-about-" + juce::String (++n) + ".png"));
+                        out.setPosition (0);
+                        out.truncate();
+                        juce::PNGImageFormat().writeImageToStream (w->createComponentSnapshot (w->getLocalBounds()), out);
+                    }
+                juce::JUCEApplicationBase::quit();
             });
         });
     }

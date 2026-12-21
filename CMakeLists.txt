@@ -235,6 +235,17 @@ juce_add_binary_data(bb_fonts
     SOURCES assets/fonts/Inter-Regular.ttf assets/fonts/Inter-Medium.ttf assets/fonts/Inter-SemiBold.ttf
             assets/fonts/SpaceGrotesk-Medium.ttf assets/fonts/SpaceGrotesk-Bold.ttf)
 
+# THIRD_PARTY_NOTICES.txt from the manifest and the licence texts (shipped with the app and shown in
+# its Licences window); configure again when either changes
+include(cmake/MakeNotices.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.json")
+file(GLOB BB_LICENSE_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/licenses/*")
+bb_make_notices("${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.json" "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY_NOTICES.txt")
+juce_add_binary_data(bb_notices
+    NAMESPACE NoticesData
+    HEADER_NAME NoticesData.h
+    SOURCES "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY_NOTICES.txt")
+
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
@@ -318,6 +329,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MixerView.h
     src/ui/SidechainView.cpp
     src/ui/SidechainView.h
+    src/ui/AboutWindows.cpp
+    src/ui/AboutWindows.h
     src/ui/AssistantSettings.cpp
     src/ui/AssistantSettings.h
     src/ui/Guide.cpp
@@ -336,7 +349,11 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MidiPanel.h
     src/ui/Icons.h
     src/app/MainComponent.h)
-target_link_libraries(BeatbenchNative PRIVATE bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
+add_custom_command(TARGET BeatbenchNative POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY_NOTICES.txt" "$<TARGET_FILE_DIR:BeatbenchNative>/THIRD_PARTY_NOTICES.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "$<TARGET_FILE_DIR:BeatbenchNative>/licenses"
+    VERBATIM)
+target_link_libraries(BeatbenchNative PRIVATE bb_notices bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
 
 # ---------------------------------------------------------------------------
 # bb-cli: headless command-line tool
