@@ -207,6 +207,12 @@ void ChannelRack::rebuildRows()
 
 juce::Rectangle<int> ChannelRack::rowBounds (int i) const { return { 0, barHeight + 6 + i * rowHeight - scrollY, getWidth(), rowHeight }; }
 juce::Rectangle<int> ChannelRack::ledBounds (int i) const { return rowBounds (i).withX (padX).withWidth (ledW).withSizeKeepingCentre (ledW, ledW); }
+namespace
+{
+// the mixer insert's number box of a row (rack.js .ins)
+juce::Rectangle<int> insBoundsOf (juce::Rectangle<int> row) { return row.withX (padX + ledW + gap + 2 * (knobW + gap)).withWidth (insW).withSizeKeepingCentre (insW, 24); }
+} // namespace
+
 juce::Rectangle<int> ChannelRack::nameBounds (int i) const
 {
     return rowBounds (i).withX (padX + ledW + gap + knobW + gap + knobW + gap + insW + gap).withWidth (nameW).withSizeKeepingCentre (nameW, 30);
@@ -516,6 +522,13 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
         return;
     const auto id = rows[static_cast<size_t> (r)].id;
     auto ch = model::chan (state.project(), id);
+    if (insBoundsOf (rowBounds (r)).contains (p) && ! e.mods.isPopupMenu())
+    {
+        // rack.js: the insert number opens the channel in the mixer
+        if (onOpenMixer)
+            onOpenMixer (id);
+        return;
+    }
     if (isAudio (r) && laneBounds (r).contains (p) && ! e.mods.isPopupMenu())
     {
         if (armBounds (r).expanded (3).contains (p))
@@ -724,6 +737,8 @@ void ChannelRack::mouseMove (const juce::MouseEvent& e)
         onHint ("Click to add or remove steps, drag to paint, right-click (or right-drag, across rows too) to erase. Scroll over a lit step to change its velocity; Shift-click for a soft hit.");
     else if (r >= 0 && ledBounds (r).expanded (4).contains (e.getPosition()))
         onHint ("Channel on or off. Right-click to solo it.");
+    else if (r >= 0 && insBoundsOf (rowBounds (r)).contains (e.getPosition()))
+        onHint ("Mixer insert " + juce::String (r + 1) + ". Click to open it in the mixer.");
     else if (r < 0 || ! nameBounds (r).contains (e.getPosition()))
         onHint ({});
     else if (r >= 0 && nameBounds (r).contains (e.getPosition()))
