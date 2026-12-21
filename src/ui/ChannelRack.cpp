@@ -1086,7 +1086,7 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
         repaint();
         return true;
     }
-    if (mods.isCommandDown() && key.getKeyCode() == 'D')
+    if ((mods.isCommandDown() && key.getKeyCode() == 'D') || (key == juce::KeyPress::escapeKey && ! picked.empty()))
     {
         picked.clear();
         repaint();

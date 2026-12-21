@@ -114,6 +114,14 @@ private:
     // autosave (core.js B.save) and automatic backups (shell.js B.backup); off in the self-tests
     bool persist = true;
     juce::File projectFile; // the .bbz this project was opened from or saved to
+    // the window's title: the project's name, and * while it differs from what was last saved to its file
+    bool modified = false;
+    juce::int64 savedHash = 0;
+    int titleTick = 0;
+    juce::String shownTitle;
+    juce::int64 projectHash() const;
+    void markSaved();
+    void updateTitle();
     double autosaveDue = 0, lastBackup = 0;
     void showExportMenu();
     void exportAudio (const juce::String& what, const juce::String& format);

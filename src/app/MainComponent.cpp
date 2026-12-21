@@ -114,6 +114,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     state.onChange = [this]
     {
+        modified = true;
+        updateTitle();
         syncPlugins();
         syncArm();
         if (vocalRecording)
@@ -1596,6 +1598,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 self->undo (false);
             }
             rep << "Ctrl+A picked " << pickedN << " of " << before << "; Delete left " << after << "; one Undo brings back " << js::get (self->state.project(), "channels").size() << "\n";
+            self->updateTitle();
+            rep << "window title after the edits: " << self->getTopLevelComponent()->getName() << "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackerase.txt").replaceWithText (rep);
             juce::JUCEApplicationBase::quit();
         });
@@ -2345,6 +2349,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         if (const auto last = settings.get ("lastProject").toString(); last.isNotEmpty() && juce::File (last).existsAsFile())
             projectFile = juce::File (last);
         autosaveDue = 0;
+        // changes since the file was saved (the autosave keeps them across restarts)
+        const auto stored = settings.get ("savedHash").toString(); // (none yet after an update: taken as saved)
+        savedHash = projectFile != juce::File() && stored.isNotEmpty() ? stored.getLargeIntValue() : projectHash();
+        modified = projectHash() != savedHash;
+        updateTitle();
     }
     lastBackup = juce::Time::getMillisecondCounterHiRes();
     startTimerHz (30);
@@ -2594,8 +2603,37 @@ void MainComponent::updateMic()
     micError = openMic (name);
 }
 
+juce::int64 MainComponent::projectHash() const { return model::projectToJson (state.project()).hashCode64(); }
+
+void MainComponent::markSaved()
+{
+    savedHash = projectHash();
+    if (persist)
+        settings.set ("savedHash", juce::String (savedHash));
+    modified = false;
+    updateTitle();
+}
+
+void MainComponent::updateTitle()
+{
+    const auto t = (projectFile != juce::File() ? projectFile.getFileNameWithoutExtension() : juce::String ("Untitled")) + (modified ? " *" : "") + " - Beatbench";
+    auto* top = getTopLevelComponent();
+    if (t == shownTitle || top == nullptr || top == this) // (not in its window yet: the timer tries again)
+        return;
+    shownTitle = t;
+    top->setName (t);
+}
+
 void MainComponent::timerCallback()
 {
+    // undo back to the saved state clears the * (checked now and then: it costs a project's text)
+    if (modified && ++titleTick % 60 == 0 && projectHash() == savedHash)
+    {
+        modified = false;
+        updateTitle();
+    }
+    if (shownTitle.isEmpty())
+        updateTitle();
     updateMic();
     {
         // plug-ins the renderer has let go of are freed here, on the message thread
@@ -3567,6 +3605,13 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         showDebug();
         return true;
     }
+    if (key == juce::KeyPress (juce::KeyPress::F2Key))
+    {
+        // shell.js: F2 renames the current pattern and picks its colour (the playlist's menu and the
+        // rack's Rename button say so)
+        rack.renamePatternFromOutside();
+        return true;
+    }
     // the front window's own keys first (piano roll: selection, copy, paste, nudge)
     if (workspace.layout().front() == "rack" && workspace.layout().win ("rack").open && rack.handleKey (key))
         return true;
@@ -3777,6 +3822,7 @@ void MainComponent::openProject (const juce::File& f)
     state.restore (model::projectToJson (pf.project)); // undoable, like loading in the web app
     projectFile = f.hasFileExtension ("bbz") ? f : juce::File();
     settings.set ("lastProject", projectFile.getFullPathName());
+    markSaved(); // (a MIDI file or older project opened as Untitled: nothing to save yet)
     toast.show ("Opened " + f.getFileName() + (samples > 0 ? " with " + juce::String (samples) + (samples == 1 ? " sample" : " samples") : juce::String())
                     + (takes > 0 ? " and " + juce::String (takes) + (takes == 1 ? " vocal take" : " vocal takes") : juce::String())
                     + ". Ctrl+Z goes back to what you had.",
@@ -3830,6 +3876,7 @@ void MainComponent::saveProject (bool askForFile)
         }
         projectFile = f;
         settings.set ("lastProject", f.getFullPathName());
+        markSaved();
         toast.show ("Saved " + f.getFileName());
     };
     if (! askForFile && projectFile != juce::File())
@@ -3856,6 +3903,7 @@ void MainComponent::showProjectMenu()
         state.restore (model::projectToJson (model::blank (16, static_cast<double> (settings.get ("newBpm")))));
         projectFile = juce::File();
         settings.set ("lastProject", juce::String());
+        markSaved();
         toast.show ("New empty project", [this] { undo (false); });
     });
     m.addItem ("Open...", [this]
