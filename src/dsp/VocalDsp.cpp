@@ -1,6 +1,7 @@
 #include "dsp/VocalDsp.h"
 
 #include <cmath>
+#include <map>
 
 namespace bb::dsp::vdsp
 {
@@ -695,5 +696,135 @@ std::vector<float> psola (const std::vector<float>& x, double sr, const std::vec
     for (size_t i = 0; i < y.size(); ++i)
         y[i] = ws[i] > .05f ? y[i] / std::max (ws[i], .55f) : 0.0f;
     return y;
+}
+
+std::vector<float> breaths (const std::vector<float>& x, double sr, const std::vector<float>& f0, const std::vector<float>& rms, double hop, double amt)
+{
+    const int nF = static_cast<int> (f0.size());
+    const double hopS = hop * sr;
+    std::vector<float> vr;
+    float mx = 0;
+    for (int i = 0; i < nF; ++i)
+    {
+        if (f0[static_cast<size_t> (i)] > 0)
+            vr.push_back (rms[static_cast<size_t> (i)]);
+        mx = std::max (mx, rms[static_cast<size_t> (i)]);
+    }
+    if (vr.size() < 10 || ! (amt > 0))
+        return x;
+    std::sort (vr.begin(), vr.end());
+    const float med = vr[vr.size() >> 1];
+    constexpr int guard = 6;
+    std::vector<int> dist (static_cast<size_t> (nF));
+    int last = -1000000;
+    for (int i = 0; i < nF; ++i)
+    {
+        if (f0[static_cast<size_t> (i)] > 0)
+            last = i;
+        dist[static_cast<size_t> (i)] = i - last;
+    }
+    last = 1000000;
+    for (int i = nF - 1; i >= 0; --i)
+    {
+        if (f0[static_cast<size_t> (i)] > 0)
+            last = i;
+        dist[static_cast<size_t> (i)] = std::min (dist[static_cast<size_t> (i)], last - i);
+    }
+    std::vector<bool> isB (static_cast<size_t> (nF));
+    for (int i = 0; i < nF; ++i)
+    {
+        const auto I = static_cast<size_t> (i);
+        isB[I] = f0[I] <= 0 && dist[I] > guard && rms[I] > mx * .004f && rms[I] < med * .5f;
+    }
+    std::vector<float> gf (static_cast<size_t> (nF), 1.0f);
+    const auto low = static_cast<float> (1 - amt * .92);
+    for (int i = 0; i < nF;)
+    {
+        if (! isB[static_cast<size_t> (i)])
+        {
+            ++i;
+            continue;
+        }
+        int j = i;
+        while (j + 1 < nF && isB[static_cast<size_t> (j + 1)])
+            ++j;
+        if (j - i >= 11)
+            for (int k = i; k <= j; ++k)
+                gf[static_cast<size_t> (k)] = low;
+        i = j + 1;
+    }
+    auto g2 = gf;
+    for (int i = 1; i < nF - 1; ++i)
+        g2[static_cast<size_t> (i)] = (gf[static_cast<size_t> (i - 1)] + gf[static_cast<size_t> (i)] + gf[static_cast<size_t> (i + 1)]) / 3;
+    std::vector<float> y (x.size());
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const double p = static_cast<double> (i) / hopS;
+        const int f = std::min (nF - 1, static_cast<int> (std::floor (p))), g = std::min (nF - 1, f + 1);
+        const double u = p - f;
+        y[i] = static_cast<float> (x[i] * (g2[static_cast<size_t> (f)] * (1 - u) + g2[static_cast<size_t> (g)] * u));
+    }
+    return y;
+}
+
+std::vector<float> whisper (const std::vector<float>& x)
+{
+    constexpr int n = 1024, H = n >> 1, SM = 5;
+    std::vector<double> cum (H + 2), mag (H + 1);
+    Rng r { 11 };
+    return stft (x, n, 256, [&] (std::vector<double>& re, std::vector<double>& im, int)
+    {
+        // smooth the spectrum across ~400 Hz so the harmonics (the pitch) melt into the tone colour
+        for (int i = 0; i <= H; ++i)
+            mag[static_cast<size_t> (i)] = std::hypot (re[static_cast<size_t> (i)], im[static_cast<size_t> (i)]);
+        cum[0] = 0;
+        for (int i = 0; i <= H; ++i)
+            cum[static_cast<size_t> (i + 1)] = cum[static_cast<size_t> (i)] + mag[static_cast<size_t> (i)];
+        for (int i = 0; i <= H; ++i)
+        {
+            const int a = std::max (0, i - SM), z = std::min (H, i + SM);
+            const double m = (cum[static_cast<size_t> (z + 1)] - cum[static_cast<size_t> (a)]) / (z - a + 1), ph = r.next() * 2 * pi;
+            re[static_cast<size_t> (i)] = m * std::cos (ph);
+            im[static_cast<size_t> (i)] = m * std::sin (ph);
+        }
+    });
+}
+
+int harmInterval (double note, const juce::String& code, const std::array<bool, 12>& mask)
+{
+    static const std::map<juce::String, int> semi { { "+3", 4 }, { "+4", 5 }, { "+5", 7 }, { "+6", 9 }, { "+8", 12 }, { "-3", -3 }, { "-4", -5 }, { "-5", -7 }, { "-6", -8 }, { "-8", -12 } };
+    static const std::map<juce::String, int> steps { { "+3", 2 }, { "+4", 3 }, { "+5", 4 }, { "+6", 5 }, { "-3", -2 }, { "-4", -3 }, { "-5", -4 }, { "-6", -5 } };
+    const auto it = semi.find (code);
+    if (it == semi.end())
+        return 0;
+    const bool all = std::all_of (mask.begin(), mask.end(), [] (bool b) { return b; });
+    const auto ok = [&mask] (int m) { return mask[static_cast<size_t> (((m % 12) + 12) % 12)]; };
+    if (code.length() > 1 && code[1] == '8')
+        return it->second;
+    if (all)
+        return it->second;
+    int base = static_cast<int> (std::lround (note));
+    for (int k = 0; k <= 6; ++k)
+    {
+        if (ok (base + k))
+        {
+            base += k;
+            break;
+        }
+        if (ok (base - k))
+        {
+            base -= k;
+            break;
+        }
+    }
+    int x = base;
+    const int st = steps.at (code), d = st > 0 ? 1 : -1;
+    for (int c = 0; c < std::abs (st);)
+    {
+        x += d;
+        if (ok (x))
+            ++c;
+    }
+    return x - base;
 }
 } // namespace bb::dsp::vdsp

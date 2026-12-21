@@ -455,7 +455,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         (lines 91-160: the live vocal chain on the strip, from ch.vox), and processed takes.
     (c) PART 1 DONE in dsp/VocalDsp (bb_engine): fft, stft, biq/filtfilt, findHum, noiseProfile, denoise,
         clean (test: hum 50 Hz from the count-in, room down >12 dB, voice kept); shiftCurve, segments,
-        psola (test: a note 40 cents flat comes out in tune). STILL TO PORT: detectKey (line 234), breaths (344), whisper, vocoder, harmInterval,
+        psola (test: a note 40 cents flat comes out in tune). breaths, whisper, harmInterval, Rng (not yet tested). STILL TO PORT: detectKey (line 234), whisper, vocoder, harmInterval,
         process, neutral; rng (line 10). Was: port vdsp.js: rng, fft, biq/filtfilt, findHum, noiseProfile, denoise, clean,
         analyze (done: dsp/PitchTrack), detectKey, shiftCurve, segments, psola, breaths, whisper,
         vocoder, harmInterval, process, neutral. Fixture idea: run vdsp.js in Node (no DOM) on a

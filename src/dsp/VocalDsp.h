@@ -44,4 +44,12 @@ struct Segment { int a, b; double n; };
 std::vector<Segment> segments (const Curve& c); // V.segments
 // V.psola: pitch (a curve of semitones per frame) and formants (a ratio) shifted, TD-PSOLA
 std::vector<float> psola (const std::vector<float>& x, double sr, const std::vector<float>& f0, double hop, const std::vector<float>& shift, double formant = 1);
+// vdsp.js rng: a seeded random source (the same settings give the same result)
+struct Rng { uint32_t seed; double next() { seed = seed * 1664525u + 1013904223u; return seed / 4294967296.0; } };
+// V.breaths: unpitched stretches between the silence and the singing (not within 60 ms of a note), turned down
+std::vector<float> breaths (const std::vector<float>& x, double sr, const std::vector<float>& f0, const std::vector<float>& rms, double hop, double amt);
+// V.whisper: the voice's tone with its pitch thrown away (random phases)
+std::vector<float> whisper (const std::vector<float>& x);
+// V.harmInterval: semitones to the harmony voice ('+3', '-5', '+8'...): a scale step away, or fixed
+int harmInterval (double note, const juce::String& code, const std::array<bool, 12>& mask);
 } // namespace bb::dsp::vdsp
