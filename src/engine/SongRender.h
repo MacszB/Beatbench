@@ -24,6 +24,7 @@ struct SongRenderOptions
     unsigned seed = 1;          // noise and the reverb impulse (Math.random in the web app)
     bool bypassDynamics = false; // diagnostics
     std::function<void (double)> onProgress;
+    std::vector<float>* quantumMs = nullptr; // the performance test: each quantum's render time
 };
 
 struct SongRenderResult

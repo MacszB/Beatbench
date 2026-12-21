@@ -504,8 +504,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         8. DONE: About + Licences windows, generated notices file (cmake/MakeNotices.cmake), README, docs/USER_GUIDE.md
            (installed as "Beatbench user guide.txt" with a Start-menu shortcut). Plan box .36237 ticked.
         Gate: clean install on a second Windows PC runs the demo, records, exports, reopens a project.
-        NEXT (in order): 5 smaller gaps, 6 performance pass, crash-logging review, README + user guide, then
-        the gate report (the user installs setup.exe on a second PC).
+        NEXT (in order):
+          6 performance pass (.36072): tests/unit/PerfTests.cpp [perf][slow] times each 128-sample quantum of the
+            demo at 48 kHz (SongRenderOptions::quantumMs); the win-asan preset (BB_ASAN) builds and runs every
+            test under AddressSanitizer. Record both results here, then tick .36072. UI frame times: not measured.
+          5 smaller gaps still open: sidechain Preview / curve playhead / GR bars, live pitch bend + mod wheel,
+            MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
+            the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
+            (win-pin guide id: done.)
+          then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
+          PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
         actions, Helper + NAV from data/assistant-nav.json, Providers: Claude / Gemini / local
         OpenAI-compatible), ui/AssistantDock, ui/AssistantSettings (Settings > Assistant), keys in

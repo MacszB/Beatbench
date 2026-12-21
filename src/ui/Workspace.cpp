@@ -30,6 +30,7 @@ FloatingWindow::FloatingWindow (const juce::String& windowId, const juce::String
     maxButton.setTooltip ("Maximize or restore (double-click the title bar)");
     closeButton.setTooltip ("Close");
     pinButton.onClick = [this] { if (onPin) onPin(); };
+    pinButton.getProperties().set ("guide", "win-pin"); // the tours' pin target (the first showing one)
     maxButton.onClick = [this] { if (onMax) onMax(); };
     closeButton.onClick = [this] { if (onClose) onClose(); };
     setTitle (windowTitle);
