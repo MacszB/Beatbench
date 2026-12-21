@@ -32,6 +32,7 @@ public:
     juce::var get (const juce::String& key) const; // the user's value, else the default
     void set (const juce::String& key, const juce::var& value);
     void resetAll();
+    void detach() { file = juce::File(); } // keep the values, never write them (the self-tests)
     std::function<void (const juce::String& key)> onChange; // "*" after resetAll
 
     const std::vector<Section>& sections() const noexcept { return secs; }

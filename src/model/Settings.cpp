@@ -83,6 +83,8 @@ juce::var Settings::get (const juce::String& key) const
 
 void Settings::set (const juce::String& key, const juce::var& value)
 {
+    if (const auto* v = values.getVarPointer (key); v != nullptr && *v == value)
+        return; // unchanged: no write to disk (some callers set the same value many times a second)
     values.set (key, value);
     save();
     if (onChange)

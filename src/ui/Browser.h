@@ -47,6 +47,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
@@ -74,6 +75,8 @@ private:
 
     juce::TextEditor search;
     juce::ScrollBar scroll { true };
+    int panFromY = -1;      // a middle-drag moving the list (B.pan)
+    double panStart = 0;
     std::vector<Row> rows;
     std::set<juce::String> open;
     juce::var project;

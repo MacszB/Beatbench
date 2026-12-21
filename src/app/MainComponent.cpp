@@ -98,7 +98,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             persist = false;
     const auto selfTestData = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-selftest-data");
     if (! persist)
+    {
         selfTestData.deleteRecursively();
+        settings.detach(); // (they read your settings but never write them)
+    }
     workspace.persist = persist;
     addAndMakeVisible (toolbar);
     addAndMakeVisible (workspace);
@@ -580,6 +583,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     for (juce::Component* c : std::initializer_list<juce::Component*> { &rack, &playlist, &roll, &mixerView, &browser, &samplerView })
         c->getProperties().set ("ownHints", true);
+    // middle-drag: these move themselves; any other scrolling panel is moved by viewportPan
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &rack, &playlist, &roll, &mixerView, &browser })
+        c->getProperties().set ("ownPan", true);
+    juce::Desktop::getInstance().addGlobalMouseListener (&viewportPan);
     toolbar.onSettings = [this] { showSettings(); };
     addChildComponent (settingsPanel);
     addChildComponent (toast);
@@ -2167,6 +2174,68 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         });
         juce::Timer::callAfterDelay (8500, [] { juce::JUCEApplicationBase::quit(); });
     }
+    // Beatbench.exe --pan-selftest: middle-drags of 300 events in the playlist, rack and piano roll (handler
+    // time per event, then one paint), and the app-wide pan on a scrolling panel; %TEMP%\beatbench-pan.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--pan-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            for (auto w : { "list", "rack", "roll", "sc" })
+                self->workspace.show (w);
+            juce::String rep;
+            const auto ev = [] (juce::Component& c, juce::Point<int> p, bool middle)
+            {
+                return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p.toFloat(),
+                                         middle ? juce::ModifierKeys (juce::ModifierKeys::middleButtonModifier) : juce::ModifierKeys(), 0, 0, 0, 0, 0, &c, &c,
+                                         juce::Time::getCurrentTime(), p.toFloat(), juce::Time::getCurrentTime(), 1, false);
+            };
+            for (auto [name, comp] : std::vector<std::pair<const char*, juce::Component*>> { { "playlist", &self->playlist }, { "channel rack", &self->rack }, { "piano roll", &self->roll } })
+            {
+                auto& c = *comp;
+                const juce::Point<int> p0 (c.getWidth() / 2, c.getHeight() / 2);
+                c.mouseDown (ev (c, p0, true));
+                const auto t0 = juce::Time::getHighResolutionTicks();
+                for (int i = 1; i <= 300; ++i)
+                    c.mouseDrag (ev (c, p0 + juce::Point<int> (-(i % 120), -(i % 90)), true));
+                const double perEvent = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000 / 300;
+                c.mouseUp (ev (c, p0, false));
+                juce::Image img (juce::Image::ARGB, std::max (1, c.getWidth()), std::max (1, c.getHeight()), true);
+                const auto t1 = juce::Time::getHighResolutionTicks();
+                {
+                    juce::Graphics g (img);
+                    c.paintEntireComponent (g, false);
+                }
+                rep << name << ": " << juce::String (perEvent * 1000, 0) << " us per drag event, a paint " << juce::String (juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t1) * 1000, 2) << " ms\n";
+            }
+            // a scrolling panel moved by the app-wide pan: the sidechain window's side list
+            std::function<juce::Viewport* (juce::Component&)> findView = [&findView] (juce::Component& c) -> juce::Viewport*
+            {
+                if (auto* v = dynamic_cast<juce::Viewport*> (&c); v != nullptr && v->getViewedComponent() != nullptr && v->getViewedComponent()->getHeight() > v->getHeight())
+                    return v;
+                for (auto* k : c.getChildren())
+                    if (auto* v = findView (*k))
+                        return v;
+                return nullptr;
+            };
+            if (auto* v = findView (self->sidechainView))
+            {
+                auto& inner = *v->getViewedComponent();
+                const int y0 = v->getViewPositionY();
+                const juce::Point<int> p (10, y0 + 10);
+                self->viewportPan.mouseDown (ev (inner, p, true));
+                self->viewportPan.mouseDrag (ev (inner, p - juce::Point<int> (0, 60), true));
+                self->viewportPan.mouseUp (ev (inner, p, false));
+                rep << "sidechain panel: middle-drag up 60 moved its view from " << y0 << " to " << v->getViewPositionY() << "\n";
+            }
+            else
+                rep << "sidechain panel: no scrolling panel found\n";
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-pan.txt").replaceWithText (rep);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
         juce::Timer::callAfterDelay (1000, []
@@ -2751,6 +2820,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    juce::Desktop::getInstance().removeGlobalMouseListener (&viewportPan);
     pluginWindows.clear(); // plug-in editors go before their plug-ins
     partListenAlive->store (-1); // a part preview still rendering stops
     juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);

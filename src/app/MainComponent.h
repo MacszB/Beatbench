@@ -3,6 +3,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include "vocals/Feedback.h"
+#include "ui/ViewportPan.h"
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
 #include "engine/LivePlayer.h"
@@ -222,6 +223,7 @@ private:
     bool vocalRecording = false;
     juce::String playingTake;                    // the take its play button started
     const AudioEngine::Clip* playingTakeClip = nullptr;
+    ui::ViewportPan viewportPan; // middle-drag pans any scrolling panel
     vocals::FeedbackWatch feedbackWatch; // a howl while recording (the mic hearing the speakers)
     bool feedbackSaid = false;
     int feedbackTick = 0;

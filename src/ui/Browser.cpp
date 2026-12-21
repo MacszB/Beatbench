@@ -416,6 +416,13 @@ void Browser::mouseExit (const juce::MouseEvent&)
 
 void Browser::mouseDown (const juce::MouseEvent& e)
 {
+    if (e.mods.isMiddleButtonDown())
+    {
+        panFromY = e.getScreenY();
+        panStart = scroll.getCurrentRangeStart();
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        return;
+    }
     const int i = rowAt (e.y);
     if (i < 0)
         return;
@@ -503,6 +510,11 @@ void Browser::mouseDown (const juce::MouseEvent& e)
 
 void Browser::mouseDrag (const juce::MouseEvent& e)
 {
+    if (panFromY >= 0)
+    {
+        scroll.setCurrentRangeStart (panStart - (e.getScreenY() - panFromY)); // (the list repaints when it moves)
+        return;
+    }
     // drag a sound onto the channel rack or a channel (text/bb-snd), sounds from My sounds onto the rack,
     // a channel or the sampler (text/bb-lib), or a pattern onto the playlist (text/bb-pat)
     if (e.getDistanceFromDragStart() < 6 || e.mods.isPopupMenu())
@@ -545,6 +557,15 @@ void Browser::mouseDrag (const juce::MouseEvent& e)
     }
     const juce::Point<int> offset (-8, -11);
     dc->startDragging (desc, this, juce::ScaledImage (img), true, &offset);
+}
+
+void Browser::mouseUp (const juce::MouseEvent&)
+{
+    if (panFromY >= 0)
+    {
+        panFromY = -1;
+        setMouseCursor (juce::MouseCursor::NormalCursor);
+    }
 }
 
 void Browser::mouseDoubleClick (const juce::MouseEvent& e)

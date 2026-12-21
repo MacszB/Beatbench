@@ -337,12 +337,7 @@ void ChannelRack::resized()
     }
     syncInspector();
     knobLayer.setBounds (0, barHeight, getWidth(), std::max (0, getHeight() - barHeight - inspHeight));
-    for (size_t i = 0; i < rows.size(); ++i)
-    {
-        const auto r = rowBounds (static_cast<int> (i)).translated (0, -barHeight); // (in the layer)
-        rows[i].pan->setBounds (r.withX (padX + ledW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
-        rows[i].vol->setBounds (r.withX (padX + ledW + gap + knobW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
-    }
+    placeRowKnobs();
 }
 
 void ChannelRack::paint (juce::Graphics& g)
@@ -836,13 +831,26 @@ void ChannelRack::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWh
     scrollRows (-juce::roundToInt (w.deltaY * 120));
 }
 
+void ChannelRack::placeRowKnobs()
+{
+    for (size_t i = 0; i < rows.size(); ++i)
+    {
+        const auto r = rowBounds (static_cast<int> (i)).translated (0, -barHeight); // (in the layer)
+        rows[i].pan->setBounds (r.withX (padX + ledW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
+        rows[i].vol->setBounds (r.withX (padX + ledW + gap + knobW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
+    }
+}
+
 void ChannelRack::scrollRows (int px)
 {
     // (the inspector bar covers the bottom: the last row scrolls up above it)
     const int content = static_cast<int> (rows.size()) * rowHeight + barHeight + 12 + inspHeight;
+    const int was = scrollY;
     scrollY = juce::jlimit (0, std::max (0, content - getHeight()), scrollY + px);
-    resized();
-    repaint();
+    if (scrollY == was)
+        return;
+    placeRowKnobs();
+    repaint (0, barHeight, getWidth(), std::max (0, getHeight() - barHeight - inspHeight)); // (the bars stay)
 }
 
 void ChannelRack::patternMenu (const juce::String& id)

@@ -33,8 +33,15 @@ PlaylistWindow::PlaylistWindow (model::ProjectState& st, Playlist& g, model::Set
     grid.follow = settings.get ("follow").isVoid() || static_cast<bool> (settings.get ("follow"));
     grid.onViewChange = [this]
     {
-        settings.set ("ltool", grid.tool);
-        refresh();
+        // scrolling and zooming (many times a second while dragging) only move the overview's box; a new
+        // tool updates the buttons and is remembered
+        if (settings.get ("ltool").toString() != grid.tool)
+        {
+            settings.set ("ltool", grid.tool);
+            refresh();
+        }
+        else
+            overview.repaint();
     };
 
     pattern.setTooltip ("The pattern you paint with. Click to pick another.");
