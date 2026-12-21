@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/PluginFx.h"
 #include "dsp/Biquad.h"
 #include "dsp/Compressor.h"
 #include "engine/VocalChain.h"
@@ -75,6 +76,11 @@ public:
     void setDrive (double d);
     double base() const noexcept { return driveBase; }
 
+    // VST3 effects after the EQ (set by the mixer each quantum), then a delay that lines this strip up
+    // with the one whose effects delay it most (latency compensation)
+    const FxChain* fx = nullptr;
+    int comp = 0;
+
     // Processes one quantum (n <= 128) of `input` (then clears it) and adds to the buses.
     void process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay) noexcept;
 
@@ -84,6 +90,8 @@ private:
     double xover = 0;
     float bandL[2][quantum] {}, bandH[2][quantum] {};
     std::map<int, std::vector<float>> curveCache; // driveCurve's cache, keyed by round(d * 200)
+    std::vector<float> compL, compR; // the compensation delay's ring (made on first use)
+    int compPos = 0;
 };
 
 class Mixer
@@ -122,6 +130,10 @@ public:
     // the automatic sidechain (audio.js ascSync / ascHit)
     void ascHit (double t, double v, bool fixed);
     void setAscBypass (bool on); // held bypass: hear the mix without it
+    // VST3 effects (Phase 9): the strips' and the master's chains. Render thread (the live player hands
+    // over the app's map); the snapshot is kept until the next one.
+    void setFx (std::shared_ptr<const FxChains> chains) { fxChains = std::move (chains); }
+    int fxLatency() const noexcept { return fxMax; } // the most any strip's effects delay it
     // the latest dip at time t (not after it ended): its phase 0..1 and level; false when none
     bool ascNowAt (double t, double& phase, double& lvl) const noexcept;
     // a vocal track's live chain (audio.js vchain), made in sync; null for other channels
@@ -172,6 +184,9 @@ private:
     float ascCtl[quantum] {}, ascScratch[quantum] {};
     std::map<juce::String, std::vector<float>> ascMods;
     std::map<juce::String, std::unique_ptr<VocalChain>> vchains;
+    std::shared_ptr<const FxChains> fxChains;
+    int fxMax = 0;
+    const FxChain* currentMasterFx = nullptr;
 };
 
 // The curves audio.js builds (driveCurve, clipCurve).

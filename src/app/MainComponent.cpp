@@ -285,6 +285,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     samplerView.onDropSound = [this] (const juce::String& snd, const juce::String& chId) { bounceSoundInto (snd, chId); };
     rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     rack.onShowPlugin = [this] (const juce::String& chId) { showPluginWindow (chId); };
+    mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
     rack.extendAddMenu = [this] (juce::PopupMenu& m)
     {
         // the VST3 instruments found (Settings > Plug-ins scans for them)
@@ -1186,8 +1187,33 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 if (auto pv = self->pluginVoices.find (chId); pv != self->pluginVoices.end())
                     *rep << "made again, Level: " << pv->second->instance().getParameters()[0]->getCurrentValueAsText() << " (set to 1.5)\n";
                 self->pluginWindows.clear();
-                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-selftest.txt").replaceWithText (*rep);
-                juce::JUCEApplicationBase::quit();
+                // an effect on the synth's strip, and one on the master
+                juce::String gainId;
+                for (auto& d : self->pluginCatalog->effects())
+                    if (d.name == "BB Test Gain")
+                        gainId = d.createIdentifierString();
+                self->addEffect (chId, gainId);
+                self->addEffect ("master", gainId);
+                *rep << "effects: " << self->fxSlots.size() << " slots made; the synth's strip has "
+                     << js::get (model::chan (self->state.project(), chId), "fx").size() << ", the master " << js::get (self->state.project(), "masterFx").size() << "\n";
+                if (! self->workspace.layout().win ("mix").open)
+                    self->workspace.toggle ("mix");
+                self->mixerView.refresh();
+                self->selfTestPeak = 0;
+                self->togglePlay();
+                juce::Timer::callAfterDelay (1200, [self, rep]
+                {
+                    if (self == nullptr)
+                        return;
+                    *rep << "peak with the effects: " << juce::String (self->selfTestPeak, 3) << "\n";
+                    self->togglePlay();
+                    juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-mixer.png"));
+                    out.setPosition (0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream (self->mixerView.createComponentSnapshot (self->mixerView.getLocalBounds()), out);
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-selftest.txt").replaceWithText (*rep);
+                    juce::JUCEApplicationBase::quit();
+                });
             });
         });
     }
@@ -2127,7 +2153,8 @@ void MainComponent::timerCallback()
         // plug-ins the renderer has let go of are freed here, on the message thread
         const double nowMs = juce::Time::getMillisecondCounterHiRes();
         retiredPlugins.erase (std::remove_if (retiredPlugins.begin(), retiredPlugins.end(), [nowMs] (const auto& r) { return r.first < nowMs; }), retiredPlugins.end());
-        if (! pluginVoices.empty() && engine.getSampleRate() > 0 && engine.getSampleRate() != pluginRate)
+        retiredFx.erase (std::remove_if (retiredFx.begin(), retiredFx.end(), [nowMs] (const auto& r) { return r.first < nowMs; }), retiredFx.end());
+        if ((! pluginVoices.empty() || ! fxSlots.empty()) && engine.getSampleRate() > 0 && engine.getSampleRate() != pluginRate)
             syncPlugins(); // a new sample rate: the plug-ins are made again for it
     }
     // the recording: emptied often, so takes can be as long as you like
@@ -3949,18 +3976,12 @@ void MainComponent::syncPlugins()
             if (! desc)
                 continue; // not on this computer: the channel keeps its state and stays silent
             juce::String err;
-            auto inst = vst3.createInstanceFromDescription (*desc, sr, 128, err);
+            auto inst = makePlugin (plug, sr, err);
             if (inst == nullptr)
             {
                 toast.show (js::get (c, "name").toString() + ": the plug-in could not be loaded (" + err + ")");
                 continue;
             }
-            juce::MemoryBlock mb;
-            if (const auto st = js::get (plug, "state").toString(); st.isNotEmpty() && mb.fromBase64Encoding (st))
-                inst->setStateInformation (mb.getData(), static_cast<int> (mb.getSize()));
-            inst->enableAllBuses();
-            inst->setRateAndBufferSizeDetails (sr, 128);
-            inst->prepareToPlay (sr, 128);
             next[id] = std::make_shared<engine::PluginVoice> (std::move (inst));
         }
     for (auto& [id, pv] : pluginVoices)
@@ -3970,11 +3991,189 @@ void MainComponent::syncPlugins()
             pluginWindows.erase (id);
             retiredPlugins.emplace_back (juce::Time::getMillisecondCounterHiRes() + 2000, pv);
         }
+    syncFx (rateChanged);
     if (! changed)
         return;
     pluginVoices = next;
     pluginKeyOf = keys;
     live.setPlugins (std::make_shared<const engine::PluginVoices> (pluginVoices));
+}
+
+std::unique_ptr<juce::AudioPluginInstance> MainComponent::makePlugin (const juce::var& plug, double sr, juce::String& err)
+{
+    // from the catalogue entry, with the saved state, prepared at the device rate in blocks of 128
+    const auto desc = pluginCatalog->find (js::get (plug, "id").toString());
+    if (! desc)
+    {
+        err = "not on this computer";
+        return {};
+    }
+    auto inst = vst3.createInstanceFromDescription (*desc, sr, 128, err);
+    if (inst == nullptr)
+        return {};
+    juce::MemoryBlock mb;
+    if (const auto st = js::get (plug, "state").toString(); st.isNotEmpty() && mb.fromBase64Encoding (st))
+        inst->setStateInformation (mb.getData(), static_cast<int> (mb.getSize()));
+    inst->enableAllBuses();
+    inst->setRateAndBufferSizeDetails (sr, 128);
+    inst->prepareToPlay (sr, 128);
+    return inst;
+}
+
+void MainComponent::syncFx (bool rateChanged)
+{
+    // each strip's slots (a channel's fx, the project's masterFx) as chains of instances; a slot keeps
+    // its instance while it stays; its bypass follows the project
+    const double sr = pluginRate;
+    auto& S = state.project();
+    std::vector<std::pair<juce::String, juce::var>> strips;
+    if (auto* chans = js::get (S, "channels").getArray())
+        for (auto& c : *chans)
+            if (js::get (c, "fx").isArray() && js::get (c, "fx").size() > 0)
+                strips.emplace_back (js::get (c, "id").toString(), js::get (c, "fx"));
+    if (js::get (S, "masterFx").isArray() && js::get (S, "masterFx").size() > 0)
+        strips.emplace_back ("master", js::get (S, "masterFx"));
+    juce::String sig = juce::String (sr);
+    for (auto& [id, list] : strips)
+    {
+        sig << "|" << id << ":";
+        for (auto& slot : *list.getArray())
+            sig << js::get (slot, "uid").toString() << ",";
+    }
+    // bypass switches never need new instances
+    for (auto& [id, list] : strips)
+        for (auto& slot : *list.getArray())
+            if (auto it = fxSlots.find (js::get (slot, "uid").toString()); it != fxSlots.end())
+                it->second->bypass = js::truthy (js::get (slot, "bypass"));
+    if (sig == fxSignature && ! rateChanged)
+        return;
+    fxSignature = sig;
+    auto chains = std::make_shared<engine::FxChains>();
+    std::map<juce::String, std::shared_ptr<engine::PluginFx>> keep;
+    for (auto& [id, list] : strips)
+        for (auto& slot : *list.getArray())
+        {
+            const auto uid = js::get (slot, "uid").toString();
+            std::shared_ptr<engine::PluginFx> fx;
+            if (auto it = fxSlots.find (uid); it != fxSlots.end() && ! rateChanged)
+                fx = it->second;
+            else
+            {
+                juce::String err;
+                auto inst = makePlugin (slot, sr, err);
+                if (inst == nullptr)
+                    continue; // missing here: the slot keeps its state and is skipped
+                fx = std::make_shared<engine::PluginFx> (std::move (inst));
+            }
+            fx->bypass = js::truthy (js::get (slot, "bypass"));
+            keep[uid] = fx;
+            (*chains)[id].slots.push_back (fx);
+        }
+    for (auto& [uid, fx] : fxSlots)
+        if (keep.count (uid) == 0 || keep[uid] != fx)
+        {
+            pluginWindows.erase ("fx:" + uid);
+            retiredFx.emplace_back (juce::Time::getMillisecondCounterHiRes() + 2000, fx);
+        }
+    fxSlots = keep;
+    live.setFx (chains);
+}
+
+void MainComponent::addEffect (const juce::String& stripId, const juce::String& pluginId)
+{
+    const auto desc = pluginCatalog->find (pluginId);
+    if (! desc)
+        return;
+    edit ([&] (juce::var& S)
+    {
+        auto slot = js::obj ({ { "uid", juce::Uuid().toString().substring (0, 8) }, { "id", pluginId }, { "name", desc->name }, { "state", "" }, { "bypass", false } });
+        auto list = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
+        if (! list.isArray())
+        {
+            list = juce::Array<juce::var>();
+            if (stripId == "master")
+                js::set (S, "masterFx", list);
+            else
+                js::set (model::chan (S, stripId), "fx", list);
+            list = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
+        }
+        list.getArray()->add (slot);
+    });
+    toast.show (desc->name + " added to " + (stripId == "master" ? juce::String ("the master") : js::get (model::chan (state.project(), stripId), "name").toString()), [this] { undo (false); });
+}
+
+void MainComponent::effectMenu (const juce::String& stripId, juce::Component* near)
+{
+    // a strip's effect slots: each with its window, bypass, order and removal; and + Add effect
+    const auto list = stripId == "master" ? js::get (state.project(), "masterFx") : js::get (model::chan (state.project(), stripId), "fx");
+    juce::PopupMenu m;
+    m.addSectionHeader (stripId == "master" ? juce::String ("Master effects") : js::get (model::chan (state.project(), stripId), "name").toString() + " effects");
+    const int n = list.isArray() ? list.size() : 0;
+    const auto change = [this, stripId] (std::function<void (juce::Array<juce::var>&)> f)
+    {
+        edit ([&] (juce::var& S)
+        {
+            auto l = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
+            if (auto* a = l.getArray())
+                f (*a);
+        });
+    };
+    for (int i = 0; i < n; ++i)
+    {
+        const auto slot = list[i];
+        const auto uid = js::get (slot, "uid").toString();
+        const bool off = js::truthy (js::get (slot, "bypass"));
+        const bool here = fxSlots.count (uid) != 0;
+        juce::PopupMenu sub;
+        sub.addItem ("Show its window", here, false, [this, uid, name = js::get (slot, "name").toString()]
+        {
+            auto it = fxSlots.find (uid);
+            if (it == fxSlots.end())
+                return;
+            const auto key = "fx:" + uid;
+            if (auto w = pluginWindows.find (key); w != pluginWindows.end())
+            {
+                w->second->toFront (true);
+                return;
+            }
+            auto* ed = it->second->instance().createEditorAndMakeActive();
+            if (ed == nullptr)
+            {
+                toast.show ("This plug-in has no window of its own");
+                return;
+            }
+            struct Win final : juce::DocumentWindow
+            {
+                Win (const juce::String& t, std::function<void()> closed) : DocumentWindow (t, juce::Colour (0xff1b1f26), DocumentWindow::closeButton), onClosed (std::move (closed)) {}
+                void closeButtonPressed() override { onClosed(); }
+                std::function<void()> onClosed;
+            };
+            auto w = std::make_unique<Win> (name, [this, key] { juce::MessageManager::callAsync ([this, key] { syncPluginStates(); pluginWindows.erase (key); }); });
+            w->setUsingNativeTitleBar (true);
+            w->setContentOwned (ed, true);
+            w->setAlwaysOnTop (true);
+            w->centreWithSize (w->getWidth(), w->getHeight());
+            w->setVisible (true);
+            pluginWindows[key] = std::move (w);
+        });
+        sub.addItem (off ? "Switch on" : "Bypass", [change, i] { change ([i] (auto& a) { js::set (a.getReference (i), "bypass", ! js::truthy (js::get (a[i], "bypass"))); }); });
+        sub.addItem ("Move up", i > 0, false, [change, i] { change ([i] (auto& a) { a.swap (i, i - 1); }); });
+        sub.addItem ("Move down", i + 1 < n, false, [change, i] { change ([i] (auto& a) { a.swap (i, i + 1); }); });
+        sub.addItem ("Remove", [change, i] { change ([i] (auto& a) { a.remove (i); }); });
+        m.addSubMenu (juce::String (i + 1) + ". " + js::get (slot, "name").toString() + (off ? "  (bypassed)" : here ? juce::String() : "  (missing)"), sub);
+    }
+    juce::PopupMenu add;
+    auto fx = pluginCatalog->effects();
+    std::sort (fx.begin(), fx.end(), [] (const auto& a, const auto& b) { return a.name.compareIgnoreCase (b.name) < 0; });
+    for (auto& d : fx)
+        add.addItem (d.name + (d.manufacturerName.isNotEmpty() ? "  (" + d.manufacturerName + ")" : juce::String()), [this, stripId, pid = d.createIdentifierString()] { addEffect (stripId, pid); });
+    if (! fx.empty())
+        add.addSeparator();
+    add.addItem (fx.empty() ? "Scan for plug-ins..." : "Plug-in settings...", [this] { settingsPanel.showSection ("plug"); settingsPanel.setVisible (true); settingsPanel.toFront (true); });
+    if (n > 0)
+        m.addSeparator();
+    m.addSubMenu ("+ Add effect", add);
+    m.showMenuAsync (near != nullptr ? juce::PopupMenu::Options().withTargetComponent (near) : juce::PopupMenu::Options().withMousePosition());
 }
 
 void MainComponent::syncPluginStates()
@@ -3988,6 +4187,21 @@ void MainComponent::syncPluginStates()
         pv->instance().getStateInformation (mb);
         js::set (plug, "state", mb.toBase64Encoding());
     }
+    // the effect slots
+    auto& S = state.project();
+    std::vector<juce::var> lists { js::get (S, "masterFx") };
+    if (auto* chans = js::get (S, "channels").getArray())
+        for (auto& c : *chans)
+            lists.push_back (js::get (c, "fx"));
+    for (auto& l : lists)
+        if (auto* a = l.getArray())
+            for (auto& slot : *a)
+                if (auto it = fxSlots.find (js::get (slot, "uid").toString()); it != fxSlots.end())
+                {
+                    juce::MemoryBlock mb;
+                    it->second->instance().getStateInformation (mb);
+                    js::set (slot, "state", mb.toBase64Encoding());
+                }
 }
 
 void MainComponent::addPluginChannel (const juce::String& pluginId)

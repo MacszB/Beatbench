@@ -224,6 +224,14 @@ private:
     void syncPlugins();
     void syncPluginStates();                                // each plug-in's state into the project (before saving)
     void addPluginChannel (const juce::String& pluginId);
+    // the mixer's effect slots: slot uid -> its instance; the strips' chains handed to the live player
+    std::map<juce::String, std::shared_ptr<engine::PluginFx>> fxSlots;
+    std::vector<std::pair<double, std::shared_ptr<engine::PluginFx>>> retiredFx;
+    juce::String fxSignature;
+    void syncFx (bool rateChanged);
+    std::unique_ptr<juce::AudioPluginInstance> makePlugin (const juce::var& slotOrPlug, double sampleRate, juce::String& err);
+    void addEffect (const juce::String& stripId, const juce::String& pluginId); // a channel id, or "master"
+    void effectMenu (const juce::String& stripId, juce::Component* near);
     void showPluginWindow (const juce::String& channelId);
     std::map<juce::String, std::unique_ptr<juce::DocumentWindow>> pluginWindows;
     ui::SamplerView samplerView { state, library };

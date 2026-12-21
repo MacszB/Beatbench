@@ -18,6 +18,9 @@ juce::Colour hex (const juce::String& s) { return juce::Colour::fromString ("ff"
 
 MixerView::MixerView (model::ProjectState& st) : state (st)
 {
+    effectsBtn.setTooltip ("VST3 effects on the selected strip (or the master), after its EQ: add, bypass, reorder, open their windows");
+    effectsBtn.onClick = [this] { if (onEffects) onEffects (selected, &effectsBtn); };
+    addAndMakeVisible (effectsBtn);
     clipMode.addItem ("Out (no clipper)", 1);
     clipMode.addItem ("Soft clip", 2);
     clipMode.addItem ("Hard clip", 3);
@@ -221,6 +224,14 @@ void MixerView::rebuild()
 
 void MixerView::rebuildFx()
 {
+    {
+        // how many effects the selected strip has
+        const auto& S = state.project();
+        const auto list = selected == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, selected), "fx");
+        const int n = list.isArray() ? list.size() : 0;
+        effectsBtn.setButtonText (n > 0 ? "Plug-in effects (" + juce::String (n) + ")" : juce::String ("Plug-in effects"));
+    }
+
     // the selected strip's effects (rack.js fx): rebuilt when the selection changes, else only updated
     auto& S = state.project();
     const bool master = selected == "master";
@@ -375,6 +386,7 @@ void MixerView::resized()
     // below the strips: the spectrum (and EQ curve), the knobs in rows of five, then the side panel
     const int x0 = 16, y1 = stripH + 24 + 8 + 26;
     eqBox = { x0, y1, 250, 110 };
+    effectsBtn.setBounds (x0, y1 + 118, 250, 26);
     for (size_t i = 0; i < fx.size(); ++i)
         fx[i].knob->setBounds (x0 + 266 + static_cast<int> (i % 5) * 64 + 14, y1 + static_cast<int> (i / 5) * 64, 36, 36);
     sideArea = { x0 + 266 + 5 * 64 + 16, y1 - 26, std::max (260, getWidth() - (x0 + 266 + 5 * 64 + 16) - 16), 260 };

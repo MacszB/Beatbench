@@ -37,6 +37,7 @@ void LivePlayer::prepare (double sampleRate)
     {
         const std::scoped_lock g (pluginLock);
         pluginsChanged = true; // the new voices get the plug-ins too
+        fxChanged = true;
     }
     {
         const std::scoped_lock guard (lock);
@@ -67,6 +68,13 @@ void LivePlayer::setPlugins (std::shared_ptr<const PluginVoices> p)
     const std::scoped_lock g (pluginLock);
     pendingPlugins = std::move (p);
     pluginsChanged = true;
+}
+
+void LivePlayer::setFx (std::shared_ptr<const FxChains> fx)
+{
+    const std::scoped_lock g (pluginLock);
+    pendingFx = std::move (fx);
+    fxChanged = true;
 }
 
 void LivePlayer::play()
@@ -218,6 +226,11 @@ void LivePlayer::renderOne()
         {
             voices->setPlugins (pendingPlugins);
             pluginsChanged = false;
+        }
+        if (fxChanged)
+        {
+            mixer->setFx (pendingFx);
+            fxChanged = false;
         }
     }
     // the sidechain preview: while stopped and asked for, into the master bus

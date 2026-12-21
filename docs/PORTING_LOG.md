@@ -597,7 +597,18 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     thread 2 s later; a new device rate makes them again. syncPluginStates before save / autosave.
     + Add channel > Plug-ins; the channel menu's Show the plug-in's window (native editor window; JUCE
     snapshots can't picture it). PluginVoiceTests; --vst3-selftest <folder>.
-  - NEXT (3) effect slots on strips and the master, with latency compensation.
+  - DONE (3) effect slots: channel fx[] and the project's masterFx[] = {uid, id, name, state, bypass}.
+    engine/PluginFx (in place, n <= 128; bypass = the dry sound delayed by the plug-in's latency, as JUCE's
+    processBlockBypassed for hosted VST3 passes through undelayed); Mixer::setFx (FxChains snapshot via
+    LivePlayer): strips run their chain after EQ and drive, then a compensation delay (fxMax - own
+    latency, a 32768-sample ring made on first use) so every strip stays in time; the master's chain runs
+    after the width stage, before the glue, clipper and limiter. KNOWN: the duck and automation are not
+    delayed with the audio (off by a strip's own latency); master effects' latency is not compensated.
+    The app (syncFx inside syncPlugins) reuses a slot's instance while it stays; the mixer's Plug-in
+    effects button (the selected strip or the master) opens the menu: + Add effect, each slot's window,
+    Bypass, Move up / down, Remove. PluginFxTests; --vst3-selftest adds effects too.
+  - NEXT (4) projects and export: .bbz carries plug-in state already (it is in the project JSON); export
+    must make its own instances from the saved state and render offline.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

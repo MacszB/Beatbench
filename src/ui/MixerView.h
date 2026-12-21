@@ -25,6 +25,7 @@ public:
     std::function<void (const juce::String& message)> onToast;
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
+    std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
     void refresh();
 
     void paint (juce::Graphics&) override;
@@ -65,6 +66,7 @@ private:
     std::vector<Strip> strips;
     std::vector<FxKnob> fx;
     juce::String selected = "master", fxFor;
+    juce::TextButton effectsBtn { "Plug-in effects" };
     juce::ComboBox clipMode;
 };
 // The mixer in a scroll view (the window can be shorter than the strips and the effects below them).

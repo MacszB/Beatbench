@@ -127,6 +127,28 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
     mid.process (io, io, 2, n);
     hi.process (io, io, 2, n);
     drive.process (io, io, 2, n);
+    // VST3 effects, then the delay that keeps this strip in time with the most delayed one
+    if (fx != nullptr)
+        for (auto& s : fx->slots)
+            s->process (input.l, input.r, n);
+    if (comp > 0)
+    {
+        if (compL.empty())
+        {
+            compL.assign (1 << 15, 0.0f); // (made once, on the first quantum that needs it)
+            compR.assign (1 << 15, 0.0f);
+        }
+        const int mask = (1 << 15) - 1, d = std::min (comp, mask);
+        for (int i = 0; i < n; ++i)
+        {
+            compL[static_cast<size_t> (compPos)] = input.l[i];
+            compR[static_cast<size_t> (compPos)] = input.r[i];
+            const auto k = static_cast<size_t> ((compPos - d) & mask);
+            input.l[i] = compL[k];
+            input.r[i] = compR[k];
+            compPos = (compPos + 1) & mask;
+        }
+    }
 
     float g[quantum];
     dk.process (g, n, ascBand == 0 ? ascMod : nullptr);
@@ -522,6 +544,28 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     dlyIn.clear (n);
     if (! ascTg.empty())
         ascControl (n);
+    {
+        // the effects: each strip's chain, and how much each must wait for the most delayed one
+        const FxChain* masterFx = nullptr;
+        fxMax = 0;
+        if (fxChains != nullptr)
+            for (auto& [id, ch] : *fxChains)
+                if (id != "master")
+                    fxMax = std::max (fxMax, ch.latency());
+        for (auto& [id, s] : strips)
+        {
+            const FxChain* c = nullptr;
+            if (fxChains != nullptr)
+                if (auto it = fxChains->find (id); it != fxChains->end())
+                    c = &it->second;
+            s->fx = c;
+            s->comp = fxMax - (c != nullptr ? c->latency() : 0);
+        }
+        if (fxChains != nullptr)
+            if (auto it = fxChains->find ("master"); it != fxChains->end())
+                masterFx = &it->second;
+        currentMasterFx = masterFx;
+    }
     for (auto& [id, s] : strips)
         s->process (n, masterIn, revIn, dlyIn);
 
@@ -556,6 +600,10 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
         scratch.l[i] = ll[i] * l + rl[i] * r;
         scratch.r[i] = lr[i] * l + rr[i] * r;
     }
+    // the master's VST3 effects, before Beatbench's own glue, clipper and limiter
+    if (currentMasterFx != nullptr)
+        for (auto& s : currentMasterFx->slots)
+            s->process (scratch.l, scratch.r, n);
     if (! bypassDynamics)
         glue.process (scratch.channels(), scratch.channels(), 2, n);
     cpre.process (g, n);
