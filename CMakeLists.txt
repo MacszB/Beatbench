@@ -172,6 +172,8 @@ add_library(bb_engine STATIC
     src/midi/LiveMidiInput.h
     src/sidechain/Autopilot.cpp
     src/sidechain/Autopilot.h
+    src/vocals/Feedback.cpp
+    src/vocals/Feedback.h
     src/vocals/TakeStore.cpp
     src/vocals/TakeStore.h
     src/vocals/VocalProcessor.cpp

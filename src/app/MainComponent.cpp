@@ -2914,6 +2914,32 @@ void MainComponent::updateMic()
     micError = openMic (name);
 }
 
+void MainComponent::watchFeedback()
+{
+    // the newest input of the take (the louder input when there are two)
+    const auto& a = vrec.counting ? vrec.pre : vrec.raw;
+    const auto& b = vrec.counting ? vrec.pre2 : vrec.raw2;
+    constexpr int n = 4096;
+    const auto rmsOf = [] (const std::vector<float>& v) { double s = 0; for (size_t i = v.size() - n; i < v.size(); ++i) s += v[i] * v[i]; return s; };
+    if (a.size() < n)
+        return;
+    const auto& src = b.size() >= n && rmsOf (b) > rmsOf (a) ? b : a;
+    const double sr = mic != nullptr ? mic->getCurrentSampleRate() : std::max (8000.0, engine.getSampleRate());
+    if (! feedbackWatch.update (vocals::howl (src.data() + src.size() - n, n, sr), 8.0 / 30) || feedbackSaid)
+        return;
+    feedbackSaid = true; // (once a take)
+    const bool wasMonitoring = static_cast<bool> (settings.get ("vocMon"));
+    if (wasMonitoring)
+    {
+        settings.set ("vocMon", false); // the monitor can be what feeds back: off at once
+        engine.setMonitoring (false);
+        vocalView.refresh();
+    }
+    toast.show ("Feedback: the mic is hearing the speakers (a howl at " + juce::String (juce::roundToInt (feedbackWatch.frequency())) + " Hz). "
+                + (wasMonitoring ? juce::String ("Monitoring is off now. ") : juce::String())
+                + "Use headphones or turn the speakers down; if your audio interface monitors the mic itself (a Direct monitor switch or a MIX knob), turn that towards the computer.");
+}
+
 juce::int64 MainComponent::projectHash() const { return model::projectToJson (state.project()).hashCode64(); }
 
 void MainComponent::markSaved()
@@ -2956,7 +2982,11 @@ void MainComponent::timerCallback()
     }
     // the recording: emptied often, so takes can be as long as you like
     if (vocalRecording)
+    {
         engine.takeRecorded (vrec.counting ? vrec.pre : vrec.raw, vrec.counting ? vrec.pre2 : vrec.raw2);
+        if (++feedbackTick % 8 == 0)
+            watchFeedback();
+    }
     const auto peak = engine.getOutputPeak();
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
@@ -4417,6 +4447,8 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         // count-in: the room on its own (for noise clean-up), then the song plays and the take begins
         vocalRecording = true;
         vrec = {};
+        feedbackWatch.reset();
+        feedbackSaid = false;
         vrec.channel = chId;
         vrec.counting = true;
         const auto chv = model::chan (state.project(), chId);

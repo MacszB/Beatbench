@@ -2,6 +2,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "vocals/Feedback.h"
 #include "app/SoundAbPanel.h"
 #include "engine/AudioEngine.h"
 #include "engine/LivePlayer.h"
@@ -219,6 +220,10 @@ private:
     juce::String armedTrack() const; // the armed audio track, or ""
     void syncArm();                  // its input to the live player (heard through its strip)
     bool vocalRecording = false;
+    vocals::FeedbackWatch feedbackWatch; // a howl while recording (the mic hearing the speakers)
+    bool feedbackSaid = false;
+    int feedbackTick = 0;
+    void watchFeedback();
     void runAutopilot();
     juce::String autopilotSig;
     int autopilotWait = -1, autopilotTick = 0;

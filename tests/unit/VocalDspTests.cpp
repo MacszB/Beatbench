@@ -136,3 +136,36 @@ TEST_CASE ("the key of a melody", "[vdsp]")
     CHECK (k->key == 7);
     CHECK (! k->minor);
 }
+
+#include "vocals/Feedback.h"
+
+TEST_CASE ("Feedback: a held pure tone is a howl, a sung note with overtones is not", "[vocals]")
+{
+    constexpr double sr = 48000;
+    constexpr int n = 4096;
+    std::vector<float> tone (n), voice (n);
+    for (int i = 0; i < n; ++i)
+    {
+        tone[static_cast<size_t> (i)] = .4f * static_cast<float> (std::sin (2 * 3.14159265358979 * 3094 * i / sr));
+        double v = 0; // a voice-like note: 220 Hz and 12 overtones, a little noise
+        for (int h = 1; h <= 12; ++h)
+            v += .3 / h * std::sin (2 * 3.14159265358979 * 220 * h * i / sr);
+        static unsigned seed = 1; // breath and room noise, as a real mic has (about -32 dB)
+        seed = seed * 1664525u + 1013904223u;
+        voice[static_cast<size_t> (i)] = static_cast<float> (v + .05 * ((seed >> 8) / 16777216.0 - .5));
+    }
+    const auto ht = bb::vocals::howl (tone.data(), n, sr);
+    CHECK (std::abs (ht.freq - 3094) < 20);
+    CHECK (ht.tonality > 400);
+    bb::vocals::FeedbackWatch w;
+    bool said = false;
+    for (int i = 0; i < 4; ++i)
+        said = w.update (ht, .25);
+    CHECK (said);
+    bb::vocals::FeedbackWatch w2;
+    const auto hv = bb::vocals::howl (voice.data(), n, sr);
+    bool said2 = false;
+    for (int i = 0; i < 8; ++i)
+        said2 = said2 || w2.update (hv, .25);
+    CHECK_FALSE (said2);
+}
