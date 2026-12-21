@@ -175,7 +175,9 @@ add_library(bb_assistant STATIC
     src/assistant/Actions.cpp
     src/assistant/Actions.h
     src/assistant/Helper.cpp
-    src/assistant/Helper.h)
+    src/assistant/Helper.h
+    src/assistant/Providers.cpp
+    src/assistant/Providers.h)
 target_include_directories(bb_assistant PUBLIC src)
 target_link_libraries(bb_assistant PUBLIC bb_engine bb_model PRIVATE bb_data bb_warnings)
 
@@ -408,6 +410,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/VocalPresetsTests.cpp
         tests/unit/LookupTests.cpp
         tests/unit/AssistantTests.cpp
+        tests/unit/ProviderTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
