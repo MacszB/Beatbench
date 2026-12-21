@@ -136,20 +136,12 @@ void BeatbenchLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& 
     if (area.getWidth() <= 0)
         return;
     const auto text = button.getButtonText();
-    if (juce::GlyphArrangement::getStringWidth (f, text) > static_cast<float> (area.getWidth()) && text.trim().containsChar (' '))
-    {
-        // too wide for one line: two lines in a slightly smaller size when they fit the height (a single
-        // word can't wrap: it keeps its size)
-        const auto small = f.withHeight (f.getHeight() * .84f);
-        if (static_cast<float> (area.getHeight()) >= small.getHeight() * 2.05f)
-        {
-            g.setFont (small);
-            g.drawFittedText (text, area, juce::Justification::centred, 2, 1.0f);
-            return;
-        }
-    }
+    // never smaller: two lines at full size when the button is tall enough and the words wrap, else one
+    // line (an ellipsis if it must; such buttons are made wide enough instead)
     g.setFont (f);
-    g.drawFittedText (text, area, juce::Justification::centred, 1, 1.0f);
+    const bool twoLines = juce::GlyphArrangement::getStringWidth (f, text) > static_cast<float> (area.getWidth()) && text.trim().containsChar (' ')
+                          && static_cast<float> (area.getHeight()) >= f.getHeight() * 2.0f;
+    g.drawFittedText (text, area, juce::Justification::centred, twoLines ? 2 : 1, 1.0f);
 }
 
 void BeatbenchLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&)

@@ -189,9 +189,13 @@ juce::Rectangle<int> ChannelRack::stepBounds (int r, int s) const { return rowBo
 void ChannelRack::resized()
 {
     auto bar = getLocalBounds().removeFromTop (barHeight).reduced (10, 7);
+    // + Add channel keeps its width; the pattern's name gives way when the window is narrow
+    addChannel.setBounds (bar.removeFromRight (124));
+    bar.removeFromRight (8);
+    const int fixedW = 30 + 4 + 4 + 30 + 8 + 56 + 4 + 60 + 4 + 70 + 10 + 90 + 8 + 170 + 8 + 28;
     prevPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (4);
-    patName.setBounds (bar.removeFromLeft (150));
+    patName.setBounds (bar.removeFromLeft (juce::jlimit (70, 150, bar.getWidth() + 30 - fixedW)));
     bar.removeFromLeft (4);
     nextPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (8);
@@ -206,7 +210,6 @@ void ChannelRack::resized()
     grooveBox.setBounds (bar.removeFromLeft (170));
     bar.removeFromLeft (8);
     swingKnob->setBounds (bar.removeFromLeft (28));
-    addChannel.setBounds (bar.removeFromRight (130));
     auto bottom = getLocalBounds().removeFromBottom (inspHeight).reduced (12, 6);
     bottom.removeFromLeft (200); // the selected channel's name is drawn there
     for (auto& k : insp)

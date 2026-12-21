@@ -1733,6 +1733,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                              + juce::String (sum / ms.size(), 2) + " ms, median " + juce::String (ms[ms.size() / 2], 2) + " ms, worst " + juce::String (ms.back(), 2)
                              + " ms (60 frames a second allow 16.7 ms)\n";
                 juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r);
+                {
+                    // and the picture it painted (the whole window: for design checks)
+                    juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame.png"));
+                    out.setPosition (0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream (img, out);
+                }
                 if (self->live.isPlaying())
                     self->togglePlay();
                 juce::JUCEApplicationBase::quit();
