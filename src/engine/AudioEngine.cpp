@@ -93,13 +93,66 @@ void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
         keepAlive.pop_front();
 }
 
-void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,
+void AudioEngine::startRecording (int inputChannel)
+{
+    if (recRing.empty())
+    {
+        recRing.assign (48000 * 20, 0.0f); // 20 s of slack between the callback and the message thread
+        recFifo.setTotalSize (static_cast<int> (recRing.size()));
+    }
+    recFifo.reset();
+    recChannel = inputChannel;
+    recording = true;
+}
+
+void AudioEngine::takeRecorded (std::vector<float>& out)
+{
+    int s1, n1, s2, n2;
+    recFifo.prepareToRead (recFifo.getNumReady(), s1, n1, s2, n2);
+    out.insert (out.end(), recRing.begin() + s1, recRing.begin() + s1 + n1);
+    out.insert (out.end(), recRing.begin() + s2, recRing.begin() + s2 + n2);
+    recFifo.finishedRead (n1 + n2);
+}
+
+void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
                                                     float* const* outputChannelData,
                                                     int numOutputChannels,
                                                     int numSamples,
                                                     const juce::AudioIODeviceCallbackContext&)
 {
     renderBlock (outputChannelData, numOutputChannels, numSamples);
+    // the input: its level, and the recording
+    float pk = 0;
+    for (int c = 0; c < numInputs; ++c)
+        if (inputs[c] != nullptr)
+            for (int i = 0; i < numSamples; ++i)
+                pk = std::max (pk, std::abs (inputs[c][i]));
+    inputPeak.store (std::max (inputPeak.load (std::memory_order_relaxed), pk), std::memory_order_relaxed);
+    if (recording.load (std::memory_order_acquire) && numInputs > 0)
+    {
+        int s1, n1, s2, n2;
+        recFifo.prepareToWrite (numSamples, s1, n1, s2, n2);
+        const int ch = recChannel.load();
+        const auto at = [&] (int i)
+        {
+            if (ch >= 0 && ch < numInputs && inputs[ch] != nullptr)
+                return inputs[ch][i];
+            float v = 0;
+            int k = 0;
+            for (int c = 0; c < numInputs; ++c)
+                if (inputs[c] != nullptr)
+                {
+                    v += inputs[c][i];
+                    ++k;
+                }
+            return k > 0 ? v / static_cast<float> (k) : 0.0f;
+        };
+        for (int i = 0; i < n1; ++i)
+            recRing[static_cast<size_t> (s1 + i)] = at (i);
+        for (int i = 0; i < n2; ++i)
+            recRing[static_cast<size_t> (s2 + i)] = at (n1 + i);
+        recFifo.finishedWrite (n1 + n2);
+    }
 }
 
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
