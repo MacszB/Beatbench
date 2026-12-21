@@ -827,4 +827,207 @@ int harmInterval (double note, const juce::String& code, const std::array<bool, 
     }
     return x - base;
 }
+
+namespace
+{
+double blep (double t, double dt)
+{
+    if (t < dt)
+    {
+        t /= dt;
+        return t + t - t * t - 1;
+    }
+    if (t > 1 - dt)
+    {
+        t = (t - 1) / dt;
+        return t * t + t + t + 1;
+    }
+    return 0;
+}
+// stft with a second signal whose spectrum comes along (the vocoder's)
+std::vector<float> stft2 (const std::vector<float>& x, const std::vector<float>& x2, int n, int hop,
+                          const std::function<void (std::vector<double>&, std::vector<double>&, std::vector<double>&, std::vector<double>&)>& fn)
+{
+    std::vector<double> re2 (static_cast<size_t> (n)), im2 (static_cast<size_t> (n));
+    const auto w = sineWin (n);
+    long s = -n + hop;
+    const long N = static_cast<long> (x.size());
+    return stft (x, n, hop, [&] (std::vector<double>& re, std::vector<double>& im, int)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            const long j = s + i;
+            re2[static_cast<size_t> (i)] = j >= 0 && j < N && static_cast<size_t> (j) < x2.size() ? x2[static_cast<size_t> (j)] * w[static_cast<size_t> (i)] : 0;
+            im2[static_cast<size_t> (i)] = 0;
+        }
+        fft (re2, im2, false);
+        fn (re, im, re2, im2);
+        s += hop;
+    });
+}
+} // namespace
+
+std::vector<float> vocoder (const std::vector<float>& y, double sr, const std::vector<float>& f0, double hop, const std::vector<float>& shift)
+{
+    const size_t N = y.size();
+    const double hopS = hop * sr;
+    const long nF = static_cast<long> (f0.size());
+    std::vector<float> car (N);
+    Rng r { 7 };
+    std::vector<double> ft (static_cast<size_t> (nF));
+    for (long f = 0; f < nF; ++f)
+        ft[static_cast<size_t> (f)] = f0[static_cast<size_t> (f)] > 0 ? f0[static_cast<size_t> (f)] * std::pow (2.0, shift[static_cast<size_t> (f)] / 12) : 0;
+    double p1 = 0, p2 = 0, vs = 0, fr = 220;
+    for (size_t i = 0; i < N; ++i)
+    {
+        const long f = std::min (nF - 1, static_cast<long> (std::floor (static_cast<double> (i) / hopS)));
+        const double fz = nF > 0 ? ft[static_cast<size_t> (f)] : 0;
+        if (fz > 0)
+            fr += (fz - fr) * .02;
+        vs += ((fz > 0 ? 1 : 0) - vs) * .004;
+        const double d1 = std::min (.45, fr / sr), d2 = d1 / 2;
+        p1 += d1;
+        if (p1 >= 1)
+            p1 -= 1;
+        p2 += d2;
+        if (p2 >= 1)
+            p2 -= 1;
+        car[i] = static_cast<float> (((2 * p1 - 1 - blep (p1, d1)) + .3 * (2 * p2 - 1 - blep (p2, d2))) * vs + (r.next() * 2 - 1) * (1 - vs) * .7);
+    }
+    const int n = sr > 32000 ? 1024 : 512, H = n >> 1, SM = std::max (2, static_cast<int> (std::lround (260 / (sr / n))));
+    std::vector<double> cv (static_cast<size_t> (H + 2)), cc (static_cast<size_t> (H + 2));
+    return stft2 (car, y, n, n >> 2, [&] (std::vector<double>& re, std::vector<double>& im, std::vector<double>& re2, std::vector<double>& im2)
+    {
+        cv[0] = 0;
+        cc[0] = 0;
+        for (int i = 0; i <= H; ++i)
+        {
+            const auto I = static_cast<size_t> (i);
+            cv[I + 1] = cv[I] + std::hypot (re2[I], im2[I]);
+            cc[I + 1] = cc[I] + std::hypot (re[I], im[I]);
+        }
+        for (int i = 0; i <= H; ++i)
+        {
+            const int a = std::max (0, i - SM), z = std::min (H, i + SM);
+            const double g = (cv[static_cast<size_t> (z + 1)] - cv[static_cast<size_t> (a)]) / ((cc[static_cast<size_t> (z + 1)] - cc[static_cast<size_t> (a)]) + 1e-9);
+            re[static_cast<size_t> (i)] *= g;
+            im[static_cast<size_t> (i)] *= g;
+        }
+    });
+}
+
+Processed process (std::vector<float> x, double sr, const std::vector<float>& f0, const std::vector<float>& rms, double hop, const Tune& tune, const Fx& fx,
+                   const Harm& h, bool cleanOn, double breath, const std::array<bool, 12>& mask, const std::vector<Edit>& edits)
+{
+    if (cleanOn && breath > 0)
+        x = breaths (x, sr, f0, rms, hop, breath);
+    ShiftFx sfx { fx.pitch, fx.robot, fx.vib, fx.vibRate };
+    Processed out;
+    out.curve = shiftCurve (f0, hop, tune, mask, sfx, edits);
+    const auto& shift = out.curve.shift;
+    const double formant = std::pow (2.0, fx.formant / 12);
+    auto y = psola (x, sr, f0, hop, shift, formant);
+    const auto layer = [&] (double dv, double g)
+    {
+        auto sh = shift;
+        for (auto& q : sh)
+            q = static_cast<float> (q + dv);
+        const auto v = psola (x, sr, f0, hop, sh, formant);
+        for (size_t i = 0; i < y.size(); ++i)
+            y[i] += static_cast<float> (v[i] * g);
+    };
+    if (fx.octave > 0)
+        layer (-12, fx.octave * .75);
+    if (fx.octup > 0)
+        layer (12, fx.octup * .6);
+    // vocoder and whisper replace part of the voice, at the same loudness
+    const auto blend = [&y] (const std::vector<float>& w, double a)
+    {
+        double e1 = 0, e2 = 0;
+        for (size_t i = 0; i < y.size() && i < w.size(); i += 4)
+        {
+            e1 += y[i] * y[i];
+            e2 += w[i] * w[i];
+        }
+        const double g = e2 > 0 ? std::sqrt (e1 / e2) * .9 : 1;
+        for (size_t i = 0; i < y.size() && i < w.size(); ++i)
+            y[i] = static_cast<float> (y[i] * (1 - a) + w[i] * g * a);
+    };
+    if (fx.vocoder > 0)
+        blend (vocoder (y, sr, f0, hop, shift), fx.vocoder);
+    if (fx.whisper > 0)
+        blend (whisper (y), fx.whisper);
+    std::vector<juce::String> voices;
+    for (auto& c : { h.a, h.b })
+        if (c != "off" && c.isNotEmpty() && harmInterval (60, c, { true, true, true, true, true, true, true, true, true, true, true, true }) != 0)
+            voices.push_back (c);
+    if (! voices.empty())
+    {
+        // each voice sung twice (a little early or late, slightly off pitch, a touch different in size), one left, one right
+        auto L = y, R = y;
+        const size_t n = shift.size();
+        const auto pan = [] (double p) { return std::make_pair (std::cos ((p + 1) * pi / 4), std::sin ((p + 1) * pi / 4)); };
+        int vi = 0;
+        for (auto& code : voices)
+        {
+            std::vector<float> iv (n);
+            double cur = 0;
+            bool have = false;
+            for (size_t i = 0; i < n; ++i)
+            {
+                if (! std::isnan (out.curve.note[i]))
+                {
+                    const int t = harmInterval (out.curve.note[i], code, mask);
+                    cur = have ? cur + (t - cur) * .6 : t;
+                    have = true;
+                }
+                iv[i] = static_cast<float> (cur);
+            }
+            for (int cp = 0; cp < 2; ++cp)
+            {
+                Rng r { static_cast<uint32_t> (101 + vi * 17 + cp * 5) };
+                std::vector<float> hv (n);
+                double dv = 0, goal = 0;
+                for (size_t i = 0; i < n; ++i)
+                {
+                    if (i % 25 == 0)
+                        goal = (r.next() * 2 - 1) * h.loose * .2;
+                    dv += (goal - dv) * .08;
+                    hv[i] = static_cast<float> (shift[i] + iv[i] + dv);
+                }
+                const auto v = psola (x, sr, f0, hop, hv, formant * std::pow (2.0, (r.next() - .5) * h.loose * .9 / 12));
+                const auto delay = static_cast<size_t> (std::lround (sr * (.006 + h.loose * (.012 + r.next() * .02))));
+                const double side = (cp != 0 ? 1 : -1) * (vi != 0 ? -1 : 1) * (cp != 0 ? .6 + .4 * (voices.size() == 1 ? 1 : 0) : 1);
+                const auto [gl, gr] = pan (std::clamp (side * h.width, -1.0, 1.0));
+                const double g = h.level * .6 / std::sqrt (static_cast<double> (voices.size()));
+                for (size_t i = delay; i < y.size(); ++i)
+                {
+                    const double s = v[i - delay] * g;
+                    L[i] += static_cast<float> (s * gl);
+                    R[i] += static_cast<float> (s * gr);
+                }
+            }
+            ++vi;
+        }
+        y = L;
+        out.y2 = R;
+    }
+    // overlapping grains and layers can peak high: anything above 0.8 is rounded off
+    for (auto* z : { &y, &out.y2 })
+        for (auto& v : *z)
+        {
+            const float m = std::abs (v);
+            if (m > .8f)
+                v = (v < 0 ? -1.0f : 1.0f) * static_cast<float> (.8 + .19 * std::tanh ((m - .8) / .19));
+        }
+    out.y = std::move (y);
+    return out;
+}
+
+bool neutral (const Tune& tune, const Fx& fx, const Harm& h, bool cleanOn, double breath, bool hasEdits)
+{
+    const auto harmOn = [] (const juce::String& c) { return c == "+3" || c == "+4" || c == "+5" || c == "+6" || c == "+8" || c == "-3" || c == "-4" || c == "-5" || c == "-6" || c == "-8"; };
+    return ! tune.on && fx.pitch == 0 && fx.formant == 0 && fx.robot == 0 && fx.whisper == 0 && fx.vocoder == 0 && fx.octave == 0 && fx.octup == 0 && fx.vib == 0
+        && ! harmOn (h.a) && ! harmOn (h.b) && ! (cleanOn && breath > 0) && ! hasEdits;
+}
 } // namespace bb::dsp::vdsp

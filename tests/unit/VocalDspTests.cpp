@@ -86,3 +86,37 @@ TEST_CASE ("auto-tune pulls a flat note onto the scale and PSOLA moves the pitch
     std::sort (m.begin(), m.end());
     CHECK (std::abs (m[m.size() / 2] - 57) < .1);
 }
+
+TEST_CASE ("process: tuned, with a harmony a third up on both sides", "[vdsp]")
+{
+    const double sr = 44100;
+    std::vector<float> x (44100);
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const double ph = 2 * 3.14159265358979 * 220 * static_cast<double> (i) / sr;
+        x[i] = static_cast<float> (.3 * std::sin (ph) + .1 * std::sin (2 * ph));
+    }
+    const auto an = analyzePitch (x, sr);
+    std::array<bool, 12> cmaj {}; // C major
+    for (int pc : { 0, 2, 4, 5, 7, 9, 11 })
+        cmaj[static_cast<size_t> (pc)] = true;
+    CHECK (vdsp::harmInterval (57, "+3", cmaj) == 3); // A to C: a minor third in C major
+    CHECK (vdsp::harmInterval (60, "+3", cmaj) == 4); // C to E
+    vdsp::Harm h;
+    h.a = "+3";
+    const auto r = vdsp::process (x, sr, an.f0, an.rms, an.hop, {}, {}, h, false, 0, cmaj, {});
+    REQUIRE (r.y2.size() == x.size());
+    double dl = 0, dr = 0;
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        dl += std::abs (r.y[i]);
+        dr += std::abs (r.y2[i]);
+    }
+    CHECK (dl > 1000);
+    CHECK (dr > 1000);
+    CHECK (vdsp::neutral ({ false }, {}, {}, false, 0, false));
+    CHECK (! vdsp::neutral ({ false }, {}, h, false, 0, false));
+    // the vocoder and whisper make sound of the same length
+    CHECK (vdsp::vocoder (x, sr, an.f0, an.hop, std::vector<float> (an.f0.size(), 0.0f)).size() == x.size());
+    CHECK (vdsp::whisper (x).size() == x.size());
+}

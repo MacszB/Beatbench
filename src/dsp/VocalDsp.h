@@ -52,4 +52,14 @@ std::vector<float> breaths (const std::vector<float>& x, double sr, const std::v
 std::vector<float> whisper (const std::vector<float>& x);
 // V.harmInterval: semitones to the harmony voice ('+3', '-5', '+8'...): a scale step away, or fixed
 int harmInterval (double note, const juce::String& code, const std::array<bool, 12>& mask);
+// V.vocoder: the voice's tone colour played by a synth following the tuned melody (hiss where unvoiced)
+std::vector<float> vocoder (const std::vector<float>& y, double sr, const std::vector<float>& f0, double hop, const std::vector<float>& shift);
+
+// V.process: the whole offline part of a vocal. Settings as ch.vox (tune, fx, harm, clean).
+struct Harm { juce::String a = "off", b = "off"; double level = .55, width = .7, loose = .35; };
+struct Fx { double pitch = 0, formant = 0, robot = 0, whisper = 0, vocoder = 0, octave = 0, octup = 0, vib = 0, vibRate = 5.5; };
+struct Processed { std::vector<float> y, y2; Curve curve; }; // y2: the right side when harmonies are on
+Processed process (std::vector<float> x, double sr, const std::vector<float>& f0, const std::vector<float>& rms, double hop, const Tune& tune, const Fx& fx,
+                   const Harm& harm, bool cleanOn, double breath, const std::array<bool, 12>& mask, const std::vector<Edit>& edits);
+bool neutral (const Tune& tune, const Fx& fx, const Harm& harm, bool cleanOn, double breath, bool hasEdits); // V.neutral
 } // namespace bb::dsp::vdsp
