@@ -432,6 +432,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   sources = kicks or chosen channels, or a rhythm grid; Scheduler fires the hits; 'ascamt' automation),
   (2) the sidechain window (sidechain.js: curve editor, presets, rhythm grid, targets, preview, autopilot),
   (3) takes + recorder + vocal studio, (4) vdsp ports, (5) live vocal chain and presets.
+  - **Done:** (1) model/Sidechain (B.asc with migration, shapes, curve, sources/targets/rhythm);
+    Mixer ascSync/ascHit/ascControl (8 kHz curve, 3 ms in, crossfades, depth per target, LR band
+    split for low/high), Scheduler hits from kicks/channels/rhythm, 'ascamt' automation, bypass hook.
+    Test: a pad ducks under silent kicks (the master section delays all output ~10 ms).
+  - **Next step:** (2) the sidechain window (sidechain.js 231-611: render, curve editor, controls,
+    presets, rhythm grid, targets with depths, preview, autopilot 80-230).
 
 ## Function table
 

@@ -51,6 +51,7 @@ public:
     void setParam (const juce::String& id, Param which, double value, double t, double tc) override { mixer.setParam (id, which, value, t, tc); }
     void setDrive (const juce::String& id, double d) override { mixer.setDrive (id, d); }
     void duck (const juce::String& id, double t, double amount, double release) override { mixer.duck (id, t, amount, release); }
+    void ascHit (double t, double v, bool fixed) override { mixer.ascHit (t, v, fixed); }
 
     // One quantum (n <= 128): buildVoices() makes the voices that start before its end (it
     // allocates: in the app it runs off the audio thread), playQuantum() plays every voice into

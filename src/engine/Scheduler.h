@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+#include <set>
+
 #include "model/SoundCatalog.h"
 
 #include <juce_core/juce_core.h>
@@ -28,7 +31,7 @@ class ScheduleTarget
 {
 public:
     // The strip and master parameters automation moves (with setTargetAtTime).
-    enum class Param { out, pan, rs, ds, lo, mid, hi, hz, master };
+    enum class Param { out, pan, rs, ds, lo, mid, hi, hz, master, ascamt };
 
     virtual ~ScheduleTarget() = default;
     virtual void trigger (const NoteTrigger& note) = 0;
@@ -36,6 +39,8 @@ public:
     virtual void setDrive (const juce::String& channelId, double drive) = 0;
     virtual void duck (const juce::String& channelId, double t, double amount, double release) = 0; // audio.js env(), 'manual'
     virtual void audioClip (const juce::var& clip, double pos, double nextT, double stepSeconds) { juce::ignoreUnused (clip, pos, nextT, stepSeconds); }
+    // audio.js ascHit: the automatic sidechain dips from t (fixed: the level is v, from the rhythm grid)
+    virtual void ascHit (double t, double v, bool fixed) { juce::ignoreUnused (t, v, fixed); }
 };
 
 class Scheduler
@@ -71,6 +76,8 @@ private:
     juce::var S;
     bool solo = false;
     std::map<juce::String, std::vector<Ducker>> duckers;
+    std::set<juce::String> ascSources;      // duckMap._asc: hits on these channels trigger the sidechain
+    std::optional<std::vector<double>> ascRhythm; // duckMap._rh
     std::map<juce::String, double> tone;
 };
 

@@ -229,6 +229,8 @@ add_library(bb_model STATIC
     src/model/ProjectStore.h
     src/model/SoundLibrary.cpp
     src/model/SoundLibrary.h
+    src/model/Sidechain.cpp
+    src/model/Sidechain.h
     src/midi/MidiFile.cpp
     src/midi/MidiFile.h
     src/midi/MidiRoutes.cpp
@@ -369,6 +371,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp
         tests/unit/MidiRoutesTests.cpp
+        tests/unit/SidechainTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

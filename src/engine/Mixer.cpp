@@ -1,4 +1,6 @@
 #include "engine/Mixer.h"
+#include "model/Sidechain.h"
+#include "model/Project.h"
 
 #include "model/JsValue.h"
 
@@ -81,6 +83,21 @@ Strip::Strip (double sampleRate, double now)
     pan.prepare (sampleRate, now);
     for (auto* p : { &dk, &out, &rs, &ds })
         p->prepare (sampleRate, now);
+    // the crossover for a sidechain on the lows or highs: two Butterworths a side (Q in dB, -3.01)
+    for (int i = 0; i < 4; ++i)
+    {
+        bq (bf[i], i < 2 ? dsp::Biquad::Type::lowpass : dsp::Biquad::Type::highpass, 200, -3.0103);
+        bf[i].prepare (sampleRate, now);
+    }
+}
+
+void Strip::setCrossover (double f)
+{
+    if (std::abs (f - xover) < 1e-9)
+        return;
+    xover = f;
+    for (auto& b : bf)
+        b.frequency.setValue (static_cast<float> (f));
 }
 
 void Strip::setDrive (double d)
@@ -112,11 +129,27 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
     drive.process (io, io, 2, n);
 
     float g[quantum];
-    dk.process (g, n);
+    dk.process (g, n, ascBand == 0 ? ascMod : nullptr);
     for (int i = 0; i < n; ++i)
     {
         input.l[i] *= g[i];
         input.r[i] *= g[i];
+    }
+    if (ascBand != 0 && ascMod != nullptr)
+    {
+        // only the lows (or highs) duck: split, scale one side, sum (a flat Linkwitz-Riley pair)
+        float* lo2[] = { bandL[0], bandL[1] };
+        float* hi2[] = { bandH[0], bandH[1] };
+        bf[0].process (io, lo2, 2, n);
+        bf[1].process (lo2, lo2, 2, n);
+        bf[2].process (io, hi2, 2, n);
+        bf[3].process (hi2, hi2, 2, n);
+        for (int i = 0; i < n; ++i)
+        {
+            const float gl = ascBand == 1 ? 1 + ascMod[i] : 1.0f, gh = ascBand == 2 ? 1 + ascMod[i] : 1.0f;
+            input.l[i] = bandL[0][i] * gl + bandH[0][i] * gh;
+            input.r[i] = bandL[1][i] * gl + bandH[1][i] * gh;
+        }
     }
 
     float* right[] = { input.r };
@@ -232,8 +265,9 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
         s.hz.delayTime.setTargetAtTime (static_cast<float> (numOr0 (c, "wid") * .014), t, .02);
         if (! isPlaying)
             s.dk.setTargetAtTime (static_cast<float> (s.base()), t, .02);
-        // Vocal chains (vchain/vset) and the sidechain (ascSync) come with their phases.
+        // Vocal chains (vchain/vset) come with their phase.
     }
+    ascSync (S, t);
 
     master.setTargetAtTime (static_cast<float> (toNumber (S, "master")), t, .015);
     const auto mwid = get (S, "mwid");
@@ -272,6 +306,13 @@ void Mixer::setParam (const juce::String& id, ScheduleTarget::Param which, doubl
         master.setTargetAtTime (v, t, tc);
         return;
     }
+    if (which == P::ascamt)
+    {
+        // applyAuto 'ascamt': only while the sidechain is on (and not held off)
+        if (ascOn && ! ascBypassed)
+            ascBus.setTargetAtTime (v, t, tc);
+        return;
+    }
     auto& s = strip (id);
     switch (which)
     {
@@ -283,7 +324,8 @@ void Mixer::setParam (const juce::String& id, ScheduleTarget::Param which, doubl
         case P::mid: s.mid.gain.setTargetAtTime (v, t, tc); break;
         case P::hi: s.hi.gain.setTargetAtTime (v, t, tc); break;
         case P::hz: s.hz.delayTime.setTargetAtTime (v, t, tc); break;
-        case P::master: break;
+        case P::master:
+        case P::ascamt: break;
     }
 }
 
@@ -304,11 +346,144 @@ void Mixer::process (float* const* out, int numSamples) noexcept
         processQuantum (out, offset, std::min (quantum, numSamples - offset));
 }
 
+void Mixer::ascSync (const juce::var& S, double t)
+{
+    const auto a = model::ascOf (S);
+    ascOn = js::truthy (get (a, "on"));
+    const auto bandName = get (a, "band").toString();
+    const int mode = bandName == "low" ? 1 : bandName == "high" ? 2 : 0;
+    const double f = std::clamp (js::isNullish (get (a, "xover")) ? 180.0 : toNumber (a, "xover"), 30.0, 8000.0);
+    ascAmt = js::isNullish (get (a, "amt")) ? .6 : toNumber (a, "amt");
+    ascVel = js::truthy (get (a, "vel"));
+    ascOff = js::isNullish (get (a, "off")) ? 0 : toNumber (a, "off");
+    ascBus.setTargetAtTime (static_cast<float> (ascOn && ! ascBypassed ? ascAmt : 0), t, .02);
+    // the curve as a control signal: 8 kHz, len steps long, then a 12 ms glide back up
+    const double L = (js::isNullish (get (a, "len")) ? 2 : toNumber (a, "len")) * model::stepSec (S);
+    const auto key = juce::JSON::toString (get (a, "curve"), true) + "|" + juce::String (L, 5);
+    if (key != ascKey)
+    {
+        ascKey = key;
+        const auto pts = model::curvePoints (get (a, "curve"));
+        const int len = std::max (2, static_cast<int> (std::ceil (L * 8000))), tail = static_cast<int> (std::ceil (.012 * 8000));
+        ascBuf.assign (static_cast<size_t> (len + tail), 0.0f);
+        for (int i = 0; i < len; ++i)
+            ascBuf[static_cast<size_t> (i)] = static_cast<float> (model::ascCurve (pts, i / static_cast<double> (len - 1)) - 1);
+        const float last = ascBuf[static_cast<size_t> (len - 1)];
+        for (int i = 0; i < tail; ++i)
+            ascBuf[static_cast<size_t> (len + i)] = last * (1 - (i + 1) / static_cast<float> (tail));
+    }
+    // the targets: their depth (times the drive compensation when it is the whole volume)
+    std::map<juce::String, juce::var> want;
+    if (ascOn)
+        for (auto& c : model::ascTargets (S, a))
+            want[get (c, "id").toString()] = c;
+    for (auto it = ascTg.begin(); it != ascTg.end();)
+    {
+        if (want.count (it->first) == 0 || findStrip (it->first) == nullptr || it->second.mode != mode)
+        {
+            if (auto* s = findStrip (it->first))
+            {
+                s->ascMod = nullptr;
+                s->ascBand = 0;
+            }
+            it = ascTg.erase (it);
+        }
+        else
+            ++it;
+    }
+    for (auto& [id, c] : want)
+    {
+        auto& s = strip (id);
+        if (mode != 0)
+            s.setCrossover (f);
+        auto& T = ascTg[id];
+        if (T.depth == nullptr)
+        {
+            T.depth = std::make_unique<dsp::AutomatedParam> (0.0f);
+            T.depth->prepare (sr, now);
+            T.mode = mode;
+        }
+        T.depth->setTargetAtTime (static_cast<float> (model::ascDepth (a, c) * (mode == 0 ? s.base() : 1.0)), t, .02);
+        ascMods[id].assign (quantum, 0.0f);
+        s.ascMod = ascMods[id].data();
+        s.ascBand = mode;
+    }
+    ascLive = ascOn && ! want.empty();
+}
+
+void Mixer::ascHit (double t, double v, bool fixed)
+{
+    if (! ascLive)
+        return;
+    const double lvl = fixed ? std::clamp (v, 0.0, 1.0) : ascVel ? std::pow (std::clamp (v, 0.0, 1.0), .7) : 1.0;
+    t = std::max (t + ascOff, now);
+    // a new dip crossfades from the last one; two at once: the newest wins
+    if (! ascHits.empty())
+    {
+        auto& prev = ascHits.back();
+        if (prev.t < t)
+        {
+            prev.fadeAt = std::min (prev.fadeAt, t);
+            prev.stopAt = std::min (prev.stopAt, t + .004);
+        }
+        else
+            prev.stopAt = std::min (prev.stopAt, t);
+    }
+    ascHits.push_back ({ t, lvl });
+    if (ascHits.size() > 16)
+        ascHits.erase (ascHits.begin());
+}
+
+void Mixer::setAscBypass (bool on)
+{
+    ascBypassed = on;
+    ascBus.setTargetAtTime (static_cast<float> (ascOn && ! on ? ascAmt : 0), now, .008);
+}
+
+void Mixer::ascControl (int n) noexcept
+{
+    // the dips playing now, summed, times the depth of the whole sidechain
+    std::fill (ascCtl, ascCtl + n, 0.0f);
+    const double dt = 1 / sr, rate = 8000;
+    const auto len = static_cast<double> (ascBuf.size());
+    for (auto& h : ascHits)
+        for (int i = 0; i < n; ++i)
+        {
+            const double t = now + i * dt;
+            if (t < h.t || t >= h.stopAt)
+                continue;
+            const double x = (t - h.t) * rate;
+            if (x >= len - 1)
+                continue;
+            const auto k = static_cast<size_t> (x);
+            const double frac = x - static_cast<double> (k), c = ascBuf[k] * (1 - frac) + ascBuf[k + 1] * frac;
+            double g = t < h.t + .003 ? h.lvl * (t - h.t) / .003 : h.lvl; // in over 3 ms
+            if (t >= h.fadeAt)
+                g *= std::max (0.0, 1 - (t - h.fadeAt) / .003); // out over 3 ms when the next one starts
+            ascCtl[i] += static_cast<float> (c * g);
+        }
+    ascBus.process (ascScratch, n);
+    for (int i = 0; i < n; ++i)
+        ascCtl[i] *= ascScratch[i];
+    float d[quantum];
+    for (auto& [id, T] : ascTg)
+    {
+        T.depth->process (d, n);
+        auto& m = ascMods[id];
+        for (int i = 0; i < n; ++i)
+            m[static_cast<size_t> (i)] = ascCtl[i] * d[i];
+    }
+    const double end = now + n * dt;
+    ascHits.erase (std::remove_if (ascHits.begin(), ascHits.end(), [end, len, rate] (const AscHit& h) { return h.stopAt < end || h.t + len / rate < end - .01; }), ascHits.end());
+}
+
 void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
 {
     masterIn.clear (n);
     revIn.clear (n);
     dlyIn.clear (n);
+    if (! ascTg.empty())
+        ascControl (n);
     for (auto& [id, s] : strips)
         s->process (n, masterIn, revIn, dlyIn);
 

@@ -2,6 +2,7 @@
 
 #include "model/JsValue.h"
 #include "model/Project.h"
+#include "model/Sidechain.h"
 
 #include <cmath>
 #include <cstdint>
@@ -101,6 +102,17 @@ void Scheduler::setProject (const juce::var& project)
         if (truthy (d) && truthy (src) && ! js::looseEquals (src, get (c, "id")) && audible (c, solo))
             duckers[src.toString()].push_back ({ get (c, "id").toString(), orDefault (d, "amt", .7), orDefault (d, "rel", .22) });
     }
+    // the automatic sidechain: a rhythm of its own, or the trigger channels (when it is on and ducks something)
+    ascSources.clear();
+    ascRhythm.reset();
+    const auto a = model::ascOf (S);
+    if (truthy (get (a, "on")) && ! model::ascTargets (S, a).isEmpty())
+    {
+        ascRhythm = model::ascRhythm (S, a);
+        if (! ascRhythm)
+            for (auto& c : model::ascSources (S, a))
+                ascSources.insert (get (c, "id").toString());
+    }
 }
 
 void Scheduler::fire (const juce::var& p, double l, double t, double sd, ScheduleTarget& target)
@@ -117,6 +129,7 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
         const auto [go, gv] = grooveAt (p, l, ch, ci, sounds);
         const double tt = t + go * sd;
         bool hit = false;
+        double hv = 0, ht = std::numeric_limits<double>::infinity();
 
         const auto t0 = tone.find (id);
         const auto toneNow = t0 == tone.end() ? std::optional<double>() : std::optional<double> (t0->second);
@@ -129,6 +142,8 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
         {
             target.trigger ({ id, tt, std::nullopt, sd * .9, std::min (1.0, v) * .95 * gv, 0, true, toneNow });
             hit = true;
+            hv = std::min (1.0, v) * gv;
+            ht = tt;
         }
         if (const auto* notes = get (c, "notes").getArray())
             for (auto& n : *notes)
@@ -139,12 +154,16 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
                     target.trigger ({ id, tt + (s - l) * sd, toNumber (n, "p"), toNumber (n, "l") * sd * .98,
                                       orDefault (n, "v", .8) * gv, orZero (n, "b"), false, toneNow });
                     hit = true;
+                    hv = std::max (hv, orDefault (n, "v", .8) * gv);
+                    ht = std::min (ht, tt + (s - l) * sd);
                 }
             }
         if (hit)
             if (const auto it = duckers.find (id); it != duckers.end())
                 for (auto& d : it->second)
                     target.duck (d.channelId, tt, d.amount, d.release);
+        if (hit && ascSources.count (id) != 0)
+            target.ascHit (ht, hv, false);
     }
 }
 
@@ -158,7 +177,9 @@ void Scheduler::applyAuto (const juce::var& a, double v, double t, ScheduleTarge
     {
         if (k == "master")
             target.setParam ("g", P::master, val, t, .02);
-        return; // 'ascamt' comes with the sidechain
+        else if (k == "ascamt")
+            target.setParam ("g", P::ascamt, val, t, .02);
+        return;
     }
     const auto ch = model::chan (S, get (a, "ch"));
     if (! truthy (ch))
@@ -204,11 +225,17 @@ void Scheduler::stepSong (double pos, double nextT, double sd, ScheduleTarget& t
             if (l >= 0 && l < model::clipLen (S, k))
                 fire (p, std::fmod (orZero (k, "off") + l, toNumber (p, "len")), t, sd, target);
         }
+    if (ascRhythm)
+        if (const double v = (*ascRhythm)[static_cast<size_t> (std::fmod (pos, 16))]; v != 0)
+            target.ascHit (t, v, true);
 }
 
 void Scheduler::stepPattern (const juce::var& p, double l, double nextT, double sd, ScheduleTarget& target)
 {
     fire (p, l, nextT + (odd (l) ? toNumber (S, "swing") * sd * .5 : 0), sd, target);
+    if (ascRhythm)
+        if (const double v = (*ascRhythm)[static_cast<size_t> (std::fmod (l, 16))]; v != 0)
+            target.ascHit (nextT + (odd (l) ? toNumber (S, "swing") * sd * .5 : 0), v, true);
 }
 
 Scheduler::Range Scheduler::renderRange (const juce::String& what, int repeats) const

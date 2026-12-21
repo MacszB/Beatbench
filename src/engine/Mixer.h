@@ -61,6 +61,12 @@ public:
     dsp::StereoPanner pan;
     dsp::AutomatedParam out, rs, ds;
 
+    // The automatic sidechain this quantum (set by the mixer): added to dk (full), or to the low or
+    // high band's gain after a Linkwitz-Riley split (audio.js band()). Null when it is not a target.
+    const float* ascMod = nullptr;
+    int ascBand = 0; // 0 full, 1 low, 2 high
+    void setCrossover (double f);
+
     // audio.js setDrive: the curve (none below 0.01) and the compensation `base`.
     void setDrive (double d);
     double base() const noexcept { return driveBase; }
@@ -70,6 +76,9 @@ public:
 
 private:
     double driveValue = -1.0, driveBase = 1.0;
+    dsp::Biquad bf[4]; // lowpass, lowpass, highpass, highpass
+    double xover = 0;
+    float bandL[2][quantum] {}, bandH[2][quantum] {};
     std::map<int, std::vector<float>> curveCache; // driveCurve's cache, keyed by round(d * 200)
 };
 
@@ -100,6 +109,9 @@ public:
     void setParam (const juce::String& channelId, ScheduleTarget::Param which, double value, double t, double timeConstant);
     void setDrive (const juce::String& channelId, double drive);
     void duck (const juce::String& channelId, double t, double amount, double release);
+    // the automatic sidechain (audio.js ascSync / ascHit)
+    void ascHit (double t, double v, bool fixed);
+    void setAscBypass (bool on); // held bypass: hear the mix without it
 
     // Renders numSamples into out[0], out[1] (replacing). Whole quanta keep the reverb
     // latency-free; process in multiples of 128.
@@ -126,6 +138,21 @@ private:
     dsp::Compressor glue, limiter;
     dsp::WaveShaper clipper;
     juce::String clipMode;
+
+    void ascSync (const juce::var& S, double t);
+    void ascControl (int n) noexcept;
+    struct AscHit { double t, lvl, fadeAt = 1e300, stopAt = 1e300; };
+    bool ascOn = false, ascLive = false, ascVel = false, ascBypassed = false;
+    double ascOff = 0, ascAmt = .6;
+    int ascMode = 0;
+    std::vector<float> ascBuf; // the curve - 1 at 8 kHz, then a short glide back to 0
+    juce::String ascKey;
+    dsp::AutomatedParam ascBus { 0.0f };
+    struct AscTarget { std::unique_ptr<dsp::AutomatedParam> depth; int mode = 0; };
+    std::map<juce::String, AscTarget> ascTg;
+    std::vector<AscHit> ascHits;
+    float ascCtl[quantum] {}, ascScratch[quantum] {};
+    std::map<juce::String, std::vector<float>> ascMods;
 };
 
 // The curves audio.js builds (driveCurve, clipCurve).
