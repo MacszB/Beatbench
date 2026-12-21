@@ -657,6 +657,17 @@ void ChannelRack::deleteChannel (const juce::String& id)
     const auto ch = model::chan (S, id);
     const auto name = js::get (ch, "name").toString();
     chans->removeFirstMatchingValue (ch);
+    // rack.js dropTakes: a vocal track's takes go with it, and their clips in the playlist
+    if (auto* takes = js::get (S, "takes").getArray())
+    {
+        for (int i = takes->size(); --i >= 0;)
+            if (js::get (takes->getReference (i), "ch").toString() == id)
+                takes->remove (i);
+        if (auto* clips = js::get (S, "clips").getArray())
+            for (int i = clips->size(); --i >= 0;)
+                if (const auto a = js::get (clips->getReference (i), "a"); js::truthy (a) && ! js::truthy (model::take (S, a)))
+                    clips->remove (i);
+    }
     if (auto* pats = js::get (S, "patterns").getArray())
         for (auto& p : *pats)
             js::remove (js::get (p, "data"), id);

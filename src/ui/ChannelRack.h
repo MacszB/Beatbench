@@ -32,6 +32,8 @@ public:
 
     static constexpr int rowHeight = 36, barHeight = 44;
 
+    void deleteChannel (const juce::String& id); // rack.js delCh
+
 private:
     struct Row
     {
@@ -52,7 +54,6 @@ private:
     void newPattern();
     void channelMenu (int row);
     void stepTool (const juce::String& id, const std::function<void (juce::Array<juce::var>&)>& fn);
-    void deleteChannel (const juce::String& id);
     void cloneChannel (const juce::String& id);
     void renameChannel (const juce::String& id);
     void moveChannel (const juce::String& id, int delta);

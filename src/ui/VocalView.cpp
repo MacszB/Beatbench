@@ -317,6 +317,29 @@ void VocalView::fillMics()
         micBox.setText ("Mic: " + cur + " (not connected)", juce::dontSendNotification);
 }
 
+void VocalView::later (std::function<void()> f)
+{
+    juce::Component::SafePointer<VocalView> self (this);
+    juce::MessageManager::callAsync ([self, f] { if (self != nullptr) f(); });
+}
+
+void VocalView::deleteTake (const juce::String& id)
+{
+    state.commit();
+    auto& S = state.project();
+    if (auto* tk = js::get (S, "takes").getArray())
+        for (int k = tk->size(); --k >= 0;)
+            if (js::get (tk->getReference (k), "id").toString() == id)
+                tk->remove (k);
+    if (auto* clips = js::get (S, "clips").getArray())
+        for (int k = clips->size(); --k >= 0;)
+            if (js::get (clips->getReference (k), "a").toString() == id)
+                clips->remove (k);
+    state.changed();
+    if (onToast)
+        onToast ("Take deleted", [this] { if (state.undo()) state.changed(); });
+}
+
 void VocalView::applyPreset (int index)
 {
     auto ch = track();
@@ -467,7 +490,7 @@ void VocalView::rebuild()
                 auto name = std::make_unique<TakeButton> (js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
                 name->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.35f));
                 name->setToggleState (id == selTake, juce::dontSendNotification);
-                name->onClick = [this, id] { selTake = id; builtFor = {}; refresh(); };
+                name->onClick = [this, id] { later ([this, id] { selTake = id; builtFor = {}; refresh(); }); };
                 name->setTooltip ("Click to see this take in the graph; right-click to rename it");
                 name->onMenu = [this, id]
                 {
@@ -477,12 +500,7 @@ void VocalView::rebuild()
                     m.showMenuAsync ({}, [this, id] (int r)
                     {
                         if (r == 2)
-                        {
-                            for (auto& c : takeItems)
-                                if (auto* b = dynamic_cast<juce::TextButton*> (c.get()); b != nullptr && b->getButtonText() == "x" && b->getProperties()["take"].toString() == id)
-                                    return b->onClick();
-                            return;
-                        }
+                            return deleteTake (id);
                         if (r != 1)
                             return;
                         auto* w = new juce::AlertWindow ("Rename take", {}, juce::MessageBoxIconType::NoIcon);
@@ -505,23 +523,10 @@ void VocalView::rebuild()
                 name->setTooltip (cleanInfo ? cleanInfo (id) : juce::String());
                 auto del = std::make_unique<juce::TextButton> ("x");
                 del->getProperties().set ("take", id);
+                del->setComponentID ("take-del");
                 del->setTooltip ("Delete this take (and its clips in the song)");
-                del->onClick = [this, id]
-                {
-                    state.commit();
-                    auto& S = state.project();
-                    auto* tk = js::get (S, "takes").getArray();
-                    for (int k = tk->size(); --k >= 0;)
-                        if (js::get (tk->getReference (k), "id").toString() == id)
-                            tk->remove (k);
-                    auto* clips = js::get (S, "clips").getArray();
-                    for (int k = clips->size(); --k >= 0;)
-                        if (js::get (clips->getReference (k), "a").toString() == id)
-                            clips->remove (k);
-                    state.changed();
-                    if (onToast)
-                        onToast ("Take deleted", [this] { if (state.undo()) state.changed(); });
-                };
+                // the list is rebuilt by what this does, so it runs after the click (the button goes with the list)
+                del->onClick = [this, id] { later ([this, id] { deleteTake (id); }); };
                 del->setBounds (220, y, 26, 26);
                 for (auto* c : std::initializer_list<juce::Component*> { play.get(), name.get(), del.get() })
                     takesList.addAndMakeVisible (c);

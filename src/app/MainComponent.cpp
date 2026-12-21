@@ -1131,7 +1131,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 js::set (js::get (vox, "harm"), "a", "+3");
                 js::set (js::get (vox, "clean"), "on", true);
             });
-            const std::function<void (juce::String)> finish = [self] (juce::String r)
+            const std::function<void (juce::String)> finish0 = [self] (juce::String r)
             {
                 if (self == nullptr)
                     return;
@@ -1144,6 +1144,40 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
                 out.flush();
                 juce::JUCEApplicationBase::quit();
+            };
+            // --vocdel: then the vocal channel is deleted in the rack while the song plays
+            const std::function<void (juce::String)> finish = [self, finish0] (juce::String r)
+            {
+                if (self == nullptr || ! juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--vocdel"))
+                    return finish0 (r);
+                const auto chId = js::get (js::get (self->state.project(), "takes")[0], "ch").toString();
+                if (! self->live.isPlaying())
+                    self->togglePlay();
+                // the take's x in the vocal studio (a click message, as the button gets), then the channel in the rack
+                std::function<juce::Button* (juce::Component&)> findDel = [&findDel] (juce::Component& c) -> juce::Button*
+                {
+                    if (c.getComponentID() == "take-del")
+                        return dynamic_cast<juce::Button*> (&c);
+                    for (auto* k : c.getChildren())
+                        if (auto* b = findDel (*k))
+                            return b;
+                    return nullptr;
+                };
+                if (auto* del = findDel (self->vocalView))
+                    del->triggerClick();
+                juce::Timer::callAfterDelay (500, [self, chId] { if (self != nullptr) self->rack.deleteChannel (chId); });
+                juce::Timer::callAfterDelay (2000, [self, finish0, r]() mutable
+                {
+                    if (self == nullptr)
+                        return;
+                    r << "after deleting the vocal channel: takes " << (js::get (self->state.project(), "takes").isArray() ? js::get (self->state.project(), "takes").getArray()->size() : 0)
+                      << ", audio clips ";
+                    int n = 0;
+                    for (auto& k : *js::get (self->state.project(), "clips").getArray())
+                        n += js::truthy (js::get (k, "a")) ? 1 : 0;
+                    r << n << ", still running\n";
+                    finish0 (r);
+                });
             };
             auto poll = std::make_shared<std::function<void (int)>>();
             *poll = [self, takeId, t0, n = raw.size(), poll, finish] (int left)

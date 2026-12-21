@@ -58,6 +58,8 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton prevPreset { "<" }, nextPreset { ">" };
     void applyPreset (int index);
+    void later (std::function<void()> f); // after the click that asked for it
+    void deleteTake (const juce::String& id);
 
     juce::Viewport takesView, panelView;
     juce::Component takesList, panel;
