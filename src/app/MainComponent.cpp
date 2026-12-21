@@ -99,7 +99,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     browser.setProject (state.project());
     sampler::SampleStore::shared().setFolder (persist ? platform::getAppDataFile ("samples") : selfTestData.getChildFile ("samples"));
     vocals::TakeStore::shared().setFolder (persist ? platform::getAppDataFile ("takes") : selfTestData.getChildFile ("takes"));
-    vocals::VocalProcessor::shared().onProcessed = [this] { live.setProject (state.project()); };
+    vocals::VocalProcessor::shared().onProcessed = [this] { live.setProject (state.project()); vocalView.repaint(); };
     vocals::VocalProcessor::shared().onStatus = [this] (const juce::String& s)
     {
         if (s.isNotEmpty())
@@ -929,8 +929,22 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 js::set (js::get (vox, "harm"), "a", "+3");
                 js::set (js::get (vox, "clean"), "on", true);
             });
+            const std::function<void (juce::String)> finish = [self] (juce::String r)
+            {
+                if (self == nullptr)
+                    return;
+                self->vocalView.refresh();
+                const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+                dir.getChildFile ("beatbench-voc-selftest.txt").replaceWithText (r);
+                juce::FileOutputStream out (dir.getChildFile ("beatbench-voc-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
+            };
             auto poll = std::make_shared<std::function<void (int)>>();
-            *poll = [self, takeId, t0, n = raw.size(), poll] (int left)
+            *poll = [self, takeId, t0, n = raw.size(), poll, finish] (int left)
             {
                 if (self == nullptr)
                     return;
@@ -957,15 +971,35 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 self->vocalView.detectKey();
                 const auto tune = js::get (js::get (model::chan (self->state.project(), js::get (js::get (self->state.project(), "takes")[0], "ch")), "vox"), "tune");
                 r << "detected: " << js::get (tune, "key").toString() << " " << js::get (tune, "scale").toString() << "\n";
-                self->vocalView.refresh();
-                const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
-                dir.getChildFile ("beatbench-voc-selftest.txt").replaceWithText (r);
-                juce::FileOutputStream out (dir.getChildFile ("beatbench-voc-selftest.png"));
-                out.setPosition (0);
-                out.truncate();
-                juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
-                out.flush();
-                juce::JUCEApplicationBase::quit();
+                // a note moved up two semitones, as a drag in the pitch graph does
+                const auto segs = i ? dsp::vdsp::segments (i->curve) : std::vector<dsp::vdsp::Segment>();
+                r << "notes: " << (int) segs.size() << "\n";
+                if (segs.empty())
+                    return finish (r);
+                const auto sgm = segs.front();
+                const int mid = (sgm.a + sgm.b) / 2;
+                const double before = i->curve.shift.size() > (size_t) mid ? i->curve.shift[(size_t) mid] : 0.0;
+                self->edit ([takeId, sgm] (juce::var& S)
+                {
+                    auto e = js::object();
+                    js::set (e, "a", sgm.a);
+                    js::set (e, "b", sgm.b);
+                    js::set (e, "d", 2);
+                    js::set (model::take (S, takeId), "edits", juce::Array<juce::var> { e });
+                });
+                auto wait = std::make_shared<std::function<void (int)>>();
+                *wait = [self, takeId, mid, before, r, wait, finish] (int left) mutable
+                {
+                    if (self == nullptr)
+                        return;
+                    const auto j = vocals::VocalProcessor::shared().info (takeId);
+                    const double after = j && j->curve.shift.size() > (size_t) mid ? j->curve.shift[(size_t) mid] : before;
+                    if (std::abs (after - before - 2) > .25 && left > 0)
+                        return juce::Timer::callAfterDelay (250, [wait, left] { (*wait) (left - 1); });
+                    r << "note moved: " << juce::String (after - before, 2) << " st\n";
+                    finish (r);
+                };
+                (*wait) (60);
             };
             juce::Timer::callAfterDelay (250, [poll] { (*poll) (120); });
         });

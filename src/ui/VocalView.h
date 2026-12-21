@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model/ProjectState.h"
+#include "ui/PitchGraph.h"
 #include "ui/Theme.h"
 
 #include <functional>
@@ -17,7 +18,7 @@ public:
     explicit VocalView (model::ProjectState& state);
     ~VocalView() override;
     void refresh();
-    void setStatus (const juce::String& s) { status = s; repaint(); }
+    void setStatus (const juce::String& s) { status = graph.status = s; repaint(); }
     void detectKey(); // the Detect button
 
     std::function<void (const juce::String& channelId)> onRecord;  // start or stop (the app owns the recorder)
@@ -37,9 +38,11 @@ private:
     juce::var track() const;
     void rebuild();
     void set (const juce::String& key, const juce::var& v, bool gesture);
+    juce::String selTake;
     juce::String shown, tab = "tune", builtFor, status;
 
     model::ProjectState& state;
+    PitchGraph graph { state }; // after state: it keeps a reference to it
     juce::ComboBox trackBox;
     juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, import { "Import audio..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;

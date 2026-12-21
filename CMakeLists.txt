@@ -299,6 +299,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MixerView.h
     src/ui/SidechainView.cpp
     src/ui/SidechainView.h
+    src/ui/PitchGraph.cpp
+    src/ui/PitchGraph.h
     src/ui/VocalView.cpp
     src/ui/VocalView.h
     src/ui/SamplerView.cpp

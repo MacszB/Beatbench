@@ -194,6 +194,7 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     takesView.setScrollBarsShown (true, false);
     panelView.setScrollBarsShown (true, false);
     addAndMakeVisible (takesView);
+    addAndMakeVisible (graph);
     addAndMakeVisible (panelView);
     startTimerHz (15);
     refresh();
@@ -344,9 +345,26 @@ void VocalView::rebuild()
     takesList.removeAllChildren();
     const auto ch = track();
     if (! js::truthy (ch))
+    {
+        graph.setTake ({});
         return;
-    // the takes
+    }
+    // the takes; the one shown in the graph (the newest, until you pick one)
     int y = 0;
+    {
+        juce::String last;
+        bool found = false;
+        if (auto* takes = js::get (state.project(), "takes").getArray())
+            for (auto& t : *takes)
+                if (js::get (t, "ch").toString() == js::get (ch, "id").toString())
+                {
+                    last = js::get (t, "id").toString();
+                    found = found || last == selTake;
+                }
+        if (! found)
+            selTake = last;
+        graph.setTake (selTake);
+    }
     if (auto* takes = js::get (state.project(), "takes").getArray())
         for (auto& t : *takes)
             if (js::get (t, "ch").toString() == js::get (ch, "id").toString())
@@ -356,8 +374,10 @@ void VocalView::rebuild()
                 play->setTooltip ("Hear this take with the current settings");
                 play->onClick = [this, id] { if (onPlayTake) onPlayTake (id); };
                 play->setBounds (0, y, 30, 26);
-                auto name = std::make_unique<juce::Label> (juce::String(), js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
-                name->setColour (juce::Label::textColourId, colours::ink);
+                auto name = std::make_unique<juce::TextButton> (js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
+                name->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.35f));
+                name->setToggleState (id == selTake, juce::dontSendNotification);
+                name->onClick = [this, id] { selTake = id; builtFor = {}; refresh(); };
                 name->setBounds (36, y, 180, 26);
                 name->setTooltip (cleanInfo ? cleanInfo (id) : juce::String());
                 auto del = std::make_unique<juce::TextButton> ("x");
@@ -580,6 +600,8 @@ void VocalView::resized()
     import.setBounds (top.removeFromLeft (120));
     hold.setBounds (top.removeFromRight (140));
     r.removeFromTop (30);
+    graph.setBounds (r.removeFromBottom (std::max (160, r.getHeight() * 2 / 5)));
+    r.removeFromBottom (8);
     auto left = r.removeFromLeft (260);
     left.removeFromTop (24);
     takesView.setBounds (left);
