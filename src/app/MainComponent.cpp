@@ -563,6 +563,18 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 self->state.changed();
                 self->samplerView.listenAt (.3);
                 report << "sampler window: channel " << self->samplerView.channelId() << ", slices " << js::get (js::get (smp, "sl"), "pts").size() + 1 << "\n";
+                // a .bbz carries the sample: saved, the sample taken out of the store, opened again
+                {
+                    const auto sidNow = js::get (smp, "sid").toString();
+                    const auto bbz = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-selftest-data").getChildFile ("carry.bbz");
+                    self->projectFile = bbz;
+                    self->saveProject (false);
+                    sampler::SampleStore::shared().remove (sidNow);
+                    const bool gone = sampler::SampleStore::shared().find (sidNow) == nullptr;
+                    self->openProject (bbz);
+                    report << ".bbz: " << juce::String (bbz.getSize() / 1024) << " KB, sample gone before opening " << (gone ? "yes" : "no") << ", back after "
+                           << (sampler::SampleStore::shared().find (sidNow) != nullptr ? "yes" : "no") << "\n";
+                }
                 juce::Timer::callAfterDelay (150, [self, report]
                 {
                     if (self == nullptr)
@@ -1358,6 +1370,21 @@ juce::String MainComponent::renderToFile (const juce::var& project, const juce::
     return {};
 }
 
+namespace
+{
+// B.projectSids: the samples the project's sampler channels play
+juce::StringArray projectSids (const juce::var& S)
+{
+    juce::StringArray out;
+    if (auto* chans = js::get (S, "channels").getArray())
+        for (auto& c : *chans)
+            if (js::get (c, "type").toString() == "sampler")
+                if (const auto sid = js::get (js::get (c, "smp"), "sid").toString(); sid.isNotEmpty())
+                    out.addIfNotAlreadyThere (sid);
+    return out;
+}
+} // namespace
+
 void MainComponent::autosaveNow()
 {
     autosaveDue = 0;
@@ -1368,7 +1395,8 @@ void MainComponent::openProject (const juce::File& f)
 {
     juce::String json;
     model::ProjectFile pf;
-    auto r = model::loadProjectText (f, json);
+    std::vector<std::pair<juce::String, juce::MemoryBlock>> audio;
+    auto r = model::loadProjectText (f, json, &audio);
     if (r.wasOk())
         r = model::readProjectText (json, pf);
     if (r.failed())
@@ -1376,11 +1404,33 @@ void MainComponent::openProject (const juce::File& f)
         toast.show (r.getErrorMessage());
         return;
     }
+    // the samples it carries: a .bbz's audio/ folder, or a web app bundle's samples (and My sounds)
+    int samples = 0;
+    auto& store = sampler::SampleStore::shared();
+    juce::var names;
+    for (auto& [path, bytes] : audio)
+        if (path == "audio/samples.json")
+            names = juce::JSON::parse (bytes.toString());
+    for (auto& [path, bytes] : audio)
+        if (path.startsWith ("audio/sm") && path.endsWith (".wav"))
+        {
+            const auto sid = path.fromFirstOccurrenceOf ("audio/", false, false).upToLastOccurrenceOf (".wav", false, false);
+            store.addWav (sid, names.getProperty (sid, "Sample").toString(), bytes);
+            ++samples;
+        }
+    if (pf.bundle.isObject())
+    {
+        samples += store.unpack (pf.bundle.getProperty ("samples", {}));
+        if (const auto lib = pf.bundle.getProperty ("lib", {}); lib.isObject())
+            library.merge (lib);
+    }
     live.stop();
     state.restore (model::projectToJson (pf.project)); // undoable, like loading in the web app
     projectFile = f.hasFileExtension ("bbz") ? f : juce::File();
     settings.set ("lastProject", projectFile.getFullPathName());
-    toast.show ("Opened " + f.getFileName() + ". Ctrl+Z goes back to what you had.", [this] { undo (false); });
+    toast.show ("Opened " + f.getFileName() + (samples > 0 ? " with " + juce::String (samples) + (samples == 1 ? " sample" : " samples") : juce::String())
+                    + ". Ctrl+Z goes back to what you had.",
+                [this] { undo (false); });
 }
 
 void MainComponent::saveProject (bool askForFile)
@@ -1388,7 +1438,27 @@ void MainComponent::saveProject (bool askForFile)
     const auto write = [this] (juce::File f)
     {
         f = f.withFileExtension ("bbz");
-        if (const auto r = model::saveBbz (f, model::projectToJson (state.project())); r.failed())
+        // the samples it plays go in too (audio/<sid>.wav, names in audio/samples.json)
+        std::vector<std::pair<juce::String, juce::MemoryBlock>> audio;
+        auto* names = new juce::DynamicObject();
+        for (const auto& sid : projectSids (state.project()))
+        {
+            sampler::SampleStore::shared().find (sid);
+            juce::MemoryBlock mb;
+            if (sampler::SampleStore::shared().fileFor (sid).loadFileAsData (mb))
+            {
+                audio.emplace_back ("audio/" + sid + ".wav", std::move (mb));
+                names->setProperty (sid, sampler::SampleStore::shared().nameOf (sid));
+            }
+        }
+        if (! audio.empty())
+        {
+            const auto j = juce::JSON::toString (juce::var (names));
+            audio.emplace_back ("audio/samples.json", juce::MemoryBlock (j.toRawUTF8(), j.getNumBytesAsUTF8()));
+        }
+        else
+            delete names;
+        if (const auto r = model::saveBbz (f, model::projectToJson (state.project()), audio); r.failed())
         {
             toast.show (r.getErrorMessage());
             return;
@@ -1444,7 +1514,19 @@ void MainComponent::showProjectMenu()
             if (f == juce::File())
                 return;
             f = f.withFileExtension ("json");
-            toast.show (f.replaceWithText (model::projectToJson (state.project())) ? "Saved " + f.getFileName() : "Could not save " + f.getFullPathName());
+            // vocals.js vocBundle: the project and the samples it plays (the web app opens it with them)
+            auto* d = new juce::DynamicObject();
+            d->setProperty ("beatbench", 2);
+            d->setProperty ("id", juce::String::toHexString (juce::Time::currentTimeMillis()) + juce::String::toHexString (juce::Random::getSystemRandom().nextInt()));
+            d->setProperty ("made", juce::Time::getCurrentTime().toISO8601 (true));
+            d->setProperty ("project", juce::JSON::parse (model::projectToJson (state.project())));
+            d->setProperty ("takes", juce::Array<juce::var>());
+            auto* presets = new juce::DynamicObject();
+            presets->setProperty ("voc", juce::Array<juce::var>());
+            presets->setProperty ("asc", juce::Array<juce::var>());
+            d->setProperty ("presets", juce::var (presets));
+            d->setProperty ("samples", sampler::SampleStore::shared().pack (projectSids (state.project())));
+            toast.show (f.replaceWithText (juce::JSON::toString (juce::var (d), true)) ? "Saved " + f.getFileName() : "Could not save " + f.getFullPathName());
         });
     });
     m.addSeparator();

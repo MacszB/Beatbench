@@ -316,6 +316,34 @@ int SampleStore::unpack (const juce::var& list)
     return n;
 }
 
+juce::File SampleStore::fileFor (const juce::String& sid) const
+{
+    std::lock_guard<std::recursive_mutex> g (lock);
+    return dir.getChildFile (sid + ".wav");
+}
+
+juce::String SampleStore::nameOf (const juce::String& sid) const
+{
+    std::lock_guard<std::recursive_mutex> g (lock);
+    if (auto it = memory.find (sid); it != memory.end())
+        return it->second->name;
+    return names->getProperty (sid).toString();
+}
+
+bool SampleStore::addWav (const juce::String& sid, const juce::String& name, const juce::MemoryBlock& wav)
+{
+    std::lock_guard<std::recursive_mutex> g (lock);
+    const auto f = dir.getChildFile (sid + ".wav");
+    if (f.existsAsFile())
+        return false;
+    if (! dir.createDirectory() || ! f.replaceWithData (wav.getData(), wav.getSize()))
+        return false;
+    names->setProperty (sid, name.isEmpty() ? juce::String ("Sample") : name);
+    saveIndex();
+    missing.erase (sid);
+    return true;
+}
+
 void SampleStore::remove (const juce::String& sid)
 {
     std::lock_guard<std::recursive_mutex> g (lock);

@@ -10,10 +10,12 @@
 // Backups: shell.js B.backup, kept as files in a folder instead of localStorage.
 namespace bb::model
 {
-juce::Result saveBbz (const juce::File& file, const juce::String& projectJson);
+// audio: more entries for the zip, as (path inside it, bytes), e.g. ("audio/<sid>.wav", ...)
+juce::Result saveBbz (const juce::File& file, const juce::String& projectJson, const std::vector<std::pair<juce::String, juce::MemoryBlock>>& audio = {});
 
-// The project JSON text in a .bbz or a plain JSON file (checked by readProjectText afterwards).
-juce::Result loadProjectText (const juce::File& file, juce::String& json);
+// The project JSON text in a .bbz or a plain JSON file (checked by readProjectText afterwards); with
+// `audio`, a .bbz's audio/ entries come back too.
+juce::Result loadProjectText (const juce::File& file, juce::String& json, std::vector<std::pair<juce::String, juce::MemoryBlock>>* audio = nullptr);
 
 class Backups
 {

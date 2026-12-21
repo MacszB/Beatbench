@@ -400,8 +400,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Done:** (3e) sampler/Stretch: Signalsmith Stretch 1.4.0 + Linear 0.6.4 (FetchContent, MIT,
     licences in licenses/), stretches made in the background and kept (8), the nearest or a resample
     stands in; exports wait for them (smpWait); prepared on every project change.
-  - **Next step:** (3f) samples in .bbz audio/ and web
-    bundles, 'Sample this sound', smpRoot pitch detection.
+  - **Done:** (3f) .bbz carries audio/<sid>.wav + audio/samples.json; opening restores missing samples;
+    web bundles (beatbench:2) import samples and My sounds, 'Export for the web app' writes one with
+    the project's samples. Plan boxes .34990, .35079, .35199 ticked.
+  - **Next step:** (4) MIDI file import with its dialog (midi.js), then (5) live MIDI input with
+    per-device, per-channel routing, key splits, layers and multi-channel recording. Not done yet in
+    the sampler: the smpRoot setting (detect the note when a sound is added), dragging My sounds items
+    onto rack channels (double-click / menu work).
 
 ## Function table
 

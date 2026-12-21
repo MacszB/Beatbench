@@ -53,6 +53,12 @@ public:
     juce::var pack (const juce::StringArray& sids);
     int unpack (const juce::var& list);
 
+    // The sample's file on disk (for .bbz projects) and name; addWav keeps a sample carried in a file
+    // (a .bbz) when it is not here yet.
+    juce::File fileFor (const juce::String& sid) const;
+    juce::String nameOf (const juce::String& sid) const;
+    bool addWav (const juce::String& sid, const juce::String& name, const juce::MemoryBlock& wav);
+
     // Deletes a sample from disk and memory (Free up space).
     void remove (const juce::String& sid);
 

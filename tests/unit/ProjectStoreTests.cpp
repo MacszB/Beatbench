@@ -61,3 +61,18 @@ TEST_CASE ("backups skip unchanged projects and keep the newest", "[store]")
     CHECK (l[0].channels > 0);
     CHECK (l[0].patterns > 0);
 }
+
+TEST_CASE ("a .bbz carries audio files beside the project", "[store]")
+{
+    TempDir t;
+    const auto f = t.dir.getChildFile ("with audio.bbz");
+    juce::MemoryBlock wav ("RIFF....WAVEdata", 16);
+    REQUIRE (model::saveBbz (f, "{\"bpm\":90}", { { "audio/smabc.wav", wav }, { "audio/samples.json", juce::MemoryBlock ("{}", 2) } }).wasOk());
+    juce::String json;
+    std::vector<std::pair<juce::String, juce::MemoryBlock>> audio;
+    REQUIRE (model::loadProjectText (f, json, &audio).wasOk());
+    CHECK (json == "{\"bpm\":90}");
+    REQUIRE (audio.size() == 2);
+    CHECK (audio[0].first == "audio/smabc.wav");
+    CHECK (audio[0].second == wav);
+}

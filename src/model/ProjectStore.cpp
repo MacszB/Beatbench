@@ -4,11 +4,12 @@
 
 namespace bb::model
 {
-juce::Result saveBbz (const juce::File& file, const juce::String& projectJson)
+juce::Result saveBbz (const juce::File& file, const juce::String& projectJson, const std::vector<std::pair<juce::String, juce::MemoryBlock>>& audio)
 {
     juce::ZipFile::Builder zip;
     zip.addEntry (std::make_unique<juce::MemoryInputStream> (projectJson.toRawUTF8(), projectJson.getNumBytesAsUTF8(), true), 9, "project.json", juce::Time::getCurrentTime());
-    // audio/: takes and samples arrive with the sampler and vocals
+    for (const auto& [path, bytes] : audio)
+        zip.addEntry (std::make_unique<juce::MemoryInputStream> (bytes, true), 0, path, juce::Time::getCurrentTime()); // audio is stored, not compressed
     const auto temp = file.getSiblingFile (file.getFileName() + ".saving");
     {
         juce::FileOutputStream out (temp);
@@ -31,7 +32,7 @@ juce::Result saveBbz (const juce::File& file, const juce::String& projectJson)
     return juce::Result::ok();
 }
 
-juce::Result loadProjectText (const juce::File& file, juce::String& json)
+juce::Result loadProjectText (const juce::File& file, juce::String& json, std::vector<std::pair<juce::String, juce::MemoryBlock>>* audio)
 {
     juce::MemoryBlock data;
     if (! file.loadFileAsData (data))
@@ -47,6 +48,15 @@ juce::Result loadProjectText (const juce::File& file, juce::String& json)
         if (in == nullptr)
             return juce::Result::fail ("Could not read project.json in " + file.getFileName());
         json = in->readEntireStreamAsString();
+        if (audio != nullptr)
+            for (int k = 0; k < zip.getNumEntries(); ++k)
+                if (const auto* e = zip.getEntry (k); e != nullptr && e->filename.startsWith ("audio/"))
+                    if (std::unique_ptr<juce::InputStream> s (zip.createStreamForEntry (k)); s != nullptr)
+                    {
+                        juce::MemoryBlock mb;
+                        s->readIntoMemoryBlock (mb);
+                        audio->emplace_back (e->filename, std::move (mb));
+                    }
         return juce::Result::ok();
     }
     json = data.toString();
