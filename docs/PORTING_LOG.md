@@ -446,7 +446,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     playhead and the channels' gain-reduction bars.
   - **Next step: vocals** (gate: a UR22mkII vocal cleaned, tuned and harmonized like the web app's).
     Pieces, in order:
-    (a) vocals/TakeStore: take audio (raw float, `pre` = room noise from the count-in) by take id, as
+    (a) DONE (vocals/TakeStore, test; not yet wired into the app, .bbz or bundles): take audio (raw float, `pre` = room noise from the count-in) by take id, as
         16-bit WAVs in %APPDATA%\BeatbenchNative\takes; .bbz audio/takes/<id>.wav; bundles carry
         takes [{id, sr, raw: base64 i16, pre}] (vocals.js b64/unb64, vocBundle/loadBundle).
     (b) the engine: audio clips of takes (Scheduler::audioClip -> VoiceMixer, audio.js ~1200
