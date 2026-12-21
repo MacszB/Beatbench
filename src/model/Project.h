@@ -78,6 +78,9 @@ double stepSec (const juce::var& S);                             // 60 / bpm / 4
 bool clipOk (const juce::var& S, const juce::var& clip);
 double clipSec (const juce::var& S, const juce::var& clip);      // audio clips, seconds
 double clipLen (const juce::var& S, const juce::var& clip);      // steps
+// rack.js localStep: where the current pattern is at song position pos (steps, with the fraction): pattern
+// mode wraps it into the pattern; song mode finds the current pattern's clip under it. -1: not playing it.
+double localPos (const juce::var& S, double pos);
 double songLen (const juce::var& S);                             // steps, whole bars, at least 4 bars
 
 // B.PR: a parameter's range, and B.autoAt: an automation lane's value (0..1) at a song

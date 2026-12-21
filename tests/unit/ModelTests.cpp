@@ -241,3 +241,23 @@ TEST_CASE ("the sound search finds what the web app's finds, in the same order",
     }
     CHECK (same == total);
 }
+
+TEST_CASE ("localPos: where the current pattern is playing (rack.js localStep)", "[model]")
+{
+    using namespace bb;
+    auto S = model::blank (16, 120);
+    const auto pid = js::get (S, "cur");
+    // pattern mode wraps into the pattern, the fraction kept
+    CHECK (model::localPos (S, 5.25) == 5.25);
+    CHECK (model::localPos (S, 37.5) == 5.5);
+    CHECK (model::localPos (S, -.25) == 15.75); // just before the wrap (the heard step lags the scheduled one)
+    // song mode: through the clip under the playhead; a clip without off starts at its pattern's start
+    js::set (S, "mode", "song");
+    auto* clips = js::get (S, "clips").getArray();
+    clips->add (js::obj ({ { "t", 0.0 }, { "s", 32.0 }, { "p", pid } }));
+    clips->add (js::obj ({ { "t", 1.0 }, { "s", 64.0 }, { "p", pid }, { "off", 4.0 }, { "len", 8.0 } }));
+    CHECK (model::localPos (S, 10) == -1);    // no clip of this pattern there
+    CHECK (model::localPos (S, 40.5) == 8.5); // (k.off || 0)
+    CHECK (model::localPos (S, 66) == 6);     // off 4 + 2
+    CHECK (model::localPos (S, 72) == -1);    // past the trimmed clip
+}

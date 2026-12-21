@@ -1845,7 +1845,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     parts << "  " << name << " " << comp->getWidth() << "x" << comp->getHeight() << ": " << juce::String (tot / 20, 2) << " ms\n";
                 }
-                parts << "rack step now " << self->rack.nowStep << " at song step " << juce::String (self->live.currentStep(), 2) << ", mode " << js::get (self->state.project(), "mode").toString() << "\n";
+                const double songNow = self->live.currentStep();
+                self->rack.setPlayStep (true, songNow);
+                self->roll.setPlayPos (true, songNow, false);
+                parts << "at song step " << juce::String (songNow, 2) << " (mode " << js::get (self->state.project(), "mode").toString() << "): rack step " << self->rack.nowStep
+                      << ", roll playhead " << juce::String (self->roll.playPos, 2) << "\n";
                 const auto r2 = r + parts;
                 juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r2);
                 {
@@ -2708,6 +2712,8 @@ void MainComponent::timerCallback()
     }
     if (workspace.layout().win ("rack").open)
         rack.setPlayStep (live.isPlaying(), live.currentStep());
+    if (workspace.layout().win ("roll").open)
+        roll.setPlayPos (live.isPlaying(), live.currentStep(), playlist.follow);
     // while playing, the strips follow their automation (stopped, the mixer's own meters repaint what moves)
     if (workspace.layout().win ("mix").open && live.isPlaying() && js::get (state.project(), "autos").size() > 0)
         mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);

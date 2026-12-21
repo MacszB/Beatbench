@@ -625,25 +625,8 @@ void ChannelRack::repaintColumn (int step)
 
 void ChannelRack::setPlayStep (bool playing, double songStep)
 {
-    int l = -1;
-    if (playing)
-    {
-        const auto& S = state.project();
-        const auto p = pattern();
-        const int len = static_cast<int> (js::toNumber (p, "len"));
-        const int st = static_cast<int> (std::floor (songStep));
-        if (len > 0 && js::get (S, "mode").toString() != "song")
-            l = ((st % len) + len) % len;
-        else if (len > 0)
-            if (auto* clips = js::get (S, "clips").getArray())
-                for (auto& k : *clips)
-                    if (js::looseEquals (js::get (k, "p"), js::get (p, "id")) && st >= js::toNumber (k, "s") && st < js::toNumber (k, "s") + model::clipLen (S, k))
-                    {
-                        const double off = js::isNullish (js::get (k, "off")) ? 0.0 : js::toNumber (k, "off"); // (k.off || 0)
-                        l = static_cast<int> (off + st - js::toNumber (k, "s")) % len;
-                        break;
-                    }
-    }
+    const double lp = playing ? model::localPos (state.project(), songStep) : -1;
+    const int l = lp >= 0 ? static_cast<int> (lp) : -1;
     const double now = juce::Time::getMillisecondCounterHiRes();
     if (l != nowStep)
     {

@@ -21,6 +21,9 @@ public:
     explicit PianoRoll (model::ProjectState& state);
     std::function<void (const juce::var& channel, int pitch)> onAudition;
     std::function<void (const juce::String& hint)> onHint;
+    // roll.js ph: the playhead where this pattern is playing (-1: hidden); follow keeps it in view
+    void setPlayPos (bool playing, double songPos, bool follow);
+    double playPos = -1;
     void refresh();
     // Keys while the roll is the front window; `letter` is the key's letter (Ctrl+letter normalised).
     bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter);

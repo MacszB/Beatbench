@@ -151,6 +151,28 @@ int PianoRoll::noteAt (juce::Point<int> p) const
     return -1;
 }
 
+void PianoRoll::setPlayPos (bool playing, double songPos, bool follow)
+{
+    const double l = playing ? model::localPos (state.project(), songPos) : -1;
+    if (l == playPos)
+        return;
+    const auto area = gridArea();
+    const auto column = [&] (double pos) { return juce::Rectangle<int> (static_cast<int> (KW + pos * stepWidth() - scrollX) - 2, 0, 6, getHeight()); };
+    if (playPos >= 0)
+        repaint (column (playPos));
+    playPos = l;
+    if (playPos < 0)
+        return;
+    const double x = playPos * stepWidth();
+    if (follow && ! isMouseButtonDown() && (x < scrollX || x > scrollX + area.getWidth() - 30))
+    {
+        scrollX = std::max (0.0, x - 30);
+        repaint();
+        return;
+    }
+    repaint (column (playPos));
+}
+
 void PianoRoll::paint (juce::Graphics& g)
 {
     const auto area = gridArea();
@@ -268,6 +290,12 @@ void PianoRoll::paint (juce::Graphics& g)
         g.fillRect (r);
         g.setColour (juce::Colour (0xaa5fd6bd));
         g.drawRect (r, 1);
+    }
+    if (playPos >= 0)
+    {
+        const float x = static_cast<float> (KW + playPos * SW - scrollX);
+        g.setColour (juce::Colours::white.withAlpha (.9f));
+        g.fillRect (x, static_cast<float> (area.getY()), 1.5f, static_cast<float> (area.getHeight()));
     }
     g.restoreState();
 

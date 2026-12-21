@@ -559,6 +559,27 @@ double clipSec (const juce::var& S, const juce::var& k)
     return std::max (.02, len);
 }
 
+double localPos (const juce::var& S, double pos)
+{
+    const auto p = curPat (S);
+    const double len = toNumber (p, "len");
+    if (! (len > 0) || std::isnan (pos))
+        return -1;
+    const double st = std::floor (pos);
+    if (get (S, "mode").toString() != "song")
+        return std::fmod (std::fmod (st, len) + len, len) + (pos - st);
+    if (pos < 0)
+        return -1;
+    if (auto* clips = get (S, "clips").getArray())
+        for (auto& k : *clips)
+            if (js::looseEquals (get (k, "p"), get (p, "id")) && st >= toNumber (k, "s") && st < toNumber (k, "s") + clipLen (S, k))
+            {
+                const double off = toNumber (k, "off");
+                return std::fmod ((std::isnan (off) ? 0.0 : off) + st - toNumber (k, "s"), len) + (pos - st); // (k.off || 0)
+            }
+    return -1;
+}
+
 double clipLen (const juce::var& S, const juce::var& k)
 {
     if (truthy (get (k, "a")))
