@@ -27,6 +27,7 @@ public:
     std::function<bool()> isRecording;
     std::function<float()> inputLevel;
     std::function<void (const juce::String& channelId)> onImport;
+    std::function<void (const juce::String& channelId)> onDemo; // B.demoVocal
     std::function<void (const juce::String& takeId)> onPlayTake;
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     std::function<juce::String (const juce::String& takeId)> cleanInfo; // what noise cancel found
@@ -54,7 +55,7 @@ private:
     juce::ComboBox trackBox, micBox;
     juce::StringArray micList;
     void fillMics();
-    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, hold { "Hold for original" };
+    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, demo { "Demo vocal" }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
     juce::ComboBox presetBox;
     juce::TextButton prevPreset { "<" }, nextPreset { ">" }, savePreset { "Save" }, delPreset { "Delete" };

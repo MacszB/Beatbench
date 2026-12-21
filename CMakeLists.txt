@@ -154,6 +154,7 @@ add_library(bb_engine STATIC
     src/engine/LivePlayer.cpp
     src/engine/AscPreview.cpp
     src/engine/PartPreview.cpp
+    src/engine/DemoVocal.cpp
     src/engine/LivePlayer.h
     src/engine/VocalChain.cpp
     src/engine/VocalChain.h
@@ -458,6 +459,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/AscPreviewTests.cpp
         tests/unit/MidiPreviewTests.cpp
         tests/unit/VocalPresetTests.cpp
+        tests/unit/DemoVocalTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

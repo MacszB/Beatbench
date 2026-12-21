@@ -61,7 +61,8 @@ each ducking channel shows how far it is down.
   the computer such as a headset. The meter under Record shows what comes in; **Monitor** lets you hear
   yourself (use headphones).
 - **Record** counts in (the count-in also teaches noise cancel your room's sound), then the song plays and
-  the take records; press again to stop. **Import audio** brings in a vocal file.
+  the take records; press again to stop. **Import audio** brings in a vocal file, and **Demo vocal** adds a
+  synthesized, slightly out-of-tune line to try everything on.
 - **Noise cancel** cleans background noise, mains hum and rumble out of every take, with gate and breath
   control, without touching the recording itself.
 - **Auto-tune** follows the song's key (or press **Detect**), with retune speed, amount, humanize,

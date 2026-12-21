@@ -566,8 +566,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             reverb and delay sends are left out (they would need the render-ahead); Settings' help says so.
             The Monitor button now acts during a recording too. A new vocal track monitors 5.5 dB over the
             bare mic, as the take plays back. InputPickTests.
-          - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
-            built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
+          - DONE: the demo vocal (engine/DemoVocal, B.demoVocal node for node; each note's automation is
+            scheduled just before it, as a parameter holds 64 events), the Demo vocal button; addTake's new
+            track takes Settings' defaults too. DemoVocalTests: every note within 4 cents of the web's.
+          - Every smaller gap from Phases 5-7 is done.
+          - NEXT: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
+            built-in mic; then finish the gate checks (demo, record, export, save + reopen). Rerun the [perf]
+            test on a quiet PC.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

@@ -1,5 +1,6 @@
 #include "app/MainComponent.h"
 
+#include "engine/DemoVocal.h"
 #include "engine/PartPreview.h"
 #include "model/VocalPresets.h"
 
@@ -187,6 +188,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             clip->right[i] = a->right.size() > k ? a->right[k] : a->raw[k];
         }
         engine.playClip (std::move (clip));
+    };
+    vocalView.onDemo = [this] (const juce::String& chId)
+    {
+        // B.demoVocal: on the track shown (or a new one)
+        const auto id = addTake (engine::demoVocal (state.project(), 44100), 44100, chId, {}, "Demo vocal (synth)");
+        if (! workspace.layout().win ("voc").open)
+            workspace.toggle ("voc");
+        vocalView.showTake (js::get (model::take (state.project(), id), "ch").toString(), id);
+        toast.show (juce::String ("Demo vocal added") + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "try the presets on it", [this] { undo (false); });
     };
     vocalView.onImport = [this] (const juce::String& chId)
     {
@@ -3305,6 +3315,7 @@ juce::String MainComponent::addTake (std::vector<float> raw, double sr, const ju
     if (! js::truthy (model::chan (S, chId)))
     {
         auto c = model::mkVocal();
+        model::newVocalDefaults (c, settings.get ("newVocPreset").toString(), static_cast<bool> (settings.get ("newVocClean")), settings.get ("vocPresets"));
         js::get (S, "channels").getArray()->add (c);
         chId = js::get (c, "id").toString();
     }

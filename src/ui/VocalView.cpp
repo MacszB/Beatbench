@@ -257,6 +257,9 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     rec.onClick = [this] { if (onRecord) onRecord (js::get (track(), "id").toString()); };
     import.setTooltip ("Bring in a vocal from an audio file");
     import.onClick = [this] { if (onImport) onImport (js::get (track(), "id").toString()); };
+    demo.setTooltip ("Adds a synthesized, slightly out-of-tune vocal line so you can try auto-tune and the voice changer");
+    demo.onClick = [this] { if (onDemo) onDemo (js::get (track(), "id").toString()); };
+    ui::guide (demo, "voc-demo");
     hold.setTooltip ("Hold to hear the takes as they were recorded");
     hold.onStateChange = [this]
     {
@@ -343,7 +346,7 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset, &savePreset })
         addAndMakeVisible (c);
     addChildComponent (delPreset);
-    for (auto* c : std::initializer_list<juce::Component*> { &trackBox, &newTrack, &rec, &import, &hold })
+    for (auto* c : std::initializer_list<juce::Component*> { &trackBox, &newTrack, &rec, &import, &demo, &hold })
         addAndMakeVisible (c);
     takesView.setViewedComponent (&takesList, false);
     panelView.setViewedComponent (&panel, false);
@@ -921,6 +924,8 @@ void VocalView::resized()
     monitorBtn.setBounds (top.removeFromLeft (72));
     top.removeFromLeft (10);
     import.setBounds (top.removeFromLeft (120));
+    top.removeFromLeft (4);
+    demo.setBounds (top.removeFromLeft (100));
     hold.setBounds (top.removeFromRight (140));
     micBox.setBounds (r.getRight() - 300, r.getY() + 4, 300, 24);
     r.removeFromTop (30);
