@@ -189,13 +189,17 @@ juce::Rectangle<int> ChannelRack::stepBounds (int r, int s) const { return rowBo
 void ChannelRack::resized()
 {
     auto bar = getLocalBounds().removeFromTop (barHeight).reduced (10, 7);
-    // + Add channel keeps its width; the pattern's name gives way when the window is narrow
+    // + Add channel keeps its width; when the window is narrow the pattern's name gives way first, then
+    // the groove box, and the groove and swing hide only when even a small groove box can't fit
     addChannel.setBounds (bar.removeFromRight (124));
     bar.removeFromRight (8);
-    const int fixedW = 30 + 4 + 4 + 30 + 8 + 56 + 4 + 60 + 4 + 70 + 10 + 90 + 8 + 170 + 8 + 28;
+    const int fixedW = 30 + 4 + 4 + 30 + 8 + 56 + 4 + 60 + 4 + 70 + 10 + 90; // without the name and the groove
+    const int spare = bar.getWidth() - fixedW;
+    const int patW = juce::jlimit (70, 150, spare - (8 + 170 + 8 + 28));
+    const int grooveW = std::min (170, spare - patW - (8 + 8 + 28));
     prevPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (4);
-    patName.setBounds (bar.removeFromLeft (juce::jlimit (70, 150, bar.getWidth() + 30 - fixedW)));
+    patName.setBounds (bar.removeFromLeft (patW));
     bar.removeFromLeft (4);
     nextPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (8);
@@ -207,9 +211,15 @@ void ChannelRack::resized()
     bar.removeFromLeft (10);
     lengthBox.setBounds (bar.removeFromLeft (90));
     bar.removeFromLeft (8);
-    grooveBox.setBounds (bar.removeFromLeft (170));
-    bar.removeFromLeft (8);
-    swingKnob->setBounds (bar.removeFromLeft (28));
+    const bool grooveFits = grooveW >= 100;
+    grooveBox.setVisible (grooveFits);
+    swingKnob->setVisible (grooveFits);
+    if (grooveFits)
+    {
+        grooveBox.setBounds (bar.removeFromLeft (grooveW));
+        bar.removeFromLeft (8);
+        swingKnob->setBounds (bar.removeFromLeft (28));
+    }
     auto bottom = getLocalBounds().removeFromBottom (inspHeight).reduced (12, 6);
     bottom.removeFromLeft (200); // the selected channel's name is drawn there
     for (auto& k : insp)

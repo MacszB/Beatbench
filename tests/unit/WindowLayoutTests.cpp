@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+
 using bb::ui::WindowLayout;
 
 TEST_CASE ("WindowLayout: defaults, opening, closing and the front window", "[ui][windows]")
@@ -91,4 +93,24 @@ TEST_CASE ("WindowLayout: asking for a window before the first size still gives 
     L.setWorkspaceSize (1400, 800);
     CHECK (L.win ("rack").open);
     CHECK (L.win ("list").w == 1400);
+}
+
+TEST_CASE ("WindowLayout: windows scale with the workspace and stay inside it", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1560, 900);
+    auto& mix = L.win ("mix");
+    mix = { 300, 450, 1000, 450 };   // fits, the bottom half
+    auto& roll = L.win ("roll");
+    roll = { 1060, 0, 500, 450 };    // snapped to the right edge, the top half
+    auto& sc = L.win ("sc");
+    sc = { 1500, 100, 400, 300 };    // hangs off the right on purpose
+    L.setWorkspaceSize (1280, 720);  // a laptop
+    CHECK (mix.x + mix.w <= 1280);
+    CHECK (std::abs (mix.y + mix.h - 720) < .01);  // still at the bottom
+    CHECK (std::abs (roll.x + roll.w - 1280) < .01); // still snapped right
+    CHECK (std::abs (roll.y + roll.h - mix.y) < .01); // the two still meet
+    CHECK (sc.x == 1280 - 80);       // only kept reachable (80 px), as before
+    L.setWorkspaceSize (1560, 900);
+    CHECK (std::abs (roll.x + roll.w - 1560) < .01); // and back
 }

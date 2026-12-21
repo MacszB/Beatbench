@@ -79,6 +79,25 @@ void WindowLayout::setWorkspaceSize (double width, double height)
             w.h = H;
         }
         const auto [mw, mh] = minSize (id);
+        if (! fill && prevW > 0 && prevH > 0)
+        {
+            // a window that fitted scales with the workspace: the arrangement keeps its proportions, windows
+            // snapped to an edge or to each other stay snapped, and a big screen's layout opened on a laptop
+            // still fits (only the windows' minimum sizes can nudge it). A window hanging off an edge on
+            // purpose is left where it is.
+            const auto follow = [] (double& pos, double& size, double prev, double now, double minSz)
+            {
+                if (pos < -1 || pos + size > prev + 1)
+                    return;
+                const double k = now / prev;
+                pos *= k;
+                size = std::max (minSz, size * k);
+                if (pos + size > now)
+                    pos = std::max (0.0, now - size);
+            };
+            follow (w.x, w.w, prevW, W, mw);
+            follow (w.y, w.h, prevH, H, mh);
+        }
         w.w = clamp (w.w, mw, std::max (mw, W));
         w.h = clamp (w.h, mh, std::max (mh, H));
         w.x = clamp (w.x, std::min (0.0, 80 - w.w), std::max (0.0, W - 80));

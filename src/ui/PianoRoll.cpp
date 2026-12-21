@@ -528,6 +528,16 @@ void PianoRoll::mouseUp (const juce::MouseEvent&)
 
 void PianoRoll::mouseMove (const juce::MouseEvent& e)
 {
+    // the cursor says what a drag will do: stretch at a note's end, move on its body, draw elsewhere
+    auto pointer = juce::MouseCursor::NormalCursor;
+    if (gridArea().contains (e.getPosition()))
+        if (const int hit = noteAt (e.getPosition()); hit >= 0)
+        {
+            const auto n = notes()[hit];
+            const double endX = KW + (js::toNumber (n, "s") + js::toNumber (n, "l")) * stepWidth() - scrollX;
+            pointer = e.x > endX - std::min (8.0, js::toNumber (n, "l") * stepWidth() / 3) ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor;
+        }
+    setMouseCursor (pointer);
     if (onHint && gridArea().contains (e.getPosition()))
         onHint ("Click to add a note, drag to move it, drag its end to change its length, right-click to erase. Alt places it off the grid.");
 }

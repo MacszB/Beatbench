@@ -1769,6 +1769,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         {
             if (self == nullptr)
                 return;
+            // --size 1280x720: the window at that size (a laptop's screen)
+            const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+            if (const int i = args.indexOf ("--size"); i >= 0 && i + 1 < args.size())
+                if (auto* top = self->getTopLevelComponent())
+                    top->setSize (args[i + 1].upToFirstOccurrenceOf ("x", false, true).getIntValue(), args[i + 1].fromFirstOccurrenceOf ("x", false, true).getIntValue());
             for (auto w : { "list", "rack", "mix" })
                 if (! self->workspace.layout().win (w).open)
                     self->workspace.toggle (w);
