@@ -10,7 +10,7 @@
 // will do. A full-window overlay; Escape or a click outside closes it.
 namespace bb::ui
 {
-class MidiImportDialog final : public juce::Component
+class MidiImportDialog final : public juce::Component, private juce::Timer
 {
 public:
     MidiImportDialog();
@@ -20,6 +20,15 @@ public:
                std::optional<std::pair<double, int>> at);
     std::function<void (const midi::File&, const std::vector<midi::Part>&, const midi::Options&)> onImport;
     std::function<void()> onClose;
+    // Listen: the app renders the part's first four bars and plays them, then calls listening(); stop
+    // ends it. A part with nothing to hear says so through onToast.
+    std::function<void (size_t part, const midi::Preview&)> onListen;
+    std::function<void()> onStopListen;
+    std::function<void (const juce::String&)> onToast;
+    void listening (size_t part); // the audio started (the playhead runs from now)
+    void listen (size_t part);    // the play button (the self-test presses it too)
+    void stopListening();
+    int listeningTo() const noexcept { return playing; }
     void importNow() { if (onImport) onImport (m, parts, options()); } // the self-test's Import
     juce::String whatItWillDo() const { return whatText; }
 
@@ -27,10 +36,16 @@ public:
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
     void mouseDown (const juce::MouseEvent&) override;
+    void visibilityChanged() override;
 
 private:
     class Row;
     void what();
+    void timerCallback() override;
+    int playing = -1;
+    bool started = false;
+    double playStart = 0;
+    midi::Preview playInfo;
     juce::Rectangle<int> box() const;
     midi::Options options() const;
 

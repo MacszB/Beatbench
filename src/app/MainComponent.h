@@ -202,6 +202,8 @@ private:
     model::SoundLibrary library;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;
+    std::atomic<int> partListen { 0 }; // the import window's Listen: which render is current
+    std::shared_ptr<std::atomic<int>> partListenAlive = std::make_shared<std::atomic<int>> (0); // the same, for the render thread (outlives this)
     // live MIDI input, its settings window, and recording what is played into the channels it plays
     midi::LiveMidiInput liveMidi { live };
     ui::MidiPanel midiPanel;

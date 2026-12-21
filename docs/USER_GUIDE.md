@@ -87,7 +87,8 @@ loop into slices that play from the piano roll.
 - **Wheels and pedal:** the sustain pedal holds notes; the pitch wheel bends the notes you hold (2
   semitones each way, or set **Bend** per route); the mod wheel sets the channel's **Tone** (brightness)
   for the notes you play next, unless you have MIDI-learned it to something else.
-- **MIDI files:** drop a .mid file on the channel rack or the playlist, or use Import MIDI….
+- **MIDI files:** drop a .mid file on the channel rack or the playlist, or use Import MIDI…. The ▶ on each
+  part plays its first four bars with the sound it would get, before you import.
 - **MIDI learn:** right-click a fader, knob, on/off or solo light, the tempo, the master knob, or Play,
   Stop or Record, choose **MIDI learn**, then move a knob or press a button on your controller (Escape
   cancels). Knobs take over softly (nothing jumps); endless encoders, toggle and momentary buttons are

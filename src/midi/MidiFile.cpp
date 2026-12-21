@@ -1212,4 +1212,74 @@ Result import (juce::var& S, const File& m, const std::vector<Part>& parts, cons
     finishUp();
     return out;
 }
+Preview voicesOf (const Part& pt, const File& m, const juce::var& S, const juce::String& rollCh, const model::SoundCatalog& sounds)
+{
+    const double bpm = js::toNumber (S, "bpm");
+    const double stepT = stepTOf (m, bpm), sec = 60 / (m.tempo.value_or (bpm > 0 ? bpm : 120)) / 4;
+    const auto& d = pt.dest;
+    double minT = 1e300;
+    for (auto& n : pt.notes)
+        minT = std::min (minT, n.t0);
+    const double first = pt.notes.empty() ? 0 : std::floor (minT / stepT / 16) * 16, until = first + 64;
+    Preview out;
+    out.first = first;
+    out.secs = 64 * sec;
+    out.sec = sec;
+    const auto rootT = [&] (const juce::String& type) { const auto* s = sounds.find (type); return s != nullptr ? s->root : 60; };
+    const auto rel = [&] (const Note& n) { return pt.lo != pt.hi ? std::clamp (n.key - pt.med, -12, 12) : 0; };
+    const auto add = [&] (const juce::String& type, const Note& n, double p, double b = 0)
+    {
+        if (type.isEmpty() || sounds.find (type) == nullptr)
+            return;
+        const double s0 = n.t0 / stepT;
+        if (s0 >= until)
+            return;
+        auto it = std::find_if (out.voices.begin(), out.voices.end(), [&] (const PreviewVoice& v) { return v.type == type; });
+        if (it == out.voices.end())
+        {
+            out.voices.push_back ({ type, {} });
+            it = std::prev (out.voices.end());
+        }
+        if (it->notes.size() > 400)
+            return;
+        it->notes.push_back ({ (s0 - first) * sec, p, std::clamp ((n.t1 - n.t0) / stepT * sec, .05, 4.0), std::max (.05, n.vel / 127.0), b });
+    };
+    const auto onChannel = [&] (const juce::var& ex, const Note& n)
+    {
+        const auto type = js::get (ex, "type").toString();
+        if (! js::truthy (ex) || sounds.find (type) == nullptr)
+            return;
+        const bool dr = isDrum (ex, sounds);
+        add (type, n, dr ? model::rootOf (ex, sounds) : fitKey (n.key + static_cast<int> (jsRound (n.b0))), dr ? 0 : bendOf (n));
+    };
+    for (auto& n : pt.notes)
+    {
+        if (d == "kit" || d == "kitmine")
+        {
+            const auto [pc, off] = pieceOf (n.key);
+            const auto& P = pieces().at (pc);
+            const auto ex = d == "kitmine" ? mineCh (S, P.cat, {}, sounds) : juce::var();
+            const auto type = js::truthy (ex) ? js::get (ex, "type").toString() : pieceSound (pc, sounds);
+            add (type, n, rootT (type) + (P.pitched ? off : 0));
+        }
+        else if (d.startsWith ("p:"))
+        {
+            const auto pc = d.substring (2);
+            const auto type = pieceSound (pc, sounds);
+            add (type, n, rootT (type) + (pieces().at (pc).pitched ? rel (n) : 0));
+        }
+        else if (d.startsWith ("c:"))
+        {
+            const auto cat = d.substring (2);
+            const auto type = soundFor (pt, cat, sounds);
+            const bool dr = drumCat (cat);
+            add (type, n, dr ? rootT (type) + rel (n) : fitKey (n.key + static_cast<int> (jsRound (n.b0))), dr ? 0 : bendOf (n));
+        }
+        else if (d.startsWith ("ch:"))
+            onChannel (model::chan (S, d.substring (3)), n);
+        else if (d == "roll")
+            onChannel (model::chan (S, rollCh), n);
+    }
+    return out;
+}
 } // namespace bb::midi

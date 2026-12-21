@@ -59,7 +59,16 @@ public:
             };
             addAndMakeVisible (dest);
         }
+        play.setTooltip ("Hear the first four bars of this part with the sound it would get");
+        play.onClick = [this] { owner.listen (i); };
+        addAndMakeVisible (play);
     }
+    void showPlaying (bool on)
+    {
+        play.setButtonText (on ? juce::String::fromUTF8 ("\xe2\x96\xa0") : juce::String::fromUTF8 ("\xe2\x96\xb6"));
+        play.setToggleState (on, juce::dontSendNotification);
+    }
+    double head = -1; // the preview's playhead (ticks), or -1
     void paint (juce::Graphics& g) override
     {
         const auto& pt = owner.parts[i];
@@ -90,6 +99,11 @@ public:
             const float y = lane.getBottom() - 3 - static_cast<float> (n.key - pt.lo) / span * (lane.getHeight() - 7);
             g.fillRect (x, y - 1, w, 2.0f);
         }
+        if (head >= 0)
+        {
+            g.setColour (juce::Colours::white);
+            g.fillRect (lane.getX() + static_cast<float> (head / T) * lane.getWidth(), lane.getY(), 1.5f, lane.getHeight());
+        }
         if (! owner.channelMode)
         {
             g.setColour (colours::dim);
@@ -100,11 +114,12 @@ public:
     juce::Rectangle<int> laneBounds() const
     {
         const int right = owner.channelMode ? getWidth() - 10 : getWidth() - 250;
-        return { 250, 9, std::max (40, right - 250), getHeight() - 18 };
+        return { 284, 9, std::max (40, right - 284), getHeight() - 18 };
     }
     void resized() override
     {
         useBox.setBounds (12, (getHeight() - 22) / 2, 24, 22);
+        play.setBounds (248, (getHeight() - 28) / 2, 28, 28);
         if (! owner.channelMode)
             dest.setBounds (getWidth() - 240, 8, 230, 24);
     }
@@ -113,6 +128,7 @@ public:
     juce::ToggleButton useBox;
     juce::ComboBox dest;
     juce::StringArray values;
+    juce::TextButton play { juce::String::fromUTF8 ("\xe2\x96\xb6") };
 };
 
 MidiImportDialog::MidiImportDialog()
@@ -136,13 +152,83 @@ MidiImportDialog::MidiImportDialog()
         c->onChange = [this] { what(); };
     go.onClick = [this]
     {
+        stopListening();
         if (onImport)
             onImport (m, parts, options());
     };
     cancel.onClick = [this] { if (onClose) onClose(); };
 }
 
-MidiImportDialog::~MidiImportDialog() = default;
+MidiImportDialog::~MidiImportDialog() { stopTimer(); }
+
+void MidiImportDialog::listen (size_t i)
+{
+    // one at a time: the same button again stops it
+    const int was = playing;
+    stopListening();
+    if (was == static_cast<int> (i) || i >= parts.size())
+        return;
+    auto pt = parts[i];
+    if (channelMode)
+        pt.dest = "roll";
+    const auto v = midi::voicesOf (pt, m, S, ch);
+    if (v.voices.empty())
+    {
+        if (onToast)
+            onToast (channelMode || pt.dest.startsWith ("ch:") ? "That channel plays a sample, which can't be heard here: import it and play the pattern"
+                                                               : "Nothing to hear in this part");
+        return;
+    }
+    playing = static_cast<int> (i);
+    started = false;
+    playInfo = v;
+    rows[i]->showPlaying (true);
+    if (onListen)
+        onListen (i, v);
+}
+
+void MidiImportDialog::listening (size_t i)
+{
+    if (playing != static_cast<int> (i))
+        return;
+    started = true;
+    playStart = juce::Time::getMillisecondCounterHiRes() / 1000 + .06;
+    startTimerHz (30);
+}
+
+void MidiImportDialog::stopListening()
+{
+    if (playing < 0)
+        return;
+    stopTimer();
+    if (onStopListen)
+        onStopListen();
+    if (static_cast<size_t> (playing) < rows.size())
+    {
+        rows[static_cast<size_t> (playing)]->showPlaying (false);
+        rows[static_cast<size_t> (playing)]->head = -1;
+        rows[static_cast<size_t> (playing)]->repaint();
+    }
+    playing = -1;
+}
+
+void MidiImportDialog::timerCallback()
+{
+    if (playing < 0 || ! started || static_cast<size_t> (playing) >= rows.size())
+        return;
+    const double el = juce::Time::getMillisecondCounterHiRes() / 1000 - playStart;
+    if (el > playInfo.secs + .3)
+    {
+        stopListening();
+        return;
+    }
+    // midi.js startPlay: the head at (elapsed / step + first bar) steps, in ticks
+    const double bpm = js::toNumber (S, "bpm");
+    const double stepT = m.ppq > 0 ? m.ppq / 4.0 : m.tps / ((m.tempo.value_or (bpm > 0 ? bpm : 120)) / 60 * 4);
+    auto& r = *rows[static_cast<size_t> (playing)];
+    r.head = std::max (0.0, el / playInfo.sec + playInfo.first) * stepT;
+    r.repaint (r.laneBounds());
+}
 
 void MidiImportDialog::open (const midi::File& midiFile, const juce::String& fileName, const juce::var& project, bool chMode, const juce::String& channel,
                              std::optional<std::pair<double, int>> dropAt)
@@ -205,6 +291,7 @@ void MidiImportDialog::open (const midi::File& midiFile, const juce::String& fil
     replace.setButtonText ("Replace " + js::get (model::chan (S, ch), "name").toString() + "'s notes in " + js::get (model::curPat (S), "name").toString());
     replace.setToggleState (true, juce::dontSendNotification);
     replace.setVisible (channelMode);
+    stopListening();
     rows.clear();
     partsList.removeAllChildren();
     for (size_t i = 0; i < parts.size(); ++i)
@@ -350,6 +437,12 @@ bool MidiImportDialog::keyPressed (const juce::KeyPress& k)
         return true;
     }
     return true; // the window keeps the keys while it is open
+}
+
+void MidiImportDialog::visibilityChanged()
+{
+    if (! isVisible())
+        stopListening(); // closed: the preview stops
 }
 
 void MidiImportDialog::mouseDown (const juce::MouseEvent& e)

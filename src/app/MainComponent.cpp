@@ -1,5 +1,7 @@
 #include "app/MainComponent.h"
 
+#include "engine/PartPreview.h"
+
 #include "engine/RenderOne.h"
 #include "ui/AboutWindows.h"
 #include "engine/SongRender.h"
@@ -438,6 +440,55 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     midiPanel.onQuantize = [this] (double q) { settings.set ("midiRecQ", q); };
     midiPanel.onPanic = [this] { liveMidi.panic(); toast.show ("Every MIDI note is off"); };
     midiDialog.onClose = [this] { midiDialog.setVisible (false); grabKeyboardFocus(); };
+    midiDialog.onToast = [this] (const juce::String& t) { toast.show (t); };
+    midiDialog.onStopListen = [this]
+    {
+        partListenAlive->store (++partListen); // a render still under way stops
+        engine.stopClip();
+    };
+    midiDialog.onListen = [this] (size_t part, const midi::Preview& v)
+    {
+        // A.previewPart: rendered off the message thread, then played as a clip
+        std::vector<engine::PartVoice> voices;
+        for (auto& pv : v.voices)
+        {
+            engine::PartVoice ev { pv.type, {} };
+            for (auto& n : pv.notes)
+                ev.notes.push_back ({ n.t, n.p, n.d, n.v, n.b });
+            voices.push_back (std::move (ev));
+        }
+        const int gen = ++partListen;
+        partListenAlive->store (gen);
+        const double sr = engine.getSampleRate() > 0 ? engine.getSampleRate() : 48000;
+        const double seconds = v.secs + 2.5;
+        juce::Component::SafePointer<MainComponent> self (this);
+        // it plays while it renders (about 5x faster than it plays): from the first 0.2 s on
+        auto clip = std::make_shared<AudioEngine::Clip>();
+        const auto len = static_cast<size_t> (std::ceil (seconds * sr / 128) * 128);
+        clip->left.assign (len, 0.0f);
+        clip->right.assign (len, 0.0f);
+        clip->ready = 0;
+        juce::Thread::launch ([self, voices = std::move (voices), S = js::deepCopy (state.project()), sr, gen, part, clip, alive = partListenAlive]
+        {
+            bool started = false;
+            engine::renderPartInto (voices, S, sr, clip->left, clip->right, [&] (size_t done)
+            {
+                clip->ready.store (done, std::memory_order_release);
+                if (! started && (done >= static_cast<size_t> (sr * .2) || done >= clip->left.size()))
+                {
+                    started = true;
+                    juce::MessageManager::callAsync ([self, clip, gen, part]
+                    {
+                        if (self == nullptr || gen != self->partListen.load())
+                            return;
+                        self->engine.playClip (clip);
+                        self->midiDialog.listening (part);
+                    });
+                }
+                return alive->load() == gen; // Stop, another part or closing ends it
+            });
+        });
+    };
     midiDialog.onImport = [this] (const midi::File& m, const std::vector<midi::Part>& parts, const midi::Options& o)
     {
         // the import on a copy, then into the project as one undo step
@@ -892,12 +943,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             }
             const int chans0 = js::get (self->state.project(), "channels").size(), pats0 = js::get (self->state.project(), "patterns").size();
             self->openMidi (f);
-            juce::Timer::callAfterDelay (400, [self, chans0, pats0]
+            juce::Timer::callAfterDelay (400, [self] { if (self != nullptr) self->midiDialog.listen (0); }); // Listen to the first part
+            juce::Timer::callAfterDelay (1400, [self, chans0, pats0]
             {
                 if (self == nullptr)
                     return;
                 juce::String report;
                 report << "dialog open: " << (self->midiDialog.isVisible() ? "yes" : "no") << "\nwhat: " << self->midiDialog.whatItWillDo() << "\n";
+                report << "listening to part " << self->midiDialog.listeningTo() << ", clip playing: " << (self->engine.isClipPlaying() ? "yes" : "no") << "\n";
                 {
                     juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midi-selftest.png"));
                     out.setPosition (0);
@@ -905,13 +958,20 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
                 }
                 self->midiDialog.importNow();
+                report << "after Import: listening " << self->midiDialog.listeningTo() << "\n";
                 const auto& S = self->state.project();
                 report << "after Import: channels " << chans0 << " -> " << js::get (S, "channels").size() << ", patterns " << pats0 << " -> " << js::get (S, "patterns").size()
                        << ", bpm " << js::get (S, "bpm").toString() << ", current " << js::get (model::curPat (S), "name").toString() << "\n";
                 self->undo (false);
                 report << "after Ctrl+Z: channels " << js::get (self->state.project(), "channels").size() << "\n";
-                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midi-selftest.txt").replaceWithText (report);
-                juce::JUCEApplicationBase::quit();
+                juce::Timer::callAfterDelay (200, [self, report]
+                {
+                    if (self == nullptr)
+                        return;
+                    const auto r2 = report + "0.2 s after Import: clip playing " + (self->engine.isClipPlaying() ? "yes" : "no") + "\n";
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midi-selftest.txt").replaceWithText (r2);
+                    juce::JUCEApplicationBase::quit();
+                });
             });
         });
     }
@@ -1571,6 +1631,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    partListenAlive->store (-1); // a part preview still rendering stops
     juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);
     closeMic();
     if (persist)

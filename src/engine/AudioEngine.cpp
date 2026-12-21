@@ -49,7 +49,8 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     }
     if (clip != nullptr)
     {
-        size_t n = std::min (static_cast<size_t> (numSamples), clip->left.size() - std::min (clipPos, clip->left.size()));
+        const size_t avail = std::min (clip->left.size(), clip->ready.load (std::memory_order_acquire));
+        size_t n = std::min (static_cast<size_t> (numSamples), avail - std::min (clipPos, avail));
         if (fadeLeft >= 0)
             n = std::min (n, static_cast<size_t> (fadeLeft));
         for (int ch = 0; ch < numOutputs; ++ch)

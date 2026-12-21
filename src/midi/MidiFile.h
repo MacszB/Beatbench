@@ -79,6 +79,26 @@ struct Result
     juce::String firstNewChannel;
 };
 
+// midi.js voicesOf: what a part sounds like with what it would become, for the Listen button: its
+// first four bars, each sound's notes in seconds from the first bar. dest "roll" (channel mode) plays
+// rollCh. secs: how long the four bars last; sec: one step; first: the first bar's step.
+struct PreviewNote
+{
+    double t = 0, p = 60, d = .2, v = .8, b = 0;
+};
+struct PreviewVoice
+{
+    juce::String type;
+    std::vector<PreviewNote> notes;
+};
+struct Preview
+{
+    std::vector<PreviewVoice> voices;
+    double first = 0, secs = 0, sec = .125;
+};
+Preview voicesOf (const Part& pt, const File& m, const juce::var& project, const juce::String& rollCh = {},
+                  const model::SoundCatalog& sounds = model::SoundCatalog::builtIn());
+
 // B.midiImport (with finishUp): changes the project in place (commit before calling)
 Result import (juce::var& project, const File& m, const std::vector<Part>& parts, const Options& o,
                const model::SoundCatalog& sounds = model::SoundCatalog::builtIn());

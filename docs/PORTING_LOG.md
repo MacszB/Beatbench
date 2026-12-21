@@ -515,7 +515,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             - UI: --frame-selftest, a whole-window paint (1560x900, list + rack + mixer open, playing): average
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
           5 smaller gaps still open: (sidechain Preview / curve playhead / GR bars: done), (pitch bend + mod wheel: done)
-            MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
+            (MIDI import Listen: done), sampler root + drag from My sounds onto rack channels, your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
             (win-pin guide id: done.)
         PAUSED 2026-12-21 at the user's request (PC off). State when paused:
@@ -537,6 +537,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             gain-reduction bars and the rhythm grid's step (LivePlayer::ascNow from the preview or
             Mixer::ascNowAt during the song, at the heard time). tests/unit/AscPreviewTests.cpp: the chord
             at 2% while the dip is down, 100% after; --sc-selftest previews and pictures it.
+          - DONE: MIDI import Listen (midi::voicesOf, engine::renderPartInto: the part's first four bars
+            through preview strips into the master; it streams: AudioEngine::Clip::ready lets a clip play
+            while it renders, about 5x faster than real time, from 0.2 s in). The import window's rows have a
+            play button and a playhead; closing, Import or another part stops it. MidiPreviewTests;
+            --midi-selftest listens before importing.
+          - NOTE 2026-12-21: the [perf] test failed its p99 (about 2.8-3.6 ms, average 1.0-1.4 ms) while
+            the PC ran a game (CPU 38%); with the bend path switched off it was the same, so it is the
+            machine (the normal-priority test thread on efficiency cores), not the engine. Rerun it on a
+            quiet PC; this morning it was 0.60 ms average, 1.0 ms p99.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

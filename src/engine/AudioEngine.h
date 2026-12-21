@@ -9,6 +9,7 @@
 namespace bb::engine { class LivePlayer; }
 
 #include <atomic>
+#include <limits>
 #include <deque>
 #include <memory>
 #include <vector>
@@ -35,6 +36,8 @@ public:
     struct Clip
     {
         std::vector<float> left, right;
+        // a clip still being rendered: samples before `ready` may be played; playback waits there
+        std::atomic<size_t> ready { std::numeric_limits<size_t>::max() };
     };
     void playClip (std::shared_ptr<const Clip> clip);
     void stopClip() { playClip (nullptr); }
