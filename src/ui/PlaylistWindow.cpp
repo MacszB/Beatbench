@@ -221,7 +221,18 @@ void PlaylistWindow::resized()
         c.setBounds (bar.removeFromLeft (w));
         bar.removeFromLeft (gap);
     };
-    place (pattern, 130, 10);
+    // narrow: the pattern button gives way first, then the last two buttons say less (their tooltips keep
+    // the whole story); never cut off or ellipsised
+    int over = 130 + 10 + 52 + 2 + 76 + 10 + 52 + 1 + 52 + 1 + 56 + 10 + (loopChip.isVisible() ? 130 : 0) + 28 + 1 + 28 + 1 + 40 + 10 + 64 + 6 + 110 + 6 + 76
+               - bar.getWidth();
+    const int patternW = 130 - juce::jlimit (0, 50, over);
+    over -= 130 - patternW;
+    const bool shortAuto = over > 0;
+    over -= shortAuto ? 46 : 0;
+    const bool shortBars = over > 0;
+    automation.setButtonText (shortAuto ? "+ Lane" : "+ Automation");
+    moreBars.setButtonText (shortBars ? "+8" : "+ 8 bars");
+    place (pattern, patternW, 10);
     place (snapButton, 52, 2);
     place (snapSize, 76, 10);
     place (draw, 52, 1);
@@ -232,8 +243,8 @@ void PlaylistWindow::resized()
     place (zoomIn, 28, 1);
     place (fitButton, 40, 10);
     place (followButton, 64, 6);
-    place (automation, 110, 6);
-    place (moreBars, 76, 6);
+    place (automation, shortAuto ? 64 : 110, 6);
+    place (moreBars, shortBars ? 36 : 76, 6);
     overview.setBounds (r.removeFromTop (22).reduced (Playlist::TLW, 2).withTrimmedRight (-Playlist::TLW + 8));
     grid.setBounds (r);
 }

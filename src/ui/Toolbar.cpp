@@ -170,8 +170,15 @@ void Toolbar::resized()
     const int rest = 10 + 28 + 6 + 64 + 6 + 32 + 10 + windowKeys.size() * 38 + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
     place (logo, 130, 30);
     gapOut();
-    place (hint, juce::jmax (120, area.getWidth() - transport - 10 - rest), 34);
-    gapOut();
+    // the hint says what is under the mouse: when the first row would squeeze it, it takes the rest of the
+    // second row instead (a laptop's screen)
+    const int hintW = area.getWidth() - transport - 10 - rest;
+    const bool hintBelow = wrap && hintW < 360;
+    if (! hintBelow)
+    {
+        place (hint, juce::jmax (120, hintW), 34);
+        gapOut();
+    }
     place (mode, 84, 34);
     gapIn();
     place (*buttons["play"], 42, 36);
@@ -212,6 +219,11 @@ void Toolbar::resized()
     {
         place (*buttons[k], k == "projBtn" || k == "expBtn" ? 70 : 32, 32);
         gapIn();
+    }
+    if (hintBelow)
+    {
+        gapOut();
+        place (hint, juce::jmin (area.getWidth(), 900), 32);
     }
 }
 void Toolbar::tagGuides()
