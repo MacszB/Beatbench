@@ -571,6 +571,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             track takes Settings' defaults too. DemoVocalTests: every note within 4 cents of the web's.
           - Every smaller gap from Phases 5-7 is done.
           - 2026-12-21: the user confirmed the laptop's built-in mic now records cleanly (the mic-array fix).
+          - **Phase 8 gate passed** (2026-12-21): a clean install on the user's laptop runs the demo, records,
+            exports and reopens a saved project ("All of it worked").
           - NEXT: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Rerun the [perf]
             test on a quiet PC.
