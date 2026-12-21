@@ -1,0 +1,127 @@
+# Beatbench user guide
+
+Beatbench is a pattern-based music workstation: build beats and parts in patterns, arrange them into a
+song, mix, add vocals, and export. This guide follows the app's own help (the **?** button).
+
+## Make a beat in a minute
+
+- **Sounds:** nearly 500 built-in sounds in 20 categories (kicks, 808s, snares, claps, hats, cymbals,
+  percussion, bass, leads, pads, keys, plucks, bells, strings and brass, chords, vox and FX). Press
+  **+ Add channel** to browse them, click the arrows beside a channel's sound to flip through similar
+  ones while the beat plays, or drag a sound from the browser onto a channel to swap it.
+- **Channel rack (F6):** click squares to switch steps on, drag across to paint, right-click to erase.
+  Turn the knobs to set pan and volume. Scroll over a lit step to change its velocity (Shift-click for a
+  soft hit); right-click a channel name for step tools.
+- **Piano roll (F7):** double-click a channel name to write notes. Click to add, drag to move, drag the
+  right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides.
+- **Playlist (F5):** pick the pattern to paint with in its toolbar, click the timeline to place it, then
+  switch to **Song** to hear the arrangement.
+
+## The playlist
+
+- **Tools:** Draw (P) places and moves clips, Slice (C) cuts a clip where you click, Select (E) draws a
+  box around clips. Ctrl-drag draws a box with any tool; Shift-drag drags a copy.
+- **Snap:** the Snap switch and Bar / Beat / Step set the grid for placing, moving, trimming and cutting;
+  hold Alt while dragging to place freely.
+- **Clips:** drag either edge to trim; drag the right edge past the end to repeat the pattern.
+- **Loop:** drag across the ruler to loop that part in Song mode; the loop chip in the toolbar removes it.
+  Click the ruler to move the start marker (where Play begins).
+- **Tracks:** the light beside a track's name turns it on or off; double-click the name to rename it.
+- **Automation:** **+ Automation** adds a lane for the selected channel, the master volume or the
+  sidechain depth. Click the lane to add points, drag them, right-click a point to delete it; the × beside
+  the lane's name removes it. Lanes play in Song mode.
+- **Moving around:** scroll moves up and down (Shift: sideways), Ctrl + scroll zooms where the mouse is,
+  Alt + scroll changes the track height. The overview strip above the grid shows the whole song: drag its
+  box, click to jump, double-click (or press F, or Fit) to see everything. **Follow** keeps the playhead
+  in view.
+
+## Mixer (F9)
+
+Faders, pan, on/off and solo per channel, with left and right meters. Click a strip for its effects: a
+live spectrum with the EQ curve on top (low, mid, high), drive, width, tone, reverb and delay sends, and
+the channel's own **sidechain** (dip when another channel plays: amount and release). The master has
+volume, width, a soft or hard **clipper** with clip drive and a scope (red when it cuts), and the
+**automatic sidechain** box.
+
+## Automatic sidechain
+
+The pumping-curve button next to the metronome opens the Sidechain window. Switch it **On** and bass,
+synths, pads and vocals duck under the kick (with no kick they pump on every beat). Draw the dip, pick its
+length in time with the song, choose the trigger (the kick, any channels, or a rhythm of its own), set
+each channel's depth, duck only the lows or highs, follow velocity and nudge the timing. **Autopilot**
+listens to your kick and every channel and keeps everything set as the beat changes; anything you change
+by hand stays yours. Presets, Smart depths, Fit to hits and Hold to bypass are there too.
+
+## Vocal studio (F8)
+
+- **Your microphone:** pick it under **Mic**: the audio interface's own inputs, or another microphone on
+  the computer such as a headset. The meter under Record shows what comes in; **Monitor** lets you hear
+  yourself (use headphones).
+- **Record** counts in (the count-in also teaches noise cancel your room's sound), then the song plays and
+  the take records; press again to stop. **Import audio** brings in a vocal file.
+- **Noise cancel** cleans background noise, mains hum and rumble out of every take, with gate and breath
+  control, without touching the recording itself.
+- **Auto-tune** follows the song's key (or press **Detect**), with retune speed, amount, humanize,
+  flex-tune, natural vibrato and your own pick of notes. Drag any note in the pitch graph to move it;
+  double-click it to put it back.
+- **Voice** changes pitch and size and adds octave layers, robot, vocoder, whisper, growl, bitcrush, radio,
+  alien, vibrato, a doubler, compression, de-esser, air and tone. **Harmony** adds up to two voices that
+  stay in key. **Presets** cover all of it; **Hold for original** compares with the raw take.
+- Takes show up in the playlist, where you move, trim and cut them like clips. Right-click a take to
+  rename or delete it.
+
+## Your own sounds and the sampler
+
+**My sounds** at the top of the browser holds samples you import (Import… or drop WAV, MP3, OGG, FLAC or
+M4A files on it). Double-click a sound, or drag it onto the channel rack, to add it as a sampler channel.
+The **Sampler** (the waveform button) trims, tunes, fits loops to the tempo, loops held notes and chops a
+loop into slices that play from the piano roll.
+
+## MIDI
+
+- **Keyboards:** notes play the selected channel (or the routes in the MIDI panel: splits, layers,
+  transpose, velocity). Press Record in the toolbar to record what you play.
+- **MIDI files:** drop a .mid file on the channel rack or the playlist, or use Import MIDI….
+- **MIDI learn:** right-click a fader, knob, on/off or solo light, the tempo, the master knob, or Play,
+  Stop or Record, choose **MIDI learn**, then move a knob or press a button on your controller (Escape
+  cancels). Knobs take over softly (nothing jumps); endless encoders, toggle and momentary buttons are
+  set per mapping in the MIDI panel, which lists every mapping. **Forget MIDI** removes one.
+
+## Assistant
+
+Ask where something is, or for ideas such as “make a house beat” or “chords in D minor”. Every change it
+makes can be undone with one click. Without an account the built-in helper answers; in **Settings >
+Assistant** you can connect Gemini (free key), Claude or a local model, which research artists and songs
+you name. Only your messages and a summary of the project go to the provider you pick; keys stay in
+Windows Credential Manager.
+
+## Projects, export and settings
+
+- Your work saves automatically (with backups in the Project menu). **Ctrl+S** saves a project file
+  (.bbz, with your samples and vocal takes), **Ctrl+O** opens one; the Project menu also exports a file
+  for the web app.
+- **Export** renders the whole song, the loop range or the current pattern to MP3, WAV or FLAC.
+- **Settings** (the gear or Ctrl+,): interface, audio device and engine (Stable if you hear crackling),
+  metronome sound and volume, recording, editing, assistant, export and storage. If you hear static with
+  a third-party ASIO driver, try Windows Audio.
+
+## Keys
+
+| Keys | What they do |
+|---|---|
+| Space | Play / pause |
+| L | Pattern or Song mode |
+| F5 F6 F7 F8 F9 | Playlist, channel rack, piano roll, vocal studio, mixer |
+| Ctrl Z / Ctrl Y | Undo / redo |
+| P · C · E | Draw, Slice and Select tools |
+| Ctrl + drag | Box-select notes or clips (Ctrl+Shift adds) |
+| Shift + drag | Drag a copy of the selection |
+| Ctrl C · X · V · B | Copy, cut, paste, duplicate after itself |
+| Ctrl A · Ctrl D | Select all · deselect |
+| Delete | Delete the selection |
+| Ctrl + scroll · Alt + scroll | Zoom · taller or shorter rows |
+| F | Fit everything |
+| F2 | Rename the current pattern |
+| Alt + drag | Move or resize without snapping |
+| Knobs | Drag up or down (Shift for fine), double-click to reset, right-click for MIDI learn |
+| Ctrl , | Settings |

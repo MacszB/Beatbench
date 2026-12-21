@@ -45,10 +45,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\Beatbench.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\libmp3lame.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\USER_GUIDE.md"; DestDir: "{app}"; DestName: "Beatbench user guide.txt"; Flags: ignoreversion
 Source: "{#SourceDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\Beatbench"; Filename: "{app}\Beatbench.exe"
+Name: "{group}\Beatbench user guide"; Filename: "{app}\Beatbench user guide.txt"
 Name: "{group}\Beatbench third-party notices"; Filename: "{app}\THIRD_PARTY_NOTICES.txt"
 Name: "{group}\{cm:UninstallProgram,Beatbench}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Beatbench"; Filename: "{app}\Beatbench.exe"; Tasks: desktopicon

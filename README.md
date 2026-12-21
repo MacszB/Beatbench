@@ -6,7 +6,25 @@ Claude Doc "Beatbench Native: JUCE/C++ port plan"; the web app in
 
 ## Status
 
-Phase 0 (setup and skeleton). See `docs/PORTING_LOG.md` for progress and the next step.
+Phases 0-7 done (engine, sounds, every window, export and projects, sampler, MIDI, sidechain, vocals,
+assistant); Phase 8 (polish and release) under way. See `docs/PORTING_LOG.md` for progress and the next
+step, and `docs/USER_GUIDE.md` for how to use the app.
+
+## Build, test, install
+
+```powershell
+. .\tools\devshell.ps1                  # the MSVC environment
+cmake --preset win-release
+cmake --build --preset win-release
+ctest --preset win-release              # unit and golden tests
+.\tools\make-installer.ps1             # build\installer\Beatbench-<version>-setup.exe (needs Inno Setup 6)
+```
+
+The app also has self-tests that drive it without real input and save a report and pictures to %TEMP%,
+for example `Beatbench.exe --play-selftest`, `--mix-selftest`, `--list-selftest`, `--voc-selftest`,
+`--assist-selftest`, `--learn-selftest`, `--export-selftest`. The C++ runtime is linked in (/MT), so the
+installed app needs nothing else on a clean PC. Release builds keep `Beatbench.pdb` beside the exe for
+reading crash dumps (`%TEMP%\beatbench-crash.dmp`); it isn't shipped.
 
 ## Requirements
 

@@ -501,7 +501,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
            mp3 ok), silent uninstall leaves nothing. Crash logging
            DONE: Release keeps Beatbench.pdb (not shipped), the crash log has our function names and a minidump
            beatbench-crash.dmp is written beside it (--crash-selftest checks). Plan box .36167 ticked.
-        8. DONE: About + Licences windows, generated notices file (cmake/MakeNotices.cmake). Still: README, user guide (.36237)
+        8. DONE: About + Licences windows, generated notices file (cmake/MakeNotices.cmake), README, docs/USER_GUIDE.md
+           (installed as "Beatbench user guide.txt" with a Start-menu shortcut). Plan box .36237 ticked.
         Gate: clean install on a second Windows PC runs the demo, records, exports, reopens a project.
         NEXT (in order): 5 smaller gaps, 6 performance pass, crash-logging review, README + user guide, then
         the gate report (the user installs setup.exe on a second PC).
