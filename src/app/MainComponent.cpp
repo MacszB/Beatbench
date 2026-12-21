@@ -288,6 +288,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     rack.onShowPlugin = [this] (const juce::String& chId) { showPluginWindow (chId); };
     rack.onArmChanged = [this] { syncArm(); };
+    rack.onOpenRoll = [this] (const juce::String&) { if (! workspace.layout().win ("roll").open) workspace.toggle ("roll"); };
+    rack.onOpenMixer = [this] (const juce::String& chId)
+    {
+        if (! workspace.layout().win ("mix").open)
+            workspace.toggle ("mix");
+        mixerView.select (chId);
+    };
     mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
     rack.extendChannelMenu = [this] (juce::PopupMenu& m, const juce::String& chId)
     {

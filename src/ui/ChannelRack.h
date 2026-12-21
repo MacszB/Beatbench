@@ -21,6 +21,9 @@ public:
     std::function<void (const juce::String& text)> onToast;
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
+    std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer; // the channel in the piano roll / mixer
+    void copyCell (const juce::String& channelId);  // its steps and notes in this pattern (Ctrl C)
+    void pasteCell (const juce::String& channelId); // (Ctrl V)
     std::function<void (juce::PopupMenu&)> extendAddMenu;                // + Add channel: the plug-ins
     std::function<void()> onArmChanged;                                  // an audio track armed or not (monitoring follows)
     std::function<void (juce::PopupMenu&, const juce::String& channelId)> extendChannelMenu; // a VST3 channel's extras

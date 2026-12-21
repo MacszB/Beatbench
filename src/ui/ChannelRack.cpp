@@ -690,9 +690,23 @@ void ChannelRack::channelMenu (int r)
         sounds.addSubMenu (c.name, sub);
     }
     m.addSubMenu ("Change sound", sounds);
+    if (type != "vocal" && type != "audio")
+        m.addItem ("Piano roll (F7)", [this, id] { js::set (state.project(), "sel", id); state.changed(); if (onOpenRoll) onOpenRoll (id); });
+    m.addItem ("Open in the mixer", [this, id] { if (onOpenMixer) onOpenMixer (id); });
+    m.addSeparator();
     m.addItem ("Clone", [this, id] { cloneChannel (id); });
     m.addItem ("Move up", r > 0, false, [this, id] { moveChannel (id, -1); });
     m.addItem ("Move down", r + 1 < static_cast<int> (rows.size()), false, [this, id] { moveChannel (id, 1); });
+    m.addItem ("Copy steps and notes (Ctrl+C)", [this, id] { copyCell (id); });
+    m.addItem ("Paste steps and notes (Ctrl+V)", [this, id] { pasteCell (id); });
+    m.addItem ("Clear in this pattern", [this, id]
+    {
+        state.commit();
+        if (auto* o = js::get (pattern(), "data").getDynamicObject())
+            o->removeProperty (id);
+        state.changed();
+        repaint();
+    });
     m.addItem ("Delete", [this, id] { deleteChannel (id); });
     const auto every = [] (int n) { return [n] (juce::Array<juce::var>& a) { for (int i = 0; i < a.size(); ++i) a.set (i, i % n == 0 ? 1.0 : 0.0); }; };
     steps.addItem ("Shift left", [this, id] { stepTool (id, [] (auto& a) { if (! a.isEmpty()) { auto v = a.removeAndReturn (0); a.add (v); } }); });
@@ -948,9 +962,30 @@ void ChannelRack::addChannelMenu()
         extendAddMenu (menu);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addChannel));
 }
+namespace
+{
+juce::var copiedCell; // a channel's steps and notes copied (kept while the app runs)
+}
+
+void ChannelRack::copyCell (const juce::String& id)
+{
+    copiedCell = js::deepCopy (model::cell (pattern(), id));
+    if (onToast)
+        onToast ("Steps and notes copied: Ctrl+V pastes them onto the selected channel");
+}
+
+void ChannelRack::pasteCell (const juce::String& id)
+{
+    if (! copiedCell.isObject())
+        return;
+    state.commit();
+    js::set (js::get (pattern(), "data"), id, js::deepCopy (copiedCell));
+    state.changed();
+    repaint();
+}
+
 bool ChannelRack::handleKey (const juce::KeyPress& key)
 {
-    static juce::var copied; // the steps copied (kept while the app runs)
     const auto sel = js::get (state.project(), "sel").toString();
     int r = -1;
     for (size_t k = 0; k < rows.size(); ++k)
@@ -959,20 +994,14 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
     if (r < 0)
         return false;
     const auto mods = key.getModifiers();
-    const auto steps = [this, &sel] { return js::get (model::cell (pattern(), sel), "steps"); };
     if (mods.isCommandDown() && key.getKeyCode() == 'C')
     {
-        copied = js::deepCopy (steps());
-        if (onToast)
-            onToast ("Steps copied: Ctrl V pastes them onto the selected channel");
+        copyCell (sel);
         return true;
     }
-    if (mods.isCommandDown() && key.getKeyCode() == 'V' && copied.isArray())
+    if (mods.isCommandDown() && key.getKeyCode() == 'V')
     {
-        state.commit();
-        js::set (model::cell (pattern(), sel), "steps", js::deepCopy (copied));
-        state.changed();
-        repaint();
+        pasteCell (sel);
         return true;
     }
     if (mods.isAltDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))

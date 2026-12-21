@@ -26,6 +26,7 @@ public:
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
     std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
+    void select (const juce::String& stripId) { selected = stripId; refresh(); } // a channel's strip (or "master")
     void refresh();
 
     void paint (juce::Graphics&) override;
