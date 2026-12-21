@@ -905,26 +905,55 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     // and "where is the mixer?"; the report goes to %TEMP%\beatbench-assist-selftest.txt with a picture
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--assist-selftest"))
     {
-        assistant.makeProvider = [] { return std::unique_ptr<assistant::Provider>(); };
-        assistant.providerName = [] { return juce::String(); };
+        // --assist-local=<url>: a local model at that address answers instead (tools/fake-llm-server.py)
+        juce::String localUrl;
+        for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
+            if (arg.startsWith ("--assist-local="))
+                localUrl = arg.fromFirstOccurrenceOf ("=", false, false);
+        assistant.makeProvider = [localUrl]
+        {
+            return localUrl.isEmpty() ? std::unique_ptr<assistant::Provider>() : assistant::makeProvider ({ "local", {}, {}, localUrl, 10000 });
+        };
+        assistant.providerName = [localUrl] { return localUrl.isEmpty() ? juce::String() : juce::String ("Local model"); };
         assistant.refreshMode();
         juce::Component::SafePointer<MainComponent> self (this);
-        juce::Timer::callAfterDelay (1500, [self]
+        // each question waits until its answer is in (a provider answers on another thread)
+        auto ask = std::make_shared<std::function<void (juce::String, std::function<void()>)>>();
+        *ask = [self, ask] (juce::String q, std::function<void()> then)
+        {
+            if (self == nullptr)
+                return;
+            self->assistant.send (q);
+            auto wait = std::make_shared<std::function<void (int)>>();
+            *wait = [self, wait, then] (int left)
+            {
+                if (self == nullptr)
+                    return;
+                if (self->assistant.isBusy() && left > 0)
+                    return juce::Timer::callAfterDelay (100, [wait, left] { (*wait) (left - 1); });
+                then();
+            };
+            (*wait) (300);
+        };
+        juce::Timer::callAfterDelay (1500, [self, ask]
         {
             if (self == nullptr)
                 return;
             if (! self->showAssistant)
                 self->setSidePanels (self->showBrowser, true);
-            juce::String r;
+            auto r = std::make_shared<juce::String>();
             const int pats = js::get (self->state.project(), "patterns").getArray()->size();
-            self->assistant.send ("make a trap beat");
-            r << "beat reply: " << self->assistant.lastReply().replace ("\n", " | ") << "\n";
-            r << "patterns: " << pats << " -> " << js::get (self->state.project(), "patterns").getArray()->size() << "\n";
-            r << "current: " << js::get (model::curPat (self->state.project()), "name").toString() << "\n";
-            r << "rack open: " << (self->workspace.layout().win ("rack").open ? "yes" : "no") << "\n";
-            self->assistant.send ("where is the mixer?");
-            r << "mixer reply: " << self->assistant.lastReply() << "\n";
-            juce::Timer::callAfterDelay (900, [self, r]() mutable
+            *r << "answered by: " << (self->assistant.providerName() .isEmpty() ? juce::String ("the built-in helper") : self->assistant.providerName()) << "\n";
+            (*ask) ("make a trap beat", [self, ask, r, pats]
+            {
+                *r << "beat reply: " << self->assistant.lastReply().replace ("\n", " | ") << "\n";
+                *r << "patterns: " << pats << " -> " << js::get (self->state.project(), "patterns").getArray()->size() << "\n";
+                *r << "current: " << js::get (model::curPat (self->state.project()), "name").toString() << ", tempo " << js::get (self->state.project(), "bpm").toString() << "\n";
+                *r << "rack open: " << (self->workspace.layout().win ("rack").open ? "yes" : "no") << "\n";
+                (*ask) ("where is the mixer?", [self, r]
+                {
+                    *r << "mixer reply: " << self->assistant.lastReply().replace ("\n", " | ") << "\n";
+            juce::Timer::callAfterDelay (900, [self, r = *r]() mutable
             {
                 if (self == nullptr)
                     return;
@@ -937,7 +966,45 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 out.truncate();
                 juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
                 out.flush();
-                juce::JUCEApplicationBase::quit();
+                // and Settings > Assistant
+                self->tour.end();
+                self->settingsPanel.showSection ("asst");
+                self->settingsPanel.setVisible (true);
+                self->settingsPanel.toFront (false);
+                juce::Timer::callAfterDelay (400, [self]
+                {
+                    if (self == nullptr)
+                        return;
+                    juce::FileOutputStream o2 (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-assist-settings.png"));
+                    o2.setPosition (0);
+                    o2.truncate();
+                    juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), o2);
+                    o2.flush();
+                    // each provider's block, from a throwaway settings file (yours are left alone)
+                    const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-assist-settings.json");
+                    tmp.deleteFile();
+                    model::Settings s (tmp);
+                    for (auto k : { "gemini", "claude", "local" })
+                    {
+                        s.set ("aiProvider", k);
+                        ui::AssistantSettings a (s);
+                        a.setSize (640, a.idealHeight());
+                        juce::Image img (juce::Image::ARGB, 640, a.idealHeight(), true);
+                        {
+                            juce::Graphics g (img);
+                            g.fillAll (ui::colours::bg1);
+                            a.paintEntireComponent (g, false);
+                        }
+                        juce::FileOutputStream o3 (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-assist-" + juce::String (k) + ".png"));
+                        o3.setPosition (0);
+                        o3.truncate();
+                        juce::PNGImageFormat().writeImageToStream (img, o3);
+                    }
+                    tmp.deleteFile();
+                    juce::JUCEApplicationBase::quit();
+                });
+            });
+                });
             });
         });
     }

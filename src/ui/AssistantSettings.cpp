@@ -216,7 +216,7 @@ int AssistantSettings::idealHeight() const
     if (k != "builtin")
         h += 110; // model, test, status
     if (k == "gemini" || k == "claude")
-        h += 50; // what is sent, terms
+        h += 70; // what is sent, terms
     return h;
 }
 
@@ -267,7 +267,7 @@ void AssistantSettings::paint (juce::Graphics& g)
     }
     if (k == "gemini" || k == "claude")
         label ("What is sent: your messages, the conversation so far and a summary of the project (tempo, channels, patterns, notes, mixer settings). Audio and files are not sent.",
-               { 12, y, w, 34 });
+               { 12, y, w, 38 });
 }
 
 void AssistantSettings::resized()
@@ -306,8 +306,8 @@ void AssistantSettings::resized()
     }
     if (k == "gemini" || k == "claude")
     {
-        terms.setBounds (12, y + 36, 180, 20);
-        privacy.setBounds (200, y + 36, 220, 20);
+        terms.setBounds (12, y + 42, 180, 22);
+        privacy.setBounds (200, y + 42, 220, 22);
     }
 }
 } // namespace bb::ui

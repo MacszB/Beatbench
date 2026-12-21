@@ -342,6 +342,15 @@ void SettingsPanel::refresh() { rebuild(); }
 
 std::unique_ptr<juce::Component> SettingsPanel::makeRow (const model::Settings::Item& it)
 {
+    if (it.key == "research")
+    {
+        // the desktop app searches with Gemini too
+        auto copy = it;
+        copy.help = "With Claude or Gemini: looks up artists and songs you mention";
+        auto seg = std::make_unique<Segmented> (settings, copy);
+        const int w = std::min (380, seg->idealWidth());
+        return std::make_unique<Row> (copy, std::move (seg), w);
+    }
     if (it.type == "seg")
     {
         auto seg = std::make_unique<Segmented> (settings, it);

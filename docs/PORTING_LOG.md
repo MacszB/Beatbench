@@ -479,6 +479,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         which has no mic; Windows lists its mic only over Bluetooth. --rec-selftest on the device:
         ASIO inputs 1+2 open (noise only, -84 dB: nothing plugged in); Windows mics open beside ASIO
         and record (UR22 Line 48 kHz, Steam mic 44.1 kHz). voc/play/export/sc self-tests pass.
+    PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
+        actions, Helper + NAV from data/assistant-nav.json, Providers: Claude / Gemini / local
+        OpenAI-compatible), ui/AssistantDock, ui/AssistantSettings (Settings > Assistant), keys in
+        Credential Manager (platform/KeyStore), ui/Guide tours. Prompt and NAV are generated from
+        assistant.js by tools/make-assistant-prompt.mjs (browser-only sentences rewritten there).
+        Checked: unit tests (fake HTTP server for each provider's format and errors), --assist-selftest
+        with the built-in helper and with --assist-local=<url> against tools/fake-llm-server.py.
+        WAITING: the Phase 7 gate with the user's own Gemini and Claude keys (and Ollama if wanted).
+        Gaps: metronome (not ported; the action says so), a pin-button guide id (win-pin), finer
+        guide ids inside rack/roll/list/mix/sc/smp (tours point at the window there), your own
+        vocal presets for the vocal action.
     PHASE 6 GATE PASSED 2026-12-21: the user recorded with a headset mic (in the PC's own jack, picked
         under Mic) and it "sounds the same as the web app". Next: Phase 7 (Assistant).
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
