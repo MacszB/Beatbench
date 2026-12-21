@@ -18,7 +18,7 @@ juce::Result SoundCatalog::fromJson (const juce::String& text, SoundCatalog& res
     SoundCatalog catalog;
     if (auto* cs = js::get (root, "categories").getArray())
         for (auto& c : *cs)
-            catalog.cats.push_back ({ js::get (c, "name").toString(), js::get (c, "color").toString(), js::get (c, "kind").toString() });
+            catalog.cats.push_back ({ js::get (c, "name").toString(), js::get (c, "color").toString(), js::get (c, "kind").toString(), js::get (c, "noun").toString() });
     for (auto& s : *list.getArray())
     {
         SoundInfo info;
@@ -74,26 +74,158 @@ std::vector<const SoundInfo*> SoundCatalog::inCategory (const juce::String& cat)
     return out;
 }
 
+juce::String SoundCatalog::norm (const juce::String& s)
+{
+    juce::String out;
+    for (auto c : s.toLowerCase())
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+            out += juce::String::charToString (c);
+    return out;
+}
+
+juce::String SoundCatalog::shortName (const juce::String& id) const
+{
+    const auto* s = find (id);
+    if (s == nullptr)
+        return {};
+    for (auto& c : cats)
+        if (c.name == s->cat && c.noun.isNotEmpty() && s->name.endsWith (" " + c.noun))
+            return s->name.dropLastCharacters (c.noun.length() + 1);
+    return s->name;
+}
+
+namespace
+{
+// sounds.js tok: lower-case words (hi-hat -> hat, lo-fi -> lofi), a plural s dropped from longer words
+juce::StringArray tok (const juce::String& raw)
+{
+    auto s = raw.toLowerCase();
+    for (auto [a, b] : { std::pair<const char*, const char*> { "hi-hat", "hat" }, { "hi hat", "hat" }, { "hihat", "hat" }, { "lo-fi", "lofi" }, { "lo fi", "lofi" } })
+        s = s.replace (a, b);
+    juce::StringArray out;
+    juce::String w;
+    const auto flush = [&]
+    {
+        if (w.isEmpty())
+            return;
+        if (w.length() > 3 && w.endsWithChar ('s') && ! w.endsWith ("ss"))
+            w = w.dropLastCharacters (1);
+        out.add (w);
+        w = {};
+    };
+    for (auto c : s)
+    {
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+            w += juce::String::charToString (c);
+        else
+            flush();
+    }
+    flush();
+    return out;
+}
+const std::map<juce::String, juce::String>& csyn()
+{
+    static const std::map<juce::String, juce::String> m {
+        { "kick", "Kicks" }, { "bd", "Kicks" }, { "808", "808s" }, { "snare", "Snares" }, { "sd", "Snares" }, { "clap", "Claps" }, { "rim", "Rims & Snaps" },
+        { "snap", "Rims & Snaps" }, { "stick", "Rims & Snaps" }, { "hat", "Hats" }, { "hh", "Hats" }, { "closed", "Hats" }, { "open", "Open Hats" },
+        { "cymbal", "Cymbals" }, { "crash", "Cymbals" }, { "ride", "Cymbals" }, { "tom", "Toms" }, { "perc", "Percussion" }, { "percussion", "Percussion" },
+        { "bass", "Bass" }, { "sub", "Bass" }, { "lead", "Leads" }, { "synth", "Leads" }, { "pad", "Pads" }, { "key", "Keys" }, { "piano", "Keys" }, { "ep", "Keys" },
+        { "organ", "Keys" }, { "rhode", "Keys" }, { "wurli", "Keys" }, { "pluck", "Plucks" }, { "guitar", "Plucks" }, { "bell", "Mallets & Bells" },
+        { "mallet", "Mallets & Bells" }, { "marimba", "Mallets & Bells" }, { "vibe", "Mallets & Bells" }, { "string", "Strings & Brass" },
+        { "violin", "Strings & Brass" }, { "cello", "Strings & Brass" }, { "brass", "Strings & Brass" }, { "horn", "Strings & Brass" },
+        { "trumpet", "Strings & Brass" }, { "flute", "Strings & Brass" }, { "chord", "Chords & Stabs" }, { "stab", "Chords & Stabs" }, { "vox", "Vox" },
+        { "vocal", "Vox" }, { "voice", "Vox" }, { "choir", "Vox" }, { "fx", "FX" }, { "sfx", "FX" }, { "riser", "FX" }, { "impact", "FX" }, { "effect", "FX" },
+        { "transition", "FX" }, { "sweep", "FX" } };
+    return m;
+}
+bool someStartsWith (const juce::StringArray& set, const juce::String& w)
+{
+    for (auto& x : set)
+        if (x.startsWith (w))
+            return true;
+    return false;
+}
+} // namespace
+
 std::vector<const SoundInfo*> SoundCatalog::search (const juce::String& query, size_t limit) const
 {
-    const auto words = juce::StringArray::fromTokens (query.toLowerCase(), " ", "");
-    const auto q = query.trim().toLowerCase();
-    std::vector<std::pair<int, const SoundInfo*>> hits;
+    auto raw = query.trim();
+    juce::String hint;
+    // "Category: words"
+    if (const int colon = raw.indexOfChar (':'); colon >= 2 && colon <= 30)
+    {
+        const auto head = raw.substring (0, colon), rest = raw.substring (colon + 1).trimStart();
+        // catOf: a category by its name (or the start of it), or by a synonym of its first word
+        const auto n = norm (head);
+        for (auto& c : cats)
+            if (norm (c.name) == n || (norm (c.name).startsWith (n) && n.length() > 2))
+            {
+                hint = c.name;
+                break;
+            }
+        if (hint.isEmpty())
+            if (const auto t = tok (head); ! t.isEmpty())
+                if (auto it = csyn().find (t[0]); it != csyn().end())
+                    hint = it->second;
+        raw = rest.isNotEmpty() ? rest : head;
+    }
+    const auto qs = tok (raw);
+    const auto qn = norm (raw);
+    if (qs.isEmpty() && hint.isEmpty())
+        return {};
+    std::map<juce::String, int> catIndex;
+    for (size_t k = 0; k < cats.size(); ++k)
+        catIndex[cats[k].name] = static_cast<int> (k);
+    struct Hit { int score, cat, ord; const SoundInfo* s; };
+    std::vector<Hit> out;
     for (auto& s : sounds)
     {
-        const auto hay = (s.name + " " + s.cat + " " + s.tags + " " + s.desc + " " + s.id).toLowerCase();
-        bool all = true;
-        for (auto& w : words)
-            all = all && (w.isEmpty() || hay.contains (w));
-        if (all)
-            hits.push_back ({ s.name.toLowerCase().startsWith (q) ? 0 : s.name.toLowerCase().contains (q) ? 1 : 2, &s });
+        if (hint.isNotEmpty() && s.cat != hint)
+            continue;
+        const auto n = tok (s.name), t = tok (s.tags + " " + s.desc), c = tok (s.cat);
+        const auto nn = norm (s.name), sn = norm (shortName (s.id));
+        int sc = 0, hits = 0;
+        if (s.id == raw.toLowerCase() || nn == qn || (hint.isNotEmpty() && sn == qn))
+            sc += 100;
+        else if (qn.length() > 2 && nn.startsWith (qn))
+            sc += 12;
+        else if (qn.length() > 2 && nn.contains (qn))
+            sc += 6;
+        for (auto& w : qs)
+        {
+            int h = n.contains (w) ? 10 : (w.length() > 2 && someStartsWith (n, w)) ? 6 : 0;
+            if (auto it = csyn().find (w); it != csyn().end() && it->second == s.cat)
+                h = std::max (h, 8) + 8;
+            else if (c.contains (w))
+                h = std::max (h, 8);
+            if (h == 0)
+                h = t.contains (w) ? 4 : (w.length() > 3 && someStartsWith (t, w)) ? 2 : 0;
+            if (h != 0)
+            {
+                ++hits;
+                sc += h;
+            }
+        }
+        if (hint.isNotEmpty() && qs.isEmpty())
+            sc = 1;
+        if (sc > 0)
+            out.push_back ({ sc + hits * 5, catIndex[s.cat], s.order, &s });
     }
-    std::stable_sort (hits.begin(), hits.end(), [] (auto& a, auto& b) { return a.first < b.first; });
-    std::vector<const SoundInfo*> out;
-    for (auto& [rank, s] : hits)
-        if (out.size() < limit)
-            out.push_back (s);
-    return out;
+    if (out.empty() && hint.isNotEmpty())
+        return search (raw, limit);
+    std::stable_sort (out.begin(), out.end(), [] (const Hit& a, const Hit& b)
+    {
+        if (a.score != b.score)
+            return a.score > b.score;
+        if (a.cat != b.cat)
+            return a.cat < b.cat;
+        return a.ord < b.ord;
+    });
+    std::vector<const SoundInfo*> r;
+    for (auto& h : out)
+        if (r.size() < limit)
+            r.push_back (h.s);
+    return r;
 }
 
 const std::vector<SoundCatalog::Groove>& SoundCatalog::builtInGrooves()

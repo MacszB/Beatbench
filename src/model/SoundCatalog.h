@@ -23,7 +23,7 @@ struct SoundInfo
 // One entry of B.CATS: a category's name, colour and kind (drum or synth), in the web app's order.
 struct SoundCategory
 {
-    juce::String name, color, kind;
+    juce::String name, color, kind, noun;
 };
 
 class SoundCatalog
@@ -40,7 +40,12 @@ public:
     const std::vector<SoundInfo>& all() const { return sounds; }
     const std::vector<SoundCategory>& categories() const { return cats; }
     std::vector<const SoundInfo*> inCategory (const juce::String& cat) const; // B.catIds, by `ord`
-    // B.searchSounds, simplified: every word must appear in the name, category, tags or description;
+    // B.searchSounds: best matches first (the web app's scoring); "Category: words" keeps to that category.
+    // B.shortName: the name without its category's noun ("Punchy Kick" -> "Punchy").
+    juce::String shortName (const juce::String& id) const;
+    // B.norm: lower case letters and digits only
+    static juce::String norm (const juce::String& s);
+    // (the old simple rule, kept for reference:) every word must appear in the name, category, tags or description;
     // names that start with the query come first.
     std::vector<const SoundInfo*> search (const juce::String& query, size_t limit = 500) const;
 

@@ -219,3 +219,25 @@ TEST_CASE ("ProjectState: undo and redo as the web app (snapshots, gestures, no-
     CHECK (st.undoSteps() == 2);
     CHECK_FALSE (st.redo());
 }
+
+TEST_CASE ("the sound search finds what the web app's finds, in the same order", "[model]")
+{
+    const auto f = juce::File (BB_FIXTURES_DIR).getChildFile ("search.json");
+    const auto d = juce::JSON::parse (f);
+    REQUIRE (d["queries"].isArray());
+    int same = 0, total = 0;
+    for (auto& q : *d["queries"].getArray())
+    {
+        juce::StringArray want, got;
+        for (auto& id : *q["ids"].getArray())
+            want.add (id.toString());
+        for (auto* s : bb::model::SoundCatalog::builtIn().search (q["q"].toString(), 12))
+            got.add (s->id);
+        ++total;
+        if (want == got)
+            ++same;
+        else
+            UNSCOPED_INFO (q["q"].toString() << ": web " << want.joinIntoString (",") << " / native " << got.joinIntoString (","));
+    }
+    CHECK (same == total);
+}

@@ -1,0 +1,807 @@
+{
+ "made": "tools/make-search-fixtures.mjs",
+ "queries": [
+  {
+   "q": "kick",
+   "ids": [
+    "kick",
+    "punchy-kick",
+    "short-punchy-kick",
+    "dirty-punchy-kick",
+    "hard-punchy-kick",
+    "boom-kick",
+    "short-boom-kick",
+    "dirty-boom-kick",
+    "deep-house-kick",
+    "dirty-deep-house-kick",
+    "lo-fi-deep-house-kick",
+    "techno-kick"
+   ]
+  },
+  {
+   "q": "808",
+   "ids": [
+    "classic-808",
+    "dirty-classic-808",
+    "short-classic-808",
+    "short-808",
+    "long-808",
+    "dirty-long-808",
+    "distorted-808",
+    "punchy-808",
+    "dirty-punchy-808",
+    "sub-808",
+    "tight-808",
+    "drill-808"
+   ]
+  },
+  {
+   "q": "hi-hat",
+   "ids": [
+    "hat",
+    "crisp-hat",
+    "tight-crisp-hat",
+    "dirty-crisp-hat",
+    "lo-fi-crisp-hat",
+    "trap-hat",
+    "dirty-trap-hat",
+    "soft-hat",
+    "noise-hat",
+    "tight-noise-hat",
+    "lo-fi-noise-hat",
+    "house-hat"
+   ]
+  },
+  {
+   "q": "open hat",
+   "ids": [
+    "openhat",
+    "classic-open-hat",
+    "short-classic-open-hat",
+    "dirty-classic-open-hat",
+    "long-open-hat",
+    "house-open-hat",
+    "dirty-house-open-hat",
+    "lo-fi-house-open-hat",
+    "trap-open-hat",
+    "noise-open-hat",
+    "lo-fi-open-hat",
+    "dark-open-hat"
+   ]
+  },
+  {
+   "q": "lofi keys",
+   "ids": [
+    "lo-fi-keys",
+    "mellow-ep",
+    "felt-piano",
+    "toy-piano",
+    "dark-ep",
+    "lo-fi-chord",
+    "keys",
+    "poly-synth-keys",
+    "soft-synth-keys",
+    "tine-piano",
+    "bright-ep",
+    "reed-piano"
+   ]
+  },
+  {
+   "q": "snare",
+   "ids": [
+    "snare",
+    "tight-snare",
+    "dirty-tight-snare",
+    "lo-fi-tight-snare",
+    "fat-snare",
+    "short-fat-snare",
+    "dirty-fat-snare",
+    "trap-snare",
+    "dirty-trap-snare",
+    "short-trap-snare",
+    "lo-fi-snare",
+    "dirty-lo-fi-snare"
+   ]
+  },
+  {
+   "q": "clap",
+   "ids": [
+    "clap",
+    "tight-clap",
+    "dirty-tight-clap",
+    "big-clap",
+    "lo-fi-big-clap",
+    "trap-clap",
+    "short-trap-clap",
+    "dirty-trap-clap",
+    "house-clap",
+    "short-house-clap",
+    "lo-fi-clap",
+    "dirty-clap"
+   ]
+  },
+  {
+   "q": "warm pad",
+   "ids": [
+    "warm-pad",
+    "pad",
+    "supersaw-pad",
+    "glass-pad",
+    "string-pad",
+    "dark-pad",
+    "airy-pad",
+    "sweep-pad",
+    "square-pad",
+    "tape-pad",
+    "ambient-pad",
+    "organ-pad"
+   ]
+  },
+  {
+   "q": "saw lead",
+   "ids": [
+    "saw-lead",
+    "supersaw-lead",
+    "lead",
+    "square-lead",
+    "chip-lead",
+    "soft-sine-lead",
+    "screamer-lead",
+    "fm-lead",
+    "whistle-lead",
+    "trance-lead",
+    "acid-lead",
+    "brass-lead"
+   ]
+  },
+  {
+   "q": "vox ah",
+   "ids": [
+    "vox-ah",
+    "vox-oo",
+    "vox-ee",
+    "vox-oh",
+    "vox-eh",
+    "vox-chop",
+    "robot-vox",
+    "airy-vox",
+    "vox-pluck",
+    "synth-choir",
+    "dark-choir",
+    "hum"
+   ]
+  },
+  {
+   "q": "strings ensemble",
+   "ids": [
+    "strings-ensemble",
+    "string-pad",
+    "slow-strings",
+    "staccato-strings",
+    "low-solo-string",
+    "solo-string",
+    "tremolo-strings",
+    "pizzicato",
+    "brass-section",
+    "brass-stab",
+    "soft-horn",
+    "bright-horn"
+   ]
+  },
+  {
+   "q": "bell",
+   "ids": [
+    "tubular-bell",
+    "crystal-bell",
+    "fm-bell",
+    "church-bell",
+    "tiny-bell",
+    "hand-bell",
+    "bell-lead",
+    "bell-pad",
+    "bell-pluck",
+    "ride-bell",
+    "marimba",
+    "vibraphone"
+   ]
+  },
+  {
+   "q": "Kicks: Punchy Kick",
+   "ids": [
+    "punchy-kick",
+    "short-punchy-kick",
+    "dirty-punchy-kick",
+    "hard-punchy-kick",
+    "kick",
+    "boom-kick",
+    "short-boom-kick",
+    "dirty-boom-kick",
+    "deep-house-kick",
+    "dirty-deep-house-kick",
+    "lo-fi-deep-house-kick",
+    "techno-kick"
+   ]
+  },
+  {
+   "q": "Snares: Snare",
+   "ids": [
+    "snare",
+    "tight-snare",
+    "dirty-tight-snare",
+    "lo-fi-tight-snare",
+    "fat-snare",
+    "short-fat-snare",
+    "dirty-fat-snare",
+    "trap-snare",
+    "dirty-trap-snare",
+    "short-trap-snare",
+    "lo-fi-snare",
+    "dirty-lo-fi-snare"
+   ]
+  },
+  {
+   "q": "Claps: Clap",
+   "ids": [
+    "clap",
+    "tight-clap",
+    "dirty-tight-clap",
+    "big-clap",
+    "lo-fi-big-clap",
+    "trap-clap",
+    "short-trap-clap",
+    "dirty-trap-clap",
+    "house-clap",
+    "short-house-clap",
+    "lo-fi-clap",
+    "dirty-clap"
+   ]
+  },
+  {
+   "q": "Rims & Snaps: Side Stick",
+   "ids": [
+    "side-stick",
+    "rim",
+    "finger-snap",
+    "roomy-snap",
+    "dry-snap",
+    "rimshot",
+    "tick-rim",
+    "woody-rim",
+    "square-rim",
+    "lo-fi-rim",
+    "knock",
+    "machine-rim"
+   ]
+  },
+  {
+   "q": "Hats: Closed hat",
+   "ids": [
+    "hat",
+    "crisp-hat",
+    "tight-crisp-hat",
+    "dirty-crisp-hat",
+    "lo-fi-crisp-hat",
+    "trap-hat",
+    "dirty-trap-hat",
+    "soft-hat",
+    "noise-hat",
+    "tight-noise-hat",
+    "lo-fi-noise-hat",
+    "house-hat"
+   ]
+  },
+  {
+   "q": "Open Hats: Open hat",
+   "ids": [
+    "openhat",
+    "classic-open-hat",
+    "short-classic-open-hat",
+    "dirty-classic-open-hat",
+    "long-open-hat",
+    "house-open-hat",
+    "dirty-house-open-hat",
+    "lo-fi-house-open-hat",
+    "trap-open-hat",
+    "noise-open-hat",
+    "lo-fi-open-hat",
+    "dark-open-hat"
+   ]
+  },
+  {
+   "q": "Cymbals: Crash",
+   "ids": [
+    "crash",
+    "dark-crash",
+    "short-crash",
+    "big-crash",
+    "lo-fi-crash",
+    "noise-crash",
+    "ride",
+    "ride-bell",
+    "china",
+    "splash",
+    "machine-ride",
+    "sizzle-ride"
+   ]
+  },
+  {
+   "q": "Cymbals: Ride",
+   "ids": [
+    "ride",
+    "ride-bell",
+    "machine-ride",
+    "sizzle-ride",
+    "crash",
+    "dark-crash",
+    "short-crash",
+    "big-crash",
+    "china",
+    "splash",
+    "lo-fi-crash",
+    "noise-crash"
+   ]
+  },
+  {
+   "q": "Cymbals: Ride Bell",
+   "ids": [
+    "ride-bell",
+    "finger-cymbal",
+    "ride",
+    "machine-ride",
+    "sizzle-ride",
+    "crash",
+    "dark-crash",
+    "short-crash",
+    "big-crash",
+    "china",
+    "splash",
+    "lo-fi-crash"
+   ]
+  },
+  {
+   "q": "Toms: Tom",
+   "ids": [
+    "tom",
+    "floor-tom",
+    "mid-tom",
+    "high-tom",
+    "machine-tom-low",
+    "machine-tom-high",
+    "synth-tom",
+    "disco-tom",
+    "rock-tom",
+    "lo-fi-tom",
+    "roto-tom",
+    "timpani"
+   ]
+  },
+  {
+   "q": "Percussion: Tambourine",
+   "ids": [
+    "tambourine",
+    "tambourine-shake"
+   ]
+  },
+  {
+   "q": "Percussion: Cowbell",
+   "ids": [
+    "cowbell",
+    "phonk-cowbell"
+   ]
+  },
+  {
+   "q": "Percussion: Bongo High",
+   "ids": [
+    "bongo-high",
+    "conga-high",
+    "bongo-low",
+    "agogo-high"
+   ]
+  },
+  {
+   "q": "Percussion: Conga High",
+   "ids": [
+    "conga-high",
+    "conga-low",
+    "conga-slap",
+    "conga-mute",
+    "bongo-high",
+    "agogo-high"
+   ]
+  },
+  {
+   "q": "Percussion: Shaker",
+   "ids": [
+    "shaker",
+    "soft-shaker",
+    "fast-shaker",
+    "egg-shaker"
+   ]
+  },
+  {
+   "q": "Percussion: Hand Drum",
+   "ids": [
+    "hand-drum",
+    "djembe-bass",
+    "djembe-tone",
+    "djembe-slap",
+    "tabla-bend",
+    "log-drum",
+    "deep-log-drum",
+    "woody-log-drum",
+    "cowbell",
+    "blip-perc"
+   ]
+  },
+  {
+   "q": "Keys: bright piano",
+   "ids": [
+    "bright-piano",
+    "bright-ep",
+    "poly-synth-keys",
+    "electric-grand",
+    "tine-piano",
+    "reed-piano",
+    "digital-piano",
+    "felt-piano",
+    "toy-piano",
+    "keys",
+    "mellow-ep",
+    "drawbar-organ"
+   ]
+  },
+  {
+   "q": "Keys: tine piano",
+   "ids": [
+    "tine-piano",
+    "reed-piano",
+    "digital-piano",
+    "felt-piano",
+    "bright-piano",
+    "toy-piano",
+    "keys",
+    "mellow-ep",
+    "bright-ep",
+    "drawbar-organ",
+    "gospel-organ",
+    "jazz-organ"
+   ]
+  },
+  {
+   "q": "Keys: drawbar organ",
+   "ids": [
+    "drawbar-organ",
+    "gospel-organ",
+    "jazz-organ",
+    "church-organ",
+    "rock-organ",
+    "keys",
+    "tine-piano",
+    "mellow-ep",
+    "bright-ep",
+    "reed-piano",
+    "digital-piano",
+    "felt-piano"
+   ]
+  },
+  {
+   "q": "Bass: finger",
+   "ids": [
+    "finger-bass"
+   ]
+  },
+  {
+   "q": "Bass: pluck bass",
+   "ids": [
+    "pluck-bass",
+    "sub-pluck",
+    "finger-bass",
+    "bass",
+    "sub",
+    "reese-bass",
+    "acid-bass",
+    "fm-bass",
+    "wobble-bass",
+    "slow-wobble-bass",
+    "square-bass",
+    "fat-mono-bass"
+   ]
+  },
+  {
+   "q": "Bass: synth saw",
+   "ids": [
+    "saw-bass",
+    "bass",
+    "80s-bass",
+    "funk-bass",
+    "square-bass",
+    "fat-mono-bass"
+   ]
+  },
+  {
+   "q": "Leads: saw lead",
+   "ids": [
+    "saw-lead",
+    "supersaw-lead",
+    "lead",
+    "square-lead",
+    "chip-lead",
+    "soft-sine-lead",
+    "screamer-lead",
+    "fm-lead",
+    "whistle-lead",
+    "trance-lead",
+    "acid-lead",
+    "brass-lead"
+   ]
+  },
+  {
+   "q": "Leads: square",
+   "ids": [
+    "square-lead",
+    "mellow-square-lead"
+   ]
+  },
+  {
+   "q": "Plucks: synth pluck",
+   "ids": [
+    "synth-pluck",
+    "square-pluck",
+    "arp-pluck",
+    "analog-pluck",
+    "pluck",
+    "koto-pluck",
+    "twang-pluck",
+    "buzz-pluck",
+    "future-pluck",
+    "bell-pluck",
+    "soft-pluck",
+    "chip-pluck"
+   ]
+  },
+  {
+   "q": "Plucks: nylon guitar",
+   "ids": [
+    "nylon-guitar",
+    "steel-guitar",
+    "muted-guitar",
+    "clean-guitar",
+    "crunch-guitar",
+    "pluck",
+    "harp",
+    "koto-pluck",
+    "twang-pluck",
+    "buzz-pluck",
+    "synth-pluck",
+    "future-pluck"
+   ]
+  },
+  {
+   "q": "Pads: warm pad",
+   "ids": [
+    "warm-pad",
+    "pad",
+    "supersaw-pad",
+    "glass-pad",
+    "string-pad",
+    "dark-pad",
+    "airy-pad",
+    "sweep-pad",
+    "square-pad",
+    "tape-pad",
+    "ambient-pad",
+    "organ-pad"
+   ]
+  },
+  {
+   "q": "Pads: dream",
+   "ids": [
+    "dream-pad",
+    "shimmer-pad"
+   ]
+  },
+  {
+   "q": "Strings & Brass: strings ensemble",
+   "ids": [
+    "strings-ensemble",
+    "slow-strings",
+    "staccato-strings",
+    "low-solo-string",
+    "solo-string",
+    "tremolo-strings",
+    "pizzicato",
+    "brass-section",
+    "brass-stab",
+    "soft-horn",
+    "bright-horn",
+    "flute"
+   ]
+  },
+  {
+   "q": "Strings & Brass: brass section",
+   "ids": [
+    "brass-section",
+    "brass-stab",
+    "strings-ensemble",
+    "slow-strings",
+    "staccato-strings",
+    "pizzicato",
+    "low-solo-string",
+    "solo-string",
+    "soft-horn",
+    "bright-horn",
+    "flute",
+    "pan-flute"
+   ]
+  },
+  {
+   "q": "Vox: vox ah",
+   "ids": [
+    "vox-ah",
+    "vox-oo",
+    "vox-ee",
+    "vox-oh",
+    "vox-eh",
+    "vox-chop",
+    "robot-vox",
+    "airy-vox",
+    "vox-pluck",
+    "synth-choir",
+    "dark-choir",
+    "hum"
+   ]
+  },
+  {
+   "q": "Mallets & Bells: marimba",
+   "ids": [
+    "marimba",
+    "lo-fi-marimba",
+    "vibraphone",
+    "glockenspiel",
+    "kalimba",
+    "music-box",
+    "steel-pan",
+    "tubular-bell",
+    "crystal-bell",
+    "celesta",
+    "xylophone",
+    "fm-bell"
+   ]
+  },
+  {
+   "q": "Mallets & Bells: celesta",
+   "ids": [
+    "celesta"
+   ]
+  },
+  {
+   "q": "FX: impact",
+   "ids": [
+    "impact",
+    "dark-impact",
+    "clang-impact",
+    "noise-riser",
+    "long-riser",
+    "synth-riser",
+    "quick-riser",
+    "snare-roll-build",
+    "noise-downlifter",
+    "synth-downer",
+    "sub-drop",
+    "boom-drop"
+   ]
+  },
+  {
+   "q": "808s: classic 808",
+   "ids": [
+    "classic-808",
+    "dirty-classic-808",
+    "short-classic-808",
+    "short-808",
+    "long-808",
+    "dirty-long-808",
+    "distorted-808",
+    "punchy-808",
+    "dirty-punchy-808",
+    "sub-808",
+    "tight-808",
+    "drill-808"
+   ]
+  },
+  {
+   "q": "Toms: timpani",
+   "ids": [
+    "timpani"
+   ]
+  },
+  {
+   "q": "bass: ",
+   "ids": [
+    "bass",
+    "sub",
+    "reese-bass",
+    "acid-bass",
+    "pluck-bass",
+    "fm-bass",
+    "wobble-bass",
+    "slow-wobble-bass",
+    "square-bass",
+    "fat-mono-bass",
+    "organ-bass",
+    "80s-bass"
+   ]
+  },
+  {
+   "q": "Keys:",
+   "ids": [
+    "keys",
+    "lo-fi-keys",
+    "poly-synth-keys",
+    "soft-synth-keys",
+    "tine-piano",
+    "mellow-ep",
+    "bright-ep",
+    "reed-piano",
+    "digital-piano",
+    "felt-piano",
+    "bright-piano",
+    "toy-piano"
+   ]
+  },
+  {
+   "q": "piano chords",
+   "ids": [
+    "maj7-keys-chord",
+    "tine-piano",
+    "reed-piano",
+    "digital-piano",
+    "felt-piano",
+    "bright-piano",
+    "toy-piano",
+    "house-organ-chord",
+    "dub-chord",
+    "minor-7-pad-chord",
+    "future-chord",
+    "detroit-chord"
+   ]
+  },
+  {
+   "q": "sub bass",
+   "ids": [
+    "sub",
+    "bass",
+    "reese-bass",
+    "acid-bass",
+    "pluck-bass",
+    "fm-bass",
+    "wobble-bass",
+    "slow-wobble-bass",
+    "square-bass",
+    "fat-mono-bass",
+    "organ-bass",
+    "80s-bass"
+   ]
+  },
+  {
+   "q": "trap hat roll",
+   "ids": [
+    "trap-hat",
+    "dirty-trap-hat",
+    "crisp-hat",
+    "tight-crisp-hat",
+    "dirty-crisp-hat",
+    "lo-fi-crisp-hat",
+    "tick-hat",
+    "trap-open-hat",
+    "hat",
+    "soft-hat",
+    "noise-hat",
+    "tight-noise-hat"
+   ]
+  },
+  {
+   "q": "zzzz",
+   "ids": []
+  }
+ ]
+}
