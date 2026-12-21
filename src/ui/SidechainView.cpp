@@ -39,6 +39,22 @@ juce::String dB (double v)
         return "0 dB";
     return juce::String (20 * std::log10 (1 - v), 1) + " dB";
 }
+// how far a ducking channel is down right now
+class GrBar final : public juce::Component
+{
+public:
+    float level = 0;
+    void paint (juce::Graphics& g) override
+    {
+        g.setColour (juce::Colour (0xff232832));
+        g.fillRoundedRectangle (getLocalBounds().toFloat(), 1.5f);
+        if (level > 0)
+        {
+            g.setColour (juce::Colour (0xff52e0c4));
+            g.fillRoundedRectangle (getLocalBounds().toFloat().withWidth (getWidth() * std::min (1.0f, level)), 1.5f);
+        }
+    }
+};
 // a small row component for the side panel
 class Row final : public juce::Component
 {
@@ -115,6 +131,19 @@ public:
             g.fillEllipse (pt.x - 5, pt.y - 5, 10, 10);
             g.setColour (juce::Colour (0xff14171c));
             g.drawEllipse (pt.x - 5, pt.y - 5, 10, 10, 2);
+        }
+        // where it is right now (playing or previewing)
+        const auto& L = owner.liveNow;
+        const bool previewing = owner.isPreviewing && owner.isPreviewing();
+        if (L.valid && (on || previewing))
+        {
+            const auto dot = toXY (L.phase, 1 - amt * L.lvl * (1 - model::ascCurve (p, L.phase)));
+            g.setColour (juce::Colours::white.withAlpha (.35f));
+            g.fillRect (juce::Rectangle<float> (std::round (dot.x), r.getY(), 1.0f, r.getHeight()));
+            g.setColour (mint.withAlpha (.45f));
+            g.fillEllipse (dot.x - 9, dot.y - 9, 18, 18);
+            g.setColour (juce::Colours::white);
+            g.fillEllipse (dot.x - 5, dot.y - 5, 10, 10);
         }
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 11));
@@ -222,6 +251,8 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
 {
     curve = std::make_unique<Curve> (*this);
     addAndMakeVisible (*curve);
+    previewBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Preview"));
+    startTimerHz (30);
     onBtn.onClick = [this] { change ([] (juce::var& a) { js::set (a, "on", true); }); };
     offBtn.onClick = [this] { change ([] (juce::var& a) { js::set (a, "on", false); }); };
     onBtn.setTooltip ("Switch the automatic sidechain on: everything melodic ducks under the kick");
@@ -277,10 +308,18 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
         refresh();
     };
     bypass.setTooltip ("Hold to hear the mix without the sidechain");
+    previewBtn.setTooltip ("Play a kick and a held chord through these settings, without the song, so you can shape the curve by ear (stops when the song plays)");
+    previewBtn.setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
+    previewBtn.onClick = [this]
+    {
+        if (onPreview)
+            onPreview (! (isPreviewing && isPreviewing()));
+    };
     bypass.onStateChange = [this]
     {
         static bool was = false;
         const bool down = bypass.isDown();
+        bypassDown = down;
         if (down != was && onBypass)
             onBypass (down);
         was = down;
@@ -345,7 +384,7 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
         b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
     for (auto* b : shapeBtns)
         b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
-    for (auto* c : std::initializer_list<juce::Component*> { &onBtn, &offBtn, &preset, &savePreset, &delPreset, &bypass, &flip, &snapBtn, &lenBox, &fit, &velBtn, depth.get(), timing.get() })
+    for (auto* c : std::initializer_list<juce::Component*> { &onBtn, &offBtn, &preset, &savePreset, &delPreset, &bypass, &previewBtn, &flip, &snapBtn, &lenBox, &fit, &velBtn, depth.get(), timing.get() })
         addAndMakeVisible (c);
     sideView.setViewedComponent (&side, false);
     sideView.setScrollBarsShown (true, false);
@@ -353,7 +392,63 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
     refresh();
 }
 
-SidechainView::~SidechainView() = default;
+SidechainView::~SidechainView() { stopTimer(); }
+
+double SidechainView::reduction() const
+{
+    // sidechain.js red(): depth x level x how far the curve is down
+    const auto a = asc();
+    const bool previewing = isPreviewing && isPreviewing();
+    if (! liveNow.valid || ! (js::truthy (js::get (a, "on")) || previewing) || bypassDown)
+        return 0;
+    return js::toNumber (a, "amt") * liveNow.lvl * (1 - model::ascCurve (model::curvePoints (js::get (a, "curve")), liveNow.phase));
+}
+
+void SidechainView::timerCallback()
+{
+    if (! isShowing())
+        return;
+    const bool previewing = isPreviewing && isPreviewing();
+    if (previewing != wasPreviewing)
+    {
+        wasPreviewing = previewing;
+        previewBtn.setButtonText (previewing ? juce::String::fromUTF8 ("\xe2\x96\xa0 Stop preview") : juce::String::fromUTF8 ("\xe2\x96\xb6 Preview"));
+        previewBtn.setToggleState (previewing, juce::dontSendNotification);
+    }
+    liveNow = live ? live() : Live();
+    if (! liveNow.valid && ! wasLive)
+        return;
+    wasLive = liveNow.valid;
+    curve->repaint();
+    // the bars: each target's depth times the reduction
+    const auto a = asc();
+    const double red = reduction();
+    juce::StringArray targets;
+    for (auto& c : model::ascTargets (state.project(), a))
+        targets.add (js::get (c, "id").toString());
+    for (auto& [id, comp] : grBars)
+        if (auto* b = dynamic_cast<GrBar*> (comp))
+        {
+            const auto ch = model::chan (state.project(), id);
+            const float v = targets.contains (id) ? static_cast<float> (std::min (1.0, red * model::ascDepth (a, ch))) : 0.0f;
+            if (std::abs (v - b->level) > .002f)
+            {
+                b->level = v;
+                b->repaint();
+            }
+        }
+    // the rhythm grid's step
+    const int st = liveNow.valid ? liveNow.step : -1;
+    if (st != lastStep)
+    {
+        lastStep = st;
+        for (int i = 0; i < static_cast<int> (stepBtns.size()); ++i)
+        {
+            stepBtns[static_cast<size_t> (i)]->setColour (juce::TextButton::buttonColourId, i == st ? juce::Colour (0xff3a4250) : juce::Colour (0xff262b34));
+            stepBtns[static_cast<size_t> (i)]->repaint();
+        }
+    }
+}
 
 juce::var SidechainView::asc() const { return model::ascOf (state.project()); }
 
@@ -464,6 +559,9 @@ void SidechainView::refresh()
 
 void SidechainView::rebuildSide()
 {
+    grBars.clear();
+    stepBtns.clear();
+    lastStep = -1;
     sideItems.clear();
     side.removeAllChildren();
     const auto& S = state.project();
@@ -593,7 +691,11 @@ void SidechainView::rebuildSide()
                 });
             });
         }
+        const auto first = sideItems.size();
         buttons (steps, 24);
+        for (auto k = first; k < sideItems.size(); ++k)
+            if (auto* b = dynamic_cast<juce::TextButton*> (sideItems[k].get()))
+                stepBtns.push_back (b);
         buttons ({ { "Beats", false, [this] { change ([] (juce::var& x) { js::set (x, "steps", rhythmOf ("x---x---x---x---")); }); } },
                    { "Offbeats", false, [this] { change ([] (juce::var& x) { js::set (x, "steps", rhythmOf ("--x---x---x---x-")); }); } },
                    { "8ths", false, [this] { change ([] (juce::var& x) { js::set (x, "steps", rhythmOf ("x-x-x-x-x-x-x-x-")); }); } },
@@ -686,10 +788,15 @@ void SidechainView::rebuildSide()
         val->setBounds (250, y, 50, 24);
         side.addAndMakeVisible (*sl);
         side.addAndMakeVisible (*val);
+        auto bar = std::make_unique<GrBar>();
+        bar->setBounds (0, y + 25, 246, 3);
+        side.addAndMakeVisible (*bar);
+        grBars.emplace_back (id, bar.get());
         sideItems.push_back (std::move (chip));
         sideItems.push_back (std::move (sl));
         sideItems.push_back (std::move (val));
-        y += 28;
+        sideItems.push_back (std::move (bar));
+        y += 32;
     }
     y += 6;
     // Band
@@ -758,6 +865,8 @@ void SidechainView::resized()
         delPreset.setBounds (top.removeFromLeft (64));
     }
     bypass.setBounds (top.removeFromRight (120));
+    top.removeFromRight (6);
+    previewBtn.setBounds (top.removeFromRight (120));
     r.removeFromTop (28); // the summary line
     auto right = r.removeFromRight (320);
     sideView.setBounds (right.withTrimmedLeft (10));

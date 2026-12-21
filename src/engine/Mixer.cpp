@@ -370,6 +370,7 @@ void Mixer::ascSync (const juce::var& S, double t)
     ascBus.setTargetAtTime (static_cast<float> (ascOn && ! ascBypassed ? ascAmt : 0), t, .02);
     // the curve as a control signal: 8 kHz, len steps long, then a 12 ms glide back up
     const double L = (js::isNullish (get (a, "len")) ? 2 : toNumber (a, "len")) * model::stepSec (S);
+    ascLenSec = L;
     const auto key = juce::JSON::toString (get (a, "curve"), true) + "|" + juce::String (L, 5);
     if (key != ascKey)
     {
@@ -449,6 +450,20 @@ void Mixer::ascHit (double t, double v, bool fixed)
     ascHits.push_back ({ t, lvl });
     if (ascHits.size() > 16)
         ascHits.erase (ascHits.begin());
+}
+
+bool Mixer::ascNowAt (double t, double& phase, double& lvl) const noexcept
+{
+    if (! ascLive)
+        return false;
+    for (auto it = ascHits.rbegin(); it != ascHits.rend(); ++it)
+        if (it->t <= t)
+        {
+            phase = (t - it->t) / std::max (1e-6, ascLenSec);
+            lvl = it->lvl;
+            return phase < 1 && t < it->stopAt;
+        }
+    return false;
 }
 
 void Mixer::setAscBypass (bool on)

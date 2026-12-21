@@ -514,7 +514,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             - AddressSanitizer (win-asan): all 137 tests pass, no reports.
             - UI: --frame-selftest, a whole-window paint (1560x900, list + rack + mixer open, playing): average
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
-          5 smaller gaps still open: sidechain Preview / curve playhead / GR bars, (pitch bend + mod wheel: done)
+          5 smaller gaps still open: (sidechain Preview / curve playhead / GR bars: done), (pitch bend + mod wheel: done)
             MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
             (win-pin guide id: done.)
@@ -531,6 +531,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             column; the MIDI window is 1120 wide) and the mod wheel (CC 1 not mapped by MIDI learn sets the
             Tone of the channels that keyboard plays; new notes only: the ported engines read tone at note
             start). tests/unit/LiveBendTests.cpp: a held A4 measured 69.01 -> 71.01 -> 69.02.
+          - DONE: sidechain Preview (engine/AscPreview: scpKick, the chord through a lowpass and a 4th-order
+            split, dips from the current curve / length / depth / timing / band / rhythm; LivePlayer plays it
+            into the master bus while stopped; play() stops it), the curve's playhead, the Ducks rows'
+            gain-reduction bars and the rhythm grid's step (LivePlayer::ascNow from the preview or
+            Mixer::ascNowAt during the song, at the heard time). tests/unit/AscPreviewTests.cpp: the chord
+            at 2% while the dip is down, 100% after; --sc-selftest previews and pictures it.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

@@ -2,6 +2,7 @@
 
 #include <map>
 
+#include "engine/AscPreview.h"
 #include "engine/SongRender.h"
 
 #include <array>
@@ -66,6 +67,21 @@ public:
     }
     bool metronomeOn() const noexcept { return metro.load(); }
 
+    // The sidechain's Preview (a kick and a held chord through the current settings), while stopped;
+    // playing stops it. Any thread.
+    void setAscPreview (bool on) noexcept { previewWant = on; }
+    bool ascPreviewing() const noexcept { return previewOn.load(); }
+    // Where the sidechain's dip is as heard now (the preview's or the song's), for the curve's playhead
+    // and the gain-reduction bars: phase 0..1 of the latest dip and its level; step: the preview's
+    // 16th step (-1 when not previewing).
+    struct AscNow
+    {
+        bool valid = false;
+        float phase = 0, lvl = 0;
+        int step = -1;
+    };
+    AscNow ascNow() const noexcept { return { ascValid.load(), ascPhase.load(), ascLvl.load(), ascStep.load() }; }
+
     // The mixer's meters and one strip's recent output (for the spectrum and scope), for the UI.
     std::pair<float, float> takeMeter (const juce::String& channelId); // peaks since the last call; "master" for the master
     void setTap (const juce::String& channelId);                        // which strip the tap follows ("master")
@@ -88,6 +104,7 @@ private:
     std::unique_ptr<Scheduler> scheduler;
     std::unique_ptr<VoiceMixer> voices;
     Transport transport;
+    AscPreview preview;
 
     // the ring buffer (render thread writes, audio thread reads)
     juce::AbstractFifo fifo { 1 };
@@ -109,6 +126,9 @@ private:
     juce::SpinLock liveLock;           // the MIDI threads push, the renderer takes
     std::array<LiveEvent, 256> liveQueue;
     int liveCount = 0;
+    std::atomic<bool> previewWant { false }, previewOn { false }, ascValid { false };
+    std::atomic<float> ascPhase { 0 }, ascLvl { 0 };
+    std::atomic<int> ascStep { -1 };
     std::atomic<double> renderedTime { 0 }, heardTime { 0 }, stepAtRendered { 0 }, stepSeconds { .125 };
 };
 } // namespace bb::engine

@@ -204,6 +204,19 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         });
     };
     sidechainView.onBypass = [this] (bool on) { live.setSidechainBypass (on); };
+    sidechainView.onPreview = [this] (bool on) { live.setAscPreview (on && ! live.isPlaying()); };
+    sidechainView.isPreviewing = [this] { return live.ascPreviewing(); };
+    sidechainView.live = [this]
+    {
+        const auto n = live.ascNow();
+        ui::SidechainView::Live L;
+        L.valid = n.valid;
+        L.phase = n.phase;
+        L.lvl = n.lvl;
+        // the rhythm grid's step: the preview's, or the song's sixteenth while it plays
+        L.step = n.step >= 0 ? n.step : live.isPlaying() ? static_cast<int> (std::floor (live.currentStep())) % 16 : -1;
+        return L;
+    };
     sidechainView.onToast = [this] (const juce::String& t) { toast.show (t); };
     sidechainView.onListen = [this] { runAutopilot(); };
     sidechainView.onSongDepth = [this]
@@ -1490,7 +1503,30 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 js::set (a, "xover", 160);
                 js::set (a, "amt", 1.0);
             });
-            juce::Timer::callAfterDelay (400, [self]
+            // Preview: a kick and a held chord through the settings; the playhead follows it
+            self->selfTestPeak = 0.0f;
+            self->sidechainView.onPreview (true);
+            juce::Timer::callAfterDelay (1700, [self]
+            {
+                if (self == nullptr)
+                    return;
+                const auto n = self->live.ascNow();
+                juce::String rep;
+                rep << "previewing: " << (self->live.ascPreviewing() ? "yes" : "no") << ", peak " << juce::String (self->selfTestPeak, 3)
+                    << ", dip now: " << (n.valid ? "phase " + juce::String (n.phase, 2) + " level " + juce::String (n.lvl, 2) : juce::String ("none")) << ", step " << n.step << "\n";
+                self->togglePlay(); // playing stops the preview
+                juce::Timer::callAfterDelay (300, [self, rep]
+                {
+                    if (self == nullptr)
+                        return;
+                    const auto r2 = rep + "after Play: previewing " + (self->live.ascPreviewing() ? "yes" : "no") + "\n";
+                    if (self->live.isPlaying())
+                        self->togglePlay();
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sc-selftest.txt").replaceWithText (r2);
+                    juce::JUCEApplicationBase::quit();
+                });
+            });
+            juce::Timer::callAfterDelay (1400, [self]
             {
                 if (self == nullptr)
                     return;
@@ -1499,7 +1535,6 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 out.truncate();
                 juce::PNGImageFormat().writeImageToStream (self->sidechainView.createComponentSnapshot (self->sidechainView.getLocalBounds()), out);
                 out.flush();
-                juce::JUCEApplicationBase::quit();
             });
         });
     }

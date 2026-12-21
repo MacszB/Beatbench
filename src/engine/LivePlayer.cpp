@@ -32,6 +32,8 @@ void LivePlayer::prepare (double sampleRate)
     context->noise = VoiceContext::makeNoise (sr, context->random);
     scheduler = std::make_unique<Scheduler>();
     voices = std::make_unique<VoiceMixer> (*mixer, *context, model::SoundCatalog::builtIn());
+    preview = AscPreview();
+    preview.prepare (sr);
     {
         const std::scoped_lock guard (lock);
         projectChanged = ! js::isNullish (project) && project.isObject();
@@ -62,6 +64,7 @@ void LivePlayer::play()
     startRequested = true;
     stopRequested = false;
     playing = true;
+    previewWant = false; // playing stops the sidechain preview (A.start)
 }
 
 void LivePlayer::stop()
@@ -196,9 +199,35 @@ void LivePlayer::renderOne()
         transport.tick (*scheduler, now, qEnd - now + 0.005, *voices);
     }
 
+    // the sidechain preview: while stopped and asked for, into the master bus
+    {
+        const bool want = previewWant.load() && ! transport.isPlaying();
+        if (want && preview.stopped())
+            preview.start (now);
+        else if (! want && ! preview.stopped())
+            preview.stop (now);
+        if (preview.active())
+            preview.render (mixer->clickInput(), dsp::quantum, now, scheduler->project(), ascBypass.load() != 0);
+        previewOn = preview.active() && ! preview.stopped();
+    }
+
     float l[dsp::quantum] {}, r[dsp::quantum] {};
     float* out[] = { l, r };
     voices->renderQuantum (out, 0, dsp::quantum);
+    {
+        // where the dip is as heard now (the render runs ahead of what is heard)
+        const double heard = std::max (0.0, now - (renderedTime.load() - heardTime.load()));
+        double ph = 0, lv = 0;
+        bool valid = false;
+        if (previewOn.load())
+            valid = preview.current (heard, ph, lv);
+        else if (transport.isPlaying())
+            valid = mixer->ascNowAt (heard, ph, lv);
+        ascPhase = static_cast<float> (ph);
+        ascLvl = static_cast<float> (lv);
+        ascValid = valid;
+        ascStep = previewOn.load() ? preview.stepAt (heard) : -1;
+    }
     {
         // the meters and the tap (the UI reads them under the lock)
         const juce::SpinLock::ScopedLockType sl (meterLock);

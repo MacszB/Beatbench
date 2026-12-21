@@ -50,7 +50,10 @@ synths, pads and vocals duck under the kick (with no kick they pump on every bea
 length in time with the song, choose the trigger (the kick, any channels, or a rhythm of its own), set
 each channel's depth, duck only the lows or highs, follow velocity and nudge the timing. **Autopilot**
 listens to your kick and every channel and keeps everything set as the beat changes; anything you change
-by hand stays yours. Presets, Smart depths, Fit to hits and Hold to bypass are there too.
+by hand stays yours. Presets, Smart depths, Fit to hits and Hold to bypass are there too. **Preview**
+plays a kick and a held chord through your settings without the song, so you can shape the curve by ear
+(Play stops it). While it previews or the song plays, a dot follows the dip on the curve and a bar under
+each ducking channel shows how far it is down.
 
 ## Vocal studio (F8)
 

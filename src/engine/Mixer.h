@@ -122,6 +122,8 @@ public:
     // the automatic sidechain (audio.js ascSync / ascHit)
     void ascHit (double t, double v, bool fixed);
     void setAscBypass (bool on); // held bypass: hear the mix without it
+    // the latest dip at time t (not after it ended): its phase 0..1 and level; false when none
+    bool ascNowAt (double t, double& phase, double& lvl) const noexcept;
     // a vocal track's live chain (audio.js vchain), made in sync; null for other channels
     VocalChain* vocalChain (const juce::String& channelId) noexcept;
     bool vocalBypass = false; // Hold for original
@@ -159,7 +161,7 @@ private:
     void ascControl (int n) noexcept;
     struct AscHit { double t, lvl, fadeAt = 1e300, stopAt = 1e300; };
     bool ascOn = false, ascLive = false, ascVel = false, ascBypassed = false;
-    double ascOff = 0, ascAmt = .6;
+    double ascOff = 0, ascAmt = .6, ascLenSec = .25;
     int ascMode = 0;
     std::vector<float> ascBuf; // the curve - 1 at 8 kHz, then a short glide back to 0
     juce::String ascKey;
