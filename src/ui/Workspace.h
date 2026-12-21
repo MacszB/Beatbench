@@ -41,6 +41,7 @@ private:
 class Workspace final : public juce::Component
 {
 public:
+    bool persist = true; // false: start from the default layout and never save it (the self-tests)
     Workspace();
     ~Workspace() override;
 

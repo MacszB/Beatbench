@@ -9,6 +9,27 @@ namespace
 const juce::Colour pcol[] = { juce::Colour (0xfff0717d), juce::Colour (0xff5fd6bd), juce::Colour (0xff8193f5), juce::Colour (0xfff3a65f),
                               juce::Colour (0xffcf86ec), juce::Colour (0xffe9cf6a), juce::Colour (0xff6fd3e2), juce::Colour (0xfff08fb5) }; // B.PCOL
 juce::Colour hex (const juce::String& s) { return juce::Colour::fromString ("ff" + s.trimCharactersAtStart ("#")); }
+// samples.js colorOf: a sample's colour from its name
+juce::Colour smpColour (const juce::String& name)
+{
+    static const char* c[] = { "#f2b84b", "#f08a5d", "#e7cf73", "#9fd36b", "#6fc7d9", "#8fa2ff", "#c58df0", "#f28fb7" };
+    uint32_t h = 0;
+    for (auto p = name.getCharPointer(); ! p.isEmpty(); ++p)
+        h = h * 31 + static_cast<uint32_t> (*p);
+    return hex (c[h % 8]);
+}
+// picker.js durT
+juce::String durText (double s)
+{
+    if (s <= 0)
+        return {};
+    if (s < 1)
+        return juce::String (juce::roundToInt (s * 1000)) + " ms";
+    if (s < 60)
+        return juce::String (s, 1) + " s";
+    return juce::String (static_cast<int> (s / 60)) + ":" + juce::String (juce::roundToInt (std::fmod (s, 60))).paddedLeft ('0', 2);
+}
+const juce::Colour folderColour (0xfff2b84b);
 } // namespace
 
 Browser::Browser()
@@ -56,6 +77,30 @@ void Browser::rebuild()
     rows.clear();
 
     rows.push_back ({ Kind::header, {}, "Sounds", {}, {} });
+    if (lib != nullptr && q.isNotEmpty())
+    {
+        const auto hits = lib->search (q, 30);
+        if (! hits.empty())
+        {
+            rows.push_back ({ Kind::sub, {}, "My sounds", {}, {} });
+            for (auto* it : hits)
+                rows.push_back ({ Kind::libItem, it->id, it->name, (it->folder.isNotEmpty() ? lib->path (it->folder) : juce::String ("My sounds")) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + durText (it->dur), smpColour (it->name) });
+            rows.push_back ({ Kind::sub, {}, "Built in", {}, {} });
+        }
+    }
+    else if (lib != nullptr)
+    {
+        const bool on = lib->isOpen ({});
+        rows.push_back ({ Kind::libRoot, {}, "My sounds", juce::String (lib->count ({})), folderColour, on });
+        if (on)
+        {
+            rows.push_back ({ Kind::libActions, {}, {}, {}, {} });
+            if (lib->count ({}) > 0 || ! lib->allFolders().empty())
+                libRows ({}, 1);
+            else
+                rows.push_back ({ Kind::note, {}, "Drop audio files here or press Import", {}, {} });
+        }
+    }
     if (q.isNotEmpty())
     {
         const auto hits = cat.search (q, 500);
@@ -115,6 +160,39 @@ void Browser::rebuild()
     repaint();
 }
 
+void Browser::libRows (const juce::String& parent, int depth)
+{
+    for (auto* f : lib->folders (parent))
+    {
+        const bool on = lib->isOpen (f->id);
+        Row r { Kind::libFolder, f->id, f->name, juce::String (lib->count (f->id)), folderColour, on };
+        r.depth = depth;
+        rows.push_back (r);
+        if (on)
+            libRows (f->id, depth + 1);
+    }
+    for (auto* it : lib->items (parent))
+    {
+        Row r { Kind::libItem, it->id, it->name, durText (it->dur), smpColour (it->name) };
+        r.depth = depth;
+        rows.push_back (r);
+    }
+}
+
+juce::String Browser::libFolderAt (juce::Point<int> p) const
+{
+    const int i = rowAt (p.y);
+    if (i < 0 || lib == nullptr)
+        return {};
+    const auto& r = rows[static_cast<size_t> (i)];
+    if (r.kind == Kind::libFolder)
+        return r.id;
+    if (r.kind == Kind::libItem)
+        if (auto* it = lib->item (r.id))
+            return it->folder;
+    return {};
+}
+
 int Browser::rowHeight (const Row& r) const
 {
     switch (r.kind)
@@ -124,7 +202,12 @@ int Browser::rowHeight (const Row& r) const
         case Kind::groove: return 42;  // two lines
         case Kind::sound: return r.small.isNotEmpty() ? 42 : 28;
         case Kind::category:
-        case Kind::note: return 28;
+        case Kind::note:
+        case Kind::libRoot:
+        case Kind::libFolder: return 28;
+        case Kind::libActions: return 34;
+        case Kind::libItem: return r.small.isNotEmpty() ? 42 : 28;
+        case Kind::sub: return 26;
     }
     return 28;
 }
@@ -182,6 +265,31 @@ void Browser::paint (juce::Graphics& g)
             g.drawText (r.text, box.withTrimmedTop (12).withTrimmedLeft (6), juce::Justification::topLeft, false);
             continue;
         }
+        if (r.kind == Kind::sub)
+        {
+            g.setColour (colours::dim);
+            g.setFont (font (Face::interMedium, 12));
+            g.drawText (r.text.toUpperCase(), box.withTrimmedLeft (8), juce::Justification::centredLeft, false);
+            continue;
+        }
+        if (r.kind == Kind::libActions)
+        {
+            // Import..., New folder, More (picker.js .lact)
+            auto b = box.reduced (6, 4).withTrimmedLeft (8);
+            const char* labels[] = { "Import...", "New folder", "..." };
+            const int widths[] = { 70, 80, 26 };
+            for (int k = 0; k < 3; ++k)
+            {
+                const auto btn = b.removeFromLeft (widths[k]).toFloat();
+                b.removeFromLeft (5);
+                g.setColour (juce::Colour (0xff292e38));
+                g.fillRoundedRectangle (btn, 6);
+                g.setColour (colours::ink);
+                g.setFont (font (Face::interMedium, 12));
+                g.drawText (labels[k], btn, juce::Justification::centred, false);
+            }
+            continue;
+        }
         if (r.kind == Kind::note)
         {
             g.setColour (colours::dim);
@@ -189,14 +297,17 @@ void Browser::paint (juce::Graphics& g)
             g.drawText (r.text, box.withTrimmedLeft (8), juce::Justification::centredLeft, true);
             continue;
         }
-        const bool selected = (r.kind == Kind::sound && static_cast<int> (i) == selectedSound) || (r.kind == Kind::pattern && r.open);
+        const bool selected = (r.kind == Kind::sound && static_cast<int> (i) == selectedSound) || (r.kind == Kind::pattern && r.open)
+                           || (r.kind == Kind::libItem && libSel.contains (r.id));
         if (selected || static_cast<int> (i) == hover)
         {
             g.setColour (selected ? mix (r.colour, 18, juce::Colour (0xff20242c)) : juce::Colour (0xff292e38));
             g.fillRoundedRectangle (inner, 7);
         }
         auto content = box.withTrimmedLeft (r.kind == Kind::sound && search.getText().trim().isEmpty() ? 30 : 8).withTrimmedRight (8);
-        if (r.kind == Kind::category)
+        if (r.kind == Kind::libFolder || r.kind == Kind::libItem)
+            content.removeFromLeft (r.depth * 13 + (r.kind == Kind::libItem && search.getText().trim().isEmpty() ? 8 : 0));
+        if (r.kind == Kind::category || r.kind == Kind::libRoot || r.kind == Kind::libFolder)
         {
             // chevron, rotated when open
             juce::Path chev;
@@ -209,12 +320,35 @@ void Browser::paint (juce::Graphics& g)
             g.strokePath (chev, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             content.removeFromLeft (8);
         }
-        // the coloured dot
-        const auto dot = content.removeFromLeft (9).withSizeKeepingCentre (9, 9).toFloat();
-        g.setColour (r.colour);
-        g.fillEllipse (dot);
-        content.removeFromLeft (9);
-        if (r.kind == Kind::category)
+        if (r.kind == Kind::libRoot || r.kind == Kind::libFolder)
+        {
+            // a folder (My sounds itself has a star)
+            const auto ic = content.removeFromLeft (14).withSizeKeepingCentre (14, 12).toFloat();
+            g.setColour (r.colour);
+            if (r.kind == Kind::libRoot)
+            {
+                juce::Path star;
+                star.addStar (ic.getCentre(), 5, 2.8f, 6.5f, 0);
+                g.fillPath (star);
+            }
+            else
+            {
+                juce::Path f;
+                f.addRoundedRectangle (ic.getX(), ic.getY() + 2, ic.getWidth(), ic.getHeight() - 2, 1.5f);
+                f.addRoundedRectangle (ic.getX(), ic.getY(), ic.getWidth() * .45f, 4, 1.5f);
+                g.fillPath (f);
+            }
+            content.removeFromLeft (8);
+        }
+        else
+        {
+            // the coloured dot
+            const auto dot = content.removeFromLeft (9).withSizeKeepingCentre (9, 9).toFloat();
+            g.setColour (r.colour);
+            g.fillEllipse (dot);
+            content.removeFromLeft (9);
+        }
+        if (r.kind == Kind::category || r.kind == Kind::libRoot || r.kind == Kind::libFolder)
         {
             g.setColour (juce::Colour (0xff6f788a));
             g.setFont (font (Face::interRegular, 12));
@@ -250,8 +384,13 @@ juce::String Browser::hintFor (const Row& r) const
         case Kind::sound: return r.text + ": click to hear it";
         case Kind::pattern: return "Click to edit this pattern, double-click to rename it, right-click for more. Drag it onto the playlist to place it.";
         case Kind::groove: return "Adds this drum groove as a new pattern and sets the tempo";
+        case Kind::libRoot: return "My sounds: your own samples. Import audio files or drop them here, make folders. Right-click for more.";
+        case Kind::libActions: return "Import audio files (WAV, MP3, OGG, FLAC, M4A), make a folder, or back up My sounds";
+        case Kind::libFolder: return r.text + ": " + r.small + " sounds. Click to open or close it, drop audio files on it. Right-click for more.";
+        case Kind::libItem: return "Click to hear " + r.text + " (Ctrl-click picks several). Double-click adds it as a sampler channel. Right-click for more.";
         case Kind::header:
-        case Kind::note: break;
+        case Kind::note:
+        case Kind::sub: break;
     }
     return {};
 }
@@ -281,6 +420,56 @@ void Browser::mouseDown (const juce::MouseEvent& e)
     if (i < 0)
         return;
     const auto r = rows[static_cast<size_t> (i)];
+    if (lib != nullptr && (r.kind == Kind::libRoot || r.kind == Kind::libFolder))
+    {
+        if (e.mods.isPopupMenu())
+            folderMenu (r.id);
+        else
+        {
+            lib->setOpen (r.id, ! lib->isOpen (r.id));
+            rebuild();
+        }
+        return;
+    }
+    if (lib != nullptr && r.kind == Kind::libActions)
+    {
+        const int x = e.x - (listArea.getX() + 14);
+        if (x >= 0 && x < 70)
+        {
+            if (onLibImport)
+                onLibImport ({});
+        }
+        else if (x >= 75 && x < 155)
+            rename (true, lib->newFolder ({}));
+        else if (x >= 160 && x < 186)
+            folderMenu ({});
+        return;
+    }
+    if (lib != nullptr && r.kind == Kind::libItem)
+    {
+        if (e.mods.isPopupMenu())
+        {
+            if (! libSel.contains (r.id))
+                libSel = juce::StringArray (r.id);
+            repaint();
+            itemMenu (r.id);
+            return;
+        }
+        if (e.mods.isCommandDown())
+        {
+            if (libSel.contains (r.id))
+                libSel.removeString (r.id);
+            else
+                libSel.add (r.id);
+            repaint();
+            return;
+        }
+        libSel = juce::StringArray (r.id);
+        repaint();
+        if (auto* it = lib->item (r.id); it != nullptr && onLibPreview)
+            onLibPreview (it->sid);
+        return;
+    }
     if (r.kind == Kind::category)
     {
         if (open.count (r.id) != 0)
@@ -298,11 +487,153 @@ void Browser::mouseDown (const juce::MouseEvent& e)
         if (onPreview)
             onPreview (r.id);
     }
-    else if (r.kind == Kind::pattern || r.kind == Kind::groove)
+    else if (r.kind == Kind::pattern)
     {
-        if (onHint)
-            onHint (r.kind == Kind::pattern ? "Editing patterns comes in Phase 4" : "Adding grooves comes in Phase 4");
+        if (onSelectPattern)
+            onSelectPattern (r.id);
     }
+    else if (r.kind == Kind::groove)
+    {
+        if (onGroove)
+            onGroove (r.id.getIntValue());
+    }
+}
+
+void Browser::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    const int i = rowAt (e.y);
+    if (i < 0)
+        return;
+    const auto r = rows[static_cast<size_t> (i)];
+    if (r.kind == Kind::libItem && lib != nullptr)
+    {
+        if (auto* it = lib->item (r.id); it != nullptr && onAddSampler)
+            onAddSampler (it->sid, it->name);
+    }
+    else if (r.kind == Kind::pattern && onRenamePattern)
+        onRenamePattern (r.id);
+}
+
+void Browser::rename (bool isFolder, const juce::String& id)
+{
+    const auto* f = isFolder ? lib->folder (id) : nullptr;
+    const auto* it = isFolder ? nullptr : lib->item (id);
+    if (f == nullptr && it == nullptr)
+        return;
+    auto* w = new juce::AlertWindow (isFolder ? "Rename folder" : "Rename sound", {}, juce::MessageBoxIconType::NoIcon);
+    w->addTextEditor ("name", f != nullptr ? f->name : it->name);
+    w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<Browser> self (this);
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([self, w, isFolder, id] (int result)
+    {
+        if (self == nullptr || result != 1)
+            return;
+        const auto name = w->getTextEditorContents ("name");
+        if (isFolder)
+            self->lib->renameFolder (id, name);
+        else
+            self->lib->renameItem (id, name);
+        self->rebuild();
+    }), true);
+}
+
+void Browser::itemMenu (const juce::String& id)
+{
+    juce::StringArray ids = libSel.contains (id) ? libSel : juce::StringArray (id);
+    const auto* one = ids.size() == 1 ? lib->item (ids[0]) : nullptr;
+    juce::PopupMenu m;
+    m.addSectionHeader (one != nullptr ? one->name : juce::String (ids.size()) + " sounds");
+    m.addItem (ids.size() > 1 ? "Add " + juce::String (ids.size()) + " sampler channels" : juce::String ("Add to the channel rack"), [this, ids]
+    {
+        for (auto& x : ids)
+            if (auto* it = lib->item (x); it != nullptr && onAddSampler)
+                onAddSampler (it->sid, it->name);
+    });
+    m.addSeparator();
+    if (one != nullptr)
+        m.addItem ("Rename...", [this, x = one->id] { rename (false, x); });
+    juce::PopupMenu move;
+    move.addItem ("My sounds", [this, ids] { lib->moveItems (ids, {}); rebuild(); });
+    std::function<void (const juce::String&, int)> add = [&] (const juce::String& parent, int depth)
+    {
+        for (auto* f : lib->folders (parent))
+        {
+            move.addItem (juce::String::repeatedString ("   ", depth) + f->name, [this, ids, fid = f->id] { lib->moveItems (ids, fid); rebuild(); });
+            add (f->id, depth + 1);
+        }
+    };
+    add ({}, 1);
+    m.addSubMenu ("Move to", move);
+    m.addSeparator();
+    m.addItem (ids.size() > 1 ? "Delete " + juce::String (ids.size()) + " sounds" : juce::String ("Delete"), [this, ids]
+    {
+        const auto n = lib->deleteItems (ids).size();
+        libSel.clear();
+        rebuild();
+        if (onToast)
+            onToast (n == 1 ? juce::String ("Sound deleted") : juce::String (n) + " sounds deleted", [this] { lib->undo(); rebuild(); });
+    });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
+void Browser::folderMenu (const juce::String& id)
+{
+    juce::PopupMenu m;
+    if (id.isEmpty())
+    {
+        m.addSectionHeader ("My sounds");
+        m.addItem ("Import sounds...", [this] { if (onLibImport) onLibImport ({}); });
+        m.addItem ("New folder", [this] { rename (true, lib->newFolder ({})); rebuild(); });
+        m.addSeparator();
+        m.addItem ("Back up My sounds to a file...", lib->count ({}) > 0, false, [this] { if (onLibBackup) onLibBackup(); });
+        m.addItem ("Add sounds from a backup file...", [this] { if (onLibRestore) onLibRestore(); });
+        m.addSeparator();
+        m.addItem ("Open every folder", [this]
+        {
+            lib->setOpen ({}, true);
+            for (auto& f : lib->allFolders())
+                lib->setOpen (f.id, true);
+            rebuild();
+        });
+        m.addItem ("Close every folder", [this]
+        {
+            for (auto& f : lib->allFolders())
+                lib->setOpen (f.id, false);
+            rebuild();
+        });
+    }
+    else if (const auto* f = lib->folder (id))
+    {
+        const int n = lib->count (id);
+        m.addSectionHeader (f->name);
+        m.addItem ("Import sounds here...", [this, id] { if (onLibImport) onLibImport (id); });
+        m.addItem ("New folder inside", [this, id] { rename (true, lib->newFolder (id)); rebuild(); });
+        m.addItem ("Rename...", [this, id] { rename (true, id); });
+        if (n > 0)
+            m.addItem ("Add its " + juce::String (n) + (n == 1 ? " sound" : " sounds") + " to the channel rack", [this, id]
+            {
+                int k = 0;
+                std::function<void (const juce::String&)> addAll = [&] (const juce::String& fid)
+                {
+                    for (auto* it : lib->items (fid))
+                        if (k++ < 32 && onAddSampler)
+                            onAddSampler (it->sid, it->name);
+                    for (auto* sub : lib->folders (fid))
+                        addAll (sub->id);
+                };
+                addAll (id);
+            });
+        m.addSeparator();
+        m.addItem (n > 0 ? "Delete the folder and its " + juce::String (n) + (n == 1 ? " sound" : " sounds") : juce::String ("Delete the folder"), [this, id, name = f->name]
+        {
+            lib->deleteFolder (id);
+            rebuild();
+            if (onToast)
+                onToast (name + " deleted", [this] { lib->undo(); rebuild(); });
+        });
+    }
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
 void Browser::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w)

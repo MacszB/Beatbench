@@ -22,6 +22,10 @@ juce::var mkCh (const juce::String& type, const juce::var& overrides = {}, const
 // B.mkPat(name, len)
 juce::var mkPat (const juce::String& name, double len = 16);
 
+// B.applyGroove: a built-in groove as a new pattern (channels it needs are added), made current;
+// with setTempo the tempo and swing become the groove's.
+juce::var applyGroove (juce::var& S, const SoundCatalog::Groove& groove, bool setTempo = true, const SoundCatalog& sounds = SoundCatalog::builtIn());
+
 // B.cell(p, id): the pattern's cell for channel `id`, created and sized to the pattern.
 juce::var cell (const juce::var& pattern, const juce::String& channelId);
 

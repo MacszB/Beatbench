@@ -5,6 +5,8 @@
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
 #include "sampler/SampleStore.h"
+#include "sampler/SamplerVoice.h"
+#include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "platform/AppPaths.h"
@@ -75,12 +77,20 @@ void DebugView::resized()
 // ---------------------------------------------------------------------------
 MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.json"))
 {
+    // the self-tests never read or write your projects, samples or My sounds
+    for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
+        if (arg.endsWith ("-selftest"))
+            persist = false;
+    const auto selfTestData = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-selftest-data");
+    if (! persist)
+        selfTestData.deleteRecursively();
+    workspace.persist = persist;
     addAndMakeVisible (toolbar);
     addAndMakeVisible (workspace);
     addChildComponent (browser);
     addChildComponent (assistant);
     browser.setProject (state.project());
-    sampler::SampleStore::shared().setFolder (platform::getAppDataFile ("samples"));
+    sampler::SampleStore::shared().setFolder (persist ? platform::getAppDataFile ("samples") : selfTestData.getChildFile ("samples"));
     state.onChange = [this]
     {
         // the samples this project plays, loaded here so the render thread never reads the disk
@@ -121,7 +131,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     {
         // A.audition: hear the channel (not while playing, and only if "Play sounds while editing" is on)
         const auto type = js::get (ch, "type").toString();
-        if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")) && type != "vocal" && type != "sampler")
+        if (live.isPlaying() || ! static_cast<bool> (settings.get ("audition")) || type == "vocal")
+            return;
+        if (type == "sampler")
+            auditionSampler (ch);
+        else
             previewSound (type);
     };
     rack.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
@@ -138,12 +152,58 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onUndo = [this] { undo (false); };
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
+    library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
+    library.onChange = [this] { browser.refresh(); };
+    browser.setLibrary (&library);
+    browser.onLibPreview = [this] (const juce::String& sid)
+    {
+        if (static_cast<bool> (settings.get ("smpPreview")))
+            previewSample (sid);
+    };
+    browser.onAddSampler = [this] (const juce::String& sid, const juce::String& name) { addSampler (sid, name); };
+    browser.onLibImport = [this] (const juce::String& folder) { chooseImport (folder); };
+    browser.onLibBackup = [this] { backUpLibrary(); };
+    browser.onLibRestore = [this] { restoreLibrary(); };
+    browser.onToast = [this] (const juce::String& m, std::function<void()> undoIt) { toast.show (m, std::move (undoIt)); };
+    browser.onSelectPattern = [this] (const juce::String& id)
+    {
+        // B.selectPattern: not an undo step
+        js::set (state.project(), "cur", id);
+        state.changed();
+    };
+    browser.onRenamePattern = [this] (const juce::String& id)
+    {
+        const auto p = model::pat (state.project(), id);
+        if (! js::truthy (p))
+            return;
+        auto* w = new juce::AlertWindow ("Rename pattern", {}, juce::MessageBoxIconType::NoIcon);
+        w->addTextEditor ("name", js::get (p, "name").toString());
+        w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, id] (int r)
+        {
+            const auto name = w->getTextEditorContents ("name").trim().substring (0, 40);
+            if (r == 1 && name.isNotEmpty())
+                edit ([id, name] (juce::var& S) { js::set (model::pat (S, id), "name", name); });
+        }), true);
+    };
+    browser.onGroove = [this] (int i)
+    {
+        const auto& gs = model::SoundCatalog::builtInGrooves();
+        if (i < 0 || i >= static_cast<int> (gs.size()))
+            return;
+        const auto& gr = gs[static_cast<size_t> (i)];
+        edit ([&gr] (juce::var& S) { model::applyGroove (S, gr); });
+        if (! workspace.layout().win ("rack").open)
+            workspace.toggle ("rack");
+        toast.show (gr.name + " added as a new pattern" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + juce::String (gr.bpm, 0) + " BPM", [this] { undo (false); });
+    };
     browser.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     browser.onOpenCategoriesChanged = [this] { saveUiState(); };
     assistant.onClose = [this] { setSidePanels (showBrowser, false); };
     {
         // the side panels' state (shell.js B.L.sb / B.L.sa, B.L.bopen); first run: both open
-        const auto ui = juce::JSON::parse (platform::getAppDataFile ("ui.json"));
+        const auto ui = persist ? juce::JSON::parse (platform::getAppDataFile ("ui.json")) : juce::var();
         if (ui.isObject())
         {
             showBrowser = ui["browser"];
@@ -385,10 +445,68 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::MessageManager::callAsync ([] { juce::JUCEApplicationBase::quit(); });
         });
     }
+    // Beatbench.exe --sampler-selftest: import a tone file onto the channel rack (as a drop there
+    // does), then check My sounds, the new sampler channel and a render of the pattern; save a picture
+    // of the browser; write %TEMP%\beatbench-sampler-selftest.txt and quit.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--sampler-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self, selfTestData]
+        {
+            if (self == nullptr)
+                return;
+            const auto wav = selfTestData.getChildFile ("Test_tone  A440.wav");
+            juce::AudioBuffer<float> b (2, 24000);
+            for (int i = 0; i < 24000; ++i)
+            {
+                b.setSample (0, i, .5f * std::sin (6.283185307f * 440 * i / 48000.0f) * (1 - i / 24000.0f));
+                b.setSample (1, i, .3f * std::sin (6.283185307f * 440 * i / 48000.0f) * (1 - i / 24000.0f));
+            }
+            io::writeWav (wav, b, 48000, 24);
+            self->importFiles ({ wav }, {}, true);
+            juce::Timer::callAfterDelay (2500, [self]
+            {
+                if (self == nullptr)
+                    return;
+                juce::String report;
+                report << "library: " << self->library.count ({}) << " sound(s)";
+                if (! self->library.allItems().empty())
+                    report << ", first \"" << self->library.allItems().front().name << "\" " << juce::String (self->library.allItems().front().dur, 2) << " s, "
+                           << self->library.allItems().front().chs << " channel(s)";
+                report << "\n";
+                const auto sel = model::chan (self->state.project(), js::get (self->state.project(), "sel"));
+                report << "selected channel: " << js::get (sel, "name").toString() << " (" << js::get (sel, "type").toString() << "), sample "
+                       << js::get (js::get (sel, "smp"), "sid").toString() << "\n";
+                // a step on the new channel, then the pattern rendered
+                auto S = js::deepCopy (self->state.project());
+                auto cell = model::cell (model::curPat (S), js::get (sel, "id").toString());
+                if (auto* st = js::get (cell, "steps").getArray())
+                    st->set (0, 1);
+                for (auto& c : *js::get (S, "channels").getArray())
+                    js::set (c, "mute", ! js::looseEquals (js::get (c, "id"), js::get (sel, "id")));
+                engine::SongRenderOptions o;
+                o.what = "pattern";
+                o.sampleRate = 48000;
+                o.tail = false;
+                const auto r = engine::renderSong (S, o);
+                float peakL = 0, peakR = 0;
+                for (size_t i = 0; i < r.left.size(); ++i)
+                {
+                    peakL = std::max (peakL, std::abs (r.left[i]));
+                    peakR = std::max (peakR, std::abs (r.right[i]));
+                }
+                report << "pattern with only the sampler: peak L " << juce::String (peakL, 3) << ", R " << juce::String (peakR, 3) << ", voices " << r.voicesPlayed << "\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-selftest.txt").replaceWithText (report);
+                juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     initialiseAudio();
-    for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
-        if (arg.endsWith ("-selftest"))
-            persist = false;
     if (persist)
     {
         // the project you had open last time (core.js keeps it in localStorage)
@@ -642,6 +760,8 @@ void MainComponent::setSidePanels (bool browserOn, bool assistantOn)
 
 void MainComponent::saveUiState() const
 {
+    if (! persist)
+        return; // the self-tests leave your layout alone
     auto* o = new juce::DynamicObject();
     o->setProperty ("browser", showBrowser);
     o->setProperty ("assistant", showAssistant);
@@ -669,6 +789,215 @@ void MainComponent::previewSound (const juce::String& id, std::optional<double> 
         clip->left[i] = x[i] * 0.64f; // the preview strip's level (A.preview: out .64)
     clip->right = clip->left;
     engine.playClip (std::move (clip));
+}
+
+void MainComponent::previewSample (const juce::String& sid)
+{
+    // A.previewSample: the sound as it is (up to 30 s), at the preview strip's level
+    auto ch = model::mkSampler (sid, "Preview");
+    sampler::NoteOptions o;
+    o.max = 30;
+    auto [l, r] = sampler::renderNote (ch, std::nullopt, 30, .9, engine.getSampleRate(), static_cast<double> (js::get (state.project(), "bpm")), o);
+    if (l.empty())
+    {
+        toast.show ("That sound is missing from this computer");
+        return;
+    }
+    auto clip = std::make_shared<AudioEngine::Clip>();
+    clip->left = std::move (l);
+    clip->right = std::move (r);
+    for (auto* x : { &clip->left, &clip->right })
+        for (auto& v : *x)
+            v *= .8f;
+    engine.playClip (std::move (clip));
+}
+
+void MainComponent::auditionSampler (const juce::var& ch, std::optional<double> pitch)
+{
+    // A.audition for a sampler: a short note, at most 3 s, cutting the last one
+    sampler::NoteOptions o;
+    o.max = 3;
+    o.solo = true;
+    auto [l, r] = sampler::renderNote (ch, pitch, .3, .85, engine.getSampleRate(), static_cast<double> (js::get (state.project(), "bpm")), o);
+    if (l.empty())
+        return;
+    auto clip = std::make_shared<AudioEngine::Clip>();
+    const float vol = static_cast<float> (js::toNumber (ch, "vol"));
+    clip->left = std::move (l);
+    clip->right = std::move (r);
+    for (auto* x : { &clip->left, &clip->right })
+        for (auto& v : *x)
+            v *= vol;
+    engine.playClip (std::move (clip));
+}
+
+void MainComponent::addSampler (const juce::String& sid, const juce::String& name)
+{
+    // B.addSampler
+    juce::String id;
+    edit ([&] (juce::var& S)
+    {
+        int n = 0;
+        for (auto& c : *js::get (S, "channels").getArray())
+            n += js::get (c, "type").toString() == "sampler" ? 1 : 0;
+        auto c = model::mkSampler (sid.isNotEmpty() ? juce::var (sid) : juce::var(), sid.isNotEmpty() ? name : (n > 0 ? "Sampler " + juce::String (n + 1) : juce::String ("Sampler")));
+        if (sid.isNotEmpty())
+        {
+            static const char* cols[] = { "#f2b84b", "#f08a5d", "#e7cf73", "#9fd36b", "#6fc7d9", "#8fa2ff", "#c58df0", "#f28fb7" };
+            uint32_t h = 0;
+            for (auto p = name.getCharPointer(); ! p.isEmpty(); ++p)
+                h = h * 31 + static_cast<uint32_t> (*p);
+            js::set (c, "color", cols[h % 8]);
+        }
+        js::get (S, "channels").getArray()->add (c);
+        id = js::get (c, "id").toString();
+        js::set (S, "sel", id);
+    });
+    if (! workspace.layout().win ("rack").open)
+        workspace.toggle ("rack");
+    const auto c = model::chan (state.project(), id);
+    if (sid.isNotEmpty() && ! live.isPlaying() && static_cast<bool> (settings.get ("audition")))
+        auditionSampler (c);
+    toast.show (js::get (c, "name").toString() + (sid.isNotEmpty() ? " added as a sampler channel" : " added"), [this] { undo (false); });
+}
+
+void MainComponent::importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels)
+{
+    // B.importSamples: decoded and stored off the message thread, then put in My sounds
+    juce::Array<juce::File> audio;
+    for (auto& f : files)
+        if (io::isAudioFile (f))
+            audio.add (f);
+    if (audio.isEmpty())
+    {
+        toast.show ("Those aren't audio files. Try WAV, MP3, OGG, FLAC or M4A.");
+        return;
+    }
+    if (audio.size() > 1)
+        toast.show ("Importing " + juce::String (audio.size()) + " sounds...");
+    const double maxSeconds = static_cast<double> (settings.get ("smpMax"));
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, audio, folder, addChannels, maxSeconds]
+    {
+        struct Done { juce::String sid, name; double dur; int chs; };
+        std::vector<Done> done;
+        juce::StringArray bad, longOnes;
+        for (auto& f : audio)
+        {
+            io::DecodedAudio d;
+            if (const auto r = io::decodeAudioFile (f, d, maxSeconds); r.failed())
+            {
+                (r.getErrorMessage().contains ("limit") ? longOnes : bad).add (f.getFileName());
+                continue;
+            }
+            const auto name = io::soundNameFor (f);
+            const auto sid = sampler::SampleStore::shared().store (d.channels, d.sampleRate, name);
+            done.push_back ({ sid, name, d.seconds(), static_cast<int> (std::min<size_t> (2, d.channels.size())) });
+        }
+        juce::MessageManager::callAsync ([self, done, bad, longOnes, folder, addChannels, maxSeconds]
+        {
+            if (self == nullptr)
+                return;
+            auto f = self->library.folder (folder) != nullptr ? folder : juce::String();
+            for (auto& d : done)
+                self->library.addItem (d.sid, d.name, f, d.dur, d.chs);
+            if (addChannels)
+                for (auto& d : done)
+                    self->addSampler (d.sid, d.name);
+            const auto where = f.isNotEmpty() ? self->library.path (f) : juce::String ("My sounds");
+            juce::String msg = done.empty() ? juce::String ("Nothing imported")
+                                            : (done.size() == 1 ? done[0].name : juce::String (done.size()) + " sounds") + " added to " + where;
+            if (! bad.isEmpty())
+                msg << juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) << "couldn't read " << (bad.size() == 1 ? bad[0] : juce::String (bad.size()) + " files");
+            if (! longOnes.isEmpty())
+                msg << juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) << (longOnes.size() == 1 ? longOnes[0] : juce::String (longOnes.size()) + " files") << " longer than "
+                    << juce::roundToInt (maxSeconds / 60) << " min (see Settings, Samples)";
+            if (! addChannels || done.empty())
+                self->toast.show (msg);
+        });
+    });
+}
+
+void MainComponent::chooseImport (const juce::String& folder)
+{
+    chooser = std::make_unique<juce::FileChooser> ("Import sounds into My sounds", juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+                                                   "*.wav;*.mp3;*.m4a;*.mp4;*.aac;*.ogg;*.oga;*.opus;*.flac;*.aif;*.aiff;*.caf;*.wma;*.webm");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                          [this, folder] (const juce::FileChooser& fc)
+    {
+        if (! fc.getResults().isEmpty())
+            importFiles (fc.getResults(), folder, false);
+    });
+}
+
+void MainComponent::backUpLibrary()
+{
+    // B.saveLibFile: {beatbenchSounds, made, folders, items, samples}
+    if (library.count ({}) == 0)
+    {
+        toast.show ("My sounds is empty: nothing to back up yet");
+        return;
+    }
+    chooser = std::make_unique<juce::FileChooser> ("Back up My sounds", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench My sounds.json"), "*.json");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
+    {
+        auto f = fc.getResult();
+        if (f == juce::File())
+            return;
+        f = f.withFileExtension ("json");
+        auto d = library.toVar();
+        juce::StringArray sids;
+        for (auto& it : library.allItems())
+            sids.add (it.sid);
+        d.getDynamicObject()->setProperty ("beatbenchSounds", 1);
+        d.getDynamicObject()->setProperty ("made", juce::Time::getCurrentTime().toISO8601 (true));
+        d.getDynamicObject()->setProperty ("samples", sampler::SampleStore::shared().pack (sids));
+        const bool ok = f.replaceWithText (juce::JSON::toString (d, true));
+        toast.show (ok ? "Saved " + f.getFileName() + " (" + juce::String (f.getSize() / 1e6, 1) + " MB)" : "Could not save " + f.getFullPathName());
+    });
+}
+
+void MainComponent::restoreLibrary()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Add sounds from a backup of My sounds", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.json");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+    {
+        if (! fc.getResult().existsAsFile())
+            return;
+        const auto d = juce::JSON::parse (fc.getResult());
+        if (! d.isObject() || ! static_cast<bool> (d.getProperty ("beatbenchSounds", false)))
+        {
+            toast.show ("That file isn't a backup of My sounds");
+            return;
+        }
+        sampler::SampleStore::shared().unpack (d.getProperty ("samples", {}));
+        const int n = library.merge (d);
+        toast.show (n > 0 ? juce::String (n) + (n == 1 ? " sound" : " sounds") + " added to My sounds" : juce::String ("Everything in that backup is already in My sounds"));
+    });
+}
+
+bool MainComponent::isInterestedInFileDrag (const juce::StringArray& files)
+{
+    for (auto& f : files)
+        if (io::isAudioFile (juce::File (f)))
+            return true;
+    return false;
+}
+
+void MainComponent::filesDropped (const juce::StringArray& paths, int x, int y)
+{
+    juce::Array<juce::File> files;
+    for (auto& p : paths)
+        files.add (juce::File (p));
+    const juce::Point<int> pt (x, y);
+    // on the browser: into the folder under the drop; on the channel rack: new sampler channels;
+    // anywhere else: into My sounds
+    if (browser.isVisible() && browser.getBounds().contains (pt))
+        importFiles (files, browser.libFolderAt (browser.getLocalPoint (this, pt)), false);
+    else if (rack.isShowing() && rack.getScreenBounds().contains (localPointToGlobal (pt)))
+        importFiles (files, {}, true);
+    else
+        importFiles (files, {}, false);
 }
 
 void MainComponent::updatePinDots()

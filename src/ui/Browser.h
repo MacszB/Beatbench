@@ -1,5 +1,7 @@
 #pragma once
 
+#include "model/SoundLibrary.h"
+
 #include "model/SoundCatalog.h"
 #include "ui/Theme.h"
 
@@ -21,6 +23,19 @@ public:
     std::function<void (const juce::String& soundId)> onPreview;
     std::function<void (const juce::String& hint)> onHint;
     void setProject (const juce::var& project); // its patterns are listed
+    void setLibrary (model::SoundLibrary* library) { lib = library; rebuild(); }
+    void refresh() { rebuild(); }
+    // My sounds
+    std::function<void (const juce::String& sid)> onLibPreview;
+    std::function<void (const juce::String& sid, const juce::String& name)> onAddSampler;
+    std::function<void (const juce::String& folder)> onLibImport;
+    std::function<void()> onLibBackup, onLibRestore;
+    std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
+    // patterns and grooves
+    std::function<void (const juce::String& patternId)> onSelectPattern, onRenamePattern;
+    std::function<void (int grooveIndex)> onGroove;
+    // the My sounds folder at a point (for files dropped on the browser): "" for the top
+    juce::String libFolderAt (juce::Point<int> p) const;
     juce::StringArray openCategories() const;
     void setOpenCategories (const juce::StringArray& names);
     std::function<void()> onOpenCategoriesChanged;
@@ -30,17 +45,25 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
 private:
-    enum class Kind { header, category, sound, pattern, groove, note };
+    enum class Kind { header, category, sound, pattern, groove, note, libRoot, libActions, libFolder, libItem, sub };
     struct Row
     {
         Kind kind;
         juce::String id, text, small;
         juce::Colour colour;
         bool open = false;
+        int depth = 0;
     };
+    void libRows (const juce::String& parent, int depth);
+    void itemMenu (const juce::String& id);
+    void folderMenu (const juce::String& id);
+    void rename (bool folder, const juce::String& id);
+    model::SoundLibrary* lib = nullptr;
+    juce::StringArray libSel;
     void rebuild();
     void scrollBarMoved (juce::ScrollBar*, double) override { repaint(); }
     int rowHeight (const Row& r) const;

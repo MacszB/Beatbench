@@ -384,7 +384,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     audio/ comes with samples), autosave.json (400 ms after a change, loaded at start), backups
     (bkEvery/bkKeep, on exit, Project > Backups with restore, Back up now), Ctrl+S / Ctrl+Shift+S /
     Ctrl+O, web JSON export. Self-tests never read or write them.
-  - **Next step:** (3) samples: the sampler voice and My sounds.
+  - **Done:** (3a) sampler/SampleStore (hashPCM ids as the web, 16-bit WAVs + index.json in
+    %APPDATA%\BeatbenchNative\samples) and io/AudioImport (JUCE formats + Media Foundation for MP3/M4A/
+    WMA...). (3b) sampler/SamplerVoice: smpPlay + smpTrig (stereo = two mono graphs), cut itself, Stop
+    fades. (3c) model/SoundLibrary (My sounds, library\index.json), browser section (folders, import,
+    preview, double-click adds a sampler, menus, My sounds backups), Explorer drops (browser folder /
+    rack = new samplers / elsewhere = My sounds), sampler audition, pattern click selects, groove click
+    adds (model::applyGroove). Self-tests use %TEMP%\beatbench-selftest-data and never save the layout.
+  - **Next step:** (3d) the sampler window (waveform, start/end, loop, fades, envelope, filter, fit,
+    chop), (3e) time-stretch (Signalsmith Stretch per the plan), (3f) samples in .bbz audio/ and web
+    bundles, 'Sample this sound', smpRoot pitch detection.
 
 ## Function table
 

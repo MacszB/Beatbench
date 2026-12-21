@@ -14,6 +14,7 @@
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
 #include "model/ProjectStore.h"
+#include "model/SoundLibrary.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -47,6 +48,7 @@ private:
 
 // The app's main view: the toolbar over the workspace of floating windows (plan "Native UI").
 class MainComponent final : public juce::Component,
+                            public juce::FileDragAndDropTarget,
                             private juce::ChangeListener,
                             private juce::Timer
 {
@@ -68,6 +70,17 @@ private:
     void setSidePanels (bool browserOn, bool assistantOn);
     void saveUiState() const;
     void previewSound (const juce::String& id, std::optional<double> pitch = {});
+    // samples (samples.js): preview, add as a sampler channel, import into My sounds
+    void previewSample (const juce::String& sid);
+    void auditionSampler (const juce::var& channel, std::optional<double> pitch = {});
+    void addSampler (const juce::String& sid, const juce::String& name);
+    void importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels);
+    void chooseImport (const juce::String& folder);
+    void backUpLibrary();
+    void restoreLibrary();
+    bool isInterestedInFileDrag (const juce::StringArray& files) override;
+    void filesDropped (const juce::StringArray& files, int x, int y) override;
+    model::SoundLibrary library;
     void showSettings();
     void undo (bool redo);
     void togglePlay();

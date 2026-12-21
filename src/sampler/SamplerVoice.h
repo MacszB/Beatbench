@@ -55,6 +55,10 @@ std::optional<SamplerNote> makeNote (const juce::var& channel, double t, std::op
                                      std::optional<double> tone, double now, double sampleRate, double bpm, const NoteOptions& o = {},
                                      SampleStore& store = SampleStore::shared());
 
+// One note rendered on its own (no mixer), for auditions and previews: stereo at `sampleRate`.
+std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& channel, std::optional<double> pitch, double duration, double velocity,
+                                                              double sampleRate, double bpm, const NoteOptions& o = {}, SampleStore& store = SampleStore::shared());
+
 // "cut itself" and Stop: fade a sounding note out quickly from `at` (audio.js fadeOut / the cut ramp).
 void cutNote (SamplerNote& note, double at, bool stopFade);
 } // namespace bb::sampler

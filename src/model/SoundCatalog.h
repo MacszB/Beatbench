@@ -49,7 +49,7 @@ public:
     {
         juce::String name, tag;
         double bpm = 120, swing = 0;
-        std::map<juce::String, juce::String> parts; // sound id -> "x---x---..."
+        std::vector<std::pair<juce::String, juce::String>> parts; // sound id -> "x---x---...", in file order
     };
     static const std::vector<Groove>& builtInGrooves();
 

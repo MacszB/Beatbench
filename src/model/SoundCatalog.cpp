@@ -109,7 +109,7 @@ const std::vector<SoundCatalog::Groove>& SoundCatalog::builtInGrooves()
                     Groove gr { js::get (x, "name").toString(), js::get (x, "tag").toString(), js::toNumber (x, "bpm"), js::toNumber (x, "swing"), {} };
                     if (auto* parts = js::get (x, "parts").getDynamicObject())
                         for (auto& p : parts->getProperties())
-                            gr.parts[p.name.toString()] = p.value.toString();
+                            gr.parts.emplace_back (p.name.toString(), p.value.toString());
                     g.push_back (std::move (gr));
                 }
         return g;

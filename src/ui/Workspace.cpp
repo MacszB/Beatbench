@@ -111,7 +111,7 @@ void Workspace::resized()
     if (! loaded)
     {
         loaded = true;
-        const auto saved = juce::JSON::parse (platform::getAppDataFile ("layout.json"));
+        const auto saved = persist ? juce::JSON::parse (platform::getAppDataFile ("layout.json")) : juce::var();
         if (saved.isObject())
             windows.fromVar (saved);
         windows.setWorkspaceSize (getWidth(), getHeight());
@@ -142,6 +142,8 @@ void Workspace::apply()
 
 void Workspace::save() const
 {
+    if (! persist)
+        return;
     platform::getAppDataFile ("layout.json").replaceWithText (juce::JSON::toString (windows.toVar()));
 }
 

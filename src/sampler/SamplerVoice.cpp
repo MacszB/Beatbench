@@ -302,6 +302,25 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
     return out;
 }
 
+std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& ch, std::optional<double> pitch, double dur, double vel, double sr, double bpm,
+                                                              const NoteOptions& o, SampleStore& store)
+{
+    auto n = makeNote (ch, .005, pitch, dur, vel, 0, std::nullopt, 0, sr, bpm, o, store);
+    if (! n)
+        return {};
+    const auto len = static_cast<size_t> (std::ceil ((n->end + .03) * sr));
+    std::vector<float> l (len, 0.0f), r (len, 0.0f);
+    for (size_t g = 0; g < n->graphs.size(); ++g)
+    {
+        auto& y = g == 0 ? l : r;
+        for (size_t i = 0; i < len; i += dsp::quantum)
+            n->graphs[g]->process (y.data() + i, static_cast<int> (std::min<size_t> (dsp::quantum, len - i)));
+    }
+    if (n->graphs.size() == 1)
+        r = l;
+    return { std::move (l), std::move (r) };
+}
+
 void cutNote (SamplerNote& n, double at, bool stopFade)
 {
     using PS = engine::VoiceGraph::ParamSlot;

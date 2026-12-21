@@ -211,6 +211,40 @@ juce::var smpFill (const juce::var& v)
     return o;
 }
 
+juce::var applyGroove (juce::var& S, const SoundCatalog::Groove& g, bool setTempo, const SoundCatalog& sounds)
+{
+    auto p = mkPat (g.name);
+    js::get (S, "patterns").getArray()->add (p);
+    for (const auto& [type, str] : g.parts)
+    {
+        // B.chFor: the first channel playing this sound, or a new one
+        juce::var ch;
+        if (auto* chans = js::get (S, "channels").getArray())
+            for (auto& c : *chans)
+                if (js::get (c, "type").toString() == type)
+                {
+                    ch = c;
+                    break;
+                }
+        if (! truthy (ch))
+        {
+            ch = mkCh (type, {}, sounds);
+            js::get (S, "channels").getArray()->add (ch);
+        }
+        auto c = cell (p, js::get (ch, "id").toString());
+        auto* steps = js::get (c, "steps").getArray();
+        for (int i = 0; i < str.length() && i < static_cast<int> (js::toNumber (p, "len")) && steps != nullptr && i < steps->size(); ++i)
+            steps->set (i, str[i] == 'x' ? 1 : 0);
+    }
+    js::set (S, "cur", js::get (p, "id"));
+    if (setTempo)
+    {
+        js::set (S, "bpm", g.bpm);
+        js::set (S, "swing", g.swing);
+    }
+    return p;
+}
+
 juce::var mkSampler (const juce::var& sid, const juce::String& name, const juce::var& overrides)
 {
     const auto shortName = name.substring (0, 40);
