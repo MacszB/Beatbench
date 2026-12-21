@@ -303,6 +303,8 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
     {
         panFrom = e.position.toDouble();
         panScroll = { scrollX, scrollY };
+        glide.stop();
+        glide.track (e.getScreenPosition().toFloat(), juce::Time::getMillisecondCounterHiRes());
         setMouseCursor (juce::MouseCursor::DraggingHandCursor);
         return;
     }
@@ -412,6 +414,7 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
         const auto d = e.position.toDouble() - panFrom;
         scrollX = std::max (0.0, panScroll.x - d.x);
         scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())), panScroll.y - d.y);
+        glide.track (e.getScreenPosition().toFloat(), juce::Time::getMillisecondCounterHiRes());
         repaint();
         return;
     }
@@ -488,6 +491,13 @@ void PianoRoll::mouseUp (const juce::MouseEvent&)
     {
         panFrom = { -1, -1 };
         setMouseCursor (juce::MouseCursor::NormalCursor);
+        glide.scrollBy = [this] (double dx, double dy)
+        {
+            scrollX = std::max (0.0, scrollX + dx);
+            scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())), scrollY + dy);
+            repaint();
+        };
+        glide.release (juce::Time::getMillisecondCounterHiRes());
         return;
     }
     if (boxSelecting)

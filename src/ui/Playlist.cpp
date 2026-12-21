@@ -863,6 +863,8 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
         // B.pan: the middle button drags the view
         panFrom = e.position.toDouble();
         panScroll = { scrollX, scrollY };
+        glide.stop();
+        glide.track (e.getScreenPosition().toFloat(), juce::Time::getMillisecondCounterHiRes());
         setMouseCursor (juce::MouseCursor::DraggingHandCursor);
         return;
     }
@@ -1045,6 +1047,7 @@ void Playlist::mouseDrag (const juce::MouseEvent& e)
         const double content = lanesTop() + (autos != nullptr ? autos->size() : 0) * AH;
         scrollX = std::max (0.0, panScroll.x - d.x);
         scrollY = juce::jlimit (0.0, std::max (0.0, content - getHeight()), panScroll.y - d.y);
+        glide.track (e.getScreenPosition().toFloat(), juce::Time::getMillisecondCounterHiRes());
         repaint();
         if (onViewChange)
             onViewChange();
@@ -1197,6 +1200,17 @@ void Playlist::mouseUp (const juce::MouseEvent&)
     {
         panFrom = { -1, -1 };
         setMouseCursor (juce::MouseCursor::NormalCursor);
+        glide.scrollBy = [this] (double dx, double dy)
+        {
+            const auto* autos = js::get (state.project(), "autos").getArray();
+            const double content = lanesTop() + (autos != nullptr ? autos->size() : 0) * AH;
+            scrollX = std::max (0.0, scrollX + dx);
+            scrollY = juce::jlimit (0.0, std::max (0.0, content - getHeight()), scrollY + dy);
+            repaint();
+            if (onViewChange)
+                onViewChange();
+        };
+        glide.release (juce::Time::getMillisecondCounterHiRes());
         return;
     }
     auto& S = state.project();
