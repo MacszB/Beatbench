@@ -43,8 +43,18 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     soundNext.onClick = [this] { stepSound (1); };
     soundName.onClick = [this]
     {
-        // every sound, by category (the web app's picker; the browser searches them)
         const auto id = js::get (state.project(), "sel").toString();
+        // a sampler, vocal track, plug-in or audio track: where its sound is made (rack.js insp)
+        const auto type = js::get (model::chan (state.project(), id), "type").toString();
+        if (const auto& f = type == "sampler" ? onOpenSampler : type == "vocal" ? onOpenVocal : type == "vst3" ? onShowPlugin : type == "audio" ? onOpenMixer
+                                                                                                                                  : std::function<void (const juce::String&)>();
+            f != nullptr || type == "sampler" || type == "vocal" || type == "vst3" || type == "audio")
+        {
+            if (f)
+                f (id);
+            return;
+        }
+        // every sound, by category (the web app's picker; the browser searches them)
         const auto& cat = model::SoundCatalog::builtIn();
         const auto cur = js::get (model::chan (state.project(), id), "type").toString();
         juce::PopupMenu m;
@@ -1044,10 +1054,21 @@ void ChannelRack::syncInspector()
 {
     const auto ch = model::chan (state.project(), js::get (state.project(), "sel"));
     const auto* snd = js::truthy (ch) ? model::SoundCatalog::builtIn().find (js::get (ch, "type").toString()) : nullptr;
-    for (auto* b : { &soundPrev, &soundName, &soundNext })
+    for (auto* b : { &soundPrev, &soundNext })
         b->setVisible (snd != nullptr); // (a built-in sound: not a sampler, vocal, audio track or plug-in)
-    if (snd != nullptr)
-        soundName.setButtonText (snd->name);
+    const auto type = js::get (ch, "type").toString();
+    soundName.setVisible (js::truthy (ch));
+    soundName.setButtonText (snd != nullptr ? snd->name
+                             : type == "sampler" ? juce::String ("Sampler...")
+                             : type == "vocal"   ? juce::String ("Vocal studio...")
+                             : type == "vst3"    ? juce::String ("Plug-in window...")
+                             : type == "audio"   ? juce::String ("Mixer...")
+                                                 : juce::String());
+    soundName.setTooltip (snd != nullptr ? juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to browse every sound.")
+                          : type == "sampler" ? juce::String ("Trim, fade, tune, stretch to the tempo, loop and chop this sample")
+                          : type == "vocal"   ? juce::String ("Record, import, auto-tune and change the voice (F8)")
+                          : type == "vst3"    ? juce::String ("The plug-in's own window")
+                                              : juce::String ("Its level, EQ and effects"));
     // rack.js insp: a drum has no attack, and its release is its decay
     const bool synth = snd == nullptr || snd->kind != "drum";
     for (auto& k : insp)
