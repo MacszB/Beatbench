@@ -69,7 +69,8 @@ each ducking channel shows how far it is down.
   double-click it to put it back.
 - **Voice** changes pitch and size and adds octave layers, robot, vocoder, whisper, growl, bitcrush, radio,
   alien, vibrato, a doubler, compression, de-esser, air and tone. **Harmony** adds up to two voices that
-  stay in key. **Presets** cover all of it; **Hold for original** compares with the raw take.
+  stay in key. **Presets** cover all of it, and **Save** keeps the voice you made as a preset of your own
+  (new vocal tracks can start with it: Settings > Recording); **Hold for original** compares with the raw take.
 - Takes show up in the playlist, where you move, trim and cut them like clips. Right-click a take to
   rename or delete it.
 

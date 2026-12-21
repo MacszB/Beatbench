@@ -554,6 +554,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
           - DONE: count-in for MIDI Record (from stopped: the vocal studio's switch and length), and the
             count-in's clicks (A.clickAt) for vocals too, which were silent before; the clicks start late by
             the render-ahead so the song comes in on the next beat. --livemidi-selftest counts in.
+          - DONE: your own vocal presets (Save / Delete in the vocal studio; Settings' vocPresets, listed
+            under Mine) and B.mkVocal's defaults (newVocPreset, newVocClean were never read: new tracks were
+            always Soft tune with noise cancel on); the assistant's vocalTrack uses them too (Hooks::newVocal).
+            VocalPresetTests.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
@@ -585,7 +589,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         voices, Hold for original, status.
         DONE too: Count-in and Monitor toggles (monitoring dry in the audio callback; the web app's monitorFx path through the
         live effects is not ported), take rename/delete menu.
-        LEFT (gaps, not blocking the gate): your own vocal presets, the demo vocal, preview playhead in
+        LEFT (gaps, not blocking the gate): (your own vocal presets: done), the demo vocal, preview playhead in
         the graph, the Voice tab's pitch/size pad, monitorFx, the vocal settings in the Settings panel
         (newVocPreset, newVocClean, monitorFx).
         Was NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import

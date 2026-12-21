@@ -1,6 +1,7 @@
 #include "app/MainComponent.h"
 
 #include "engine/PartPreview.h"
+#include "model/VocalPresets.h"
 
 #include "engine/RenderOne.h"
 #include "ui/AboutWindows.h"
@@ -2229,6 +2230,10 @@ void MainComponent::wireAssistant()
         samplerView.showChannel (id);
     };
     auto& h = assistant.hooks;
+    h.newVocal = [this] (juce::var& c)
+    {
+        model::newVocalDefaults (c, settings.get ("newVocPreset").toString(), static_cast<bool> (settings.get ("newVocClean")), settings.get ("vocPresets"));
+    };
     h.library = &library;
     h.openWindow = [this] (const juce::String& w) { if (! workspace.layout().win (w).open) workspace.toggle (w); };
     h.showBrowser = [this] { if (! showBrowser) setSidePanels (true, showAssistant); };

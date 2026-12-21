@@ -26,6 +26,7 @@ struct Hooks
     std::function<void (const juce::String& channelId, const juce::String& soundId)> bounceInto; // a built-in sound sampled onto a channel
     std::function<std::optional<std::pair<int, bool>> (const juce::var& channel)> detectKey; // key, minor
     std::function<void (const juce::String&)> toast;
+    std::function<void (juce::var& vocalTrack)> newVocal; // B.mkVocal: Settings' preset and noise cancel for a new vocal track
     juce::Array<juce::var> userAscPresets, userVocPresets;
     const model::SoundLibrary* library = nullptr;
 };

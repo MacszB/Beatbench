@@ -51,4 +51,54 @@ void vocalPresetInto (juce::var& ch, const juce::var& p)
     js::set (vox, "harm", merged (js::get (V, "harm"), js::get (p, "harm")));
     js::set (vox, "preset", js::get (p, "name"));
 }
+juce::Array<juce::var> allVocalPresets (const juce::var& mine)
+{
+    auto all = vocalPresets();
+    if (const auto* m = mine.getArray())
+        for (auto& p : *m)
+            if (p.isObject() && js::get (p, "name").toString().isNotEmpty())
+            {
+                auto q = js::deepCopy (p);
+                js::set (q, "cat", "Mine");
+                all.add (q);
+            }
+    return all;
+}
+
+void newVocalDefaults (juce::var& ch, const juce::String& presetName, bool clean, const juce::var& mine)
+{
+    auto vox = js::get (ch, "vox");
+    for (auto& p : allVocalPresets (mine))
+        if (js::get (p, "name").toString() == presetName)
+        {
+            if (presetName != js::get (vox, "preset").toString())
+                vocalPresetInto (ch, p);
+            break;
+        }
+    js::set (js::get (js::get (ch, "vox"), "clean"), "on", clean);
+}
+
+std::optional<juce::Array<juce::var>> saveVocalPreset (const juce::var& ch, const juce::String& name, const juce::var& mine)
+{
+    for (auto& p : vocalPresets())
+        if (js::get (p, "name").toString().equalsIgnoreCase (name))
+            return std::nullopt;
+    const auto vox = js::get (ch, "vox");
+    auto tune = js::deepCopy (js::get (vox, "tune"));
+    if (auto* o = tune.getDynamicObject())
+        for (auto k : { "key", "scale", "notes" })
+            o->removeProperty (k);
+    auto p = js::object();
+    js::set (p, "name", name);
+    js::set (p, "tune", tune);
+    js::set (p, "fx", js::deepCopy (js::get (vox, "fx")));
+    js::set (p, "harm", js::deepCopy (js::get (vox, "harm")));
+    juce::Array<juce::var> out;
+    if (const auto* m = mine.getArray())
+        for (auto& x : *m)
+            if (js::get (x, "name").toString() != name)
+                out.add (x);
+    out.add (p);
+    return out;
+}
 } // namespace bb::model

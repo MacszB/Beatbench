@@ -57,7 +57,8 @@ private:
     juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
     juce::ComboBox presetBox;
-    juce::TextButton prevPreset { "<" }, nextPreset { ">" };
+    juce::TextButton prevPreset { "<" }, nextPreset { ">" }, savePreset { "Save" }, delPreset { "Delete" };
+    juce::Array<juce::var> presets() const; // built in, then yours
     void applyPreset (int index);
     void later (std::function<void()> f); // after the click that asked for it
     void deleteTake (const juce::String& id);

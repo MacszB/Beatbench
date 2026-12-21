@@ -1146,6 +1146,8 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 for (auto& x : arr (S, "channels"))
                     n += get (x, "type").toString() == "vocal" ? 1 : 0;
                 auto c = model::mkVocal ((truthy (get (a, "name")) ? str (a, "name") : n > 0 ? "Vocals " + juce::String (n + 1) : juce::String ("Vocals")).substring (0, 32));
+                if (hooks.newVocal)
+                    hooks.newVocal (c);
                 arr (S, "channels").add (c);
                 set (S, "sel", get (c, "id"));
                 out.done.add ("Added the vocal track " + get (c, "name").toString());

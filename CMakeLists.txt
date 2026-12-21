@@ -457,6 +457,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/LiveBendTests.cpp
         tests/unit/AscPreviewTests.cpp
         tests/unit/MidiPreviewTests.cpp
+        tests/unit/VocalPresetTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
