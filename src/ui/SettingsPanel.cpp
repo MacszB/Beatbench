@@ -376,6 +376,12 @@ std::unique_ptr<juce::Component> SettingsPanel::makeRow (const model::Settings::
                                                  { "Reset all settings", [this] { settings.resetAll(); rebuild(); } } });
     if (it.type == "keys")
         return std::make_unique<ShortcutList> (settings, search.getText().trim());
+    if (it.type == "plugins")
+    {
+        auto p = std::make_unique<PluginsPanel> (settings, pluginHost);
+        p->onHeightChange = [this] { resized(); };
+        return p;
+    }
     if (it.type == "about")
         return std::make_unique<ActionsRow> ("About Beatbench", "Beatbench native " BB_VERSION_STRING ". Made with JUCE. Every open-source component and its licence is listed, "
                                              "and THIRD_PARTY_NOTICES.txt sits next to the program.",

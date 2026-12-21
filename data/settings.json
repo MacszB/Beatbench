@@ -78,6 +78,10 @@
    "name": "Shortcuts"
   },
   {
+   "id": "plug",
+   "name": "Plug-ins"
+  },
+  {
    "id": "about",
    "name": "About"
   }
@@ -673,6 +677,12 @@
    "type": "keys",
    "label": "Keyboard shortcuts",
    "words": "shortcut key hotkey keyboard"
+  },
+  {
+   "sec": "plug",
+   "type": "plugins",
+   "label": "VST3 plug-ins",
+   "words": "vst vst3 plugin plug-in instrument effect scan folder rescan broken"
   },
   {
    "sec": "about",

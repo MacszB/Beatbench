@@ -144,7 +144,7 @@
         "app"
       ],
       "shipped": true,
-      "note": "Part of juce_audio_processors_headless, which juce_audio_utils depends on. Plug-in hosting is off (JUCE_PLUGINHOST_VST3=0); listed so the notices stay complete if it is compiled in."
+      "note": "Part of juce_audio_processors_headless. Beatbench hosts VST3 plug-ins with it (JUCE_PLUGINHOST_VST3=1, Phase 9). VST is a trademark of Steinberg Media Technologies GmbH."
     },
     {
       "name": "Steinberg ASIO SDK headers",

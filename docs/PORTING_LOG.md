@@ -579,8 +579,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   instruments and effects, safe scanning). Tasks: scanning in a helper process; instrument channels;
   effect slots with latency compensation; projects and export; automation and MIDI learn; tests with
   plugins built in the repo (a test instrument, a test effect, one that crashes on load).
-  - NEXT: JUCE_PLUGINHOST_VST3=1; the test plugins (juce_add_plugin, VST3, not shipped); the scanner
-    (Beatbench.exe --scan-plugin <path> in a child process, plugins.json, Settings > Plugins).
+  - AddressSanitizer after the Phase 5-7 gaps: all 145 tests pass, no reports (2026-12-21).
+  - DONE (1) scanning: JUCE_PLUGINHOST_VST3=1; src/plugins/PluginScan (bb_plugins): defaultFolders,
+    findPluginFiles, Catalog (plugins.xml: KnownPluginList + broken files + scan times; quick rescan skips
+    unchanged files). tools/bb-plugin-scan (shipped next to Beatbench.exe, installer too): loads one file,
+    creates each plug-in, prepares it and runs a block (moduleinfo.json alone would let crash-on-load
+    plug-ins through), Windows error boxes off. Test plug-ins (tests/plugins/TestPlugin.cpp: BB Test Synth,
+    BB Test Gain with 64 samples latency, BB Test Crash without a manifest). Settings > Plug-ins
+    (ui/PluginsPanel): folders, Scan / Full rescan, found and broken. Scans only when asked (loading a
+    plug-in can open its windows). PluginScanTests; --plugins-selftest <folder>.
+  - NEXT (2) instrument channels: a channel type "vst3" ({plug: {id, name, state}}) whose voice is the
+    plug-in instance in the channel's strip on the render thread; notes as MIDI (steps, roll, live, bend).
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

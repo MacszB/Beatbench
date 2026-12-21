@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model/Settings.h"
+#include "ui/PluginsPanel.h"
 #include "ui/Theme.h"
 
 #include <functional>
@@ -16,6 +17,7 @@ class SettingsPanel final : public juce::Component
 public:
     explicit SettingsPanel (model::Settings& settings);
     std::function<void()> onClose, onAudioSettings, onResetLayout, onAssistantChange;
+    PluginsPanel::Host pluginHost; // Settings > Plug-ins: the app's catalogue and scanning
     void showSection (const juce::String& id);
     void refresh(); // after a change made elsewhere
 

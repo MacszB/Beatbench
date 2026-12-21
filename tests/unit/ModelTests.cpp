@@ -157,8 +157,8 @@ TEST_CASE ("Settings: defaults from the web app, saved values, resets", "[model]
         CHECK (s.get ("accent").toString() == "mint");
         CHECK (s.get ("tips").toString() == "bar");
         CHECK (static_cast<double> (s.get ("metroVol")) == 0.7);
-        CHECK (s.sections().size() == 10);
-        CHECK (s.items().size() == 45);
+        CHECK (s.sections().size() == 11); // the web app's 10 and Plug-ins (native only)
+        CHECK (s.items().size() == 46);
         CHECK (s.accents().size() == 5);
         CHECK (s.accentColour() == "#5fd6bd");
         juce::String changed;

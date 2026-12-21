@@ -368,6 +368,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
     library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
+    pluginCatalog = std::make_shared<plugins::Catalog> (persist ? platform::getAppDataFile ("plugins.xml") : selfTestData.getChildFile ("plugins.xml"));
+    pluginCatalog->load();
     library.onChange = [this] { browser.refresh(); };
     browser.setLibrary (&library);
     browser.onLibPreview = [this] (const juce::String& sid)
@@ -440,6 +442,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     wireAssistant();
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
     settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
+    settingsPanel.pluginHost.catalog = pluginCatalog.get();
+    settingsPanel.pluginHost.scan = [this] (bool full) { scanPlugins (full); };
+    settingsPanel.pluginHost.scanning = [this] { return pluginScanning.load(); };
+    settingsPanel.pluginHost.status = [this] { return pluginScanStatus; };
     addChildComponent (midiDialog);
     addChildComponent (midiPanel);
     midiPanel.onClose = [this] { midiPanel.setVisible (false); grabKeyboardFocus(); };
@@ -1090,6 +1096,58 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
                     }
                     juce::JUCEApplicationBase::quit();
+                });
+            });
+        });
+    }
+    // Beatbench.exe --plugins-selftest <folder>: the VST3 plug-ins in the folder scanned into the self-test's own
+    // catalogue (your settings and catalogue are untouched); Settings > Plug-ins pictured to
+    // %TEMP%\beatbench-plugins-selftest.png, the report in beatbench-plugins-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--plugins-selftest"))
+    {
+        const auto cmd = juce::JUCEApplicationBase::getCommandLineParameterArray();
+        const auto folder = cmd[cmd.indexOf ("--plugins-selftest") + 1];
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self, folder]
+        {
+            if (self == nullptr)
+                return;
+            const auto helper = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("bb-plugin-scan.exe");
+            juce::Thread::launch ([self, folder, helper, cat = self->pluginCatalog]
+            {
+                const auto t0 = juce::Time::getMillisecondCounterHiRes();
+                const int n = cat->rescan (helper, juce::StringArray (folder), true);
+                const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
+                juce::MessageManager::callAsync ([self, n, ms, cat]
+                {
+                    if (self == nullptr)
+                        return;
+                    juce::String r;
+                    r << "helper next to the program: " << (juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("bb-plugin-scan.exe").existsAsFile() ? "yes" : "no") << "\n";
+                    r << n << " found in " << juce::String (ms / 1000, 1) << " s: ";
+                    for (auto& d : cat->list().getTypes())
+                        r << d.name << (d.isInstrument ? " (instrument) " : " (effect) ");
+                    r << "\nbroken: ";
+                    for (auto& [p, why] : cat->broken())
+                        r << juce::File (p).getFileNameWithoutExtension() << " (" << why << ") ";
+                    r << "\n";
+                    self->pluginScanStatus = juce::String (n) + " plug-ins found, " + juce::String ((int) cat->broken().size()) + " broken";
+                    self->settingsPanel.showSection ("plug");
+                    self->settingsPanel.setVisible (true);
+                    self->settingsPanel.toFront (false);
+                    juce::Timer::callAfterDelay (500, [self, r]
+                    {
+                        if (self == nullptr)
+                            return;
+                        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+                        dir.getChildFile ("beatbench-plugins-selftest.txt").replaceWithText (r);
+                        juce::FileOutputStream out (dir.getChildFile ("beatbench-plugins-selftest.png"));
+                        out.setPosition (0);
+                        out.truncate();
+                        juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                        out.flush();
+                        juce::JUCEApplicationBase::quit();
+                    });
                 });
             });
         });
@@ -3759,6 +3817,51 @@ void MainComponent::updateMonitorFx()
     engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (std::max (8000.0, engine.getSampleRate()), js::get (js::get (ch, "vox"), "fx"),
                                                                    js::isNullish (js::get (ch, "vol")) ? .85 : js::toNumber (js::get (ch, "vol")),
                                                                    js::toNumber (js::get (ch, "pan"))));
+}
+
+juce::StringArray MainComponent::pluginFolders() const
+{
+    auto f = plugins::defaultFolders();
+    if (auto* a = settings.get ("pluginFolders").getArray())
+        for (auto& v : *a)
+            f.addIfNotAlreadyThere (v.toString());
+    return f;
+}
+
+void MainComponent::scanPlugins (bool full)
+{
+    // each plug-in file is loaded by the helper next to Beatbench.exe, off the message thread
+    if (pluginScanning.exchange (true))
+        return;
+    const auto helper = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("bb-plugin-scan.exe");
+    if (! helper.existsAsFile())
+    {
+        pluginScanning = false;
+        pluginScanStatus = "The plug-in scanner (bb-plugin-scan.exe) is missing next to Beatbench.exe: reinstall Beatbench.";
+        return;
+    }
+    pluginScanStatus = "Looking for plug-ins...";
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, cat = pluginCatalog, helper, folders = pluginFolders(), full]
+    {
+        const int n = cat->rescan (helper, folders, full, [self] (int done, int total, const juce::String& file)
+        {
+            juce::MessageManager::callAsync ([self, done, total, file]
+            {
+                if (self != nullptr && file.isNotEmpty())
+                    self->pluginScanStatus = "Scanning " + juce::String (done + 1) + " of " + juce::String (total) + ": " + juce::File (file).getFileNameWithoutExtension();
+            });
+        });
+        const auto broken = static_cast<int> (cat->broken().size());
+        juce::MessageManager::callAsync ([self, n, broken]
+        {
+            if (self == nullptr)
+                return;
+            self->pluginScanStatus = juce::String (n) + (n == 1 ? " plug-in" : " plug-ins") + " found" + (broken > 0 ? ", " + juce::String (broken) + " broken" : juce::String());
+            self->pluginScanning = false;
+            self->toast.show (self->pluginScanStatus);
+        });
+    });
 }
 
 void MainComponent::applySetting (const juce::String& key)

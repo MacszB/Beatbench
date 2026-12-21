@@ -18,6 +18,7 @@
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
 #include "ui/SidechainView.h"
+#include "plugins/PluginScan.h"
 #include "ui/VocalView.h"
 #include "ui/SamplerView.h"
 #include "ui/MidiImportDialog.h"
@@ -208,6 +209,12 @@ private:
     juce::String autopilotSig;
     int autopilotWait = -1, autopilotTick = 0;
     model::SoundLibrary library;
+    // VST3 plug-ins (Phase 9): what was found, and the scan running in the background
+    std::shared_ptr<plugins::Catalog> pluginCatalog;
+    std::atomic<bool> pluginScanning { false };
+    juce::String pluginScanStatus;
+    void scanPlugins (bool full);
+    juce::StringArray pluginFolders() const;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;
     std::atomic<int> partListen { 0 }; // the import window's Listen: which render is current

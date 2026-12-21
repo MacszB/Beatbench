@@ -104,7 +104,7 @@ target_compile_definitions(bb_juce
         JUCE_USE_OGGVORBIS=1
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
-        JUCE_PLUGINHOST_VST3=0
+        JUCE_PLUGINHOST_VST3=1
         JUCE_PLUGINHOST_AU=0
         JUCE_PLUGINHOST_LV2=0
         JUCE_STRICT_REFCOUNTEDPOINTER=1
@@ -304,6 +304,20 @@ foreach(lib bb_juce bb_engine bb_assistant bb_io bb_dsp bb_ui_logic bb_model)
     add_custom_command(TARGET ${lib} PRE_LINK COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE:${lib}> VERBATIM)
 endforeach()
 
+# ---------------------------------------------------------------------------
+# bb_plugins: VST3 hosting (Phase 9); bb-plugin-scan: the helper that loads each plug-in on its own
+# ---------------------------------------------------------------------------
+add_library(bb_plugins STATIC
+    src/plugins/PluginScan.cpp)
+target_include_directories(bb_plugins PUBLIC src)
+target_link_libraries(bb_plugins PUBLIC bb_juce PRIVATE bb_warnings)
+
+juce_add_console_app(bb-plugin-scan
+    PRODUCT_NAME "bb-plugin-scan"
+    COMPANY_NAME "Beatbench")
+target_sources(bb-plugin-scan PRIVATE tools/bb-plugin-scan/main.cpp)
+target_link_libraries(bb-plugin-scan PRIVATE bb_plugins bb_warnings)
+
 juce_add_gui_app(BeatbenchNative
     PRODUCT_NAME "Beatbench"
     COMPANY_NAME "Beatbench"
@@ -331,6 +345,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/AssistantDock.cpp
     src/ui/AssistantDock.h
     src/ui/SettingsPanel.cpp
+    src/ui/PluginsPanel.cpp
+    src/ui/PluginsPanel.h
     src/ui/SettingsPanel.h
     src/ui/ChannelRack.cpp
     src/ui/ChannelRack.h
@@ -366,7 +382,12 @@ add_custom_command(TARGET BeatbenchNative POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY_NOTICES.txt" "$<TARGET_FILE_DIR:BeatbenchNative>/THIRD_PARTY_NOTICES.txt"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "$<TARGET_FILE_DIR:BeatbenchNative>/licenses"
     VERBATIM)
-target_link_libraries(BeatbenchNative PRIVATE bb_notices bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_notices bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_plugins bb_warnings)
+# the plug-in scanner sits next to Beatbench.exe
+add_dependencies(BeatbenchNative bb-plugin-scan)
+add_custom_command(TARGET BeatbenchNative POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:bb-plugin-scan> $<TARGET_FILE_DIR:BeatbenchNative>
+    VERBATIM)
 
 # ---------------------------------------------------------------------------
 # bb-cli: headless command-line tool
@@ -460,6 +481,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/MidiPreviewTests.cpp
         tests/unit/VocalPresetTests.cpp
         tests/unit/DemoVocalTests.cpp
+        tests/unit/PluginScanTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
@@ -473,7 +495,9 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
         tests/unit/WindowLayoutTests.cpp)
-    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_warnings Catch2::Catch2WithMain)
+    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_warnings Catch2::Catch2WithMain)
+    add_dependencies(bb-tests bb-plugin-scan)
+    target_compile_definitions(bb-tests PRIVATE BB_PLUGIN_SCAN_EXE="$<TARGET_FILE:bb-plugin-scan>")
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     # The golden checks render hundreds of sounds: Release runs them, Debug skips the [slow] ones
     # (run them there with: bb-tests "[slow]").
@@ -482,6 +506,47 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
     else()
         catch_discover_tests(bb-tests DISCOVERY_MODE PRE_TEST)
     endif()
+
+    # Test plug-ins for VST3 hosting (Phase 9): never installed or shipped. The crash plug-in has no
+    # moduleinfo.json, so a scan has to load it (and it crashes when it is created).
+    foreach(kind 1 2 3)
+        if(kind EQUAL 1)
+            set(bb_pname "BB Test Synth")
+            set(bb_ptarget bb-test-synth)
+            set(bb_pcode Bts1)
+            set(bb_psynth TRUE)
+            set(bb_pmanifest TRUE)
+        elseif(kind EQUAL 2)
+            set(bb_pname "BB Test Gain")
+            set(bb_ptarget bb-test-gain)
+            set(bb_pcode Btg1)
+            set(bb_psynth FALSE)
+            set(bb_pmanifest TRUE)
+        else()
+            set(bb_pname "BB Test Crash")
+            set(bb_ptarget bb-test-crash)
+            set(bb_pcode Btc1)
+            set(bb_psynth FALSE)
+            set(bb_pmanifest FALSE)
+        endif()
+        juce_add_plugin(${bb_ptarget}
+            PRODUCT_NAME "${bb_pname}"
+            COMPANY_NAME "Beatbench Tests"
+            BUNDLE_ID com.beatbench.tests.${bb_ptarget}
+            PLUGIN_MANUFACTURER_CODE Bbts
+            PLUGIN_CODE ${bb_pcode}
+            IS_SYNTH ${bb_psynth}
+            NEEDS_MIDI_INPUT ${bb_psynth}
+            FORMATS VST3
+            VST3_AUTO_MANIFEST ${bb_pmanifest}
+            COPY_PLUGIN_AFTER_BUILD FALSE)
+        target_sources(${bb_ptarget} PRIVATE tests/plugins/TestPlugin.cpp)
+        target_compile_definitions(${bb_ptarget} PUBLIC BB_TEST_KIND=${kind} JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+        target_link_libraries(${bb_ptarget} PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
+        set_target_properties(${bb_ptarget} PROPERTIES FOLDER "tests")
+        add_dependencies(bb-tests ${bb_ptarget}_VST3)
+    endforeach()
+    target_compile_definitions(bb-tests PRIVATE BB_TEST_PLUGINS_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 
     # Licence manifest check (plan: Licence compliance > Repository and build)
     find_program(BB_PWSH NAMES pwsh powershell)
