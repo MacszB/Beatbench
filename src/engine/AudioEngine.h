@@ -98,6 +98,8 @@ private:
     std::atomic<bool> clipPlaying { false };
     std::atomic<bool> recording { false }, monitor { false }, externalInput { false }, externalSameRate { false };
     juce::AbstractFifo monFifo { 8192 };
+    double monEnergy[2] { 0, 0 }; // input thread
+    std::atomic<int> monSide { 0 };
     std::vector<float> monRing = std::vector<float> (8192);
     std::atomic<int> recInputs { 0 };
     std::atomic<float> inputPeak { 0.0f };
@@ -114,4 +116,11 @@ private:
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
 };
+// A recording's two inputs as one voice. One clearly louder than the other is used alone (a mic in one
+// input, nothing in the other). Two that carry the same signal (a stereo or doubled source: correlation
+// above 0.95) are mixed. Otherwise, as with a laptop's mic array (two mics a few centimetres apart), the
+// louder one is used: mixing them would cancel parts of the voice (a thin, hollow sound).
+// chosen: 1 or 2 for one input, 0 for both mixed.
+std::vector<float> pickInput (const std::vector<float>& in1, const std::vector<float>& in2, int& chosen);
+
 } // namespace bb

@@ -450,6 +450,8 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/ProviderTests.cpp
         tests/unit/MetronomeTests.cpp
         tests/unit/MidiLearnTests.cpp
+        tests/unit/PerfTests.cpp
+        tests/unit/InputPickTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

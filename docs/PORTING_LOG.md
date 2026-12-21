@@ -518,6 +518,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
             (win-pin guide id: done.)
+        PAUSED 2026-12-21 at the user's request (PC off). State when paused:
+          - Laptop test (Phase 8 gate, in progress): the installer ran on the user's laptop. Recording through the
+            laptop's built-in mic sounded hollow; the webcam mic was fine. Cause: a built-in mic array's two
+            channels were averaged (comb filtering). Fixed: bb::pickInput (engine/AudioEngine) now mixes the two
+            inputs only when they correlate above 0.95, otherwise takes the louder one; monitoring plays the
+            stronger input instead of the sum. tests/unit/InputPickTests.cpp [recorder].
+          - bb-cli analyze <file> measures a recording or export (clicks, dropouts, spectrum, pitch).
+          - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
+            built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

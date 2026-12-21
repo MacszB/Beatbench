@@ -2966,39 +2966,7 @@ void MainComponent::runAutopilot()
     state.changed();
 }
 
-std::vector<float> MainComponent::pickInput (const std::vector<float>& a, const std::vector<float>& b, int& chosen)
-{
-    // the input that has the voice: one more than 12 dB louder than the other is used alone (a mic in
-    // one input, nothing in the other); otherwise both are mixed (a stereo source)
-    const auto energy = [] (const std::vector<float>& x)
-    {
-        double e = 0;
-        for (auto v : x)
-            e += static_cast<double> (v) * v;
-        return e;
-    };
-    if (b.size() != a.size() || b.empty())
-    {
-        chosen = 1;
-        return a;
-    }
-    const double ea = energy (a), eb = energy (b);
-    if (eb < ea / 16)
-    {
-        chosen = 1;
-        return a;
-    }
-    if (ea < eb / 16)
-    {
-        chosen = 2;
-        return b;
-    }
-    chosen = 0;
-    std::vector<float> m (a.size());
-    for (size_t i = 0; i < a.size(); ++i)
-        m[i] = .5f * (a[i] + b[i]);
-    return m;
-}
+std::vector<float> MainComponent::pickInput (const std::vector<float>& a, const std::vector<float>& b, int& chosen) { return bb::pickInput (a, b, chosen); }
 
 juce::String MainComponent::addTake (std::vector<float> raw, double sr, const juce::String& chId0, std::vector<float> pre, const juce::String& name0)
 {

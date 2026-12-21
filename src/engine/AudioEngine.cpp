@@ -131,13 +131,16 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
     if (! externalInput.load (std::memory_order_acquire))
     {
         pushInput (inputs, numInputs, numSamples);
-        // monitoring: both inputs, so whichever has the mic is heard (a silent one adds nothing)
-        if (mon)
-            for (int c = 0; c < std::min (2, numOutputChannels); ++c)
-                if (outputChannelData[c] != nullptr)
-                    for (int i = 0; i < numSamples; ++i)
-                        for (int k = 0; k < std::min (2, numInputs); ++k)
-                            outputChannelData[c][i] += inputs[k] != nullptr ? inputs[k][i] : 0.0f;
+        // monitoring: the stronger input (a silent one, or the second mic of a laptop's array, isn't mixed in)
+        if (mon && numInputs > 0)
+        {
+            const float* src = inputs[monSide.load (std::memory_order_relaxed) == 1 && numInputs > 1 && inputs[1] != nullptr ? 1 : 0];
+            if (src != nullptr)
+                for (int c = 0; c < std::min (2, numOutputChannels); ++c)
+                    if (outputChannelData[c] != nullptr)
+                        for (int i = 0; i < numSamples; ++i)
+                            outputChannelData[c][i] += src[i];
+        }
         return;
     }
     // a microphone on another device: what it sent since the last block, kept to a couple of blocks so
@@ -183,15 +186,28 @@ void AudioEngine::pushInput (const float* const* inputs, int numInputs, int numS
         return;
     const float* a = inputs[0];
     const float* b = numInputs > 1 && inputs[1] != nullptr ? inputs[1] : nullptr;
+    {
+        // which input is stronger, over about half a second (for monitoring)
+        double e[2] = { 0, 0 };
+        for (int i = 0; i < numSamples; ++i)
+        {
+            e[0] += a != nullptr ? static_cast<double> (a[i]) * a[i] : 0.0;
+            e[1] += b != nullptr ? static_cast<double> (b[i]) * b[i] : 0.0;
+        }
+        for (int c = 0; c < 2; ++c)
+            monEnergy[c] = monEnergy[c] * .97 + e[c];
+        monSide.store (monEnergy[1] > monEnergy[0] * 1.2 ? 1 : monEnergy[0] > monEnergy[1] * 1.2 ? 0 : monSide.load (std::memory_order_relaxed), std::memory_order_relaxed);
+    }
     if (externalInput.load (std::memory_order_relaxed))
     {
-        // for monitoring on the playback device
+        // for monitoring on the playback device: the stronger input
+        const float* src = monSide.load (std::memory_order_relaxed) == 1 && b != nullptr ? b : a;
         int s1, n1, s2, n2;
         monFifo.prepareToWrite (numSamples, s1, n1, s2, n2);
         for (int i = 0; i < n1; ++i)
-            monRing[static_cast<size_t> (s1 + i)] = (a != nullptr ? a[i] : 0.0f) + (b != nullptr ? b[i] : 0.0f);
+            monRing[static_cast<size_t> (s1 + i)] = src != nullptr ? src[i] : 0.0f;
         for (int i = 0; i < n2; ++i)
-            monRing[static_cast<size_t> (s2 + i)] = (a != nullptr ? a[n1 + i] : 0.0f) + (b != nullptr ? b[n1 + i] : 0.0f);
+            monRing[static_cast<size_t> (s2 + i)] = src != nullptr ? src[n1 + i] : 0.0f;
         monFifo.finishedWrite (n1 + n2);
     }
     if (recording.load (std::memory_order_acquire) && ! recRing.empty())
@@ -225,4 +241,35 @@ void AudioEngine::audioDeviceStopped()
     deviceRunning.store (false);
     outputPeak.store (0.0f);
 }
+std::vector<float> pickInput (const std::vector<float>& a, const std::vector<float>& b, int& chosen)
+{
+    if (b.size() != a.size() || b.empty())
+    {
+        chosen = 1;
+        return a;
+    }
+    double ea = 0, eb = 0, eab = 0;
+    for (size_t i = 0; i < a.size(); ++i)
+    {
+        ea += static_cast<double> (a[i]) * a[i];
+        eb += static_cast<double> (b[i]) * b[i];
+        eab += static_cast<double> (a[i]) * b[i];
+    }
+    if (eb < ea / 16 || (ea >= eb && eab / std::sqrt (std::max (1e-20, ea * eb)) <= .95))
+    {
+        chosen = 1;
+        return a;
+    }
+    if (ea < eb / 16 || eab / std::sqrt (std::max (1e-20, ea * eb)) <= .95)
+    {
+        chosen = 2;
+        return b;
+    }
+    chosen = 0;
+    std::vector<float> m (a.size());
+    for (size_t i = 0; i < a.size(); ++i)
+        m[i] = .5f * (a[i] + b[i]);
+    return m;
+}
+
 } // namespace bb
