@@ -98,6 +98,20 @@ public:
     std::vector<std::pair<std::unique_ptr<juce::Component>, int>> parts;
 };
 
+// a take's name: click to show it in the graph, right-click to rename or delete
+class TakeButton final : public juce::TextButton
+{
+public:
+    using juce::TextButton::TextButton;
+    std::function<void()> onMenu;
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu() && onMenu)
+            return onMenu();
+        juce::TextButton::mouseDown (e);
+    }
+};
+
 class SliderRow final : public juce::Component
 {
 public:
@@ -149,6 +163,22 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
         state.changed();
         if (onToast)
             onToast (js::get (c, "name").toString() + " added" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "record or import a vocal", {});
+    };
+    countIn.setTooltip ("Count in before recording: the room on its own first (it teaches noise cancel what to remove), then the song");
+    monitorBtn.setTooltip ("Hear yourself while recording (use headphones so the speakers don't feed back)");
+    for (auto* b : { &countIn, &monitorBtn })
+    {
+        b->setClickingTogglesState (true);
+        b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
+        addAndMakeVisible (b);
+    }
+    countIn.onClick = [this] { if (setSetting) setSetting ("vocCount", countIn.getToggleState()); };
+    monitorBtn.onClick = [this]
+    {
+        if (setSetting)
+            setSetting ("vocMon", monitorBtn.getToggleState());
+        if (onToast)
+            onToast (monitorBtn.getToggleState() ? "Monitoring on: use headphones so the speakers don't feed back" : "Monitoring off", {});
     };
     rec.setTooltip ("Record a take on this track (the song plays along after the count-in)");
     rec.onClick = [this] { if (onRecord) onRecord (js::get (track(), "id").toString()); };
@@ -302,6 +332,11 @@ void VocalView::refresh()
     if (i == 0)
         trackBox.addItem ("No vocal track yet", 1000);
     rec.setButtonText (isRecording && isRecording() ? "Stop" : "Record");
+    if (getSetting)
+    {
+        countIn.setToggleState (! getSetting ("vocCount").isBool() || static_cast<bool> (getSetting ("vocCount")), juce::dontSendNotification);
+        monitorBtn.setToggleState (static_cast<bool> (getSetting ("vocMon")), juce::dontSendNotification);
+    }
     presetBox.clear (juce::dontSendNotification);
     {
         const auto& list = model::vocalPresets();
@@ -374,13 +409,47 @@ void VocalView::rebuild()
                 play->setTooltip ("Hear this take with the current settings");
                 play->onClick = [this, id] { if (onPlayTake) onPlayTake (id); };
                 play->setBounds (0, y, 30, 26);
-                auto name = std::make_unique<juce::TextButton> (js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
+                auto name = std::make_unique<TakeButton> (js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
                 name->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.35f));
                 name->setToggleState (id == selTake, juce::dontSendNotification);
                 name->onClick = [this, id] { selTake = id; builtFor = {}; refresh(); };
+                name->setTooltip ("Click to see this take in the graph; right-click to rename it");
+                name->onMenu = [this, id]
+                {
+                    juce::PopupMenu m;
+                    m.addItem (1, "Rename...");
+                    m.addItem (2, "Delete");
+                    m.showMenuAsync ({}, [this, id] (int r)
+                    {
+                        if (r == 2)
+                        {
+                            for (auto& c : takeItems)
+                                if (auto* b = dynamic_cast<juce::TextButton*> (c.get()); b != nullptr && b->getButtonText() == "x" && b->getProperties()["take"].toString() == id)
+                                    return b->onClick();
+                            return;
+                        }
+                        if (r != 1)
+                            return;
+                        auto* w = new juce::AlertWindow ("Rename take", {}, juce::MessageBoxIconType::NoIcon);
+                        w->addTextEditor ("name", js::get (model::take (state.project(), id), "name").toString());
+                        w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
+                        w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+                        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, id, w] (int ok)
+                        {
+                            const auto nm = w->getTextEditorContents ("name").trim().substring (0, 40);
+                            if (ok == 1 && nm.isNotEmpty())
+                            {
+                                state.commit();
+                                js::set (model::take (state.project(), id), "name", nm);
+                                state.changed();
+                            }
+                        }), true);
+                    });
+                };
                 name->setBounds (36, y, 180, 26);
                 name->setTooltip (cleanInfo ? cleanInfo (id) : juce::String());
                 auto del = std::make_unique<juce::TextButton> ("x");
+                del->getProperties().set ("take", id);
                 del->setTooltip ("Delete this take (and its clips in the song)");
                 del->onClick = [this, id]
                 {
@@ -580,7 +649,7 @@ void VocalView::paint (juce::Graphics& g)
     {
         const float lvl = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (inputLevel(), -60.0f) + 60) / 60);
         g.setColour (colours::coral);
-        g.fillRect (rec.getRight() + 6, rec.getBottom() - 6, static_cast<int> (120 * lvl), 4);
+        g.fillRect (rec.getX(), rec.getBottom() + 3, static_cast<int> (static_cast<float> (monitorBtn.getRight() - rec.getX()) * lvl), 4);
     }
     g.setColour (colours::ink);
     g.setFont (font (Face::interSemiBold, 13));
@@ -596,7 +665,11 @@ void VocalView::resized()
     newTrack.setBounds (top.removeFromLeft (110));
     top.removeFromLeft (10);
     rec.setBounds (top.removeFromLeft (80));
-    top.removeFromLeft (140);
+    top.removeFromLeft (4);
+    countIn.setBounds (top.removeFromLeft (76));
+    top.removeFromLeft (4);
+    monitorBtn.setBounds (top.removeFromLeft (72));
+    top.removeFromLeft (10);
     import.setBounds (top.removeFromLeft (120));
     hold.setBounds (top.removeFromRight (140));
     r.removeFromTop (30);

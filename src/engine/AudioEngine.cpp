@@ -152,6 +152,11 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
         for (int i = 0; i < n2; ++i)
             recRing[static_cast<size_t> (s2 + i)] = at (n1 + i);
         recFifo.finishedWrite (n1 + n2);
+        if (monitor.load (std::memory_order_relaxed))
+            for (int c = 0; c < std::min (2, numOutputChannels); ++c)
+                if (outputChannelData[c] != nullptr)
+                    for (int i = 0; i < numSamples; ++i)
+                        outputChannelData[c][i] += at (i);
     }
 }
 

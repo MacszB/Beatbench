@@ -478,7 +478,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         from the countIn setting captures `pre`; latency = render-ahead + device + recOffset trimmed),
         Import audio, takes list (play processed, delete with undo), tabs with all sliders, harmony
         voices, Hold for original, status. NOT YET: a --voc-selftest (snapshot + import + processing),
-        rename takes,
+        DONE too: Count-in and Monitor toggles (monitoring dry in the audio callback; the web app's monitorFx path through the
+        live effects is not ported), take rename/delete menu. Left:
         live monitoring while recording.
         Was NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import
         audio (io::decodeAudioFile -> mono -> addTake: S.takes {id, ch, name, dur, sr} + clip {a, t: lane,

@@ -29,6 +29,8 @@ public:
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     std::function<juce::String (const juce::String& takeId)> cleanInfo; // what noise cancel found
     std::function<void (bool)> onHoldOriginal;
+    std::function<juce::var (const juce::String&)> getSetting;
+    std::function<void (const juce::String&, const juce::var&)> setSetting;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -44,7 +46,7 @@ private:
     model::ProjectState& state;
     PitchGraph graph { state }; // after state: it keeps a reference to it
     juce::ComboBox trackBox;
-    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, import { "Import audio..." }, hold { "Hold for original" };
+    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
     juce::ComboBox presetBox;
     juce::TextButton prevPreset { "<" }, nextPreset { ">" };

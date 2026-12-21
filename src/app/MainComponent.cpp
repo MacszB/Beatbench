@@ -142,6 +142,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("sc").setContent (&sidechainView);
     workspace.window ("voc").setContent (&vocalView);
     vocalView.onRecord = [this] (const juce::String& id) { toggleVocalRecord (id); };
+    vocalView.getSetting = [this] (const juce::String& k) { return settings.get (k); };
+    vocalView.setSetting = [this] (const juce::String& k, const juce::var& v) { settings.set (k, v); };
     vocalView.isRecording = [this] { return vocalRecording; };
     vocalView.inputLevel = [this] { return engine.getInputPeak(); };
     vocalView.onToast = [this] (const juce::String& m, std::function<void()> u) { toast.show (m, std::move (u)); };
@@ -2207,7 +2209,9 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         if (live.isPlaying())
             togglePlay();
         engine.startRecording (-1);
-        const double bars = std::max (0.0, static_cast<double> (settings.get ("countIn")));
+        const bool count = ! settings.get ("vocCount").isBool() || static_cast<bool> (settings.get ("vocCount"));
+        const double bars = count ? std::max (0.0, static_cast<double> (settings.get ("countIn"))) : 0.0;
+        engine.setMonitoring (static_cast<bool> (settings.get ("vocMon")));
         vrec.countMs = bars * 4 * 60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
         vrec.startMs = juce::Time::getMillisecondCounterHiRes();
         toast.show (bars > 0 ? "Count-in: " + juce::String (bars, 0) + (bars == 1 ? " bar" : " bars") + ", then sing" : juce::String ("Recording: sing"));
@@ -2225,6 +2229,7 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
     }
     vocalRecording = false;
     engine.stopRecording();
+    engine.setMonitoring (false);
     engine.takeRecorded (vrec.raw);
     if (live.isPlaying())
         togglePlay();

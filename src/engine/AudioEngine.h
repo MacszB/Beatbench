@@ -45,6 +45,7 @@ public:
     bool isRecording() const noexcept { return recording.load(); }
     void takeRecorded (std::vector<float>& appendTo); // message thread
     float getInputPeak() noexcept { return inputPeak.exchange (0.0f); }
+    void setMonitoring (bool on) noexcept { monitor.store (on); } // hear the input while recording (dry: no added delay)
     // let the clip go: it fades out over about 10 ms (a key let go, Stop in the sampler)
     void fadeClip() noexcept { fadeRequest.fetch_add (1, std::memory_order_release); }
     // how far the clip has played, in samples (for playheads)
@@ -84,7 +85,7 @@ private:
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
     std::atomic<bool> clipPlaying { false };
-    std::atomic<bool> recording { false };
+    std::atomic<bool> recording { false }, monitor { false };
     std::atomic<int> recChannel { -1 };
     std::atomic<float> inputPeak { 0.0f };
     juce::AbstractFifo recFifo { 1 };
