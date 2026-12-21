@@ -607,8 +607,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     The app (syncFx inside syncPlugins) reuses a slot's instance while it stays; the mixer's Plug-in
     effects button (the selected strip or the master) opens the menu: + Add effect, each slot's window,
     Bypass, Move up / down, Remove. PluginFxTests; --vst3-selftest adds effects too.
-  - NEXT (4) projects and export: .bbz carries plug-in state already (it is in the project JSON); export
-    must make its own instances from the saved state and render offline.
+  - DONE (4) projects and export: plug-in state is in the project JSON (so in .bbz and autosave too),
+    collected by syncPluginStates before saving. Export: makeRenderPlugins makes fresh non-realtime
+    instances at the export rate (message thread), renderSong uses them (SongRenderOptions plugins / fx)
+    and takes the effects' delay off the start; they are freed back on the message thread. A plug-in
+    missing on this PC: no instance, the channel or slot is silent, its state kept.
+    PluginExportTests (onsets equal with and without a 64-sample effect); --vst3-selftest exports a WAV.
+    Checked: playback (master meter, mixer closed: it reads the same meter) 0.360 vs the export's steady
+    0.348; the export's 0.495 peak is the master glue's attack in its first 30 ms (an export starts with
+    it at rest; a control without plug-ins shows the same, 0.793 vs 0.866, --vst3-selftest <dir> --control).
+  - NEXT (5) automation lanes and MIDI learn for plug-in parameters.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

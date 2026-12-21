@@ -118,7 +118,8 @@ private:
     void showExportMenu();
     void exportAudio (const juce::String& what, const juce::String& format);
     // format: wav, flac or mp3; returns an error or an empty string
-    static juce::String renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds = nullptr);
+    static juce::String renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds = nullptr,
+                                      std::shared_ptr<const engine::PluginVoices> plugins = {}, std::shared_ptr<const engine::FxChains> fx = {});
     std::unique_ptr<juce::FileChooser> chooser;
     void edit (const std::function<void (juce::var&)>& change, bool gesture = false); // one undoable change
     bool handleKey (const juce::KeyPress&);
@@ -229,7 +230,9 @@ private:
     std::vector<std::pair<double, std::shared_ptr<engine::PluginFx>>> retiredFx;
     juce::String fxSignature;
     void syncFx (bool rateChanged);
-    std::unique_ptr<juce::AudioPluginInstance> makePlugin (const juce::var& slotOrPlug, double sampleRate, juce::String& err);
+    std::unique_ptr<juce::AudioPluginInstance> makePlugin (const juce::var& slotOrPlug, double sampleRate, juce::String& err, bool offline = false);
+    // fresh instances of every plug-in in the project for an offline render (export) at this rate
+    std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const engine::FxChains>> makeRenderPlugins (double sampleRate);
     void addEffect (const juce::String& stripId, const juce::String& pluginId); // a channel id, or "master"
     void effectMenu (const juce::String& stripId, juce::Component* near);
     void showPluginWindow (const juce::String& channelId);

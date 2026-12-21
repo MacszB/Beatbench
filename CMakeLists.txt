@@ -486,6 +486,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/PluginScanTests.cpp
         tests/unit/PluginVoiceTests.cpp
         tests/unit/PluginFxTests.cpp
+        tests/unit/PluginExportTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

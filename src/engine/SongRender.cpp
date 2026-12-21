@@ -468,7 +468,16 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     const auto range = scheduler.renderRange (o.what, o.repeats);
     constexpr double lead = .02;
     r.seconds = lead + (range.b - range.a) * sd + (o.tail ? 3 : .4);
-    const auto length = static_cast<size_t> (std::ceil (r.seconds * sr));
+    // the effects delay everything by the most any strip's chain delays it, plus the master's chain
+    int fxDelay = 0;
+    if (o.fx != nullptr)
+    {
+        int strips = 0, master = 0;
+        for (auto& [id, ch] : *o.fx)
+            (id == "master" ? master : strips) = std::max (id == "master" ? master : strips, ch.latency());
+        fxDelay = strips + master;
+    }
+    const auto length = static_cast<size_t> (std::ceil (r.seconds * sr)) + static_cast<size_t> (fxDelay);
 
     // audio.js: syncE(true), then every strip's dk gain = base
     mixer.sync (S, 0, true);
@@ -479,6 +488,8 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
 
     VoiceMixer voices (mixer, cx, sounds);
     voices.setProject (S);
+    voices.setPlugins (o.plugins);
+    mixer.setFx (o.fx);
     scheduler.scheduleRender (o.what, o.repeats, voices, lead);
 
     r.left.assign (length, 0.0f);
@@ -506,6 +517,11 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     }
     if (o.onProgress)
         o.onProgress (1.0);
+    if (fxDelay > 0)
+    {
+        r.left.erase (r.left.begin(), r.left.begin() + fxDelay);
+        r.right.erase (r.right.begin(), r.right.begin() + fxDelay);
+    }
     r.voicesPlayed = voices.voicesPlayed();
     return r;
 }

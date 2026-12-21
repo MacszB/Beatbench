@@ -1133,6 +1133,38 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const auto helper = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("bb-plugin-scan.exe");
             self->pluginCatalog->rescan (helper, juce::StringArray (folder), true);
             auto rep = std::make_shared<juce::String>();
+            // a control without plug-ins: the demo's current pattern, played (master meter) and exported
+            if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--control"))
+            {
+                self->edit ([] (juce::var& S) { js::set (S, "mode", "pattern"); });
+                if (self->workspace.layout().win ("mix").open)
+                    self->workspace.toggle ("mix");
+                self->live.takeMeter ("master");
+                self->togglePlay();
+                juce::Timer::callAfterDelay (4500, [self]
+                {
+                    if (self == nullptr)
+                        return;
+                    const auto m = self->live.takeMeter ("master");
+                    self->togglePlay();
+                    const auto wav = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-control.wav");
+                    double secs = 0;
+                    renderToFile (js::deepCopy (self->state.project()), "pattern", "wav", 48000, false, 192, wav, &secs);
+                    juce::AudioFormatManager fm;
+                    fm.registerBasicFormats();
+                    float peak = 0;
+                    if (std::unique_ptr<juce::AudioFormatReader> rd (fm.createReaderFor (wav)); rd != nullptr)
+                    {
+                        juce::AudioBuffer<float> b (2, static_cast<int> (rd->lengthInSamples));
+                        rd->read (&b, 0, b.getNumSamples(), 0, true, true);
+                        peak = b.getMagnitude (0, b.getNumSamples());
+                    }
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-selftest.txt")
+                        .replaceWithText ("control (no plug-ins): playing peak " + juce::String (std::max (m.first, m.second), 3) + ", export peak " + juce::String (peak, 3) + "\n");
+                    juce::JUCEApplicationBase::quit();
+                });
+                return;
+            }
             juce::String synthId;
             for (auto& d : self->pluginCatalog->instruments())
                 if (d.name == "BB Test Synth")
@@ -1196,17 +1228,49 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 self->addEffect ("master", gainId);
                 *rep << "effects: " << self->fxSlots.size() << " slots made; the synth's strip has "
                      << js::get (model::chan (self->state.project(), chId), "fx").size() << ", the master " << js::get (self->state.project(), "masterFx").size() << "\n";
-                if (! self->workspace.layout().win ("mix").open)
+                // the mixer window reads the master meter too: closed while this measures
+                if (self->workspace.layout().win ("mix").open)
                     self->workspace.toggle ("mix");
-                self->mixerView.refresh();
                 self->selfTestPeak = 0;
+                self->live.takeMeter ("master"); // (from now: the meter keeps the highest peak until read)
                 self->togglePlay();
-                juce::Timer::callAfterDelay (1200, [self, rep]
+                juce::Timer::callAfterDelay (2600, [self, rep]
                 {
                     if (self == nullptr)
                         return;
-                    *rep << "peak with the effects: " << juce::String (self->selfTestPeak, 3) << "\n";
+                    const auto m = self->live.takeMeter ("master");
+                    *rep << "peak with the effects: " << juce::String (std::max (m.first, m.second), 3) << " (the master meter, every sample)\n";
                     self->togglePlay();
+                    if (! self->workspace.layout().win ("mix").open)
+                        self->workspace.toggle ("mix");
+                    self->mixerView.refresh();
+                    // export: the plug-ins' own copies, rendered offline into a WAV
+                    {
+                        const auto wav = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-export.wav");
+                        auto rp = self->makeRenderPlugins (48000);
+                        double secs = 0;
+                        const auto err = renderToFile (js::deepCopy (self->state.project()), "pattern", "wav", 48000, false, 192, wav, &secs, rp.first, rp.second);
+                        float peak = 0;
+                        juce::AudioFormatManager fm;
+                        fm.registerBasicFormats();
+                        if (std::unique_ptr<juce::AudioFormatReader> rd (fm.createReaderFor (wav)); rd != nullptr)
+                        {
+                            juce::AudioBuffer<float> b (2, static_cast<int> (rd->lengthInSamples));
+                            rd->read (&b, 0, b.getNumSamples(), 0, true, true);
+                            peak = b.getMagnitude (0, b.getNumSamples());
+                        }
+                        *rep << "export: " << (err.isEmpty() ? "written" : err) << ", " << juce::String (secs, 2) << " s, peak " << juce::String (peak, 3)
+                             << " (" << (rp.first != nullptr ? rp.first->size() : 0) << " instrument, " << (rp.second != nullptr ? rp.second->size() : 0) << " strips with effects)\n";
+                    }
+                    // a plug-in this computer doesn't have: the channel stays, silent, its state kept
+                    {
+                        auto ch = model::chan (self->state.project(), js::get (self->state.project(), "sel").toString());
+                        const auto st = js::get (js::get (ch, "plug"), "state").toString();
+                        js::set (js::get (ch, "plug"), "id", "VST3-Not Here-00000000-00000000");
+                        self->state.changed();
+                        *rep << "missing plug-in: instance " << (self->pluginVoices.count (js::get (ch, "id").toString()) != 0 ? "STILL THERE" : "none")
+                             << ", state kept " << (js::get (js::get (ch, "plug"), "state").toString() == st ? "yes" : "NO") << "\n";
+                    }
                     juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-mixer.png"));
                     out.setPosition (0);
                     out.truncate();
@@ -3185,14 +3249,16 @@ void MainComponent::exportAudio (const juce::String& what, const juce::String& f
         const double rate = static_cast<double> (settings.get ("expRate"));
         const bool tail = static_cast<bool> (settings.get ("expTail"));
         const int kbps = static_cast<int> (settings.get ("expKbps"));
+        // the plug-ins' own copies for the render (made here, freed here afterwards)
+        auto rp = makeRenderPlugins (rate);
         const auto project = js::deepCopy (state.project());
         juce::Component::SafePointer<MainComponent> self (this);
         // render off the message thread, then write the file and say so
-        juce::Thread::launch ([self, project, what, format, rate, tail, kbps, file]
+        juce::Thread::launch ([self, project, what, format, rate, tail, kbps, file, rp]() mutable
         {
             double seconds = 0;
-            const auto error = renderToFile (project, what, format, rate, tail, kbps, file, &seconds);
-            juce::MessageManager::callAsync ([self, file, error, seconds]
+            const auto error = renderToFile (project, what, format, rate, tail, kbps, file, &seconds, rp.first, rp.second);
+            juce::MessageManager::callAsync ([self, file, error, seconds, keep = std::move (rp)]
             {
                 if (self != nullptr)
                     self->toast.show (error.isNotEmpty() ? error : "Exported " + file.getFileName() + " (" + juce::String (seconds, 1) + " s)");
@@ -3201,10 +3267,13 @@ void MainComponent::exportAudio (const juce::String& what, const juce::String& f
     });
 }
 
-juce::String MainComponent::renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds)
+juce::String MainComponent::renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds,
+                                          std::shared_ptr<const engine::PluginVoices> plugins, std::shared_ptr<const engine::FxChains> fx)
 {
     sampler::prepareStretches (project, true); // samples.js smpWait: every stretch made, so the file never gets a stand-in
     engine::SongRenderOptions o;
+    o.plugins = std::move (plugins);
+    o.fx = std::move (fx);
     o.what = what;
     o.sampleRate = sampleRate;
     o.tail = tail;
@@ -3999,7 +4068,7 @@ void MainComponent::syncPlugins()
     live.setPlugins (std::make_shared<const engine::PluginVoices> (pluginVoices));
 }
 
-std::unique_ptr<juce::AudioPluginInstance> MainComponent::makePlugin (const juce::var& plug, double sr, juce::String& err)
+std::unique_ptr<juce::AudioPluginInstance> MainComponent::makePlugin (const juce::var& plug, double sr, juce::String& err, bool offline)
 {
     // from the catalogue entry, with the saved state, prepared at the device rate in blocks of 128
     const auto desc = pluginCatalog->find (js::get (plug, "id").toString());
@@ -4015,9 +4084,44 @@ std::unique_ptr<juce::AudioPluginInstance> MainComponent::makePlugin (const juce
     if (const auto st = js::get (plug, "state").toString(); st.isNotEmpty() && mb.fromBase64Encoding (st))
         inst->setStateInformation (mb.getData(), static_cast<int> (mb.getSize()));
     inst->enableAllBuses();
+    inst->setNonRealtime (offline); // an export: the plug-in may take its time (and use its best quality)
     inst->setRateAndBufferSizeDetails (sr, 128);
     inst->prepareToPlay (sr, 128);
     return inst;
+}
+
+std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const engine::FxChains>> MainComponent::makeRenderPlugins (double sr)
+{
+    syncPluginStates(); // what the plug-ins are set to now
+    auto voices = std::make_shared<engine::PluginVoices>();
+    auto fx = std::make_shared<engine::FxChains>();
+    auto& S = state.project();
+    juce::String err;
+    if (auto* chans = js::get (S, "channels").getArray())
+        for (auto& c : *chans)
+        {
+            const auto id = js::get (c, "id").toString();
+            if (js::get (c, "type").toString() == "vst3")
+                if (auto inst = makePlugin (js::get (c, "plug"), sr, err, true))
+                    (*voices)[id] = std::make_shared<engine::PluginVoice> (std::move (inst));
+            if (auto* l = js::get (c, "fx").getArray())
+                for (auto& slot : *l)
+                    if (auto inst = makePlugin (slot, sr, err, true))
+                    {
+                        auto f = std::make_shared<engine::PluginFx> (std::move (inst));
+                        f->bypass = js::truthy (js::get (slot, "bypass"));
+                        (*fx)[id].slots.push_back (f);
+                    }
+        }
+    if (auto* l = js::get (S, "masterFx").getArray())
+        for (auto& slot : *l)
+            if (auto inst = makePlugin (slot, sr, err, true))
+            {
+                auto f = std::make_shared<engine::PluginFx> (std::move (inst));
+                f->bypass = js::truthy (js::get (slot, "bypass"));
+                fx->operator[] ("master").slots.push_back (f);
+            }
+    return { voices->empty() ? nullptr : voices, fx->empty() ? nullptr : fx };
 }
 
 void MainComponent::syncFx (bool rateChanged)

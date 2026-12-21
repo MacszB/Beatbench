@@ -27,6 +27,10 @@ struct SongRenderOptions
     std::function<void (double)> onProgress;
     std::vector<float>* quantumMs = nullptr; // the performance test: each quantum's render time
     std::vector<float>* buildMs = nullptr;   // and the part of it spent making the voices that start in it
+    // VST3 plug-ins (Phase 9): the render's own instances (made from the saved state at this rate, in
+    // non-realtime mode); the effects' delay is taken off the start, so the file begins on time
+    std::shared_ptr<const PluginVoices> plugins;
+    std::shared_ptr<const FxChains> fx;
 };
 
 struct SongRenderResult
