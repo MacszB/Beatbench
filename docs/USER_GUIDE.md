@@ -11,9 +11,15 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
   ones while the beat plays, or drag a sound from the browser onto a channel to swap it.
 - **Channel rack (F6):** click squares to switch steps on, drag across to paint, right-click to erase.
   Turn the knobs to set pan and volume. Scroll over a lit step to change its velocity (Shift-click for a
-  soft hit); right-click a channel name for step tools.
+  soft hit); right-click a channel name for step tools. While it plays, the playing step is outlined.
+  Ctrl-click names to pick several channels (Shift-click for a range, Ctrl+A for all): Alt+Up/Down moves
+  them, Delete removes them, right-click one of them for the rest. Double-click a name to open its sound
+  (piano roll, sampler, vocal studio or plug-in). Click the pattern's name to pick another pattern;
+  right-click it to rename, clone or delete it.
 - **Piano roll (F7):** double-click a channel name to write notes. Click to add, drag to move, drag the
-  right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides.
+  right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides. While the pattern
+  plays you can drag the playhead to carry on from somewhere else. With notes selected the arrows nudge
+  them; with none they move the view. The Tools menu quantizes, humanizes, chops, strums and more.
 - **Playlist (F5):** pick the pattern to paint with in its toolbar, click the timeline to place it, then
   switch to **Song** to hear the arrangement.
 
@@ -25,8 +31,11 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
   hold Alt while dragging to place freely.
 - **Clips:** drag either edge to trim; drag the right edge past the end to repeat the pattern.
 - **Loop:** drag across the ruler to loop that part in Song mode; the loop chip in the toolbar removes it.
-  Click the ruler to move the start marker (where Play begins).
+  Click the ruler to move the start marker (where Play begins); double-click it to clear the loop.
 - **Tracks:** the light beside a track's name turns it on or off; double-click the name to rename it.
+- **Clips:** double-click one to open its pattern in the channel rack (or its take in the vocal studio).
+  Ctrl+C copies the selected clips and Ctrl+V pastes them at the start marker; paste again to keep
+  tiling forward. With clips selected the arrows nudge them; with none they move the view.
 - **Automation:** **+ Automation** adds a lane for the selected channel, the master volume or the
   sidechain depth. Click the lane to add points, drag them, right-click a point to delete it; the × beside
   the lane's name removes it. Lanes play in Song mode.
@@ -130,7 +139,8 @@ Windows Credential Manager.
 
 ## Projects, export and settings
 
-- Your work saves automatically (with backups in the Project menu). **Ctrl+S** saves a project file
+- Your work saves automatically (with backups in the Project menu). The window's title shows the
+  project's name, with * while it has changes not yet saved to its file. **Ctrl+S** saves a project file
   (.bbz, with your samples and vocal takes), **Ctrl+O** opens one; the Project menu also exports a file
   for the web app.
 - **Export** renders the whole song, the loop range or the current pattern to MP3, WAV or FLAC.
@@ -155,6 +165,10 @@ Windows Credential Manager.
 | Ctrl + scroll · Alt + scroll | Zoom · taller or shorter rows |
 | F | Fit everything |
 | F2 | Rename the current pattern |
+| Escape | Let go of the selection |
+| + / - | Zoom the playlist in or out |
+| Home · End · Page Up · Page Down | To the start or end; a screen up or down |
+| Middle-drag | Move the view (it glides on when you let go) |
 | Alt + drag | Move or resize without snapping |
-| Knobs | Drag up or down (Shift for fine), double-click to reset, right-click for MIDI learn |
+| Knobs | Drag up or down (Shift for fine), double-click to reset, right-click for MIDI learn. The hint shows the value |
 | Ctrl , | Settings |
