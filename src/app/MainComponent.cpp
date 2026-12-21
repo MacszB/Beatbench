@@ -909,7 +909,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             double ph = 0;
             for (size_t i = 0; i < raw.size(); ++i)
             {
-                const double t = static_cast<double> (i) / sr, f0 = 226 * (1 + .012 * std::sin (2 * juce::MathConstants<double>::pi * 5 * t));
+                const double t = static_cast<double> (i) / sr, f0 = 220 * std::pow (2.0, (t < 1 ? 0 : t < 2 ? 4 : 7) / 12.0) * (1 + .012 * std::sin (2 * juce::MathConstants<double>::pi * 5 * t));
                 ph += 2 * juce::MathConstants<double>::pi * f0 / sr;
                 const double env = std::min (1.0, t / .05) * std::min (1.0, (3 - t) / .1);
                 raw[i] = static_cast<float> (env * .3 * (std::sin (ph) + .5 * std::sin (2 * ph) + .25 * std::sin (3 * ph)) + .004 * (rng.nextFloat() - .5));
@@ -954,6 +954,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                   << "stereo: " << (a != nullptr && ! a->right.empty() ? "yes" : "no") << "\n"
                   << "peak: " << juce::String (pk, 3) << "\n"
                   << "noise: " << (i ? juce::String (i->clean.db, 1) + " dB from " + i->clean.src : juce::String ("-")) << "\n";
+                self->vocalView.detectKey();
+                const auto tune = js::get (js::get (model::chan (self->state.project(), js::get (js::get (self->state.project(), "takes")[0], "ch")), "vox"), "tune");
+                r << "detected: " << js::get (tune, "key").toString() << " " << js::get (tune, "scale").toString() << "\n";
                 self->vocalView.refresh();
                 const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
                 dir.getChildFile ("beatbench-voc-selftest.txt").replaceWithText (r);

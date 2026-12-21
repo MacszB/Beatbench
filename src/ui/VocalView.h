@@ -18,6 +18,7 @@ public:
     ~VocalView() override;
     void refresh();
     void setStatus (const juce::String& s) { status = s; repaint(); }
+    void detectKey(); // the Detect button
 
     std::function<void (const juce::String& channelId)> onRecord;  // start or stop (the app owns the recorder)
     std::function<bool()> isRecording;
@@ -45,6 +46,7 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton prevPreset { "<" }, nextPreset { ">" };
     void applyPreset (int index);
+
     juce::Viewport takesView, panelView;
     juce::Component takesList, panel;
     std::vector<std::unique_ptr<juce::Component>> items, takeItems;

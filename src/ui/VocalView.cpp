@@ -3,6 +3,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "model/VocalPresets.h"
+#include "vocals/VocalProcessor.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -72,6 +73,30 @@ juce::var getK (const juce::var& ch, const juce::String& k)
 {
     return js::get (js::get (js::get (ch, "vox"), k.upToFirstOccurrenceOf (".", false, false)), k.fromFirstOccurrenceOf (".", false, false));
 }
+
+const char* const noteNames[] { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+const char* const scaleNames[] { "major", "minor", "dorian", "phrygian", "mixolydian", "harmonic minor", "major pentatonic", "minor pentatonic" };
+
+// a row of controls side by side, each its own width
+class HRow final : public juce::Component
+{
+public:
+    void add (std::unique_ptr<juce::Component> c, int width)
+    {
+        addAndMakeVisible (*c);
+        parts.emplace_back (std::move (c), width);
+    }
+    void resized() override
+    {
+        int x = 0;
+        for (auto& [c, w] : parts)
+        {
+            c->setBounds (x, 0, w, getHeight());
+            x += w + 4;
+        }
+    }
+    std::vector<std::pair<std::unique_ptr<juce::Component>, int>> parts;
+};
 
 class SliderRow final : public juce::Component
 {
@@ -224,6 +249,42 @@ void VocalView::applyPreset (int index)
         onToast (js::get (ch, "name").toString() + ": " + js::get (list[index], "name").toString(), {});
 }
 
+void VocalView::detectKey()
+{
+    // vocals.js detectKey: from the notes this track's takes spend their time on
+    auto ch = track();
+    const auto& S = state.project();
+    std::vector<std::pair<std::vector<float>, std::vector<float>>> ans;
+    int takes = 0;
+    if (auto* tk = js::get (S, "takes").getArray())
+        for (auto& t : *tk)
+            if (js::get (t, "ch").toString() == js::get (ch, "id").toString())
+            {
+                ++takes;
+                if (const auto i = vocals::VocalProcessor::shared().info (js::get (t, "id").toString()))
+                    ans.emplace_back (i->pitch.f0, i->pitch.conf);
+            }
+    const auto toast = [this] (const juce::String& m) { if (onToast) onToast (m, {}); };
+    if (takes == 0)
+        return toast ("Record or import a take first, then Detect finds its key.");
+    std::optional<dsp::vdsp::Key> prefer;
+    const auto songScale = js::get (S, "scale").toString();
+    const int songKey = static_cast<int> (js::toNumber (js::get (S, "key"))) % 12;
+    if (songScale == "major" || songScale == "minor")
+        prefer = dsp::vdsp::Key { songKey, songScale == "minor", 0 };
+    const auto r = ans.empty() ? std::nullopt : dsp::vdsp::detectKey (ans, prefer);
+    if (! r)
+        return toast (status.isNotEmpty() ? "Still listening to the take. Try Detect again in a moment." : "Not enough sung notes to tell the key yet.");
+    state.commit();
+    auto tune = js::get (js::get (ch, "vox"), "tune");
+    js::set (tune, "key", r->key);
+    js::set (tune, "scale", r->minor ? "minor" : "major");
+    state.changed();
+    const auto found = juce::String (noteNames[r->key]) + (r->minor ? " minor" : " major");
+    const auto song = songScale.isNotEmpty() && songScale != "off" ? juce::String (noteNames[songKey]) + " " + songScale : juce::String();
+    toast ("Sounds like " + found + (song.isNotEmpty() && song != found ? " (the song is set to " + song + ")" : juce::String()) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "auto-tune uses it now");
+}
+
 void VocalView::refresh()
 {
     trackBox.clear (juce::dontSendNotification);
@@ -263,7 +324,9 @@ void VocalView::refresh()
     // rebuilt when the track, tab or takes change shape (not while a slider is dragged)
     juce::String key = js::get (ch, "id").toString() + tab + juce::JSON::toString (js::get (state.project(), "takes"), true)
                      + js::get (js::get (js::get (ch, "vox"), "tune"), "on").toString() + js::get (js::get (js::get (ch, "vox"), "clean"), "on").toString()
-                     + js::get (js::get (js::get (ch, "vox"), "harm"), "a").toString() + js::get (js::get (js::get (ch, "vox"), "harm"), "b").toString();
+                     + js::get (js::get (js::get (ch, "vox"), "harm"), "a").toString() + js::get (js::get (js::get (ch, "vox"), "harm"), "b").toString()
+                     + js::get (js::get (js::get (ch, "vox"), "tune"), "key").toString() + js::get (js::get (js::get (ch, "vox"), "tune"), "scale").toString()
+                     + js::get (js::get (js::get (ch, "vox"), "tune"), "notes").toString() + js::get (state.project(), "key").toString() + js::get (state.project(), "scale").toString();
     if (key != builtFor && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
     {
         builtFor = key;
@@ -348,6 +411,79 @@ void VocalView::rebuild()
     if (tab == "tune")
     {
         toggle ("tune.on", "Auto-tune on");
+        const auto& S = state.project();
+        const auto t = js::get (js::get (ch, "vox"), "tune");
+        auto row = std::make_unique<HRow>();
+        auto key = std::make_unique<juce::ComboBox>();
+        key->addItem ("Song key (" + juce::String (noteNames[static_cast<int> (js::toNumber (js::get (S, "key"))) % 12]) + ")", 100);
+        for (int i = 0; i < 12; ++i)
+            key->addItem (noteNames[i], i + 1);
+        key->setSelectedId (js::get (t, "key").toString() == "auto" || js::isNullish (js::get (t, "key")) ? 100 : static_cast<int> (js::toNumber (js::get (t, "key"))) + 1, juce::dontSendNotification);
+        key->onChange = [this, raw = key.get()] { set ("tune.key", raw->getSelectedId() == 100 ? juce::var ("auto") : juce::var (raw->getSelectedId() - 1), false); };
+        key->setTooltip ("The key auto-tune tunes to");
+        auto detect = std::make_unique<juce::TextButton> ("Detect");
+        detect->setTooltip ("Listens to this track's takes and sets the key and scale they're sung in");
+        detect->onClick = [this] { detectKey(); };
+        auto scale = std::make_unique<juce::ComboBox>();
+        const auto songScale = js::get (S, "scale").toString();
+        scale->addItem ("Song scale (" + (songScale.isEmpty() || songScale == "off" ? juce::String ("chromatic") : songScale) + ")", 100);
+        scale->addItem ("Chromatic (every note)", 101);
+        for (int i = 0; i < 8; ++i)
+            scale->addItem (juce::String (scaleNames[i]).substring (0, 1).toUpperCase() + juce::String (scaleNames[i]).substring (1), i + 1);
+        const auto cur = js::get (t, "scale").toString();
+        if (cur == "custom")
+        {
+            scale->addItem ("Your notes", 102);
+            scale->setSelectedId (102, juce::dontSendNotification);
+        }
+        else
+        {
+            scale->setSelectedId (cur == "off" ? 101 : 100, juce::dontSendNotification);
+            for (int i = 0; i < 8; ++i)
+                if (cur == scaleNames[i])
+                    scale->setSelectedId (i + 1, juce::dontSendNotification);
+        }
+        scale->onChange = [this, raw = scale.get()]
+        {
+            const int id = raw->getSelectedId();
+            if (id != 102)
+                set ("tune.scale", id == 100 ? juce::String ("auto") : id == 101 ? juce::String ("off") : juce::String (scaleNames[id - 1]), false);
+        };
+        row->add (std::move (key), 140);
+        row->add (std::move (detect), 70);
+        row->add (std::move (scale), 190);
+        add (std::move (row));
+        // the notes auto-tune can land on: click one to take it out or put it back
+        auto notes = std::make_unique<HRow>();
+        const auto mask = vocals::maskOf (S, ch);
+        for (int i = 0; i < 12; ++i)
+        {
+            auto b = std::make_unique<juce::TextButton> (noteNames[i]);
+            b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.45f));
+            b->setToggleState (mask[static_cast<size_t> (i)], juce::dontSendNotification);
+            b->setTooltip ("The notes auto-tune can land on. Click a note to take it out or put it back.");
+            b->onClick = [this, i, mask]
+            {
+                auto m = mask;
+                m[static_cast<size_t> (i)] = ! m[static_cast<size_t> (i)];
+                if (std::none_of (m.begin(), m.end(), [] (bool v) { return v; }))
+                {
+                    if (onToast)
+                        onToast ("Keep at least one note.", {});
+                    return;
+                }
+                juce::String s;
+                for (auto v : m)
+                    s << (v ? "1" : "0");
+                state.commit();
+                auto tune = js::get (js::get (track(), "vox"), "tune");
+                js::set (tune, "scale", "custom");
+                js::set (tune, "notes", s);
+                state.changed();
+            };
+            notes->add (std::move (b), 30);
+        }
+        add (std::move (notes));
         sliders (tuneDefs);
     }
     else if (tab == "voice")
@@ -371,6 +507,28 @@ void VocalView::rebuild()
             box->onChange = [this, key = juce::String (which), raw = box.get()] { set (key, opts[static_cast<size_t> (raw->getSelectedId() - 1)].first, false); };
             add (std::move (box));
         }
+        // quick picks (vocals.js HQUICK)
+        auto quick = std::make_unique<HRow>();
+        static const std::vector<std::array<const char*, 3>> hq { { "Off", "off", "off" }, { "3rd above", "+3", "off" }, { "3rd + 5th", "+3", "+5" },
+                                                                  { "3rd below", "-3", "off" }, { "Octaves", "+8", "-8" }, { "Triad", "+3", "-4" } };
+        for (auto& q : hq)
+        {
+            auto b = std::make_unique<juce::TextButton> (q[0]);
+            b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.45f));
+            b->setToggleState (getK (ch, "harm.a").toString() == juce::String (q[1]) && getK (ch, "harm.b").toString() == juce::String (q[2]), juce::dontSendNotification);
+            b->onClick = [this, a = juce::String (q[1]), bb = juce::String (q[2])]
+            {
+                state.commit();
+                auto vox = js::get (track(), "vox");
+                js::set (js::get (vox, "harm"), "a", a);
+                js::set (js::get (vox, "harm"), "b", bb);
+                js::set (vox, "preset", "Custom");
+                state.changed();
+            };
+            quick->add (std::move (b), 74);
+        }
+        items.insert (items.begin(), std::move (quick));
+        panel.addAndMakeVisible (*items.front());
         sliders (harmDefs);
     }
     else
