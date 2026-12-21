@@ -469,6 +469,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
+    PHASE 6 BUILT (plan boxes .35419, .35465, .35518 ticked, doc rev 61). WAITING: the Phase 6 gate,
+        the user records on the UR22mkII and compares with the web app. After the gate: Phase 7 (Assistant).
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
         PITCH GRAPH DONE (ui/PitchGraph: sung, tuned, notes dragged by semitones as take edits, double-click puts back,
         harmony outlines, pointer readout; no preview playhead yet). DETECT KEY, key/scale/notes, harmony quick picks DONE.
@@ -477,10 +479,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         VOCAL STUDIO FIRST CUT DONE (ui/VocalView in 'voc'): track combo, + Vocal track, Record (count-in
         from the countIn setting captures `pre`; latency = render-ahead + device + recOffset trimmed),
         Import audio, takes list (play processed, delete with undo), tabs with all sliders, harmony
-        voices, Hold for original, status. NOT YET: a --voc-selftest (snapshot + import + processing),
+        voices, Hold for original, status.
         DONE too: Count-in and Monitor toggles (monitoring dry in the audio callback; the web app's monitorFx path through the
-        live effects is not ported), take rename/delete menu. Left:
-        live monitoring while recording.
+        live effects is not ported), take rename/delete menu.
+        LEFT (gaps, not blocking the gate): your own vocal presets, the demo vocal, preview playhead in
+        the graph, the Voice tab's pitch/size pad, monitorFx, the vocal settings in the Settings panel
+        (newVocPreset, newVocClean, monitorFx).
         Was NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import
         audio (io::decodeAudioFile -> mono -> addTake: S.takes {id, ch, name, dur, sr} + clip {a, t: lane,
         s: start*16}), Record (count-in = settings countIn bars capturing `pre`, then live.play and the
