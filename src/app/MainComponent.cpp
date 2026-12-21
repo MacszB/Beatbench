@@ -5,6 +5,8 @@
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
 #include "sampler/SampleStore.h"
+#include "vocals/TakeStore.h"
+#include "vocals/VocalProcessor.h"
 #include "sampler/SamplerVoice.h"
 #include "sampler/SamplerTools.h"
 #include "sampler/Stretch.h"
@@ -96,6 +98,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addChildComponent (assistant);
     browser.setProject (state.project());
     sampler::SampleStore::shared().setFolder (persist ? platform::getAppDataFile ("samples") : selfTestData.getChildFile ("samples"));
+    vocals::TakeStore::shared().setFolder (persist ? platform::getAppDataFile ("takes") : selfTestData.getChildFile ("takes"));
+    vocals::VocalProcessor::shared().onProcessed = [this] { live.setProject (state.project()); };
+    vocals::VocalProcessor::shared().onStatus = [this] (const juce::String& s) { if (s.isNotEmpty()) toolbar.setHint (s + "..."); };
     state.onChange = [this]
     {
         // the samples this project plays, loaded here so the render thread never reads the disk
@@ -108,6 +113,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 }
         sampler::prepareStretches (state.project(), false); // fits to the tempo, made before they are needed
         liveMidi.setProject (state.project());
+        vocals::VocalProcessor::shared().update (state.project());
         browser.setProject (state.project());
         live.setProject (state.project());
         rack.refresh();
@@ -1745,6 +1751,16 @@ void MainComponent::openProject (const juce::File& f)
     for (auto& [path, bytes] : audio)
         if (path == "audio/samples.json")
             names = juce::JSON::parse (bytes.toString());
+    int takes = 0;
+    for (auto& [path, bytes] : audio)
+        if (path.startsWith ("audio/takes/") && path.endsWith (".wav"))
+        {
+            // the take's files, as saved (32-bit float WAVs)
+            const auto tf = vocals::TakeStore::shared().fileFor (path.fromFirstOccurrenceOf ("audio/takes/", false, false).upToFirstOccurrenceOf (".", false, false),
+                                                                 path.endsWith (".pre.wav"));
+            if (! tf.existsAsFile() && tf.getParentDirectory().createDirectory() && tf.replaceWithData (bytes.getData(), bytes.getSize()) && ! path.endsWith (".pre.wav"))
+                ++takes;
+        }
     for (auto& [path, bytes] : audio)
         if (path.startsWith ("audio/sm") && path.endsWith (".wav"))
         {
@@ -1755,6 +1771,7 @@ void MainComponent::openProject (const juce::File& f)
     if (pf.bundle.isObject())
     {
         samples += store.unpack (pf.bundle.getProperty ("samples", {}));
+        takes += vocals::TakeStore::shared().unpack (pf.bundle.getProperty ("takes", {}));
         if (const auto lib = pf.bundle.getProperty ("lib", {}); lib.isObject())
             library.merge (lib);
     }
@@ -1763,6 +1780,7 @@ void MainComponent::openProject (const juce::File& f)
     projectFile = f.hasFileExtension ("bbz") ? f : juce::File();
     settings.set ("lastProject", projectFile.getFullPathName());
     toast.show ("Opened " + f.getFileName() + (samples > 0 ? " with " + juce::String (samples) + (samples == 1 ? " sample" : " samples") : juce::String())
+                    + (takes > 0 ? " and " + juce::String (takes) + (takes == 1 ? " vocal take" : " vocal takes") : juce::String())
                     + ". Ctrl+Z goes back to what you had.",
                 [this] { undo (false); });
 }
@@ -1785,6 +1803,18 @@ void MainComponent::saveProject (bool askForFile)
                 names->setProperty (sid, sampler::SampleStore::shared().nameOf (sid));
             }
         }
+        if (auto* takes = js::get (state.project(), "takes").getArray())
+            for (auto& t : *takes)
+            {
+                const auto id = js::get (t, "id").toString();
+                vocals::TakeStore::shared().find (id);
+                for (const bool pre : { false, true })
+                {
+                    juce::MemoryBlock mb;
+                    if (vocals::TakeStore::shared().fileFor (id, pre).loadFileAsData (mb))
+                        audio.emplace_back ("audio/takes/" + id + (pre ? ".pre.wav" : ".wav"), std::move (mb));
+                }
+            }
         if (! audio.empty())
         {
             const auto j = juce::JSON::toString (juce::var (names));
@@ -1863,7 +1893,11 @@ void MainComponent::showProjectMenu()
             d->setProperty ("id", juce::String::toHexString (juce::Time::currentTimeMillis()) + juce::String::toHexString (juce::Random::getSystemRandom().nextInt()));
             d->setProperty ("made", juce::Time::getCurrentTime().toISO8601 (true));
             d->setProperty ("project", juce::JSON::parse (model::projectToJson (state.project())));
-            d->setProperty ("takes", juce::Array<juce::var>());
+            juce::StringArray takeIds;
+            if (auto* tk = js::get (state.project(), "takes").getArray())
+                for (auto& t : *tk)
+                    takeIds.add (js::get (t, "id").toString());
+            d->setProperty ("takes", vocals::TakeStore::shared().pack (takeIds));
             auto* presets = new juce::DynamicObject();
             presets->setProperty ("voc", juce::Array<juce::var>());
             presets->setProperty ("asc", juce::Array<juce::var>());
