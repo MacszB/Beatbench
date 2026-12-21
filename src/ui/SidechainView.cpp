@@ -96,34 +96,52 @@ public:
             g.drawHorizontalLine (static_cast<int> (r.getBottom() - r.getHeight() * i / 4), r.getX(), r.getRight());
         g.setColour (juce::Colour (0xff2c323c));
         g.drawRect (r, 1.0f);
-        // the curve, and below it what the depth makes of it
+        // sidechain.js: what you hear (the curve scaled by the depth) filled below its own accent line, the
+        // shape you edit as a light line over it, and the depth as a dashed line when it isn't 100%
         const auto p = pts();
-        juce::Path path, fill;
         const double amt = js::toNumber (a, "amt");
+        const bool on = js::truthy (js::get (a, "on"));
+        const auto acc = mint;
+        juce::Path shape, heard;
         for (int i = 0; i <= 400; ++i)
         {
             const double x = i / 400.0, y = model::ascCurve (p, x);
-            const auto pt = toXY (x, y);
-            const auto real = toXY (x, 1 - amt * (1 - y));
+            const auto pt = toXY (x, y), real = toXY (x, 1 - amt * (1 - y));
             if (i == 0)
             {
-                path.startNewSubPath (pt);
-                fill.startNewSubPath (r.getX(), r.getY());
-                fill.lineTo (real);
+                shape.startNewSubPath (pt);
+                heard.startNewSubPath (real);
             }
             else
             {
-                path.lineTo (pt);
-                fill.lineTo (real);
+                shape.lineTo (pt);
+                heard.lineTo (real);
             }
         }
-        fill.lineTo (r.getRight(), r.getY());
+        auto fill = heard;
+        fill.lineTo (toXY (1, 0));
+        fill.lineTo (toXY (0, 0));
         fill.closeSubPath();
-        const bool on = js::truthy (js::get (a, "on"));
-        g.setColour (mint.withAlpha (on ? .16f : .07f));
+        const float k = on ? 1.0f : .45f;
+        g.setGradientFill (juce::ColourGradient (acc.withAlpha (.30f * k), 0, r.getY(), acc.withAlpha (.06f * k), 0, r.getBottom(), false));
         g.fillPath (fill);
-        g.setColour (on ? mint : colours::dim);
-        g.strokePath (path, juce::PathStrokeType (2.0f));
+        g.setColour (acc.withAlpha (.9f * k));
+        g.strokePath (heard, juce::PathStrokeType (1.5f));
+        if (amt < .995)
+        {
+            const float yd = toXY (0, 1 - amt).y;
+            juce::Path dash, dashed;
+            dash.startNewSubPath (r.getX(), yd);
+            dash.lineTo (r.getRight(), yd);
+            const float pattern[] { 4.0f, 4.0f };
+            juce::PathStrokeType (1.0f).createDashedStroke (dashed, dash, pattern, 2);
+            g.setColour (juce::Colour (0x8cf0c66e));
+            g.fillPath (dashed);
+            g.setFont (font (Face::interSemiBold, 11));
+            g.drawText ("depth " + juce::String (juce::roundToInt (amt * 100)) + "%", juce::Rectangle<float> (r.getRight() - 90, yd - 16, 84, 14), juce::Justification::centredRight, false);
+        }
+        g.setColour (on ? juce::Colour (0xffdfe3ea) : colours::dim);
+        g.strokePath (shape, juce::PathStrokeType (2.0f));
         for (size_t i = 0; i < p.size(); ++i)
         {
             const auto pt = toXY (p[i][0], p[i][1]);
