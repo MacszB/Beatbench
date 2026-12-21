@@ -570,6 +570,15 @@ bool PianoRoll::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
     const auto mods = key.getModifiers();
     const bool ctrl = mods.isCommandDown();
     const double len = js::toNumber (model::curPat (state.project()), "len");
+    {
+        // Home / End: to the start or the end; Page Up / Down: a screen up or down (roll.js keys)
+        const double maxY = std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight()));
+        const double page = gridArea().getHeight() * .9;
+        if (key.isKeyCode (juce::KeyPress::homeKey)) { scrollX = 0; repaint(); return true; }
+        if (key.isKeyCode (juce::KeyPress::endKey)) { scrollX = std::max (0.0, len * stepWidth() - gridArea().getWidth() * .8); repaint(); return true; }
+        if (key.isKeyCode (juce::KeyPress::pageUpKey)) { scrollY = juce::jlimit (0.0, maxY, scrollY - page); repaint(); return true; }
+        if (key.isKeyCode (juce::KeyPress::pageDownKey)) { scrollY = juce::jlimit (0.0, maxY, scrollY + page); repaint(); return true; }
+    }
     const auto changed = [this] { state.changed(); repaint(); };
     if (ctrl && letter == 'a')
     {

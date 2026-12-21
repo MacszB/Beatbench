@@ -50,6 +50,9 @@ public:
 
     void deleteChannel (const juce::String& id); // rack.js delCh
     void scrollRows (int px); // down by px (the wheel; the self-test)
+    // rack.js keys, while the rack is in front: Ctrl C / V copy and paste the selected channel's steps,
+    // Alt Up / Down move it, Delete deletes it, Up / Down pick the channel above or below
+    bool handleKey (const juce::KeyPress& key);
     juce::Point<int> stepCentreForTest (int row, int step) const { return stepBounds (row, step).getCentre(); }
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }

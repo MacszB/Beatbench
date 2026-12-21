@@ -948,4 +948,57 @@ void ChannelRack::addChannelMenu()
         extendAddMenu (menu);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addChannel));
 }
+bool ChannelRack::handleKey (const juce::KeyPress& key)
+{
+    static juce::var copied; // the steps copied (kept while the app runs)
+    const auto sel = js::get (state.project(), "sel").toString();
+    int r = -1;
+    for (size_t k = 0; k < rows.size(); ++k)
+        if (rows[k].id == sel)
+            r = static_cast<int> (k);
+    if (r < 0)
+        return false;
+    const auto mods = key.getModifiers();
+    const auto steps = [this, &sel] { return js::get (model::cell (pattern(), sel), "steps"); };
+    if (mods.isCommandDown() && key.getKeyCode() == 'C')
+    {
+        copied = js::deepCopy (steps());
+        if (onToast)
+            onToast ("Steps copied: Ctrl V pastes them onto the selected channel");
+        return true;
+    }
+    if (mods.isCommandDown() && key.getKeyCode() == 'V' && copied.isArray())
+    {
+        state.commit();
+        js::set (model::cell (pattern(), sel), "steps", js::deepCopy (copied));
+        state.changed();
+        repaint();
+        return true;
+    }
+    if (mods.isAltDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))
+    {
+        moveChannel (sel, key.isKeyCode (juce::KeyPress::upKey) ? -1 : 1);
+        return true;
+    }
+    if (key.isKeyCode (juce::KeyPress::deleteKey) || key.isKeyCode (juce::KeyPress::backspaceKey))
+    {
+        deleteChannel (sel);
+        return true;
+    }
+    if (! mods.isAnyModifierKeyDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))
+    {
+        const int to = juce::jlimit (0, static_cast<int> (rows.size()) - 1, r + (key.isKeyCode (juce::KeyPress::upKey) ? -1 : 1));
+        js::set (state.project(), "sel", rows[static_cast<size_t> (to)].id);
+        state.changed();
+        // keep it in view
+        const auto b = rowBounds (to);
+        if (b.getY() < barHeight)
+            scrollRows (b.getY() - barHeight - 4);
+        else if (b.getBottom() > getHeight() - inspHeight)
+            scrollRows (b.getBottom() - (getHeight() - inspHeight) + 4);
+        repaint();
+        return true;
+    }
+    return false;
+}
 } // namespace bb::ui

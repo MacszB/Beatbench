@@ -606,6 +606,17 @@ bool Playlist::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
     prune();
     const bool ctrl = key.getModifiers().isCommandDown();
     const auto done = [this] { state.changed(); repaint(); };
+    {
+        // Home / End: to the start or the end of the song; Page Up / Down: a screen up or down (list.js keys)
+        const auto* autos = js::get (state.project(), "autos").getArray();
+        const double maxY = std::max (0.0, lanesTop() + (autos != nullptr ? autos->size() : 0) * AH - getHeight());
+        const double page = (getHeight() - RU) * .9;
+        const auto moved = [this] { repaint(); if (onViewChange) onViewChange(); return true; };
+        if (key.isKeyCode (juce::KeyPress::homeKey)) { scrollX = 0; return moved(); }
+        if (key.isKeyCode (juce::KeyPress::endKey)) { scrollX = std::max (0.0, model::songLen (state.project()) * stepWidth() - (getWidth() - TLW) * .8); return moved(); }
+        if (key.isKeyCode (juce::KeyPress::pageUpKey)) { scrollY = juce::jlimit (0.0, maxY, scrollY - page); return moved(); }
+        if (key.isKeyCode (juce::KeyPress::pageDownKey)) { scrollY = juce::jlimit (0.0, maxY, scrollY + page); return moved(); }
+    }
     if (! ctrl && ! key.getModifiers().isAltDown())
     {
         // list.js key: P draw, C slice, E select, F fit

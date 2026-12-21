@@ -3456,6 +3456,8 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         return true;
     }
     // the front window's own keys first (piano roll: selection, copy, paste, nudge)
+    if (workspace.layout().front() == "rack" && workspace.layout().win ("rack").open && rack.handleKey (key))
+        return true;
     if (workspace.layout().front() == "roll" && workspace.layout().win ("roll").open && roll.handleKey (key, letter))
         return true;
     if (workspace.layout().front() == "list" && workspace.layout().win ("list").open && playlist.handleKey (key, letter))
