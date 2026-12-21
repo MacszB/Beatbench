@@ -44,6 +44,8 @@ public:
     void playClip (std::shared_ptr<const Clip> clip);
     void stopClip() { playClip (nullptr); }
     bool isClipPlaying() const noexcept { return clipPlaying.load(); }
+    // this clip (the last one started) still playing: a take's play button shows Stop while it is
+    bool isClipPlaying (const Clip* c) const noexcept { return c != nullptr && c == lastStarted && clipPlaying.load(); }
 
     // Recording (vocals.js record): the first two inputs, each into its own lock-free ring that the
     // message thread empties with takeRecorded (often: the rings hold 20 s). The caller picks the input
@@ -75,7 +77,9 @@ public:
     bool hasExternalInput() const noexcept { return externalInput.load(); }
     void pushInput (const float* const* inputs, int numInputs, int numSamples) noexcept; // the input's audio thread
     // let the clip go: it fades out over about 10 ms (a key let go, Stop in the sampler)
-    void fadeClip() noexcept { fadeRequest.fetch_add (1, std::memory_order_release); }
+    // the clip started last fades out (message thread). The fade names its clip, so a stop that comes
+    // before the audio thread has even begun the clip still stops it.
+    void fadeClip() noexcept { fadeTarget.store (lastStarted, std::memory_order_release); }
     // how far the clip has played, in samples (for playheads)
     size_t clipPlayed() const noexcept { return clipPlayedShared.load (std::memory_order_relaxed); }
     bool isDeviceRunning() const noexcept { return deviceRunning.load(); }
@@ -110,6 +114,7 @@ private:
 
     std::atomic<const Clip*> nextClip { nullptr }; // published by the message thread
     std::deque<std::shared_ptr<const Clip>> keepAlive; // message thread only
+    const Clip* lastStarted = nullptr;                  // message thread only
     std::atomic<MonitorFx*> monFx { nullptr };
     engine::InputFeed feed;
     std::deque<std::shared_ptr<MonitorFx>> monFxAlive; // message thread only
@@ -129,9 +134,9 @@ private:
     std::atomic<int> inputCount { 0 };
     juce::AbstractFifo recFifo { 1 };
     std::vector<float> recRing; // interleaved: input 1, input 2
-    std::atomic<int> fadeRequest { 0 };
+    std::atomic<const Clip*> fadeTarget { nullptr };
     std::atomic<size_t> clipPlayedShared { 0 };
-    int fadeSeen = 0, fadeLeft = -1; // audio thread only
+    int fadeLeft = -1; // audio thread only
     static constexpr int fadeLength = 512;
     std::atomic<bool> deviceRunning { false };
     std::atomic<engine::LivePlayer*> live { nullptr };

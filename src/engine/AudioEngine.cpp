@@ -39,14 +39,9 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
         clip = next;
         clipPos = 0;
         fadeLeft = -1;
-        fadeSeen = fadeRequest.load (std::memory_order_acquire); // a fade asked for before this clip is not for it
     }
-    if (const int f = fadeRequest.load (std::memory_order_acquire); f != fadeSeen)
-    {
-        fadeSeen = f;
-        if (clip != nullptr && fadeLeft < 0)
-            fadeLeft = fadeLength;
-    }
+    if (clip != nullptr && fadeLeft < 0 && fadeTarget.load (std::memory_order_acquire) == clip)
+        fadeLeft = fadeLength;
     if (clip != nullptr)
     {
         const size_t avail = std::min (clip->left.size(), clip->ready.load (std::memory_order_acquire));
@@ -86,7 +81,9 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
 
 void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
 {
+    fadeTarget.store (nullptr, std::memory_order_release); // (a new clip: no old fade applies to it)
     nextClip.store (newClip.get(), std::memory_order_release);
+    lastStarted = newClip.get();
     if (newClip != nullptr)
         clipPlaying.store (true);
     keepAlive.push_back (std::move (newClip));

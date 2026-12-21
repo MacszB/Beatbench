@@ -116,6 +116,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     state.onChange = [this]
     {
+        // the take being heard was deleted (or undone away): it stops
+        if (playingTake.isNotEmpty() && ! js::truthy (model::take (state.project(), playingTake)))
+        {
+            if (engine.isClipPlaying (playingTakeClip))
+                engine.fadeClip();
+            playingTake.clear();
+            playingTakeClip = nullptr;
+        }
         modified = true;
         updateTitle();
         syncPlugins();
@@ -178,6 +186,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     vocalView.onPlayTake = [this] (const juce::String& id)
     {
+        // pressed again while it plays: it stops (the button shows Stop meanwhile)
+        if (id == playingTake && engine.isClipPlaying (playingTakeClip))
+        {
+            engine.fadeClip();
+            playingTake.clear();
+            playingTakeClip = nullptr;
+            vocalView.updateTakeButtons();
+            return;
+        }
         const auto a = vocals::VocalProcessor::shared().audioFor (id);
         if (a == nullptr)
             return;
@@ -194,8 +211,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             clip->left[i] = a->raw[k];
             clip->right[i] = a->right.size() > k ? a->right[k] : a->raw[k];
         }
+        playingTake = id;
+        playingTakeClip = clip.get();
         engine.playClip (std::move (clip));
+        vocalView.updateTakeButtons();
     };
+    vocalView.isTakePlaying = [this] (const juce::String& id) { return id == playingTake && engine.isClipPlaying (playingTakeClip); };
     vocalView.onDemo = [this] (const juce::String& chId)
     {
         // B.demoVocal: on the track shown (or a new one)
@@ -2482,9 +2503,65 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 out2.flush();
                 juce::JUCEApplicationBase::quit();
             };
-            // --vocdel: then the vocal channel is deleted in the rack while the song plays
-            const std::function<void (juce::String)> finish = [self, finish0] (juce::String r)
+            // --takeplay: a take's play button shows Stop while it plays, stops it when pressed again, and
+            // deleting the take stops it (%TEMP%\beatbench-takeplay.txt)
+            const auto takePlayTest = [self, finish0] (juce::String r)
             {
+                const auto id = js::get (js::get (self->state.project(), "takes")[0], "id").toString();
+                const auto buttonText = [self]
+                {
+                    std::function<juce::String (juce::Component&)> find = [&find] (juce::Component& c) -> juce::String
+                    {
+                        if (c.getComponentID() == "take-play")
+                            if (auto* b = dynamic_cast<juce::Button*> (&c))
+                                return b->getButtonText() == juce::String (juce::CharPointer_UTF8 ("\xe2\x96\xa0")) ? "Stop" : "Play";
+                        for (auto* k : c.getChildren())
+                            if (const auto t = find (*k); t.isNotEmpty())
+                                return t;
+                        return {};
+                    };
+                    return find (self->vocalView);
+                };
+                juce::String t;
+                self->vocalView.refresh();
+                t << "before: button " << buttonText() << "\n";
+                self->vocalView.onPlayTake (id);
+                t << "pressed: playing " << (self->vocalView.isTakePlaying (id) ? "yes" : "no") << ", button " << buttonText() << "\n";
+                self->vocalView.onPlayTake (id);
+                juce::Timer::callAfterDelay (200, [self, id, t, r, finish0, buttonText]() mutable
+                {
+                    if (self == nullptr)
+                        return;
+                    t << "pressed again: playing " << (self->vocalView.isTakePlaying (id) ? "yes" : "no") << " (sound " << (self->engine.isClipPlaying() ? "on" : "off") << "), button " << buttonText() << "\n";
+                    self->vocalView.onPlayTake (id);
+                    std::function<juce::Button* (juce::Component&)> findDel = [&findDel] (juce::Component& c) -> juce::Button*
+                    {
+                        if (c.getComponentID() == "take-del")
+                            return dynamic_cast<juce::Button*> (&c);
+                        for (auto* k : c.getChildren())
+                            if (auto* b = findDel (*k))
+                                return b;
+                        return nullptr;
+                    };
+                    const bool before = self->engine.isClipPlaying();
+                    if (auto* del = findDel (self->vocalView))
+                        del->triggerClick();
+                    juce::Timer::callAfterDelay (400, [self, t, r, finish0, before]() mutable
+                    {
+                        if (self == nullptr)
+                            return;
+                        t << "played again, then deleted: playing before " << (before ? "yes" : "no") << ", after " << (self->engine.isClipPlaying() ? "yes" : "no")
+                          << " (takes left " << js::get (self->state.project(), "takes").size() << ", playingTake '" << self->playingTake << "')\n";
+                        juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-takeplay.txt").replaceWithText (t);
+                        juce::JUCEApplicationBase::quit();
+                    });
+                });
+            };
+            // --vocdel: then the vocal channel is deleted in the rack while the song plays
+            const std::function<void (juce::String)> finish = [self, finish0, takePlayTest] (juce::String r)
+            {
+                if (self != nullptr && juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--takeplay"))
+                    return takePlayTest (r);
                 if (self == nullptr || ! juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--vocdel"))
                     return finish0 (r);
                 const auto chId = js::get (js::get (self->state.project(), "takes")[0], "ch").toString();

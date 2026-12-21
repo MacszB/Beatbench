@@ -28,7 +28,9 @@ public:
     std::function<float()> inputLevel;
     std::function<void (const juce::String& channelId)> onImport;
     std::function<void (const juce::String& channelId)> onDemo; // B.demoVocal
-    std::function<void (const juce::String& takeId)> onPlayTake;
+    std::function<void (const juce::String& takeId)> onPlayTake; // pressed while it plays: it stops
+    std::function<bool (const juce::String& takeId)> isTakePlaying;
+    void updateTakeButtons(); // play or stop on each take's button
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     std::function<juce::String (const juce::String& takeId)> cleanInfo; // what noise cancel found
     std::function<void (bool)> onHoldOriginal;

@@ -619,6 +619,8 @@ void VocalView::rebuild()
                 const auto id = js::get (t, "id").toString();
                 auto play = std::make_unique<juce::TextButton> (juce::String (juce::CharPointer_UTF8 ("\xe2\x96\xb6")));
                 play->setTooltip ("Hear this take with the current settings");
+                play->setComponentID ("take-play");
+                play->getProperties().set ("take", id);
                 play->onClick = [this, id] { if (onPlayTake) onPlayTake (id); };
                 play->setBounds (0, y, 30, 26);
                 auto name = std::make_unique<TakeButton> (js::get (t, "name").toString() + "   " + juce::String (js::toNumber (t, "dur"), 1) + " s");
@@ -670,6 +672,7 @@ void VocalView::rebuild()
                 y += 30;
             }
     takesList.setSize (250, std::max (y, 30));
+    updateTakeButtons();
     // the tab's settings
     const auto add = [this] (std::unique_ptr<juce::Component> c)
     {
@@ -872,10 +875,27 @@ void VocalView::rebuild()
     }
 }
 
+void VocalView::updateTakeButtons()
+{
+    for (auto& c : takeItems)
+        if (c->getComponentID() == "take-play")
+            if (auto* b = dynamic_cast<juce::TextButton*> (c.get()))
+            {
+                const bool on = isTakePlaying && isTakePlaying (b->getProperties()["take"].toString());
+                const auto text = juce::String (juce::CharPointer_UTF8 (on ? "\xe2\x96\xa0" : "\xe2\x96\xb6")); // stop square or play triangle
+                if (b->getButtonText() != text)
+                {
+                    b->setButtonText (text);
+                    b->setTooltip (on ? "Stop playing this take" : "Hear this take with the current settings");
+                }
+            }
+}
+
 void VocalView::timerCallback()
 {
     if (! isShowing())
         return; // (closed: no input meter to draw, no inputs to list)
+    updateTakeButtons(); // (a take that finished playing shows Play again)
     // the Windows inputs again now and then: a headset may be plugged in while the window is open
     if (++micTick % 45 == 0 && ! micBox.isPopupActive())
         fillMics();

@@ -220,6 +220,8 @@ private:
     juce::String armedTrack() const; // the armed audio track, or ""
     void syncArm();                  // its input to the live player (heard through its strip)
     bool vocalRecording = false;
+    juce::String playingTake;                    // the take its play button started
+    const AudioEngine::Clip* playingTakeClip = nullptr;
     vocals::FeedbackWatch feedbackWatch; // a howl while recording (the mic hearing the speakers)
     bool feedbackSaid = false;
     int feedbackTick = 0;
