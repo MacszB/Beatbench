@@ -432,10 +432,12 @@ void MixerView::paint (juce::Graphics& g)
         const auto obj = master ? S : model::chan (S, strips[i].id);
         const auto colour = master ? colours::ink : hex (js::get (obj, "color").toString());
         const bool off = ! master && (js::truthy (js::get (obj, "mute")) || (solo && ! js::truthy (js::get (obj, "solo"))));
-        g.setColour (colours::bg2.withAlpha (off ? .6f : 1.0f));
-        g.fillRoundedRectangle (r, 8);
-        g.setColour (strips[i].id == selected ? colour : static_cast<int> (i) == hoverStrip ? colours::line.brighter (.6f) : colours::line);
-        g.drawRoundedRectangle (r.reduced (.5f), 8, strips[i].id == selected ? 1.5f : 1.0f);
+        // the selected strip: the accent's tint and outline (a chosen option, as in Settings)
+        const bool sel = strips[i].id == selected;
+        g.setColour ((sel ? mix (accent, 10, colours::bg2) : colours::bg2).withAlpha (off ? .6f : 1.0f));
+        g.fillRoundedRectangle (r, 9);
+        g.setColour (sel ? accent.withAlpha (.7f) : static_cast<int> (i) == hoverStrip ? colours::line.brighter (.6f) : colours::line);
+        g.drawRoundedRectangle (r.reduced (.5f), 9, sel ? 1.5f : 1.0f);
         g.setColour (colour);
         g.fillRoundedRectangle (r.withHeight (3).reduced (8, 0), 1.5f);
         g.setColour (colours::ink.withAlpha (off ? .5f : 1.0f));
@@ -485,8 +487,7 @@ void MixerView::paint (juce::Graphics& g)
     // the effects of the selected strip
     const bool master = selected == "master";
     const auto selObj = master ? S : model::chan (S, selected);
-    g.setColour (colours::line);
-    g.drawHorizontalLine (stripH + 18, 0, static_cast<float> (getWidth()));
+    drawCard (g, juce::Rectangle<int> (6, stripH + 18, getWidth() - 12, getHeight() - stripH - 24)); // its effects on a card
     g.setColour (master ? colours::ink : hex (js::get (selObj, "color").toString()));
     g.fillEllipse (16.0f, stripH + 24 + 13.0f, 10, 10);
     g.setColour (colours::ink);

@@ -791,6 +791,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 return a.joinIntoString (" ");
             };
             const auto before = pitches();
+            {
+                // a picture of the roll with its notes (design checks): beatbench-roll.png
+                auto* frame = self->roll.getParentComponent();
+                juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll.png"));
+                o.setPosition (0);
+                o.truncate();
+                juce::PNGImageFormat().writeImageToStream (frame != nullptr ? frame->createComponentSnapshot (frame->getLocalBounds()) : self->roll.createComponentSnapshot (self->roll.getLocalBounds()), o);
+            }
             const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
             const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));
             const auto after = pitches();

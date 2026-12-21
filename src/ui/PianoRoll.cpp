@@ -260,14 +260,18 @@ void PianoRoll::paint (juce::Graphics& g)
         const int y = static_cast<int> ((HI - n) * rowH - scrollY);
         if (y > area.getBottom() || y + rowH < 0)
             continue;
-        g.setColour (juce::Colour (0xffd8dce3));
+        // ivory shaded towards the player (left to right), black keys raised with a lit edge
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc9ced6), 0, 0, juce::Colour (0xffe6e9ee), static_cast<float> (KW), 0, false));
         g.fillRect (0, y, KW, rowH);
         if (isBlack (n))
         {
-            g.setColour (juce::Colour (0xff1a1d23));
-            g.fillRoundedRectangle (0, static_cast<float> (y + 1), KW * .62f, static_cast<float> (rowH - 2), 2);
+            const auto bk = juce::Rectangle<float> (0, static_cast<float> (y + 1), KW * .62f, static_cast<float> (rowH - 2));
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff11141a), 0, 0, juce::Colour (0xff2a2f38), bk.getRight(), 0, false));
+            g.fillRoundedRectangle (bk, 3);
+            g.setColour (juce::Colours::white.withAlpha (.12f));
+            g.fillRect (bk.getRight() - 4, bk.getY() + 2, 1.5f, bk.getHeight() - 4);
         }
-        g.setColour (juce::Colour (0xffaab0bb));
+        g.setColour (juce::Colour (0xffa4abb7));
         g.fillRect (0, y + rowH - 1, KW, 1);
         if (n % 12 == 0)
         {
@@ -313,8 +317,11 @@ void PianoRoll::paint (juce::Graphics& g)
         const double v = js::isNullish (js::get (n, "v")) ? .8 : js::toNumber (n, "v");
         const bool sel = isSelected (n);
         auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
-        g.setColour ((sel && lf != nullptr ? lf->accent() : c).withAlpha (static_cast<float> (.55 + .45 * v)));
+        const auto body = (sel && lf != nullptr ? lf->accent() : c).withAlpha (static_cast<float> (.55 + .45 * v));
+        g.setGradientFill (juce::ColourGradient (body.brighter (.12f), 0, y, body, 0, y + rowH, false));
         g.fillRoundedRectangle (x + 1, y + 1, w - 2, static_cast<float> (rowH - 2), 4);
+        g.setColour (body.darker (.55f)); // (an edge: notes side by side stay apart)
+        g.drawRoundedRectangle (x + 1.5f, y + 1.5f, w - 3, static_cast<float> (rowH - 3), 4, 1);
         if (sel) // selected notes turn the accent colour with a light outline (roll.js)
         {
             g.setColour (juce::Colour (0xffe9fffa));
@@ -378,13 +385,14 @@ void PianoRoll::paint (juce::Graphics& g)
 
     // velocity lane
     const auto va = velArea();
-    g.setColour (juce::Colour (0xff15181d));
-    g.fillRect (va);
-    g.setColour (colours::line);
-    g.drawHorizontalLine (va.getY(), static_cast<float> (va.getX()), static_cast<float> (va.getRight()));
+    g.setColour (colours::bg1);
+    g.fillRect (getLocalBounds().removeFromBottom (VH));
+    drawCard (g, va.withTrimmedTop (4).reduced (4, 0).withTrimmedBottom (-6)); // the lane on a card, as in Settings (its foot below the view)
+    g.setColour (colours::line.withAlpha (.5f)); // a guide at half velocity
+    g.drawHorizontalLine (va.getBottom() - static_cast<int> (.5 * (VH - 12)) - 2, static_cast<float> (va.getX() + 8), static_cast<float> (va.getRight() - 8));
     g.setColour (colours::dim);
     g.setFont (font (Face::interSemiBold, 11));
-    g.drawText ("Velocity", getLocalBounds().removeFromBottom (VH).withWidth (KW).reduced (6), juce::Justification::topLeft, false);
+    g.drawText ("VELOCITY", getLocalBounds().removeFromBottom (VH).withWidth (KW).reduced (8, 10), juce::Justification::topLeft, false);
     if (js::truthy (ch))
         if (auto* ns = notes().getArray())
         {
@@ -396,9 +404,13 @@ void PianoRoll::paint (juce::Graphics& g)
                 const double v = js::isNullish (js::get (n, "v")) ? .8 : js::toNumber (n, "v");
                 const float x = static_cast<float> (KW + js::toNumber (n, "s") * SW - scrollX);
                 const float h = static_cast<float> (v * (VH - 12));
+                const float base = static_cast<float> (va.getBottom()) - 2; // (where the velocity drag measures from)
+                g.setColour (c.withAlpha (.8f));
+                g.fillRoundedRectangle (x + 1, base - h, 3.0f, h, 1.5f);
                 g.setColour (c);
-                g.fillRect (x + 1, static_cast<float> (va.getBottom()) - h - 2, 3.0f, h);
-                g.fillEllipse (x - 1, static_cast<float> (va.getBottom()) - h - 5, 7, 7);
+                g.fillEllipse (x - 1.5f, base - h - 4, 8, 8);
+                g.setColour (colours::bg0);
+                g.drawEllipse (x - 1.5f, base - h - 4, 8, 8, 1.2f);
             }
             g.restoreState();
         }
