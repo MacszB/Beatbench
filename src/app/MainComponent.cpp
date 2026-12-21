@@ -891,6 +891,82 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --voc-selftest: a sung-like take (with a second of room noise) on a new vocal track
+    // with auto-tune, a harmony and noise cancel on; waits for it to be processed and reports to
+    // %TEMP%\beatbench-voc-selftest.txt, with a picture of the window in beatbench-voc-selftest.png
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--voc-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->workspace.layout().win ("voc").open)
+                self->workspace.toggle ("voc");
+            const double sr = 48000;
+            juce::Random rng (7);
+            std::vector<float> raw (static_cast<size_t> (sr * 3)), pre (static_cast<size_t> (sr));
+            double ph = 0;
+            for (size_t i = 0; i < raw.size(); ++i)
+            {
+                const double t = static_cast<double> (i) / sr, f0 = 226 * (1 + .012 * std::sin (2 * juce::MathConstants<double>::pi * 5 * t));
+                ph += 2 * juce::MathConstants<double>::pi * f0 / sr;
+                const double env = std::min (1.0, t / .05) * std::min (1.0, (3 - t) / .1);
+                raw[i] = static_cast<float> (env * .3 * (std::sin (ph) + .5 * std::sin (2 * ph) + .25 * std::sin (3 * ph)) + .004 * (rng.nextFloat() - .5));
+            }
+            for (auto& v : pre)
+                v = .004f * (rng.nextFloat() - .5f);
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            self->addTake (raw, sr, {}, pre, "Selftest take");
+            juce::String takeId, chId;
+            for (auto& t : *js::get (self->state.project(), "takes").getArray())
+                takeId = js::get (t, "id").toString(), chId = js::get (t, "ch").toString();
+            self->edit ([chId] (juce::var& S)
+            {
+                auto vox = js::get (model::chan (S, chId), "vox");
+                js::set (js::get (vox, "tune"), "on", true);
+                js::set (js::get (vox, "tune"), "speed", 0.0);
+                js::set (js::get (vox, "harm"), "a", "+3");
+                js::set (js::get (vox, "clean"), "on", true);
+            });
+            auto poll = std::make_shared<std::function<void (int)>>();
+            *poll = [self, takeId, t0, n = raw.size(), poll] (int left)
+            {
+                if (self == nullptr)
+                    return;
+                const auto a = vocals::VocalProcessor::shared().audioFor (takeId);
+                const auto i = vocals::VocalProcessor::shared().info (takeId);
+                const bool done = a != nullptr && ! a->right.empty() && i.has_value();
+                if (! done && left > 0)
+                {
+                    juce::Timer::callAfterDelay (250, [poll, left] { (*poll) (left - 1); });
+                    return;
+                }
+                float pk = 0;
+                if (a != nullptr)
+                    for (auto v : a->raw)
+                        pk = std::max (pk, std::abs (v));
+                juce::String r;
+                r << "takes: " << js::get (self->state.project(), "takes").getArray()->size() << "\n"
+                  << "clips: " << js::get (self->state.project(), "clips").getArray()->size() << "\n"
+                  << "processed: " << (done ? "yes" : "no") << " in " << juce::String ((juce::Time::getMillisecondCounterHiRes() - t0) / 1000, 1) << " s\n"
+                  << "length: " << (a != nullptr ? (int) a->raw.size() : 0) << " of " << (int) n << "\n"
+                  << "stereo: " << (a != nullptr && ! a->right.empty() ? "yes" : "no") << "\n"
+                  << "peak: " << juce::String (pk, 3) << "\n"
+                  << "noise: " << (i ? juce::String (i->clean.db, 1) + " dB from " + i->clean.src : juce::String ("-")) << "\n";
+                self->vocalView.refresh();
+                const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+                dir.getChildFile ("beatbench-voc-selftest.txt").replaceWithText (r);
+                juce::FileOutputStream out (dir.getChildFile ("beatbench-voc-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
+            };
+            juce::Timer::callAfterDelay (250, [poll] { (*poll) (120); });
+        });
+    }
     // Beatbench.exe --sc-selftest: the sidechain on with the Clean low end preset, its window open; a
     // picture to %TEMP%\beatbench-sc-selftest.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--sc-selftest"))

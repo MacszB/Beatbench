@@ -470,6 +470,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
+        --voc-selftest PASSES (processed 0.2 s, stereo harmony, noise from the count-in).
         VOCAL STUDIO FIRST CUT DONE (ui/VocalView in 'voc'): track combo, + Vocal track, Record (count-in
         from the countIn setting captures `pre`; latency = render-ahead + device + recOffset trimmed),
         Import audio, takes list (play processed, delete with undo), tabs with all sliders, harmony
