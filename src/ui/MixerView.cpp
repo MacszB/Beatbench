@@ -635,17 +635,20 @@ void MixerView::timerCallback()
     if (! isShowing())
         return;
     // the meters: a new peak shows at once, then falls
-    bool moved = false;
-    for (auto& s : strips)
+    for (size_t i = 0; i < strips.size(); ++i)
     {
+        auto& s = strips[i];
         const auto v = meterOf ? meterOf (s.id) : std::pair<float, float> {};
         auto& d = shown[s.id];
         const auto next = std::pair<float, float> { std::max (v.first, d.first * .85f), std::max (v.second, d.second * .85f) };
-        moved = moved || std::abs (next.first - d.first) > 1e-4f || std::abs (next.second - d.second) > 1e-4f;
+        const bool moved = std::abs (next.first - d.first) > 1e-4f || std::abs (next.second - d.second) > 1e-4f;
         d = next;
+        if (moved) // only this strip's meter is drawn again (not the strips' faders and knobs)
+        {
+            const auto r = stripBounds (static_cast<int> (i));
+            repaint (juce::Rectangle<int> (r.getCentreX() - 21, r.getY() + 83, 12, r.getHeight() - 122));
+        }
     }
-    if (moved)
-        repaint (0, 0, getWidth(), stripH + 10);
     // the spectrum (2048-point FFT, Hann) and the master's scope
     if (readTap)
     {
