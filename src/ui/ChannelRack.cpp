@@ -274,6 +274,11 @@ void ChannelRack::paint (juce::Graphics& g)
         g.fillRoundedRectangle (name, 6);
         g.setColour (selected ? colour : juce::Colour (0xff454d5c));
         g.drawRoundedRectangle (name, 6, 1);
+        if (picked.size() > 1 && picked.count (id) != 0)
+        {
+            g.setColour (accent.withAlpha (.85f));
+            g.drawRoundedRectangle (name.expanded (1.5f), 7, 2);
+        }
         g.setColour (colour.withMultipliedAlpha (alpha));
         g.fillRoundedRectangle (name.withWidth (4), 2);
         g.setColour (colours::ink.withMultipliedAlpha (alpha));
@@ -506,11 +511,27 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
     }
     if (nameBounds (r).contains (p) && e.mods.isPopupMenu())
     {
-        channelMenu (r);
+        if (picked.size() > 1 && picked.count (id) != 0)
+            pickedMenu();
+        else
+            channelMenu (r);
+        return;
+    }
+    if (nameBounds (r).contains (p) && e.mods.isCommandDown())
+    {
+        // rack.js: Ctrl-click adds a channel to the ones picked (or takes it out)
+        if (picked.empty())
+            picked.insert (js::get (state.project(), "sel").toString());
+        if (picked.count (id) != 0)
+            picked.erase (id);
+        else
+            picked.insert (id);
+        repaint();
         return;
     }
     if (nameBounds (r).contains (p))
     {
+        picked.clear();
         js::set (state.project(), "sel", id); // selecting is not an undo step
         state.changed();
         repaint();
@@ -862,7 +883,8 @@ void ChannelRack::paintOverChildren (juce::Graphics& g)
 
 void ChannelRack::cloneChannel (const juce::String& id)
 {
-    state.commit();
+    if (! batch)
+        state.commit();
     auto* chans = js::get (state.project(), "channels").getArray();
     const auto src = model::chan (state.project(), id);
     auto copy = js::deepCopy (src);
@@ -879,7 +901,8 @@ void ChannelRack::cloneChannel (const juce::String& id)
 
 void ChannelRack::moveChannel (const juce::String& id, int delta)
 {
-    state.commit();
+    if (! batch)
+        state.commit();
     auto* chans = js::get (state.project(), "channels").getArray();
     const int i = chans->indexOf (model::chan (state.project(), id));
     if (i >= 0 && i + delta >= 0 && i + delta < chans->size())
@@ -890,7 +913,8 @@ void ChannelRack::moveChannel (const juce::String& id, int delta)
 void ChannelRack::deleteChannel (const juce::String& id)
 {
     // rack.js delCh: its cells in every pattern, ducks that follow it and its automation go too
-    state.commit();
+    if (! batch)
+        state.commit();
     auto& S = state.project();
     auto* chans = js::get (S, "channels").getArray();
     const auto ch = model::chan (S, id);
@@ -994,6 +1018,49 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
     if (r < 0)
         return false;
     const auto mods = key.getModifiers();
+    if (mods.isCommandDown() && key.getKeyCode() == 'A')
+    {
+        picked.clear();
+        for (auto& row : rows)
+            picked.insert (row.id);
+        repaint();
+        return true;
+    }
+    if (mods.isCommandDown() && key.getKeyCode() == 'D')
+    {
+        picked.clear();
+        repaint();
+        return true;
+    }
+    if (picked.size() > 1 && (key.isKeyCode (juce::KeyPress::deleteKey) || key.isKeyCode (juce::KeyPress::backspaceKey)))
+    {
+        state.commit();
+        batch = true;
+        for (auto id : picked)
+            deleteChannel (id);
+        batch = false;
+        picked.clear();
+        state.changed();
+        return true;
+    }
+    if (picked.size() > 1 && mods.isAltDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))
+    {
+        // the group moves together, in its order (the first in the way of the edge stops it)
+        const int d = key.isKeyCode (juce::KeyPress::upKey) ? -1 : 1;
+        std::vector<juce::String> order;
+        for (auto& row : rows)
+            if (picked.count (row.id) != 0)
+                order.push_back (row.id);
+        if (d > 0)
+            std::reverse (order.begin(), order.end());
+        state.commit();
+        batch = true;
+        for (auto& id : order)
+            moveChannel (id, d);
+        batch = false;
+        state.changed();
+        return true;
+    }
     if (mods.isCommandDown() && key.getKeyCode() == 'C')
     {
         copyCell (sel);
@@ -1029,5 +1096,48 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
         return true;
     }
     return false;
+}
+void ChannelRack::pickedMenu()
+{
+    // rack.js: the picked channels' menu
+    std::vector<juce::String> ids;
+    for (auto& row : rows)
+        if (picked.count (row.id) != 0)
+            ids.push_back (row.id);
+    const int n = static_cast<int> (ids.size());
+    bool anyOn = false;
+    for (auto& id : ids)
+        anyOn = anyOn || ! js::truthy (js::get (model::chan (state.project(), id), "mute"));
+    juce::PopupMenu m;
+    m.addSectionHeader (juce::String (n) + " channels");
+    const auto group = [this] (std::function<void()> f)
+    {
+        state.commit();
+        batch = true;
+        f();
+        batch = false;
+        state.changed();
+        repaint();
+    };
+    m.addItem ("Move up (Alt+Up)", [this] { handleKey (juce::KeyPress (juce::KeyPress::upKey, juce::ModifierKeys::altModifier, 0)); });
+    m.addItem ("Move down (Alt+Down)", [this] { handleKey (juce::KeyPress (juce::KeyPress::downKey, juce::ModifierKeys::altModifier, 0)); });
+    m.addItem ((anyOn ? "Mute " : "Unmute ") + juce::String (n) + " channels", [this, ids, anyOn, group]
+    {
+        group ([this, ids, anyOn] { for (auto& id : ids) js::set (model::chan (state.project(), id), "mute", anyOn); });
+    });
+    m.addItem ("Clone " + juce::String (n) + " channels", [this, ids, group] { group ([this, ids] { for (auto& id : ids) cloneChannel (id); }); });
+    m.addItem ("Clear them in this pattern", [this, ids, group]
+    {
+        group ([this, ids]
+        {
+            if (auto* o = js::get (pattern(), "data").getDynamicObject())
+                for (auto& id : ids)
+                    o->removeProperty (id);
+        });
+    });
+    m.addSeparator();
+    m.addItem ("Delete " + juce::String (n) + " channels", [this] { handleKey (juce::KeyPress (juce::KeyPress::deleteKey)); });
+    m.addItem ("Deselect (Ctrl+D)", [this] { picked.clear(); repaint(); });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 } // namespace bb::ui

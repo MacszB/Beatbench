@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 #include "model/ProjectState.h"
 #include "ui/Widgets.h"
 
@@ -23,6 +25,11 @@ public:
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
     std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer; // the channel in the piano roll / mixer
     void copyCell (const juce::String& channelId);  // its steps and notes in this pattern (Ctrl C)
+    // several channels picked (Ctrl-click names, Ctrl A all, Ctrl D none): moved, muted, cloned, copied,
+    // cleared or deleted together, each action one undo step
+    std::set<juce::String> picked;
+    void pickedMenu();
+    bool batch = false; // (a group action: the single-channel actions leave the undo step to it)
     void pasteCell (const juce::String& channelId); // (Ctrl V)
     std::function<void (juce::PopupMenu&)> extendAddMenu;                // + Add channel: the plug-ins
     std::function<void()> onArmChanged;                                  // an audio track armed or not (monitoring follows)

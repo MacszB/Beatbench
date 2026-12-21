@@ -1524,6 +1524,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             self->playlist.mouseDrag (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
             self->playlist.mouseUp (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
             rep << "playlist middle-drag left 200: view from step " << juce::String (v0, 1) << " to " << juce::String (self->playlist.viewStart(), 1) << "\n";
+            // several channels: Ctrl A picks them all, Delete removes them in one undo step
+            const int before = js::get (self->state.project(), "channels").size();
+            self->rack.handleKey (juce::KeyPress ('A', juce::ModifierKeys::commandModifier, 'a'));
+            const int pickedN = static_cast<int> (self->rack.picked.size());
+            self->rack.handleKey (juce::KeyPress (juce::KeyPress::deleteKey));
+            const int after = js::get (self->state.project(), "channels").size();
+            self->undo (false);
+            rep << "Ctrl+A picked " << pickedN << " of " << before << "; Delete left " << after << "; one Undo brings back " << js::get (self->state.project(), "channels").size() << "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackerase.txt").replaceWithText (rep);
             juce::JUCEApplicationBase::quit();
         });
