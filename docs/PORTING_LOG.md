@@ -658,6 +658,18 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     empty rack, an empty playlist); tooltips on every unlabelled icon; mixer bottom scroll bar overlap;
     piano roll and playlist zoom-to-mouse checks; first-run guidance; startup time; idle CPU (timers
     that repaint when nothing changes); the [perf] test on a quiet PC.
+  - Improvement pass, DONE so far (commits 30a27f3 .. c9906a5, each checked by self-tests and pictures):
+    performance (playlist repaints only the playhead's columns; FFT stops in silence; hidden windows'
+    timers idle; flat unlit steps: rack 2.1 -> 1.5 ms; mixer strips repaint only with automation);
+    hints in empty views; hover on rack steps; double-clicks (rack names, playlist clips, ruler);
+    Workspace::show; windows scale with a smaller workspace (laptop) and the rack/playlist bars give way;
+    the hint goes to the 2nd toolbar row when squeezed; F2; title shows name and unsaved *; vocal tab and
+    note names; self-tests log cut-off text (%TEMP%\beatbench-cut.txt); the rack's playing step and the
+    roll's playhead (model::localPos); the (k.off || 0) NaN bug in the playlist; roll and playlist keys
+    and messages ported from roll.js/list.js; pattern menu and delete; mixer hints; Shift-click range;
+    the hint falls back to the front window's guide.
+  - Still worth doing: the roll's playhead drag (roll.js rph); hover states in the mixer; the browser's
+    pattern rename via F2 when it is focused; the sampler and sidechain views' empty hints.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
