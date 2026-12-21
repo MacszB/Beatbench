@@ -91,6 +91,7 @@ private:
     void prune();
     void boxSelect();
     juce::Array<juce::var> selection, clipboard, boxPrev;
+    juce::var hoverClip; // the clip under the mouse (a light lift: what a click grabs)
     double cbS0 = 0, cbSpan = 16, cbLast = -1; // B.CB.clips: where the copies started, their span, the last paste (pasting again tiles on)
     bool boxSelecting = false, boxAdd = false, boxMoved = false, boxMod = false;
     juce::var boxHit;

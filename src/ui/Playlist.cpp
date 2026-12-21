@@ -467,6 +467,11 @@ void Playlist::paint (juce::Graphics& g)
                 g.setColour (juce::Colours::white.withAlpha (.85f));
                 g.drawRoundedRectangle (r.reduced (.75f), 5, 1.5f);
             }
+            if (k == hoverClip && ! isSelected (k))
+            {
+                g.setColour (juce::Colours::white.withAlpha (.13f));
+                g.fillRoundedRectangle (r, 5);
+            }
         }
 
     // automation lanes (drawLane): the line, a light fill under it, the points
@@ -1500,6 +1505,14 @@ void Playlist::mouseMove (const juce::MouseEvent& e)
         char edge = 0;
         const int hit = clipAt (e.getPosition(), &edge);
         const auto* clips = js::get (state.project(), "clips").getArray();
+        if (const auto now = hit >= 0 ? clips->getReference (hit) : juce::var(); ! (now == hoverClip))
+        {
+            if (js::truthy (hoverClip))
+                repaint (clipRect (hoverClip).toNearestInt().expanded (2));
+            hoverClip = now;
+            if (js::truthy (hoverClip))
+                repaint (clipRect (hoverClip).toNearestInt().expanded (2));
+        }
         if (tool == "slice")
         {
             if (hit >= 0)
@@ -1526,6 +1539,9 @@ void Playlist::mouseMove (const juce::MouseEvent& e)
 
 void Playlist::mouseExit (const juce::MouseEvent&)
 {
+    if (js::truthy (hoverClip))
+        repaint (clipRect (hoverClip).toNearestInt().expanded (2));
+    hoverClip = juce::var();
     if (cutAt >= 0)
     {
         cutAt = -1;

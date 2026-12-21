@@ -901,6 +901,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 report << uniq.joinIntoString (" | ") << "\n";
                 pl.onToast = keep;
             }
+            {
+                // the clip under the mouse lifts a little (a picture: beatbench-list-hover.png)
+                const juce::Point<float> over (static_cast<float> (ui::Playlist::TLW + 20), static_cast<float> (ui::Playlist::RU + 30));
+                pl.mouseMove (ev (over, {}, over));
+                juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-hover.png"));
+                o.setPosition (0);
+                o.truncate();
+                juce::PNGImageFormat().writeImageToStream (pl.createComponentSnapshot ({ 0, 0, 500, 160 }), o);
+            }
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.txt").replaceWithText (report);
             juce::Timer::callAfterDelay (300, [self]
             {

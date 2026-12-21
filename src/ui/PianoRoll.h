@@ -31,6 +31,9 @@ public:
     std::function<void (double songStep)> onSeek;
     double songAtPlay = 0;  // the song step setPlayPos last saw (with playPos: where the pattern started)
     double phHeld = -1;     // the dragged playhead's local step (-1: not dragging)
+    int hoverNote = -1;     // the note under the mouse (lit a little: what a click grabs)
+    juce::Rectangle<int> noteRect (int index) const;
+    void mouseExit (const juce::MouseEvent&) override;
     double stepWidthForTest() const { return stepWidth(); }
     double scrollXForTest() const { return scrollX; }
     void refresh();

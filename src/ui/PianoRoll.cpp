@@ -346,6 +346,11 @@ void PianoRoll::paint (juce::Graphics& g)
         if (auto* ns = notes().getArray())
             for (auto& n : *ns)
                 drawNote (n, hex (js::get (ch, "color").toString()), false);
+        if (hoverNote >= 0 && hoverNote < notes().size() && ! isSelected (notes()[hoverNote]))
+        {
+            g.setColour (juce::Colours::white.withAlpha (.16f));
+            g.fillRoundedRectangle (noteRect (hoverNote).toFloat().reduced (1), 4);
+        }
         if (notes().size() == 0 && ! boxSelecting)
             drawEmptyHint (g, area, "Click to add a note, drag to move or stretch it, right-click (or right-drag) to delete");
     }
@@ -651,8 +656,33 @@ void PianoRoll::mouseUp (const juce::MouseEvent& e)
     drag = {};
 }
 
+juce::Rectangle<int> PianoRoll::noteRect (int i) const
+{
+    const auto n = notes()[i];
+    const double x = KW + js::toNumber (n, "s") * stepWidth() - scrollX, y = (HI - js::toNumber (n, "p")) * rowH - scrollY;
+    return juce::Rectangle<double> (x, y, std::max (3.0, js::toNumber (n, "l") * stepWidth()), rowH).toNearestInt();
+}
+
+void PianoRoll::mouseExit (const juce::MouseEvent&)
+{
+    if (hoverNote >= 0 && hoverNote < notes().size())
+        repaint (noteRect (hoverNote).expanded (2));
+    hoverNote = -1;
+}
+
 void PianoRoll::mouseMove (const juce::MouseEvent& e)
 {
+    {
+        const int over = gridArea().contains (e.getPosition()) ? noteAt (e.getPosition()) : -1;
+        if (over != hoverNote)
+        {
+            if (hoverNote >= 0 && hoverNote < notes().size())
+                repaint (noteRect (hoverNote).expanded (2));
+            hoverNote = over;
+            if (hoverNote >= 0)
+                repaint (noteRect (hoverNote).expanded (2));
+        }
+    }
     // the cursor says what a drag will do: stretch at a note's end, move on its body, draw elsewhere
     auto pointer = juce::MouseCursor::NormalCursor;
     if (gridArea().contains (e.getPosition()))
