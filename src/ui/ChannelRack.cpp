@@ -33,6 +33,8 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     clonePat.setTooltip ("Copy this pattern into a new one");
     for (auto* b : { &soundPrev, &soundName, &soundNext, &stepToolsBtn, &deleteBtn })
         addChildComponent (b);
+    knobLayer.setInterceptsMouseClicks (false, true); // (clicks between the knobs reach the rows)
+    addAndMakeVisible (knobLayer);
     const auto soundHint = juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to browse every sound.");
     soundPrev.setTooltip (soundHint);
     soundNext.setTooltip (soundHint);
@@ -224,7 +226,7 @@ void ChannelRack::rebuildRows()
             r.vol->setKey ("vol");
             for (auto* k : { r.pan.get(), r.vol.get() })
             {
-                addAndMakeVisible (k);
+                knobLayer.addAndMakeVisible (k);
                 const bool isPan = k == r.pan.get();
                 k->onValueChange = [this, id, isPan, k]
                 {
@@ -245,8 +247,8 @@ void ChannelRack::rebuildRows()
     for (auto& old : rows) // removed channels' knobs go
         if (old.pan != nullptr)
         {
-            removeChildComponent (old.pan.get());
-            removeChildComponent (old.vol.get());
+            knobLayer.removeChildComponent (old.pan.get());
+            knobLayer.removeChildComponent (old.vol.get());
         }
     rows = std::move (next);
 }
@@ -334,17 +336,12 @@ void ChannelRack::resized()
             b->setBounds ({});
     }
     syncInspector();
+    knobLayer.setBounds (0, barHeight, getWidth(), std::max (0, getHeight() - barHeight - inspHeight));
     for (size_t i = 0; i < rows.size(); ++i)
     {
-        const auto r = rowBounds (static_cast<int> (i));
+        const auto r = rowBounds (static_cast<int> (i)).translated (0, -barHeight); // (in the layer)
         rows[i].pan->setBounds (r.withX (padX + ledW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
         rows[i].vol->setBounds (r.withX (padX + ledW + gap + knobW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
-        // a row's knobs show only when they fit between the bar and the inspector (they are components,
-        // so the painted rows' clipping doesn't reach them)
-        const auto k = rows[i].pan->getBounds();
-        const bool visible = k.getY() >= barHeight && k.getBottom() <= getHeight() - inspHeight;
-        rows[i].pan->setVisible (visible);
-        rows[i].vol->setVisible (visible);
     }
 }
 

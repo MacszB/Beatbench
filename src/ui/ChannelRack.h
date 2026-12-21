@@ -128,6 +128,9 @@ private:
 
     model::ProjectState& state;
     std::vector<Row> rows;
+    // the rows' knobs live in this see-through layer over the rows' area: scrolled under the top bar or the
+    // inspector they are cut off like the rest of the row (they used to vanish whole, before the row did)
+    juce::Component knobLayer;
     juce::TextButton prevPat { "<" }, nextPat { ">" }, patName, newPat { "New" }, addChannel { "+ Add channel" };
     // the inspector (rack.js insp): the selected channel's sound, flipped through its category with the arrows
     // (heard in the beat while it plays) or picked from the list; its step tools; Delete

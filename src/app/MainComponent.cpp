@@ -1545,6 +1545,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             out.truncate();
             juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), out);
             out.flush();
+            {
+                // half a row further up: rows cut by the top bar and the inspector, knobs included
+                self->rack.scrollRows (-17);
+                juce::FileOutputStream half (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackscroll-half.png"));
+                half.setPosition (0);
+                half.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), half);
+            }
             juce::JUCEApplicationBase::quit();
         });
     }
