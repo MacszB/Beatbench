@@ -16,6 +16,7 @@ public:
     void setText (const juce::String& main, const juce::String& unit = {});
     void setFontHeight (float h) { fontHeight = h; repaint(); }
     void setJustification (juce::Justification j) { justification = j; repaint(); }
+    const juce::String& getText() const noexcept { return text; }
     void paint (juce::Graphics&) override;
 
 private:

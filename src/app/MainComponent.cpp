@@ -536,6 +536,24 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         assistant.setVisible (showAssistant);
     }
     toolbar.setHint ("Beatbench native: hover over anything to see what it does");
+    // shell.js HINTS: the front window's guide when nothing under the mouse has a hint of its own
+    toolbar.defaultHint = [this]
+    {
+        static const std::map<juce::String, juce::String> guides {
+            { "rack", "Channel rack: click squares to add steps, scroll over a lit step for velocity. Ctrl-click names to select several. Drag any window edge to resize." },
+            { "roll", "Piano roll: middle-drag moves the view, Ctrl + scroll zooms, Alt + scroll makes notes taller. Ctrl-drag selects, Shift-drag copies." },
+            { "list", "Playlist: middle-drag moves the view, Ctrl + scroll zooms, Alt + scroll makes tracks taller, F fits the song. Ctrl-drag selects clips." },
+            { "mix", "Mixer: drag faders and knobs (double-click resets). Click a strip to edit its EQ and effects." },
+            { "voc", "Vocal studio: record (noise cancel cleans the take) or import one, then pick a preset or tweak the tabs. Drag notes in the pitch graph to fix them." },
+            { "sc", "Sidechain: drag the points to shape the dip, double-click to add a point, right-click to remove it. Shift snaps to the grid." },
+            { "smp", "Sampler: drag Start, End, the fade dots and the loop handles; drag across the wave to pick the part that plays. Enter plays." } };
+        const auto& L = workspace.layout();
+        if (const auto it = guides.find (L.front()); it != guides.end() && L.win (L.front()).open)
+            return it->second;
+        return juce::String ("Beatbench: press Space to play, or hover over anything to see what it does");
+    };
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &rack, &playlist, &roll, &mixerView, &browser, &samplerView })
+        c->getProperties().set ("ownHints", true);
     toolbar.onSettings = [this] { showSettings(); };
     addChildComponent (settingsPanel);
     addChildComponent (toast);
@@ -1646,6 +1664,21 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                                                         &self->rack, &self->rack, juce::Time::getCurrentTime(), c.toFloat(), juce::Time::getCurrentTime(), 1, false));
                 rep << "Shift-click the 4th name with the 1st selected: picked " << static_cast<int> (self->rack.picked.size()) << "\n";
                 self->rack.picked.clear();
+            }
+            {
+                // the hint: a step's own, then the rack's guide over empty space
+                self->workspace.show ("rack");
+                const auto at = [self] (juce::Point<int> c) {
+                    self->rack.mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), c.toFloat(), juce::ModifierKeys(), 0, 0, 0, 0, 0, &self->rack,
+                                                            &self->rack, juce::Time::getCurrentTime(), c.toFloat(), juce::Time::getCurrentTime(), 0, false));
+                    return self->toolbar.hintText().substring (0, 40);
+                };
+                int row = 0; // (an earlier step of this test panned the rows: the first one in view)
+                while (row < 30 && self->rack.stepCentreForTest (row, 0).y < 60)
+                    ++row;
+                const auto onStep = at (self->rack.stepCentreForTest (row, 0));
+                const auto empty = at ({ self->rack.getWidth() - 4, self->rack.getHeight() / 2 });
+                rep << "hint over a step: \"" << onStep << "...\"; over empty space: \"" << empty << "...\"\n";
             }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();

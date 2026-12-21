@@ -122,12 +122,17 @@ void Toolbar::showHintFor (const juce::MouseEvent& e)
         return;
     // the hint LCD shows the hint of the control under the mouse (shell.js hint bar)
     for (auto* c = e.eventComponent; c != nullptr; c = c->getParentComponent())
+    {
         if (auto* tip = dynamic_cast<juce::TooltipClient*> (c))
             if (const auto text = tip->getTooltip(); text.isNotEmpty())
             {
                 hint.setText (text);
                 return;
             }
+        if (c->getProperties().contains ("ownHints"))
+            return; // a painted view says itself what is under the mouse (an empty hint: the guide)
+    }
+    setHint ({}); // nothing with a hint under the mouse: the front window's guide
 }
 
 void Toolbar::paint (juce::Graphics& g)

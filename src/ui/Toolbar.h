@@ -33,7 +33,10 @@ public:
     void setActive (const juce::String& window, bool open); // .act: the button of an open window is lit
     // The toolbar wraps onto a second row when it is narrower than one row needs (#top flex-wrap).
     int heightForWidth (int width) const { return width < oneRowWidth() ? 92 : 50; }
-    void setHint (const juce::String& text) { hint.setText (text); }
+    // empty: the front window's guide (shell.js hintDefault)
+    void setHint (const juce::String& text) { hint.setText (text.isNotEmpty() ? text : defaultHint ? defaultHint() : juce::String ("Beatbench: press Space to play")); }
+    std::function<juce::String()> defaultHint;
+    const juce::String& hintText() const noexcept { return hint.getText(); }
     void setHintsFromMouse (bool on) { hintsFromMouse = on; } // the "tips" setting: the hint LCD follows the mouse
     void setKnobOptions (int dragSensitivity, bool wheel);   // "knob" and "wheelKnobs"
     void setClockDisplay (bool clock) { position.setText (clock ? "0:00" : "1:1:1"); }

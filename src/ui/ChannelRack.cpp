@@ -720,6 +720,8 @@ void ChannelRack::mouseMove (const juce::MouseEvent& e)
         onHint ("Click to add or remove steps, drag to paint, right-click (or right-drag, across rows too) to erase. Scroll over a lit step to change its velocity; Shift-click for a soft hit.");
     else if (r >= 0 && ledBounds (r).expanded (4).contains (e.getPosition()))
         onHint ("Channel on or off. Right-click to solo it.");
+    else if (r < 0 || ! nameBounds (r).contains (e.getPosition()))
+        onHint ({});
     else if (r >= 0 && nameBounds (r).contains (e.getPosition()))
         onHint ("Click to select and hear it. Ctrl-click to pick several, Shift-click for a range. Double-click opens its sound (piano roll, sampler or plug-in); right-click for more.");
 }

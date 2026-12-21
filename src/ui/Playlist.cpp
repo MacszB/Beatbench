@@ -1483,7 +1483,11 @@ void Playlist::mouseMove (const juce::MouseEvent& e)
             onHint ("Click the ruler to move the start marker; drag across it to loop that part in Song mode");
     }
     else if (e.x < TLW)
+    {
         setMouseCursor (juce::MouseCursor::NormalCursor);
+        if (onHint)
+            onHint (e.y + scrollY < lanesTop() ? juce::String ("A track: click its light to mute it, double-click its name to rename it") : juce::String());
+    }
     else if (lanesArea)
     {
         const int i = static_cast<int> ((e.y + scrollY - lanesTop()) / AH);

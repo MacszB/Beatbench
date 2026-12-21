@@ -728,5 +728,7 @@ void MixerView::mouseMove (const juce::MouseEvent& e)
         onHint ("Live spectrum of this insert, with the EQ curve on top");
     else if (scopeBox.contains (p))
         onHint ("Master waveform. Red means the clipper is cutting peaks.");
+    else
+        onHint ({});
 }
 } // namespace bb::ui
