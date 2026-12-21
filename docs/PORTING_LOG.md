@@ -469,7 +469,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
-    (e) the recorder (JUCE audio input from the device: count-in from the countIn setting, recOffset,
+    (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
+        NEXT: ui/VocalView in the 'voc' window: track combo, + Vocal track (model::mkVocal), Import
+        audio (io::decodeAudioFile -> mono -> addTake: S.takes {id, ch, name, dur, sr} + clip {a, t: lane,
+        s: start*16}), Record (count-in = settings countIn bars capturing `pre`, then live.play and the
+        take; Stop -> addTake at the start marker; recOffset setting), takes list (select, play a preview
+        via playClip, rename, delete), tabs Auto-tune / Voice / Harmony / Noise cancel with sliders on
+        ch.vox (ranges from vocals.js 424-478), presets (363-423), Detect key (VocalProcessor info +
+        vdsp::detectKey), status line from VocalProcessor.onStatus; then the pitch graph (580-700).
+    Was: (e) the recorder (JUCE audio input from the device: count-in from the countIn setting, recOffset,
         monitoring through the chain or dry, `pre` = the count-in's room sound) and the vocal studio
         window (vocals.js 501-860: takes, the pitch graph with draggable notes, tabs, presets).
 
