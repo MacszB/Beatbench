@@ -65,7 +65,7 @@ public:
 
 // ---------------------------------------------------------------------------
 // The curve: volume (up) over the dip's length (across).
-class SidechainView::Curve final : public juce::Component
+class SidechainView::Curve final : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit Curve (SidechainView& o) : owner (o) {}
@@ -145,9 +145,7 @@ public:
             g.setColour (juce::Colours::white);
             g.fillEllipse (dot.x - 5, dot.y - 5, 10, 10);
         }
-        g.setColour (colours::dim);
-        g.setFont (font (Face::interRegular, 11));
-        g.drawText ("Drag the points; double-click adds one, right-click removes it, Shift-drag a segment bends it", r.reduced (6, 4), juce::Justification::topRight, true);
+        // (how to edit it is the hint while the mouse is over it: drawn here, it ran into the points)
     }
 
     int pointAt (juce::Point<float> m) const
@@ -250,6 +248,7 @@ public:
 SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : state (st), settings (s)
 {
     curve = std::make_unique<Curve> (*this);
+    curve->setTooltip ("The dip after each hit: drag the points; double-click adds one, right-click removes it, Shift-drag a segment bends it");
     addAndMakeVisible (*curve);
     previewBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Preview"));
     startTimerHz (30);
