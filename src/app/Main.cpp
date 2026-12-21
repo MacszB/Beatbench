@@ -1,6 +1,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "app/MainWindow.h"
+#include "platform/CrashDump.h"
 #include "ui/Theme.h"
 
 namespace bb
@@ -15,10 +16,13 @@ public:
     void initialise (const juce::String&) override
     {
         // a crash leaves its stack in %TEMP%\beatbench-crash.txt (function names where symbols are there)
-        juce::SystemStats::setApplicationCrashHandler ([] (void*)
+        // and a minidump beside it (beatbench-crash.dmp) for reading with the build's symbols
+        juce::SystemStats::setApplicationCrashHandler ([] (void* exceptionPointers)
         {
-            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-crash.txt")
-                .replaceWithText (juce::Time::getCurrentTime().toString (true, true) + "\n" + juce::SystemStats::getStackBacktrace());
+            const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            dir.getChildFile ("beatbench-crash.txt")
+                .replaceWithText (juce::Time::getCurrentTime().toString (true, true) + " (Beatbench " BB_VERSION_STRING ")\n" + juce::SystemStats::getStackBacktrace());
+            platform::writeCrashDump (exceptionPointers, dir.getChildFile ("beatbench-crash.dmp"));
         });
         juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
         mainWindow = std::make_unique<MainWindow> (getApplicationName());

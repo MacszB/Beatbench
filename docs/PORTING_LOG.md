@@ -499,7 +499,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
            BUILT 2026-12-21: build\installer\Beatbench-0.1.0-setup.exe (5.2 MB). Checked: silent install to a
            temp folder, the installed copy's --play-selftest (0 short blocks) and --export-selftest (wav, flac,
            mp3 ok), silent uninstall leaves nothing. Crash logging
-           exists (beatbench-crash.txt); review still to do (.36167)
+           DONE: Release keeps Beatbench.pdb (not shipped), the crash log has our function names and a minidump
+           beatbench-crash.dmp is written beside it (--crash-selftest checks). Plan box .36167 ticked.
         8. DONE: About + Licences windows, generated notices file (cmake/MakeNotices.cmake). Still: README, user guide (.36237)
         Gate: clean install on a second Windows PC runs the demo, records, exports, reopens a project.
         NEXT (in order): 5 smaller gaps, 6 performance pass, crash-logging review, README + user guide, then

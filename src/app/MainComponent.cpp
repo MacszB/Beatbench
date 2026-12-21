@@ -996,6 +996,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
+        juce::Timer::callAfterDelay (1000, []
+        {
+            volatile int* nowhere = nullptr;
+            *nowhere = 1;
+        });
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
     {

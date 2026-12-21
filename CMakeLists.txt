@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION 3.25)
 # Visual C++ redistributable (plan Phase 8 gate: a clean install on a second PC). No runtime objects
 # cross between the exe and LAME (plain buffers only), so each having its own copy is safe.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+# Release builds keep their symbols (Beatbench.pdb beside the exe, not shipped) to read crash dumps
+add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
+add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
 project(BeatbenchNative VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -195,6 +198,8 @@ add_library(bb_io STATIC
     src/io/Mp3Writer.h
     src/io/AudioImport.cpp
     src/io/AudioImport.h
+    src/platform/CrashDump.h
+    src/platform/windows/CrashDump.cpp
     src/platform/windows/MediaFoundationDecoder.cpp
     src/platform/windows/MediaFoundationDecoder.h
     src/io/Analysis.cpp
