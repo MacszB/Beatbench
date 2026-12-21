@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <regex>
+#include <set>
 
 namespace bb::model
 {
@@ -255,5 +256,201 @@ juce::Array<juce::var> ascTargets (const juce::var& S, const juce::var& a)
         if (ascIn (a, c) && ! js::truthy (js::get (js::get (c, "duck"), "src")))
             out.add (c);
     return out;
+}
+
+namespace
+{
+juce::var shapeVar (const juce::String& name)
+{
+    const auto& m = ascShapes();
+    const auto& p = m.count (name) != 0 ? m.at (name) : m.at ("pump");
+    juce::Array<juce::var> a;
+    for (auto& [x, y, t] : p)
+        a.add (juce::Array<juce::var> { x, y, t });
+    return a;
+}
+juce::var rhythmVar (const juce::String& r)
+{
+    juce::Array<juce::var> a;
+    for (auto c : r)
+        a.add (c == 'x' || c == 'X' ? 1.0 : c == 'o' || c == 'O' ? .5 : 0.0);
+    return a;
+}
+} // namespace
+
+const juce::Array<juce::var>& ascPresets()
+{
+    // sidechain.js PRESETS (rhythm: x a dip, o a soft one)
+    struct P { const char* name; const char* shape; double len, amt; const char* band; double xover; const char* rhythm; };
+    static const juce::Array<juce::var> list = []
+    {
+        const P ps[] { { "Classic duck", "pump", 2, .6, "full", 0, "" }, { "Big pump", "pump", 4, .85, "full", 0, "" }, { "Subtle glue", "smooth", 2, .3, "full", 0, "" },
+                       { "Gentle wave", "gentle", 4, .6, "full", 0, "" }, { "Hard chop", "hard", 2, 1, "full", 0, "" }, { "Clean low end", "pump", 2, 1, "low", 160, "" },
+                       { "808 room", "gentle", 1, .85, "low", 120, "" }, { "Bouncy", "bounce", 4, .75, "full", 0, "" }, { "Breathing", "swell", 4, .7, "full", 0, "" },
+                       { "Airy pulse", "pump", 2, .8, "high", 1800, "" }, { "Offbeat pump", "pump", 4, .85, "full", 0, "--x---x---x---x-" },
+                       { "Half-time", "pump", 8, .8, "full", 0, "x-------x-------" }, { "Trance gate", "gate", 1, 1, "full", 0, "xxxxxxxxxxxxxxxx" },
+                       { "Trance gate (accents)", "gate", 1, 1, "full", 0, "xoxoxoxoxoxoxoxo" }, { "Stutter", "ramp", 1, .9, "full", 0, "xx-xx-x-xx-xx-x-" } };
+        juce::Array<juce::var> out;
+        for (auto& p : ps)
+        {
+            auto o = js::object();
+            js::set (o, "name", p.name);
+            js::set (o, "curve", shapeVar (p.shape));
+            js::set (o, "shape", p.shape);
+            js::set (o, "len", p.len);
+            js::set (o, "amt", p.amt);
+            js::set (o, "band", p.band);
+            if (p.xover > 0)
+                js::set (o, "xover", p.xover);
+            if (juce::String (p.rhythm).isNotEmpty())
+                js::set (o, "rhythm", rhythmVar (p.rhythm));
+            out.add (o);
+        }
+        return out;
+    }();
+    return list;
+}
+
+void ascApply (juce::var& a, const juce::var& p)
+{
+    const bool hasCurve = js::get (p, "curve").isArray();
+    js::set (a, "curve", hasCurve ? js::deepCopy (js::get (p, "curve")) : shapeVar (js::get (p, "shape").toString()));
+    js::set (a, "shape", hasCurve ? juce::var (js::isNullish (js::get (p, "shape")) ? "custom" : js::get (p, "shape")) : js::get (p, "shape"));
+    js::set (a, "len", js::truthy (js::get (p, "len")) ? js::get (p, "len") : juce::var (2));
+    js::set (a, "amt", js::isNullish (js::get (p, "amt")) ? juce::var (.6) : js::get (p, "amt"));
+    js::set (a, "band", js::truthy (js::get (p, "band")) ? js::get (p, "band") : juce::var ("full"));
+    if (js::truthy (js::get (p, "xover")))
+        js::set (a, "xover", js::get (p, "xover"));
+    js::set (a, "vel", js::truthy (js::get (p, "vel")));
+    js::set (a, "off", js::truthy (js::get (p, "off")) ? js::get (p, "off") : juce::var (0));
+    if (const auto r = js::get (p, "rhythm"); r.isArray() || r.isString())
+    {
+        js::set (a, "src", "rhythm");
+        js::set (a, "steps", r.isArray() ? js::deepCopy (r) : rhythmVar (r.toString()));
+    }
+    else if (js::get (a, "src").toString() == "rhythm")
+        js::set (a, "src", "auto");
+    js::set (a, "preset", js::get (p, "name"));
+    js::set (a, "base", js::get (p, "name"));
+}
+
+void ascOwn (juce::var& a, const juce::String& kind, const juce::String& id)
+{
+    auto ap = js::get (a, "ap");
+    if (! js::truthy (js::get (ap, "on")))
+        return;
+    auto locks = js::get (ap, "locks");
+    if (! locks.isObject())
+    {
+        locks = js::object();
+        js::set (ap, "locks", locks);
+    }
+    if (kind == "chan")
+    {
+        if (! js::get (locks, "chans").isObject())
+            js::set (locks, "chans", js::object());
+        js::set (js::get (locks, "chans"), id, true);
+        js::remove (js::get (js::get (a, "chans"), id), "ap");
+    }
+    else
+        js::set (locks, kind, true);
+}
+
+juce::String ascSummary (const juce::var& S)
+{
+    const auto a = ascOf (S);
+    const auto tg = ascTargets (S, a);
+    const auto src = ascSources (S, a);
+    const auto r = ascRhythm (S, a);
+    const juce::String s = tg.size() == 1 ? "s" : "";
+    juce::StringArray names, srcNames;
+    for (auto& c : tg)
+        names.add (js::get (c, "name").toString());
+    for (auto& c : src)
+        srcNames.add (js::get (c, "name").toString());
+    const auto who = tg.isEmpty() ? juce::String ("nothing yet") : tg.size() <= 4 ? names.joinIntoString (", ") : juce::String (tg.size()) + " channels";
+    const auto how = r ? (js::get (a, "src").toString() == "rhythm" ? "pump" + s + " to the sidechain's own rhythm" : "pump" + s + " on every beat (no kick found)")
+                       : ! src.isEmpty() ? "duck" + s + " under " + srcNames.joinIntoString (" and ") : "wait" + s + " for a trigger channel";
+    const auto band = js::get (a, "band").toString();
+    const auto x = juce::String (juce::roundToInt (js::toNumber (a, "xover")));
+    const juce::String dot (juce::CharPointer_UTF8 (" \xc2\xb7 "));
+    return who + " " + how + (band == "low" ? dot + "lows only, under " + x + " Hz" : band == "high" ? dot + "highs only, above " + x + " Hz" : juce::String());
+}
+
+void ascSmart (const juce::var& S, juce::var& a)
+{
+    static const std::map<juce::String, double> smart { { "808s", 1 }, { "Bass", 1 }, { "Pads", .8 }, { "Strings & Brass", .75 }, { "Chords & Stabs", .75 },
+                                                        { "Keys", .6 }, { "Plucks", .55 }, { "Mallets & Bells", .5 }, { "Leads", .5 }, { "Vox", .4 }, { "FX", .5 } };
+    auto chans = js::object();
+    for (auto& c : ascCandidates (S, a))
+    {
+        const auto* s = SoundCatalog::builtIn().find (js::get (c, "type").toString());
+        auto o = js::object();
+        if (js::get (c, "type").toString() == "vocal")
+            js::set (o, "on", true), js::set (o, "depth", .35);
+        else if (s != nullptr && smart.count (s->cat) != 0)
+            js::set (o, "on", true), js::set (o, "depth", smart.at (s->cat));
+        else
+            js::set (o, "on", false);
+        js::set (chans, js::get (c, "id").toString(), o);
+    }
+    js::set (a, "chans", chans);
+}
+
+int ascFit (const juce::var& S, juce::var& a)
+{
+    // sidechain.js gaps: between trigger hits, in 16th steps
+    std::vector<int> hits;
+    int len = 16;
+    if (const auto r = ascRhythm (S, a))
+    {
+        for (int i = 0; i < 16 && i < static_cast<int> (r->size()); ++i)
+            if ((*r)[static_cast<size_t> (i)] != 0)
+                hits.push_back (i);
+    }
+    else
+    {
+        const auto p = curPat (S);
+        len = static_cast<int> (js::toNumber (p, "len"));
+        std::set<int> set;
+        for (auto& c : ascSources (S, a))
+        {
+            const auto d = js::get (js::get (p, "data"), js::get (c, "id").toString());
+            if (auto* st = js::get (d, "steps").getArray())
+                for (int i = 0; i < st->size() && i < len; ++i)
+                    if (js::toNumber (st->getReference (i)) != 0)
+                        set.insert (i);
+            if (auto* ns = js::get (d, "notes").getArray())
+                for (auto& n : *ns)
+                    if (const int i = static_cast<int> (std::floor (js::toNumber (n, "s"))); i >= 0 && i < len)
+                        set.insert (i);
+        }
+        hits.assign (set.begin(), set.end());
+    }
+    if (hits.empty())
+        return 0;
+    std::map<int, int> n;
+    if (hits.size() == 1)
+        n[len] = 1;
+    else
+        for (size_t i = 0; i < hits.size(); ++i)
+            ++n[(i + 1 < hits.size() ? hits[i + 1] : hits[0] + len) - hits[i]];
+    // the most common gap (the smaller one on a tie)
+    int gap = 0, best = -1;
+    for (auto& [g, c] : n)
+        if (c > best)
+        {
+            best = c;
+            gap = g;
+        }
+    int L = 1;
+    for (int v : { 16, 8, 6, 4, 3, 2, 1 })
+        if (v <= gap)
+        {
+            L = v;
+            break;
+        }
+    js::set (a, "len", L);
+    return L;
 }
 } // namespace bb::model

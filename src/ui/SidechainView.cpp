@@ -15,15 +15,6 @@ const juce::Colour mint (0xff5fd6bd);
 const std::vector<std::pair<double, const char*>> lens { { 1, "1/16" }, { 2, "1/8" }, { 3, "1/8 dotted" }, { 4, "1/4 (a beat)" }, { 6, "1/4 dotted" }, { 8, "1/2" }, { 16, "1 bar" } };
 const std::vector<std::pair<const char*, const char*>> shapes { { "pump", "Pump" }, { "smooth", "Smooth" }, { "hard", "Hard" }, { "gentle", "Gentle" },
                                                                 { "bounce", "Bounce" }, { "swell", "Swell" }, { "gate", "Gate" }, { "ramp", "Ramp" } };
-// sidechain.js PRESETS (rhythm: x a dip, o a soft one)
-struct Preset { const char* name; const char* shape; double len, amt; const char* band; double xover; const char* rhythm; };
-const std::vector<Preset> presets {
-    { "Classic duck", "pump", 2, .6, "full", 0, "" }, { "Big pump", "pump", 4, .85, "full", 0, "" }, { "Subtle glue", "smooth", 2, .3, "full", 0, "" },
-    { "Gentle wave", "gentle", 4, .6, "full", 0, "" }, { "Hard chop", "hard", 2, 1, "full", 0, "" }, { "Clean low end", "pump", 2, 1, "low", 160, "" },
-    { "808 room", "gentle", 1, .85, "low", 120, "" }, { "Bouncy", "bounce", 4, .75, "full", 0, "" }, { "Breathing", "swell", 4, .7, "full", 0, "" },
-    { "Airy pulse", "pump", 2, .8, "high", 1800, "" }, { "Offbeat pump", "pump", 4, .85, "full", 0, "--x---x---x---x-" },
-    { "Half-time", "pump", 8, .8, "full", 0, "x-------x-------" }, { "Trance gate", "gate", 1, 1, "full", 0, "xxxxxxxxxxxxxxxx" },
-    { "Trance gate (accents)", "gate", 1, 1, "full", 0, "xoxoxoxoxoxoxoxo" }, { "Stutter", "ramp", 1, .9, "full", 0, "xx-xx-x-xx-xx-x-" } };
 juce::var rhythmOf (const juce::String& r)
 {
     juce::Array<juce::var> a;
@@ -334,63 +325,15 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
     fit.setTooltip ("Set the length to the usual gap between hits, so each dip recovers right before the next one");
     fit.onClick = [this]
     {
-        // sidechain.js gaps / ascFit
-        const auto& S = state.project();
-        const auto a = asc();
-        std::vector<int> hits;
-        int len = 16;
-        if (const auto r = model::ascRhythm (S, a))
-        {
-            for (int i = 0; i < 16; ++i)
-                if ((*r)[static_cast<size_t> (i)] != 0)
-                    hits.push_back (i);
-        }
-        else
-        {
-            const auto p = model::curPat (S);
-            len = static_cast<int> (js::toNumber (p, "len"));
-            std::set<int> set;
-            for (auto& c : model::ascSources (S, a))
-            {
-                const auto d = js::get (js::get (p, "data"), js::get (c, "id").toString());
-                if (auto* st = js::get (d, "steps").getArray())
-                    for (int i = 0; i < st->size() && i < len; ++i)
-                        if (js::toNumber (st->getReference (i)) != 0)
-                            set.insert (i);
-                if (auto* ns = js::get (d, "notes").getArray())
-                    for (auto& n : *ns)
-                        if (const int i = static_cast<int> (std::floor (js::toNumber (n, "s"))); i >= 0 && i < len)
-                            set.insert (i);
-            }
-            hits.assign (set.begin(), set.end());
-        }
-        if (hits.empty())
+        // sidechain.js ascFit: the length to the usual gap between hits
+        auto probe = asc();
+        if (model::ascFit (state.project(), probe) == 0)
         {
             if (onToast)
                 onToast ("No hits to fit to");
             return;
         }
-        std::map<int, int> n;
-        if (hits.size() == 1)
-            n[len] = 1;
-        else
-            for (size_t i = 0; i < hits.size(); ++i)
-                ++n[(i + 1 < hits.size() ? hits[i + 1] : hits[0] + len) - hits[i]];
-        int gap = 0, best = -1;
-        for (auto& [g, c] : n)
-            if (c > best)
-            {
-                best = c;
-                gap = g;
-            }
-        int L = 1;
-        for (int v : { 16, 8, 6, 4, 3, 2, 1 })
-            if (v <= gap)
-            {
-                L = v;
-                break;
-            }
-        change ([L] (juce::var& x) { js::set (x, "len", L); }, false, true);
+        change ([this] (juce::var& x) { model::ascFit (state.project(), x); }, false, true);
     };
     velBtn.setTooltip ("Softer hits duck less, harder hits more");
     velBtn.onClick = [this] { change ([] (juce::var& a) { js::set (a, "vel", ! js::truthy (js::get (a, "vel"))); }); };
@@ -434,44 +377,12 @@ void SidechainView::change (const std::function<void (juce::var&)>& f, bool gest
 
 void SidechainView::own (juce::var& a, const juce::String& kind, const juce::String& id)
 {
-    auto ap = js::get (a, "ap");
-    if (! js::truthy (js::get (ap, "on")))
-        return;
-    auto locks = js::get (ap, "locks");
-    if (! locks.isObject())
-    {
-        locks = js::object();
-        js::set (ap, "locks", locks);
-    }
-    if (kind == "chan")
-    {
-        if (! js::get (locks, "chans").isObject())
-            js::set (locks, "chans", js::object());
-        js::set (js::get (locks, "chans"), id, true);
-        js::remove (js::get (js::get (a, "chans"), id), "ap");
-    }
-    else
-        js::set (locks, kind, true);
+    model::ascOwn (a, kind, id);
 }
 
 juce::Array<juce::var> SidechainView::allPresets() const
 {
-    juce::Array<juce::var> out;
-    for (auto& p : presets)
-    {
-        auto o = js::object();
-        js::set (o, "name", p.name);
-        js::set (o, "curve", shapeVar (p.shape));
-        js::set (o, "shape", p.shape);
-        js::set (o, "len", p.len);
-        js::set (o, "amt", p.amt);
-        js::set (o, "band", p.band);
-        if (p.xover > 0)
-            js::set (o, "xover", p.xover);
-        if (juce::String (p.rhythm).isNotEmpty())
-            js::set (o, "rhythm", rhythmOf (p.rhythm));
-        out.add (o);
-    }
+    auto out = model::ascPresets();
     if (auto* m = settings.get ("ascPresets").getArray())
         for (auto& x : *m)
             out.add (x);
@@ -483,50 +394,14 @@ void SidechainView::applyPreset (const juce::var& p)
     // B.ascApply, then on
     change ([p] (juce::var& a)
     {
-        js::set (a, "curve", js::deepCopy (js::get (p, "curve")));
-        js::set (a, "shape", js::isNullish (js::get (p, "shape")) ? juce::var ("custom") : js::get (p, "shape"));
-        js::set (a, "len", js::isNullish (js::get (p, "len")) ? juce::var (2) : js::get (p, "len"));
-        js::set (a, "amt", js::isNullish (js::get (p, "amt")) ? juce::var (.6) : js::get (p, "amt"));
-        js::set (a, "band", js::isNullish (js::get (p, "band")) ? juce::var ("full") : js::get (p, "band"));
-        if (! js::isNullish (js::get (p, "xover")))
-            js::set (a, "xover", js::get (p, "xover"));
-        js::set (a, "vel", js::truthy (js::get (p, "vel")));
-        js::set (a, "off", js::isNullish (js::get (p, "off")) ? juce::var (0) : js::get (p, "off"));
-        if (js::get (p, "rhythm").isArray())
-        {
-            js::set (a, "src", "rhythm");
-            js::set (a, "steps", js::deepCopy (js::get (p, "rhythm")));
-        }
-        else if (js::get (a, "src").toString() == "rhythm")
-            js::set (a, "src", "auto");
-        js::set (a, "preset", js::get (p, "name"));
-        js::set (a, "base", js::get (p, "name"));
+        model::ascApply (a, p);
         js::set (a, "on", true);
     });
 }
 
 juce::String SidechainView::summary() const
 {
-    // B.ascSummary
-    const auto& S = state.project();
-    const auto a = asc();
-    const auto tg = model::ascTargets (S, a);
-    const auto src = model::ascSources (S, a);
-    const auto r = model::ascRhythm (S, a);
-    const juce::String s = tg.size() == 1 ? "s" : "";
-    juce::StringArray names;
-    for (auto& c : tg)
-        names.add (js::get (c, "name").toString());
-    const auto who = tg.isEmpty() ? juce::String ("nothing yet") : tg.size() <= 4 ? names.joinIntoString (", ") : juce::String (tg.size()) + " channels";
-    juce::StringArray srcNames;
-    for (auto& c : src)
-        srcNames.add (js::get (c, "name").toString());
-    const auto how = r ? (js::get (a, "src").toString() == "rhythm" ? "pump" + s + " to the sidechain's own rhythm" : "pump" + s + " on every beat (no kick found)")
-                       : ! src.isEmpty() ? "duck" + s + " under " + srcNames.joinIntoString (" and ") : "wait" + s + " for a trigger channel";
-    const auto band = js::get (a, "band").toString();
-    const auto x = juce::String (juce::roundToInt (js::toNumber (a, "xover")));
-    return who + " " + how + (band == "low" ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "lows only, under " + x + " Hz"
-                                            : band == "high" ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "highs only, above " + x + " Hz" : juce::String());
+    return model::ascSummary (state.project());
 }
 
 void SidechainView::refresh()
@@ -548,7 +423,7 @@ void SidechainView::refresh()
         {
             preset.setSelectedId (id, juce::dontSendNotification);
             found = true;
-            mine = id > static_cast<int> (presets.size());
+            mine = id > model::ascPresets().size();
         }
         ++id;
     }
@@ -742,25 +617,7 @@ void SidechainView::rebuildSide()
     buttons ({ { "Smart", false, [this]
                  {
                      // B.ascSmart: a depth from what each channel is
-                     static const std::map<juce::String, double> smart { { "808s", 1 }, { "Bass", 1 }, { "Pads", .8 }, { "Strings & Brass", .75 }, { "Chords & Stabs", .75 },
-                                                                         { "Keys", .6 }, { "Plucks", .55 }, { "Mallets & Bells", .5 }, { "Leads", .5 }, { "Vox", .4 }, { "FX", .5 } };
-                     change ([this] (juce::var& x)
-                     {
-                         auto chans = js::object();
-                         for (auto& c : model::ascCandidates (state.project(), x))
-                         {
-                             const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString());
-                             auto o = js::object();
-                             if (js::get (c, "type").toString() == "vocal")
-                                 js::set (o, "depth", .35), js::set (o, "on", true);
-                             else if (s != nullptr && smart.count (s->cat) != 0)
-                                 js::set (o, "depth", smart.at (s->cat)), js::set (o, "on", true);
-                             else
-                                 js::set (o, "on", false);
-                             js::set (chans, js::get (c, "id").toString(), o);
-                         }
-                         js::set (x, "chans", chans);
-                     });
+                     change ([this] (juce::var& x) { model::ascSmart (state.project(), x); });
                  } },
                { "All", false, [this]
                  {

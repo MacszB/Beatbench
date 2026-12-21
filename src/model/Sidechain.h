@@ -36,4 +36,12 @@ juce::Array<juce::var> ascCandidates (const juce::var& S, const juce::var& a);
 bool ascIn (const juce::var& a, const juce::var& channel);
 double ascDepth (const juce::var& a, const juce::var& channel);
 juce::Array<juce::var> ascTargets (const juce::var& S, const juce::var& a);
+
+// sidechain.js PRESETS (built in): {name, curve, shape, len, amt, band, xover?, rhythm?}
+const juce::Array<juce::var>& ascPresets();
+void ascApply (juce::var& a, const juce::var& preset);                       // B.ascApply (does not switch it on)
+void ascOwn (juce::var& a, const juce::String& kind, const juce::String& id = {}); // B.ascOwn: autopilot leaves it alone
+juce::String ascSummary (const juce::var& S);                                // B.ascSummary
+void ascSmart (const juce::var& S, juce::var& a);                            // B.ascSmart: a depth from what each channel is
+int ascFit (const juce::var& S, juce::var& a);                               // B.ascFit: the length to the usual gap; 0 = no hits
 } // namespace bb::model
