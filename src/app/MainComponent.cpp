@@ -1530,7 +1530,25 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const int pickedN = static_cast<int> (self->rack.picked.size());
             self->rack.handleKey (juce::KeyPress (juce::KeyPress::deleteKey));
             const int after = js::get (self->state.project(), "channels").size();
+            {
+                // the empty rack and the playlist with its clips gone: their hints
+                juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rack-empty.png"));
+                o.setPosition (0);
+                o.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), o);
+            }
             self->undo (false);
+            {
+                self->state.commit();
+                if (auto* cl = js::get (self->state.project(), "clips").getArray())
+                    cl->clear();
+                self->state.changed();
+                juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-empty.png"));
+                o.setPosition (0);
+                o.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->playlist.createComponentSnapshot (self->playlist.getLocalBounds()), o);
+                self->undo (false);
+            }
             rep << "Ctrl+A picked " << pickedN << " of " << before << "; Delete left " << after << "; one Undo brings back " << js::get (self->state.project(), "channels").size() << "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackerase.txt").replaceWithText (rep);
             juce::JUCEApplicationBase::quit();

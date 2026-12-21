@@ -216,6 +216,7 @@ void ChannelRack::resized()
     {
         auto cell = bottom.removeFromLeft (96);
         k.knob->setBounds (cell.removeFromLeft (32).withSizeKeepingCentre (28, 28));
+        k.knob->setVisible (! rows.empty()); // (no channels: nothing for them to turn)
     }
     for (size_t i = 0; i < rows.size(); ++i)
     {
@@ -237,8 +238,12 @@ void ChannelRack::paint (juce::Graphics& g)
     g.setColour (colours::line);
     g.drawHorizontalLine (barHeight, 0, static_cast<float> (getWidth()));
     const auto* channels = js::get (state.project(), "channels").getArray();
-    if (channels == nullptr)
+    if (channels == nullptr || channels->isEmpty())
+    {
+        drawEmptyHint (g, getLocalBounds().withTrimmedTop (barHeight).withTrimmedBottom (inspHeight),
+                       "Drag a sound here from the browser, or press + Add channel");
         return;
+    }
     const auto p = pattern();
     const int len = static_cast<int> (js::toNumber (p, "len"));
     bool solo = false;

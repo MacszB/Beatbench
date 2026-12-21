@@ -504,6 +504,8 @@ void Playlist::paint (juce::Graphics& g)
         g.setColour (juce::Colours::white.withAlpha (.9f));
         g.fillRect (x, static_cast<float> (RU), 1.5f, static_cast<float> (getHeight()));
     }
+    if (const auto* cl = js::get (S, "clips").getArray(); (cl == nullptr || cl->isEmpty()) && ! boxSelecting)
+        drawEmptyHint (g, area, "Click a row to place the pattern picked at the top left; drag a clip's end to make it longer");
     if (boxSelecting && boxMoved)
     {
         auto r = juce::Rectangle<int> (boxStart, boxEnd).toFloat();

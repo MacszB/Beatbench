@@ -190,4 +190,19 @@ void BeatbenchLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, in
     g.setColour (colours::buttonBorder);
     g.drawRoundedRectangle (cap, 3, 1);
 }
+void drawEmptyHint (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& text)
+{
+    const auto f = font (Face::interRegular, 13);
+    const int w = std::min (area.getWidth() - 24, static_cast<int> (juce::GlyphArrangement::getStringWidth (f, text)) + 32);
+    if (w < 120 || area.getHeight() < 60)
+        return;
+    const auto pill = juce::Rectangle<int> (area.getCentreX() - w / 2, area.getY() + std::min (60, area.getHeight() / 4), w, 34).toFloat();
+    g.setColour (juce::Colour (0xe0151820));
+    g.fillRoundedRectangle (pill, 17);
+    g.setColour (juce::Colour (0xff3a4150));
+    g.drawRoundedRectangle (pill.reduced (.5f), 17, 1);
+    g.setColour (juce::Colour (0xffb8c0cc));
+    g.setFont (f);
+    g.drawFittedText (text, pill.toNearestInt().reduced (14, 0), juce::Justification::centred, 1, 1.0f);
+}
 } // namespace bb::ui

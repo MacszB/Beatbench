@@ -252,6 +252,8 @@ void PianoRoll::paint (juce::Graphics& g)
         if (auto* ns = notes().getArray())
             for (auto& n : *ns)
                 drawNote (n, hex (js::get (ch, "color").toString()), false);
+        if (notes().size() == 0 && ! boxSelecting)
+            drawEmptyHint (g, area, "Click to add a note, drag to move or stretch it, right-click (or right-drag) to delete");
     }
     else
     {
