@@ -148,7 +148,9 @@ add_library(bb_engine STATIC
     src/sampler/SampleStore.cpp
     src/sampler/SampleStore.h
     src/sampler/SamplerVoice.cpp
-    src/sampler/SamplerVoice.h)
+    src/sampler/SamplerVoice.h
+    src/sampler/SamplerTools.cpp
+    src/sampler/SamplerTools.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -184,7 +186,9 @@ add_library(bb_dsp STATIC
     src/dsp/Convolver.cpp
     src/dsp/Convolver.h
     src/dsp/BufferSource.cpp
-    src/dsp/BufferSource.h)
+    src/dsp/BufferSource.h
+    src/dsp/PitchTrack.cpp
+    src/dsp/PitchTrack.h)
 target_include_directories(bb_dsp PUBLIC src)
 target_link_libraries(bb_dsp PRIVATE bb_warnings)
 
@@ -330,6 +334,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SampleStoreTests.cpp
         tests/unit/SamplerTests.cpp
         tests/unit/SoundLibraryTests.cpp
+        tests/unit/SamplerToolsTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

@@ -37,6 +37,10 @@ public:
     void playClip (std::shared_ptr<const Clip> clip);
     void stopClip() { playClip (nullptr); }
     bool isClipPlaying() const noexcept { return clipPlaying.load(); }
+    // let the clip go: it fades out over about 10 ms (a key let go, Stop in the sampler)
+    void fadeClip() noexcept { fadeRequest.fetch_add (1, std::memory_order_release); }
+    // how far the clip has played, in samples (for playheads)
+    size_t clipPlayed() const noexcept { return clipPlayedShared.load (std::memory_order_relaxed); }
     bool isDeviceRunning() const noexcept { return deviceRunning.load(); }
 
     // Live playback (set once, before the device starts; prepared for the device's rate when it starts).
@@ -72,6 +76,10 @@ private:
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
     std::atomic<bool> clipPlaying { false };
+    std::atomic<int> fadeRequest { 0 };
+    std::atomic<size_t> clipPlayedShared { 0 };
+    int fadeSeen = 0, fadeLeft = -1; // audio thread only
+    static constexpr int fadeLength = 512;
     std::atomic<bool> deviceRunning { false };
     std::atomic<engine::LivePlayer*> live { nullptr };
 

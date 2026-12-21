@@ -35,18 +35,35 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     {
         clip = next;
         clipPos = 0;
+        fadeLeft = -1;
+        fadeSeen = fadeRequest.load (std::memory_order_acquire); // a fade asked for before this clip is not for it
+    }
+    if (const int f = fadeRequest.load (std::memory_order_acquire); f != fadeSeen)
+    {
+        fadeSeen = f;
+        if (clip != nullptr && fadeLeft < 0)
+            fadeLeft = fadeLength;
     }
     if (clip != nullptr)
     {
-        const size_t n = std::min (static_cast<size_t> (numSamples), clip->left.size() - std::min (clipPos, clip->left.size()));
+        size_t n = std::min (static_cast<size_t> (numSamples), clip->left.size() - std::min (clipPos, clip->left.size()));
+        if (fadeLeft >= 0)
+            n = std::min (n, static_cast<size_t> (fadeLeft));
         for (int ch = 0; ch < numOutputs; ++ch)
             if (outputs[ch] != nullptr)
             {
                 const auto& src = ch == 0 ? clip->left : clip->right;
                 for (size_t i = 0; i < n; ++i)
-                    outputs[ch][i] += src[clipPos + i];
+                    outputs[ch][i] += src[clipPos + i] * (fadeLeft >= 0 ? static_cast<float> (fadeLeft - static_cast<int> (i)) / fadeLength : 1.0f);
             }
         clipPos += n;
+        if (fadeLeft >= 0)
+        {
+            fadeLeft -= static_cast<int> (n);
+            if (fadeLeft <= 0)
+                clipPos = clip->left.size(); // faded out: done
+        }
+        clipPlayedShared.store (clipPos, std::memory_order_relaxed);
         clipPlaying.store (clipPos < clip->left.size(), std::memory_order_relaxed);
     }
     else
