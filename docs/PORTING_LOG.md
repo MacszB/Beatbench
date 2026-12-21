@@ -515,7 +515,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             - UI: --frame-selftest, a whole-window paint (1560x900, list + rack + mixer open, playing): average
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
           5 smaller gaps still open: (sidechain Preview / curve playhead / GR bars: done), (pitch bend + mod wheel: done)
-            (MIDI import Listen: done), sampler root + drag from My sounds onto rack channels, your own vocal presets,
+            (MIDI import Listen: done), (sampler root + drags: done), your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
             (win-pin guide id: done.)
         PAUSED 2026-12-21 at the user's request (PC off). State when paused:
@@ -546,6 +546,11 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             the PC ran a game (CPU 38%); with the bend path switched off it was the same, so it is the
             machine (the normal-priority test thread on efficiency cores), not the engine. Rerun it on a
             quiet PC; this morning it was 0.60 ms average, 1.0 ms p99.
+          - DONE: dragging from the browser (DragAndDropContainer on MainComponent; "snd:", "lib:", "pat:"):
+            sounds onto the rack (empty space: B.addChannel; a channel: B.setSound, now with the web's name
+            rule), My sounds onto the rack or a channel (B.useLibItem) or the Sampler, built-in sounds onto
+            the Sampler (bounceInto), patterns onto the playlist (list.js drop). autoRoot (smpRoot) when a
+            sound goes on a sampler. --drop-selftest: every drop, and a 220 Hz tone found as A3 (57).
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

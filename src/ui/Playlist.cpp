@@ -982,6 +982,24 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
     repaint();
 }
 
+void Playlist::itemDropped (const SourceDetails& d) { placePattern (d.description.toString().substring (4), d.localPosition); }
+
+void Playlist::placePattern (const juce::String& id, juce::Point<int> pos)
+{
+    auto& S = state.project();
+    if (! js::truthy (model::pat (S, id)))
+        return;
+    state.commit();
+    const int t = std::clamp (trackAt (pos.y), 0, std::max (0, tracks() - 1));
+    const double sn = juce::ModifierKeys::currentModifiers.isAltDown() || ! snapOn ? 1.0 : static_cast<double> (snap);
+    auto k = js::obj ({ { "t", static_cast<double> (t) }, { "s", std::max (0.0, std::floor (std::max (0.0, stepAt (pos.x)) / sn) * sn) }, { "p", id } });
+    js::get (S, "clips").getArray()->add (k);
+    grow (k);
+    js::set (S, "cur", id); // pickPattern
+    state.changed();
+    repaint();
+}
+
 void Playlist::boxSelect()
 {
     const double s0 = stepAt (std::min (boxStart.x, boxEnd.x)), s1 = stepAt (std::max (boxStart.x, boxEnd.x));

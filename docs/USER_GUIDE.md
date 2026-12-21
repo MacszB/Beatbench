@@ -76,7 +76,12 @@ each ducking channel shows how far it is down.
 ## Your own sounds and the sampler
 
 **My sounds** at the top of the browser holds samples you import (Import… or drop WAV, MP3, OGG, FLAC or
-M4A files on it). Double-click a sound, or drag it onto the channel rack, to add it as a sampler channel.
+M4A files on it). Double-click a sound, or drag it onto the channel rack, to add it as a sampler channel;
+drop it on a channel to make that channel a sampler playing it (its notes and mix stay), or on the Sampler
+window. Built-in sounds drag the same way: onto empty rack space for a new channel, onto a channel to swap
+its sound, or onto the Sampler to sample them. Drag a pattern from the browser onto the playlist to place
+it. With **Find the note of new samplers** on (Settings > Samples), a sound put on a sampler is listened
+to and its root note set, so melodic samples play in tune.
 The **Sampler** (the waveform button) trims, tunes, fits loops to the tempo, loops held notes and chops a
 loop into slices that play from the piano roll.
 

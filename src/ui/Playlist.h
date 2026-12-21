@@ -15,7 +15,7 @@
 // up and down, Shift+scroll sideways, Ctrl+scroll zooms, Alt+scroll changes the track height.
 namespace bb::ui
 {
-class Playlist final : public juce::Component, private juce::Timer
+class Playlist final : public juce::Component, public juce::DragAndDropTarget, private juce::Timer
 {
 public:
     explicit Playlist (model::ProjectState& state);
@@ -50,6 +50,10 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    // a pattern dragged from the browser (list.js drop): placed on the track and step under it
+    bool isInterestedInDragSource (const SourceDetails& d) override { return d.description.toString().startsWith ("pat:"); }
+    void itemDropped (const SourceDetails&) override;
+    void placePattern (const juce::String& patternId, juce::Point<int> at); // (the self-test drops one too)
 
     static constexpr int RU = 26, TLW = 112, AH = 46; // ruler height, track name column, automation lane height
 

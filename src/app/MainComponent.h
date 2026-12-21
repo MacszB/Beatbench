@@ -59,6 +59,7 @@ private:
 // The app's main view: the toolbar over the workspace of floating windows (plan "Native UI").
 class MainComponent final : public juce::Component,
                             public juce::FileDragAndDropTarget,
+                            public juce::DragAndDropContainer, // sounds and patterns dragged from the browser
                             private juce::ChangeListener,
                             private juce::Timer
 {
@@ -83,7 +84,14 @@ private:
     // samples (samples.js): preview, add as a sampler channel, import into My sounds
     void previewSample (const juce::String& sid);
     void auditionSampler (const juce::var& channel, std::optional<double> pitch = {});
-    void addSampler (const juce::String& sid, const juce::String& name);
+    void addSampler (const juce::String& sid, const juce::String& name, std::optional<int> root = {}, bool quiet = false);
+    // samples.js autoRoot (Settings > Samples, "Find the note of new samplers"): the sample's note, found
+    // off the message thread, becomes the channel's root when it is heard clearly
+    void autoRoot (const juce::String& channelId);
+    // B.useLibItem: a sound from My sounds onto a channel (it becomes a sampler; notes and mix stay)
+    void useLibItem (const juce::String& itemId, const juce::String& channelId);
+    void dropLibItems (const juce::StringArray& itemIds, const juce::String& channelId); // the first onto it, the rest as samplers
+    void bounceSoundInto (const juce::String& soundId, const juce::String& channelId);   // sampler.js bounceInto
     void importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels, const juce::String& intoChannel = {});
     void chooseImport (const juce::String& folder);
     void backUpLibrary();

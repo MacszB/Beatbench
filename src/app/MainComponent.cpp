@@ -267,6 +267,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         });
     };
     samplerView.onBounce = [this] (const juce::String& chId) { bounceInto (chId); };
+    samplerView.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
+    samplerView.onDropSound = [this] (const juce::String& snd, const juce::String& chId) { bounceSoundInto (snd, chId); };
+    rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     samplerView.onToast = [this] (const juce::String& m, std::function<void()> undoIt) { toast.show (m, undoIt != nullptr ? std::move (undoIt) : std::function<void()> ([this] { undo (false); })); };
     samplerView.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     samplerView.onOpenRoll = [this] { if (! workspace.layout().win ("roll").open) workspace.toggle ("roll"); };
@@ -1073,6 +1076,81 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     juce::JUCEApplicationBase::quit();
                 });
+            });
+        });
+    }
+    // Beatbench.exe --drop-selftest: what the browser's drags do when they land (no mouse: the drop
+    // handlers are called as JUCE would): a sound on empty rack space and on a channel; a sound from My
+    // sounds (a 220 Hz tone, in the self-test's own My sounds) on the rack and on a channel, with "Find
+    // the note of new samplers" on (your setting is put back); a pattern on the playlist.
+    // Report: %TEMP%\beatbench-drop-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--drop-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            for (auto w : { "rack", "list" })
+                if (! self->workspace.layout().win (w).open)
+                    self->workspace.toggle (w);
+            auto rep = std::make_shared<juce::String>();
+            const auto oldRoot = self->settings.get ("smpRoot");
+            self->settings.set ("smpRoot", true);
+            using SD = juce::DragAndDropTarget::SourceDetails;
+            const auto& cat = model::SoundCatalog::builtIn();
+            const auto kick = cat.inCategory ("Kicks").front()->id, lead = cat.inCategory ("Leads").front()->id;
+            const auto chans = [self] { return js::get (self->state.project(), "channels").size(); };
+            const auto rowPoint = [] (int i) { return juce::Point<int> (60, ui::ChannelRack::barHeight + 6 + i * ui::ChannelRack::rowHeight + ui::ChannelRack::rowHeight / 2); };
+            // 1. a sound on empty space: a channel
+            const int n0 = chans();
+            self->rack.itemDropped (SD (juce::String ("snd:") + kick, &self->browser, { 60, 10 }));
+            *rep << "sound on empty space: channels " << n0 << " -> " << chans() << ", new: " << js::get (js::get (self->state.project(), "channels")[chans() - 1], "name").toString() << "\n";
+            // 2. a sound on the first channel: its sound changes, notes and mix stay
+            const auto first = js::get (self->state.project(), "channels")[0];
+            const auto before = js::get (first, "name").toString() + " (" + js::get (first, "type").toString() + ")";
+            self->rack.itemDropped (SD (juce::String ("snd:") + lead, &self->browser, rowPoint (0)));
+            const auto after = js::get (self->state.project(), "channels")[0];
+            *rep << "sound on channel 1: " << before << " -> " << js::get (after, "name").toString() << " (" << js::get (after, "type").toString() << ")\n";
+            // 3. a sound from My sounds: a 220 Hz tone (A3) in the self-test's own store and library
+            std::vector<float> tone (66150);
+            for (size_t i = 0; i < tone.size(); ++i)
+                tone[i] = .5f * static_cast<float> (std::sin (2 * juce::MathConstants<double>::pi * 220 * static_cast<double> (i) / 44100) * std::min (1.0, (tone.size() - i) / 2000.0));
+            const auto sid = sampler::SampleStore::shared().store ({ tone }, 44100, "Test tone");
+            self->library.addItem (sid, "Test tone", {}, 1.5, 1);
+            juce::String itemId;
+            for (auto* it : self->library.items ({}))
+                if (it->sid == sid)
+                    itemId = it->id;
+            const int n1 = chans();
+            self->rack.itemDropped (SD ("lib:" + itemId, &self->browser, { 60, 10 }));
+            const auto newId = js::get (js::get (self->state.project(), "channels")[chans() - 1], "id").toString();
+            *rep << "My sounds on empty space: channels " << n1 << " -> " << chans() << "\n";
+            // ... and onto the second channel
+            const auto secondId = js::get (js::get (self->state.project(), "channels")[1], "id").toString();
+            self->rack.itemDropped (SD ("lib:" + itemId, &self->browser, rowPoint (1)));
+            // 4. a pattern on the playlist
+            const int clips0 = js::get (self->state.project(), "clips").size();
+            const auto patId = js::get (js::get (self->state.project(), "patterns")[1], "id").toString();
+            self->playlist.placePattern (patId, { ui::Playlist::TLW + 200, ui::Playlist::RU + 10 });
+            *rep << "pattern on the playlist: clips " << clips0 << " -> " << js::get (self->state.project(), "clips").size()
+                 << ", current pattern " << (js::get (self->state.project(), "cur").toString() == patId ? "is the dropped one" : "unchanged") << "\n";
+            // the notes are found off the message thread: look a little later
+            juce::Timer::callAfterDelay (2500, [self, rep, newId, secondId, oldRoot]
+            {
+                if (self == nullptr)
+                    return;
+                for (auto& [what, id] : { std::pair<juce::String, juce::String> { "new sampler", newId }, { "channel 2", secondId } })
+                {
+                    const auto c = model::chan (self->state.project(), id);
+                    const auto smp = js::get (c, "smp");
+                    *rep << what << ": " << js::get (c, "type").toString() << ", name " << js::get (c, "name").toString() << ", root " << js::get (smp, "root").toString()
+                         << " fine " << js::get (smp, "fine").toString() << " (220 Hz is A3 = 57)\n";
+                }
+                self->settings.set ("smpRoot", oldRoot);
+                *rep << "smpRoot put back: " << self->settings.get ("smpRoot").toString() << "\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-drop-selftest.txt").replaceWithText (*rep);
+                juce::JUCEApplicationBase::quit();
             });
         });
     }
@@ -2342,7 +2420,7 @@ void MainComponent::auditionSampler (const juce::var& ch, std::optional<double> 
     engine.playClip (std::move (clip));
 }
 
-void MainComponent::addSampler (const juce::String& sid, const juce::String& name)
+void MainComponent::addSampler (const juce::String& sid, const juce::String& name, std::optional<int> root, bool quiet)
 {
     // B.addSampler
     juce::String id;
@@ -2360,6 +2438,8 @@ void MainComponent::addSampler (const juce::String& sid, const juce::String& nam
                 h = h * 31 + static_cast<uint32_t> (*p);
             js::set (c, "color", cols[h % 8]);
         }
+        if (root)
+            js::set (js::get (c, "smp"), "root", *root);
         js::get (S, "channels").getArray()->add (c);
         id = js::get (c, "id").toString();
         js::set (S, "sel", id);
@@ -2367,9 +2447,114 @@ void MainComponent::addSampler (const juce::String& sid, const juce::String& nam
     if (! workspace.layout().win ("rack").open)
         workspace.toggle ("rack");
     const auto c = model::chan (state.project(), id);
+    if (sid.isNotEmpty() && ! root)
+        autoRoot (id);
     if (sid.isNotEmpty() && ! live.isPlaying() && static_cast<bool> (settings.get ("audition")))
         auditionSampler (c);
-    toast.show (js::get (c, "name").toString() + (sid.isNotEmpty() ? " added as a sampler channel" : " added"), [this] { undo (false); });
+    if (! quiet)
+        toast.show (js::get (c, "name").toString() + (sid.isNotEmpty() ? " added as a sampler channel" : " added"), [this] { undo (false); });
+}
+
+void MainComponent::autoRoot (const juce::String& chId)
+{
+    if (! static_cast<bool> (settings.get ("smpRoot")))
+        return;
+    const auto smp = js::get (model::chan (state.project(), chId), "smp");
+    const auto sid = js::get (smp, "sid").toString();
+    if (sid.isEmpty())
+        return;
+    const double s0 = js::isNullish (js::get (smp, "s")) ? 0 : js::toNumber (js::get (smp, "s"));
+    const double e0 = js::isNullish (js::get (smp, "e")) ? 1 : js::toNumber (js::get (smp, "e"));
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, chId, sid, s0, e0]
+    {
+        const auto v = sampler::SampleStore::shared().find (sid);
+        const auto r = v != nullptr ? sampler::detectRoot (*v, s0, e0) : std::nullopt;
+        if (! r || r->conf <= .3)
+            return;
+        juce::MessageManager::callAsync ([self, chId, sid, r]
+        {
+            if (self == nullptr)
+                return;
+            // still the same channel with the same sound: part of adding it (no undo step of its own)
+            auto smp2 = js::get (model::chan (self->state.project(), chId), "smp");
+            if (js::get (smp2, "sid").toString() != sid)
+                return;
+            js::set (smp2, "root", r->root);
+            js::set (smp2, "fine", r->fine);
+            self->state.changed();
+        });
+    });
+}
+
+void MainComponent::useLibItem (const juce::String& itemId, const juce::String& chId)
+{
+    const auto* it = library.item (itemId);
+    if (it == nullptr)
+        return;
+    auto ch = model::chan (state.project(), chId);
+    if (! js::truthy (ch))
+    {
+        addSampler (it->sid, it->name);
+        return;
+    }
+    if (js::get (ch, "type").toString() == "vocal")
+    {
+        toast.show ("Vocal tracks play takes. Drop the sound on the channel rack instead.");
+        return;
+    }
+    state.commit();
+    const auto was = js::get (ch, "type").toString(), before = js::get (ch, "name").toString();
+    sampler::setSample (ch, it->sid, it->name, was == "sampler", {}, true, static_cast<double> (js::get (state.project(), "bpm")));
+    state.changed();
+    autoRoot (chId);
+    if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")))
+        auditionSampler (model::chan (state.project(), chId));
+    const auto now = js::get (ch, "name").toString();
+    toast.show (was == "sampler" ? (before == now && before != it->name ? now + " now plays " + it->name : it->name + " loaded")
+                                 : now + " is now a sampler playing " + it->name + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "its notes and mix stay",
+                [this] { undo (false); });
+}
+
+void MainComponent::dropLibItems (const juce::StringArray& ids, const juce::String& chId)
+{
+    // rack.js drop: onto a channel (the first; any more as new samplers), or each as a new sampler
+    std::vector<const model::SoundLibrary::Item*> its;
+    for (auto& id : ids)
+        if (const auto* it = library.item (id))
+            its.push_back (it);
+    if (its.empty())
+        return;
+    if (chId.isNotEmpty())
+    {
+        useLibItem (its[0]->id, chId);
+        for (size_t i = 1; i < its.size(); ++i)
+            addSampler (its[i]->sid, its[i]->name, {}, true);
+    }
+    else
+        for (size_t i = 0; i < its.size(); ++i)
+            addSampler (its[i]->sid, its[i]->name, {}, i + 1 < its.size());
+}
+
+void MainComponent::bounceSoundInto (const juce::String& soundId, const juce::String& chId)
+{
+    // sampler.js bounceInto: one of Beatbench's own sounds, rendered into this sampler (or a new one)
+    const auto* S = model::SoundCatalog::builtIn().find (soundId);
+    if (S == nullptr)
+        return;
+    const auto r = bounceSound (soundId, .6, {});
+    if (! r)
+        return;
+    auto ch = model::chan (state.project(), chId);
+    if (js::truthy (ch) && js::get (ch, "type").toString() != "vocal")
+    {
+        state.commit();
+        sampler::setSample (ch, r->first, S->name, true, r->second, true, static_cast<double> (js::get (state.project(), "bpm")));
+        state.changed();
+    }
+    else
+        addSampler (r->first, S->name, r->second, true);
+    toast.show (S->name + " sampled" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "it's in My sounds, Sampled from Beatbench", [this] { undo (false); });
 }
 
 std::optional<std::pair<juce::String, int>> MainComponent::bounceSound (const juce::String& type, double tone, const juce::String& name)

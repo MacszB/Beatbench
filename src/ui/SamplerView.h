@@ -14,7 +14,7 @@
 // little keyboard (the root note and the slices), and the settings in cards.
 namespace bb::ui
 {
-class SamplerView final : public juce::Component, private juce::Timer
+class SamplerView final : public juce::Component, public juce::DragAndDropTarget, private juce::Timer
 {
 public:
     SamplerView (model::ProjectState& state, model::SoundLibrary& library);
@@ -26,6 +26,14 @@ public:
     std::function<double()> playedSeconds;   // since the last note's clip started
     std::function<bool()> isNotePlaying;
     std::function<void()> onNewSampler;      // + Sampler
+    // sampler.js drop: a sound from My sounds onto this sampler, or one of Beatbench's sounds sampled into it
+    std::function<void (const juce::StringArray& libItemIds, const juce::String& channelId)> onDropLib;
+    std::function<void (const juce::String& soundId, const juce::String& channelId)> onDropSound;
+    bool isInterestedInDragSource (const SourceDetails&) override;
+    void itemDragEnter (const SourceDetails&) override { dropping = true; repaint(); }
+    void itemDragExit (const SourceDetails&) override { dropping = false; repaint(); }
+    void itemDropped (const SourceDetails&) override;
+    void paintOverChildren (juce::Graphics&) override;
     std::function<void (const juce::String& channelId)> onLoadFile, onBounce;
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     std::function<void (const juce::String& hint)> onHint;
@@ -56,6 +64,7 @@ private:
     friend class Row;
     void timerCallback() override;
     juce::var channel() const;
+    bool dropping = false;
     std::shared_ptr<const sampler::Sample> sample() const; // the view it plays
     double dur0() const;
     double regSec() const;

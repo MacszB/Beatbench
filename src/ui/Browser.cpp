@@ -499,6 +499,52 @@ void Browser::mouseDown (const juce::MouseEvent& e)
     }
 }
 
+void Browser::mouseDrag (const juce::MouseEvent& e)
+{
+    // drag a sound onto the channel rack or a channel (text/bb-snd), sounds from My sounds onto the rack,
+    // a channel or the sampler (text/bb-lib), or a pattern onto the playlist (text/bb-pat)
+    if (e.getDistanceFromDragStart() < 6 || e.mods.isPopupMenu())
+        return;
+    auto* dc = juce::DragAndDropContainer::findParentDragContainerFor (this);
+    if (dc == nullptr || dc->isDragAndDropActive())
+        return;
+    const int i = rowAt (e.getMouseDownY());
+    if (i < 0)
+        return;
+    const auto& r = rows[static_cast<size_t> (i)];
+    juce::String desc, label = r.text;
+    if (r.kind == Kind::sound)
+        desc = "snd:" + r.id;
+    else if (r.kind == Kind::pattern)
+        desc = "pat:" + r.id;
+    else if (r.kind == Kind::libItem && lib != nullptr)
+    {
+        if (! libSel.contains (r.id))
+            libSel = juce::StringArray (r.id);
+        desc = "lib:" + libSel.joinIntoString (",");
+        if (libSel.size() > 1)
+            label = juce::String (libSel.size()) + " sounds";
+    }
+    if (desc.isEmpty())
+        return;
+    // a small pill with the name under the pointer
+    const auto f = font (Face::interMedium, 12);
+    const int w = juce::GlyphArrangement::getStringWidthInt (f, label) + 22;
+    juce::Image img (juce::Image::ARGB, w, 22, true);
+    {
+        juce::Graphics g (img);
+        g.setColour (juce::Colour (0xee262b34));
+        g.fillRoundedRectangle (0, 0, static_cast<float> (w), 22, 6);
+        g.setColour (r.colour.isTransparent() ? colours::ink : r.colour);
+        g.fillEllipse (7, 8, 6, 6);
+        g.setColour (colours::ink);
+        g.setFont (f);
+        g.drawText (label, 17, 0, w - 19, 22, juce::Justification::centredLeft, true);
+    }
+    const juce::Point<int> offset (-8, -11);
+    dc->startDragging (desc, this, juce::ScaledImage (img), true, &offset);
+}
+
 void Browser::mouseDoubleClick (const juce::MouseEvent& e)
 {
     const int i = rowAt (e.y);

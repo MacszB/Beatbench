@@ -608,17 +608,117 @@ void ChannelRack::renameChannel (const juce::String& id)
     }), true);
 }
 
-void ChannelRack::changeSound (const juce::String& id, const juce::String& soundId)
+void ChannelRack::changeSound (const juce::String& id, const juce::String& soundId) { setSound (id, soundId); }
+
+void ChannelRack::setSound (const juce::String& id, const juce::String& soundId)
 {
-    // the channel keeps its steps, notes and mixer settings; its sound, name and colour change
-    state.commit();
+    // B.setSound: the channel keeps its steps, notes and mixer settings; its sound and colour change, and
+    // its name when it was the old sound's (or the sampler's)
+    const auto* S = model::SoundCatalog::builtIn().find (soundId);
     auto ch = model::chan (state.project(), id);
-    const auto fresh = model::mkCh (soundId);
-    for (auto* k : { "type", "name", "color" })
-        js::set (ch, k, js::get (fresh, k));
+    const auto type = js::get (ch, "type").toString();
+    if (S == nullptr || ! js::truthy (ch) || type == soundId || type == "vocal")
+        return;
+    state.commit();
+    const auto* old = model::SoundCatalog::builtIn().find (type);
+    const auto name = js::get (ch, "name").toString();
+    const auto smp = js::get (ch, "smp");
+    const bool was = type == "sampler" && smp.isObject();
+    if (was ? name == js::get (smp, "name").toString() || name == "Sampler" || (name.startsWith ("Sampler ") && name.length() > 8 && name.substring (8).containsOnly ("0123456789")) : old == nullptr || name == old->name)
+        js::set (ch, "name", S->name);
+    js::set (ch, "type", soundId);
+    js::set (ch, "color", S->color);
+    if (auto* o = ch.getDynamicObject())
+        o->removeProperty ("smp");
     state.changed();
     if (onAudition)
         onAudition (ch);
+}
+
+void ChannelRack::addChannelOf (const juce::String& soundId)
+{
+    // B.addChannel
+    if (model::SoundCatalog::builtIn().find (soundId) == nullptr)
+        return;
+    state.commit();
+    auto ch = model::mkCh (soundId);
+    js::get (state.project(), "channels").getArray()->add (ch);
+    js::set (state.project(), "sel", js::get (ch, "id"));
+    state.changed();
+    if (onAudition)
+        onAudition (ch);
+    if (onToast)
+        onToast (js::get (ch, "name").toString() + " added");
+}
+
+bool ChannelRack::isInterestedInDragSource (const SourceDetails& d)
+{
+    const auto s = d.description.toString();
+    return s.startsWith ("snd:") || s.startsWith ("lib:");
+}
+
+void ChannelRack::itemDragMove (const SourceDetails& d)
+{
+    const int r = hitRow (d.localPosition);
+    if (r != dropRow)
+    {
+        dropRow = r;
+        repaint();
+    }
+}
+
+void ChannelRack::itemDragExit (const SourceDetails&)
+{
+    dropRow = -2;
+    repaint();
+}
+
+void ChannelRack::itemDropped (const SourceDetails& d)
+{
+    dropRow = -2;
+    repaint();
+    const int r = hitRow (d.localPosition);
+    const auto ch = r >= 0 && r < static_cast<int> (rows.size()) ? model::chan (state.project(), rows[static_cast<size_t> (r)].id) : juce::var();
+    const bool onChannel = js::truthy (ch) && js::get (ch, "type").toString() != "vocal";
+    const auto s = d.description.toString();
+    if (s.startsWith ("lib:"))
+    {
+        // rack.js: onto a channel (it becomes a sampler with that sound, any more as new samplers), or each as a new sampler
+        if (onDropLib)
+            onDropLib (juce::StringArray::fromTokens (s.substring (4), ",", {}), onChannel ? js::get (ch, "id").toString() : juce::String());
+        return;
+    }
+    const auto snd = s.substring (4);
+    const auto* S = model::SoundCatalog::builtIn().find (snd);
+    if (S == nullptr)
+        return;
+    if (onChannel)
+    {
+        setSound (js::get (ch, "id").toString(), snd);
+        if (onToast)
+            onToast (js::get (model::chan (state.project(), js::get (ch, "id").toString()), "name").toString() + " now plays " + S->name);
+    }
+    else
+        addChannelOf (snd);
+}
+
+void ChannelRack::paintOverChildren (juce::Graphics& g)
+{
+    if (dropRow == -2)
+        return;
+    const auto mint = juce::Colour (0xff52e0c4);
+    if (dropRow >= 0)
+    {
+        g.setColour (mint.withAlpha (.12f));
+        g.fillRect (rowBounds (dropRow));
+        g.setColour (mint);
+        g.drawRect (rowBounds (dropRow).reduced (1), 2);
+    }
+    else
+    {
+        g.setColour (mint.withAlpha (.6f));
+        g.drawRect (getLocalBounds().withTrimmedTop (barHeight).reduced (2), 2);
+    }
 }
 
 void ChannelRack::cloneChannel (const juce::String& id)

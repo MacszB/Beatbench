@@ -12,7 +12,7 @@
 // scrolling over a lit step changes its velocity). Every edit is one undo step.
 namespace bb::ui
 {
-class ChannelRack final : public juce::Component
+class ChannelRack final : public juce::Component, public juce::DragAndDropTarget
 {
 public:
     explicit ChannelRack (model::ProjectState& state);
@@ -20,6 +20,18 @@ public:
     std::function<void (const juce::String& hint)> onHint;
     std::function<void (const juce::String& text)> onToast;
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
+    // sounds from My sounds dropped: onto a channel (its id), or on empty space ("")
+    std::function<void (const juce::StringArray& libItemIds, const juce::String& channelId)> onDropLib;
+    // B.setSound: the channel plays another built-in sound (keeps its steps, notes and mix)
+    void setSound (const juce::String& channelId, const juce::String& soundId);
+    void addChannelOf (const juce::String& soundId); // B.addChannel
+
+    // drops from the browser: a sound swaps a channel's sound or adds a channel; My sounds likewise
+    bool isInterestedInDragSource (const SourceDetails&) override;
+    void itemDragMove (const SourceDetails&) override;
+    void itemDragExit (const SourceDetails&) override;
+    void itemDropped (const SourceDetails&) override;
+    void paintOverChildren (juce::Graphics&) override;
     void refresh(); // after any change to the project
 
     void paint (juce::Graphics&) override;
@@ -73,6 +85,7 @@ private:
     std::vector<Row> rows;
     juce::TextButton prevPat { "<" }, nextPat { ">" }, patName, newPat { "New" }, addChannel { "+ Add channel" };
     int scrollY = 0;
+    int dropRow = -2; // a drag over the rack: the row under it, -1 for empty space, -2 for none
     // painting steps
     int paintRow = -1;
     double paintValue = 0;

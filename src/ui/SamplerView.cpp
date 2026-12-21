@@ -2027,4 +2027,35 @@ void SamplerView::resized()
     }
     cards.setSize (W, *std::max_element (colY.begin(), colY.end()));
 }
+bool SamplerView::isInterestedInDragSource (const SourceDetails& d)
+{
+    const auto s = d.description.toString();
+    return s.startsWith ("lib:") || s.startsWith ("snd:");
+}
+
+void SamplerView::itemDropped (const SourceDetails& d)
+{
+    dropping = false;
+    repaint();
+    const auto s = d.description.toString();
+    const auto chId = js::get (channel(), "id").toString();
+    if (s.startsWith ("lib:"))
+    {
+        // only the first: it goes onto this sampler
+        if (onDropLib)
+            onDropLib (juce::StringArray (juce::StringArray::fromTokens (s.substring (4), ",", {})[0]), chId);
+    }
+    else if (onDropSound)
+        onDropSound (s.substring (4), chId);
+}
+
+void SamplerView::paintOverChildren (juce::Graphics& g)
+{
+    if (! dropping)
+        return;
+    g.setColour (juce::Colour (0xff52e0c4).withAlpha (.08f));
+    g.fillRect (getLocalBounds());
+    g.setColour (juce::Colour (0xff52e0c4));
+    g.drawRect (getLocalBounds().reduced (2), 2);
+}
 } // namespace bb::ui
