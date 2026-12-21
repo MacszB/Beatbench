@@ -11,7 +11,14 @@ class BeatbenchApplication final : public juce::JUCEApplication
 public:
     const juce::String getApplicationName() override { return "Beatbench"; }
     const juce::String getApplicationVersion() override { return BB_VERSION_STRING; }
-    bool moreThanOneInstanceAllowed() override { return false; }
+    bool moreThanOneInstanceAllowed() override
+    {
+        // one Beatbench at a time, except the self-tests: they run beside yours and never touch its window
+        for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
+            if (arg.endsWith ("-selftest"))
+                return true;
+        return false;
+    }
 
     void initialise (const juce::String&) override
     {

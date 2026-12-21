@@ -219,7 +219,10 @@ void ChannelRack::resized()
         const auto r = rowBounds (static_cast<int> (i));
         rows[i].pan->setBounds (r.withX (padX + ledW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
         rows[i].vol->setBounds (r.withX (padX + ledW + gap + knobW + gap).withWidth (knobW).withSizeKeepingCentre (knobW, knobW));
-        const bool visible = r.getY() >= barHeight - 4 && r.getBottom() <= getHeight() + rowHeight;
+        // a row's knobs show only when they fit between the bar and the inspector (they are components,
+        // so the painted rows' clipping doesn't reach them)
+        const auto k = rows[i].pan->getBounds();
+        const bool visible = k.getY() >= barHeight && k.getBottom() <= getHeight() - inspHeight;
         rows[i].pan->setVisible (visible);
         rows[i].vol->setVisible (visible);
     }
@@ -482,8 +485,14 @@ void ChannelRack::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWh
         }
     }
     // otherwise scroll the rows
-    const int content = static_cast<int> (rows.size()) * rowHeight + barHeight + 12;
-    scrollY = juce::jlimit (0, std::max (0, content - getHeight()), scrollY - juce::roundToInt (w.deltaY * 120));
+    scrollRows (-juce::roundToInt (w.deltaY * 120));
+}
+
+void ChannelRack::scrollRows (int px)
+{
+    // (the inspector bar covers the bottom: the last row scrolls up above it)
+    const int content = static_cast<int> (rows.size()) * rowHeight + barHeight + 12 + inspHeight;
+    scrollY = juce::jlimit (0, std::max (0, content - getHeight()), scrollY + px);
     resized();
     repaint();
 }

@@ -1398,6 +1398,33 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --rackscroll-selftest: 14 channels in a short rack scrolled to the end; a picture to
+    // %TEMP%\beatbench-rackscroll.png (the last row above the inspector, no knobs over it)
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--rackscroll-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->workspace.layout().win ("rack").open)
+                self->workspace.toggle ("rack");
+            self->edit ([] (juce::var& S)
+            {
+                auto* chans = js::get (S, "channels").getArray();
+                while (chans->size() < 14)
+                    chans->add (model::mkCh ("lead"));
+            });
+            self->rack.setSize (self->rack.getWidth(), 420);
+            self->rack.scrollRows (100000);
+            juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackscroll.png"));
+            out.setPosition (0);
+            out.truncate();
+            juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), out);
+            out.flush();
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --drop-selftest: what the browser's drags do when they land (no mouse: the drop
     // handlers are called as JUCE would): a sound on empty rack space and on a channel; a sound from My
     // sounds (a 220 Hz tone, in the self-test's own My sounds) on the rack and on a channel, with "Find

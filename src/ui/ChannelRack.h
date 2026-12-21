@@ -48,6 +48,7 @@ public:
     static constexpr int rowHeight = 36, barHeight = 44;
 
     void deleteChannel (const juce::String& id); // rack.js delCh
+    void scrollRows (int px); // down by px (the wheel; the self-test)
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }
 
