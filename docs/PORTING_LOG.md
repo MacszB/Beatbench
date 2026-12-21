@@ -573,9 +573,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
           - 2026-12-21: the user confirmed the laptop's built-in mic now records cleanly (the mic-array fix).
           - **Phase 8 gate passed** (2026-12-21): a clean install on the user's laptop runs the demo, records,
             exports and reopens a saved project ("All of it worked").
-          - NEXT: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
-            built-in mic; then finish the gate checks (demo, record, export, save + reopen). Rerun the [perf]
-            test on a quiet PC.
+          - Still to do: rerun the [perf] test on a quiet PC.
+
+- **Phase 9: VST3 plugin hosting** (plan: heading `mpdn4es4nd9.65413`, checklist `.65810`; DECISIONS.md:
+  instruments and effects, safe scanning). Tasks: scanning in a helper process; instrument channels;
+  effect slots with latency compensation; projects and export; automation and MIDI learn; tests with
+  plugins built in the repo (a test instrument, a test effect, one that crashes on load).
+  - NEXT: JUCE_PLUGINHOST_VST3=1; the test plugins (juce_add_plugin, VST3, not shipped); the scanner
+    (Beatbench.exe --scan-plugin <path> in a child process, plugins.json, Settings > Plugins).
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
