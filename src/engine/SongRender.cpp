@@ -143,6 +143,15 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
             a.strip->input.r[i] += mono[i];
         }
     }
+    // plug-in parameters whose lane points are due in this quantum
+    {
+        const double end = t0 + n * dt;
+        size_t k = 0;
+        for (; k < paramChanges.size() && paramChanges[k].t < end; ++k)
+            paramChanges[k].p->setValue (paramChanges[k].v);
+        if (k > 0)
+            paramChanges.erase (paramChanges.begin(), paramChanges.begin() + static_cast<std::ptrdiff_t> (k));
+    }
     // VST3 instruments: each plays its MIDI for this quantum into its strip
     if (plugins != nullptr)
         for (auto& [id, pv] : *plugins)
@@ -358,6 +367,25 @@ void VoiceMixer::liveOff (juce::uint32 key, double at)
             }
             s.note.end = at + s.rel;
         }
+}
+
+void VoiceMixer::pluginParam (const juce::String& strip, const juce::String& slot, int index, double value, double t)
+{
+    juce::AudioProcessor* proc = nullptr;
+    if (slot == "inst")
+    {
+        if (auto* pv = pluginOf (strip))
+            proc = &pv->instance();
+    }
+    else if (auto* fx = mixer.findFx (strip == "g" ? juce::String ("master") : strip, slot))
+        proc = &fx->instance();
+    if (proc == nullptr)
+        return;
+    const auto& ps = proc->getParameters();
+    if (index < 0 || index >= ps.size())
+        return;
+    auto it = std::upper_bound (paramChanges.begin(), paramChanges.end(), t, [] (double x, const ParamChange& c) { return x < c.t; });
+    paramChanges.insert (it, { t, ps[index], static_cast<float> (value) });
 }
 
 PluginVoice* VoiceMixer::pluginOf (const juce::String& id) const

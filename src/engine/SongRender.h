@@ -58,12 +58,14 @@ public:
 
     void setProject (const juce::var& project) { S = project; }
     // VST3 instruments on channels (Phase 9): their notes go to them as MIDI, and they play into their strips
-    void setPlugins (std::shared_ptr<const PluginVoices> p) { plugins = std::move (p); }
+    void setPlugins (std::shared_ptr<const PluginVoices> p) { plugins = std::move (p); paramChanges.clear(); }
+    void dropParamChanges() noexcept { paramChanges.clear(); } // (the effects were replaced)
 
     // ScheduleTarget: params, drives and ducks go to the mixer; notes are kept in time order.
     void trigger (const NoteTrigger& note) override;
     void setParam (const juce::String& id, Param which, double value, double t, double tc) override { mixer.setParam (id, which, value, t, tc); }
     void setDrive (const juce::String& id, double d) override { mixer.setDrive (id, d); }
+    void pluginParam (const juce::String& strip, const juce::String& slot, int index, double value, double t) override;
     void duck (const juce::String& id, double t, double amount, double release) override { mixer.duck (id, t, amount, release); }
     void ascHit (double t, double v, bool fixed) override { mixer.ascHit (t, v, fixed); }
     void click (double t, bool accent) override; // audio.js click: into the master
@@ -118,6 +120,8 @@ private:
     const model::SoundCatalog& sounds;
     juce::var S;
     std::shared_ptr<const PluginVoices> plugins;
+    struct ParamChange { double t; juce::AudioProcessorParameter* p; float v; };
+    std::vector<ParamChange> paramChanges; // in time order
     PluginVoice* pluginOf (const juce::String& channelId) const;
     std::vector<NoteTrigger> pending; // sorted by time once scheduling is done
     size_t next = 0;

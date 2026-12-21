@@ -158,6 +158,13 @@ juce::String paramName (const juce::String& k)
 juce::String autoName (const juce::var& S, const juce::var& a)
 {
     const auto ch = js::get (a, "ch").toString(), k = js::get (a, "k").toString();
+    if (k.startsWith ("plug:"))
+    {
+        // a VST3 parameter: named when the lane was made (the plug-in knows its names, the project doesn't)
+        const auto c = chan (S, ch);
+        return (ch == "g" ? juce::String ("Master") : js::truthy (c) ? js::get (c, "name").toString() : juce::String ("?")) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "))
+             + js::get (a, "name").toString();
+    }
     if (ch == "g")
         return k == "master" ? juce::String ("Master") + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "Volume" : paramName (k);
     const auto c = chan (S, ch);

@@ -488,6 +488,19 @@ bool Mixer::ascNowAt (double t, double& phase, double& lvl) const noexcept
     return false;
 }
 
+PluginFx* Mixer::findFx (const juce::String& strip, const juce::String& uid) const noexcept
+{
+    if (fxChains == nullptr)
+        return nullptr;
+    auto it = fxChains->find (strip);
+    if (it == fxChains->end())
+        return nullptr;
+    for (auto& s : it->second.slots)
+        if (s->uid == uid)
+            return s.get();
+    return nullptr;
+}
+
 void Mixer::setAscBypass (bool on)
 {
     ascBypassed = on;

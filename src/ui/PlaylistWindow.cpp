@@ -167,6 +167,8 @@ void PlaylistWindow::addAutomation()
     }
     m.addItem ("Master volume", [this] { addLane ("g", "master"); });
     m.addItem ("Sidechain depth", [this] { addLane ("g", "ascamt"); });
+    if (extendAutoMenu)
+        extendAutoMenu (m, js::truthy (ch) ? js::get (ch, "id").toString() : juce::String());
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&automation));
 }
 

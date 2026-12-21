@@ -134,6 +134,7 @@ public:
     // over the app's map); the snapshot is kept until the next one.
     void setFx (std::shared_ptr<const FxChains> chains) { fxChains = std::move (chains); }
     int fxLatency() const noexcept { return fxMax; } // the most any strip's effects delay it
+    PluginFx* findFx (const juce::String& strip, const juce::String& uid) const noexcept; // strip: a channel id or "master"
     // the latest dip at time t (not after it ended): its phase 0..1 and level; false when none
     bool ascNowAt (double t, double& phase, double& lvl) const noexcept;
     // a vocal track's live chain (audio.js vchain), made in sync; null for other channels

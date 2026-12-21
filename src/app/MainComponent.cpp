@@ -2,6 +2,7 @@
 
 #include "engine/DemoVocal.h"
 #include "engine/PartPreview.h"
+#include "model/Lookup.h"
 #include "model/VocalPresets.h"
 
 #include "engine/RenderOne.h"
@@ -286,6 +287,46 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     rack.onShowPlugin = [this] (const juce::String& chId) { showPluginWindow (chId); };
     mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
+    rack.extendChannelMenu = [this] (juce::PopupMenu& m, const juce::String& chId)
+    {
+        if (auto* p = pluginFor (chId, "inst"))
+        {
+            juce::PopupMenu learn;
+            paramMenu (learn, *p, [this, chId] (int k, const juce::String& n, float) { learnPluginParam (chId, "inst", k, n); });
+            m.addSubMenu ("MIDI learn a parameter", learn);
+        }
+    };
+    playlistWindow.extendAutoMenu = [this] (juce::PopupMenu& m, const juce::String& chId)
+    {
+        // the plug-ins' parameters: the selected channel's instrument and effects, and the master's effects
+        const auto lanes = [this] (juce::PopupMenu& into, const juce::String& strip, const juce::String& slot)
+        {
+            if (auto* p = pluginFor (strip, slot))
+                paramMenu (into, *p, [this, strip, slot] (int k, const juce::String& n, float v) { addPluginLane (strip, slot, k, n, v); });
+        };
+        bool any = false;
+        const auto sep = [&] { if (! any) m.addSeparator(); any = true; };
+        const auto ch = model::chan (state.project(), chId);
+        if (js::get (ch, "type").toString() == "vst3" && pluginFor (chId, "inst") != nullptr)
+        {
+            juce::PopupMenu sub;
+            lanes (sub, chId, "inst");
+            sep();
+            m.addSubMenu (js::get (ch, "name").toString() + ": the plug-in", sub);
+        }
+        for (auto& [strip, list] : std::vector<std::pair<juce::String, juce::var>> { { chId, js::get (ch, "fx") }, { "g", js::get (state.project(), "masterFx") } })
+            if (auto* a = list.getArray())
+                for (auto& slot : *a)
+                {
+                    const auto uid = js::get (slot, "uid").toString();
+                    if (pluginFor (strip, uid) == nullptr)
+                        continue;
+                    juce::PopupMenu sub;
+                    lanes (sub, strip, uid);
+                    sep();
+                    m.addSubMenu ((strip == "g" ? juce::String ("Master") : js::get (ch, "name").toString()) + " effect: " + js::get (slot, "name").toString(), sub);
+                }
+    };
     rack.extendAddMenu = [this] (juce::PopupMenu& m)
     {
         // the VST3 instruments found (Settings > Plug-ins scans for them)
@@ -1262,6 +1303,30 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         *rep << "export: " << (err.isEmpty() ? "written" : err) << ", " << juce::String (secs, 2) << " s, peak " << juce::String (peak, 3)
                              << " (" << (rp.first != nullptr ? rp.first->size() : 0) << " instrument, " << (rp.second != nullptr ? rp.second->size() : 0) << " strips with effects)\n";
                     }
+                    // a lane for the synth's Level, and MIDI learn for it (a made-up controller, CC 21)
+                    const auto chSel = js::get (self->state.project(), "sel").toString();
+                    const int lanes0 = js::get (self->state.project(), "autos").size();
+                    self->addPluginLane (chSel, "inst", 0, "Level", .75f);
+                    *rep << "lane: " << lanes0 << " -> " << js::get (self->state.project(), "autos").size() << " ("
+                         << model::autoName (self->state.project(), js::get (self->state.project(), "autos")[js::get (self->state.project(), "autos").size() - 1]) << ")\n";
+                    self->learnPluginParam (chSel, "inst", 0, "Level");
+                    const auto now = juce::Time::getMillisecondCounterHiRes();
+                    self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::controllerEvent (1, 21, 10), now);
+                    self->handleControls (self->liveMidi.takeControls()); // (the timer would)
+                    auto* level = self->pluginFor (chSel, "inst")->getParameters()[0];
+                    const auto before = level->getCurrentValueAsText();
+                    self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::controllerEvent (1, 21, 20), now + 10);
+                    self->handleControls (self->liveMidi.takeControls());
+                    const auto low = level->getCurrentValueAsText(); // the knob is far below: soft takeover waits
+                    for (int v : { 96, 110, 127 })
+                    {
+                        self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::controllerEvent (1, 21, v), now + 20 + v);
+                        self->handleControls (self->liveMidi.takeControls());
+                    }
+                    *rep << "MIDI learn: " << self->midiMaps.size() << " mapping(s), the last for " << midi::label (self->state.project(), self->midiMaps.back().target)
+                         << "; Level " << before << " -> " << low << " (knob low) -> " << level->getCurrentValueAsText() << " (knob up)\n";
+                    self->midiMaps.pop_back(); // the self-test's own mapping goes, and your saved mappings are put back
+                    self->saveMidiMaps();
                     // a plug-in this computer doesn't have: the channel stays, silent, its state kept
                     {
                         auto ch = model::chan (self->state.project(), js::get (self->state.project(), "sel").toString());
@@ -2362,6 +2427,20 @@ void MainComponent::handleControls (const std::vector<midi::LiveMidiInput::Contr
             if (m.note != c.note || m.number != c.number || (m.channel != 0 && m.channel != c.channel) || (m.device.isNotEmpty() && m.device != c.deviceName))
                 continue;
             mapped = true;
+            if (m.target.startsWith ("plug:"))
+            {
+                // a plug-in parameter: the knob drives it directly (it is part of the plug-in's state)
+                const auto parts = juce::StringArray::fromTokens (m.target, ":", "");
+                auto* p = pluginFor (parts[1], parts[2]);
+                const int k = parts[3].getIntValue();
+                if (p != nullptr && k >= 0 && k < p->getParameters().size())
+                {
+                    auto* q = p->getParameters()[k];
+                    if (const auto nv = midi::move (m, q->getValue(), c.value))
+                        q->setValueNotifyingHost (static_cast<float> (*nv));
+                }
+                continue;
+            }
             const double v = c.note ? (c.value > 0 ? 1.0 : 0.0) : c.value / 127.0;
             const bool pressed = v >= .5 && m.last < .5, released = v < .5 && m.last >= .5;
             if (midi::isButton (m.target) || m.mode == "toggle" || m.mode == "momentary")
@@ -4110,6 +4189,7 @@ std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const eng
                     {
                         auto f = std::make_shared<engine::PluginFx> (std::move (inst));
                         f->bypass = js::truthy (js::get (slot, "bypass"));
+                        f->uid = js::get (slot, "uid").toString();
                         (*fx)[id].slots.push_back (f);
                     }
         }
@@ -4119,6 +4199,7 @@ std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const eng
             {
                 auto f = std::make_shared<engine::PluginFx> (std::move (inst));
                 f->bypass = js::truthy (js::get (slot, "bypass"));
+                f->uid = js::get (slot, "uid").toString();
                 fx->operator[] ("master").slots.push_back (f);
             }
     return { voices->empty() ? nullptr : voices, fx->empty() ? nullptr : fx };
@@ -4170,6 +4251,7 @@ void MainComponent::syncFx (bool rateChanged)
                 fx = std::make_shared<engine::PluginFx> (std::move (inst));
             }
             fx->bypass = js::truthy (js::get (slot, "bypass"));
+            fx->uid = uid;
             keep[uid] = fx;
             (*chains)[id].slots.push_back (fx);
         }
@@ -4204,6 +4286,78 @@ void MainComponent::addEffect (const juce::String& stripId, const juce::String& 
         list.getArray()->add (slot);
     });
     toast.show (desc->name + " added to " + (stripId == "master" ? juce::String ("the master") : js::get (model::chan (state.project(), stripId), "name").toString()), [this] { undo (false); });
+}
+
+void MainComponent::paramMenu (juce::PopupMenu& into, juce::AudioProcessor& p, const std::function<void (int, const juce::String&, float)>& pick)
+{
+    // the parameters that can be automated, 32 to a submenu when there are many
+    std::vector<int> idx;
+    const auto& ps = p.getParameters();
+    for (int i = 0; i < ps.size(); ++i)
+        if (ps[i]->isAutomatable())
+            idx.push_back (i);
+    const auto add = [&] (juce::PopupMenu& m, size_t from, size_t to)
+    {
+        for (auto k = from; k < to; ++k)
+        {
+            auto* q = ps[idx[k]];
+            m.addItem (q->getName (60), [pick, i = idx[k], n = q->getName (60), v = q->getValue()] { pick (i, n, v); });
+        }
+    };
+    if (idx.size() <= 32)
+        add (into, 0, idx.size());
+    else
+        for (size_t g = 0; g < idx.size(); g += 32)
+        {
+            juce::PopupMenu sub;
+            const auto e = std::min (idx.size(), g + 32);
+            add (sub, g, e);
+            into.addSubMenu (ps[idx[g]]->getName (24) + " ... " + ps[idx[e - 1]]->getName (24), sub);
+        }
+    if (idx.empty())
+        into.addItem ("(no parameters to automate)", false, false, [] {});
+}
+
+juce::AudioProcessor* MainComponent::pluginFor (const juce::String& strip, const juce::String& slot)
+{
+    if (slot == "inst")
+    {
+        auto it = pluginVoices.find (strip);
+        return it != pluginVoices.end() ? &it->second->instance() : nullptr;
+    }
+    auto it = fxSlots.find (slot);
+    return it != fxSlots.end() ? &it->second->instance() : nullptr;
+}
+
+void MainComponent::addPluginLane (const juce::String& strip, const juce::String& slot, int index, const juce::String& name, float value)
+{
+    // a lane from the parameter's value now, flat over the song (as shell.js addAuto)
+    auto& S = state.project();
+    const auto k = "plug:" + slot + ":" + juce::String (index);
+    if (auto* autos = js::get (S, "autos").getArray())
+        for (auto& a : *autos)
+            if (js::get (a, "ch").toString() == strip && js::get (a, "k").toString() == k)
+            {
+                toast.show ("Already automated: " + model::autoName (S, a));
+                return;
+            }
+    juce::var lane;
+    edit ([&] (juce::var& P)
+    {
+        if (! js::get (P, "autos").isArray())
+            js::set (P, "autos", juce::Array<juce::var>());
+        lane = js::obj ({ { "id", model::nid() }, { "ch", strip }, { "k", k }, { "name", name },
+                          { "pts", juce::Array<juce::var> { js::obj ({ { "s", 0.0 }, { "v", value } }), js::obj ({ { "s", model::songLen (P) }, { "v", value } }) } } });
+        js::get (P, "autos").getArray()->add (lane);
+    });
+    toast.show ("Automation lane added: " + model::autoName (state.project(), lane) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "click the lane to add points");
+}
+
+void MainComponent::learnPluginParam (const juce::String& strip, const juce::String& slot, int index, const juce::String& name)
+{
+    learnTarget = "plug:" + strip + ":" + slot + ":" + juce::String (index) + ":" + name.replace (":", " ");
+    liveMidi.setLearning (true);
+    toast.show ("MIDI learn: move a knob on your controller for " + midi::label (state.project(), learnTarget) + " (Escape cancels)");
 }
 
 void MainComponent::effectMenu (const juce::String& stripId, juce::Component* near)
@@ -4260,6 +4414,12 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
             w->setVisible (true);
             pluginWindows[key] = std::move (w);
         });
+        if (here)
+        {
+            juce::PopupMenu learn;
+            paramMenu (learn, fxSlots[uid]->instance(), [this, stripId, uid] (int k, const juce::String& pn, float) { learnPluginParam (stripId == "master" ? juce::String ("g") : stripId, uid, k, pn); });
+            sub.addSubMenu ("MIDI learn a parameter", learn);
+        }
         sub.addItem (off ? "Switch on" : "Bypass", [change, i] { change ([i] (auto& a) { js::set (a.getReference (i), "bypass", ! js::truthy (js::get (a[i], "bypass"))); }); });
         sub.addItem ("Move up", i > 0, false, [change, i] { change ([i] (auto& a) { a.swap (i, i - 1); }); });
         sub.addItem ("Move down", i + 1 < n, false, [change, i] { change ([i] (auto& a) { a.swap (i, i + 1); }); });

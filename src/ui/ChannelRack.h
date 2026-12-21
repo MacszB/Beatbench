@@ -22,6 +22,7 @@ public:
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
     std::function<void (juce::PopupMenu&)> extendAddMenu;                // + Add channel: the plug-ins
+    std::function<void (juce::PopupMenu&, const juce::String& channelId)> extendChannelMenu; // a VST3 channel's extras
     // sounds from My sounds dropped: onto a channel (its id), or on empty space ("")
     std::function<void (const juce::StringArray& libItemIds, const juce::String& channelId)> onDropLib;
     // B.setSound: the channel plays another built-in sound (keeps its steps, notes and mix)

@@ -170,6 +170,13 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
 void Scheduler::applyAuto (const juce::var& a, double v, double t, ScheduleTarget& target)
 {
     const auto k = get (a, "k").toString();
+    if (k.startsWith ("plug:"))
+    {
+        // plug:<slot>:<index>
+        target.pluginParam (get (a, "ch").toString(), k.fromFirstOccurrenceOf (":", false, false).upToFirstOccurrenceOf (":", false, false),
+                            k.fromLastOccurrenceOf (":", false, false).getIntValue(), juce::jlimit (0.0, 1.0, v), t);
+        return;
+    }
     const auto [lo, hi] = model::paramRange (k);
     const double val = lo + v * (hi - lo);
     using P = ScheduleTarget::Param;

@@ -15,6 +15,7 @@ class PluginFx
 {
 public:
     explicit PluginFx (std::unique_ptr<juce::AudioPluginInstance> inst);
+    juce::String uid; // the slot it is in (automation lanes name it)
     juce::AudioPluginInstance& instance() noexcept { return *plugin; }
     std::atomic<bool> bypass { false }; // the slot's switch: the dry sound, still delayed by the latency, so nothing shifts
     int latency() const noexcept { return plugin->getLatencySamples(); }

@@ -235,6 +235,11 @@ private:
     std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const engine::FxChains>> makeRenderPlugins (double sampleRate);
     void addEffect (const juce::String& stripId, const juce::String& pluginId); // a channel id, or "master"
     void effectMenu (const juce::String& stripId, juce::Component* near);
+    // plug-in parameters: a menu of them (in groups), a lane for one, MIDI learn for one
+    static void paramMenu (juce::PopupMenu& into, juce::AudioProcessor& p, const std::function<void (int index, const juce::String& name, float value)>& pick);
+    void addPluginLane (const juce::String& strip, const juce::String& slot, int index, const juce::String& name, float value);
+    void learnPluginParam (const juce::String& strip, const juce::String& slot, int index, const juce::String& name);
+    juce::AudioProcessor* pluginFor (const juce::String& strip, const juce::String& slot); // strip: a channel id or "g"
     void showPluginWindow (const juce::String& channelId);
     std::map<juce::String, std::unique_ptr<juce::DocumentWindow>> pluginWindows;
     ui::SamplerView samplerView { state, library };

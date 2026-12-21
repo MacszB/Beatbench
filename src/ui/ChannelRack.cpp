@@ -555,7 +555,11 @@ void ChannelRack::channelMenu (int r)
     if (type == "sampler")
         m.addItem ("Open in the sampler", [this, id] { if (onOpenSampler) onOpenSampler (id); });
     else if (type == "vst3")
+    {
         m.addItem ("Show the plug-in's window", [this, id] { if (onShowPlugin) onShowPlugin (id); });
+        if (extendChannelMenu)
+            extendChannelMenu (m, id);
+    }
     else if (type != "vocal")
         m.addItem ("Sample this sound", [this, id] { if (onSampleChannel) onSampleChannel (id); });
     const auto& cat = model::SoundCatalog::builtIn();

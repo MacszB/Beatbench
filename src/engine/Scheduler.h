@@ -37,6 +37,12 @@ public:
     virtual void trigger (const NoteTrigger& note) = 0;
     virtual void setParam (const juce::String& channelId, Param which, double value, double t, double timeConstant) = 0; // "g": master
     virtual void setDrive (const juce::String& channelId, double drive) = 0;
+    // a VST3 parameter's lane (Phase 9): strip = channel id or "g"; slot = "inst" or an effect slot's uid;
+    // value 0..1 (the plug-in's own), at time t
+    virtual void pluginParam (const juce::String& strip, const juce::String& slot, int index, double value, double t)
+    {
+        juce::ignoreUnused (strip, slot, index, value, t);
+    }
     virtual void duck (const juce::String& channelId, double t, double amount, double release) = 0; // audio.js env(), 'manual'
     virtual void audioClip (const juce::var& clip, double pos, double nextT, double stepSeconds) { juce::ignoreUnused (clip, pos, nextT, stepSeconds); }
     // audio.js ascHit: the automatic sidechain dips from t (fixed: the level is v, from the rhythm grid)

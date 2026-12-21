@@ -102,6 +102,17 @@ loop into slices that play from the piano roll.
   cancels). Knobs take over softly (nothing jumps); endless encoders, toggle and momentary buttons are
   set per mapping in the MIDI panel, which lists every mapping. **Forget MIDI** removes one.
 
+## VST3 plug-ins
+
+- **Finding them:** Settings > Plug-ins scans the usual VST3 folders and any you add. Each plug-in is loaded
+  on its own first, so one that crashes is only marked broken.
+- **Instruments:** + Add channel > Plug-ins. The channel plays from steps, the piano roll and MIDI keyboards;
+  right-click it to open the plug-in's window or to MIDI-learn one of its parameters.
+- **Effects:** select a strip (or the master) in the mixer and press **Plug-in effects** to add, bypass,
+  reorder or remove effects and open their windows. Strips stay in time even when an effect delays its sound.
+- **Automation:** + Automation in the playlist lists the plug-ins' parameters. Plug-ins and their settings
+  are saved in the project and included in exports.
+
 ## Assistant
 
 Ask where something is, or for ideas such as “make a house beat” or “chords in D minor”. Every change it

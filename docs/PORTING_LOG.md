@@ -616,7 +616,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     Checked: playback (master meter, mixer closed: it reads the same meter) 0.360 vs the export's steady
     0.348; the export's 0.495 peak is the master glue's attack in its first 30 ms (an export starts with
     it at rest; a control without plug-ins shows the same, 0.793 vs 0.866, --vst3-selftest <dir> --control).
-  - NEXT (5) automation lanes and MIDI learn for plug-in parameters.
+  - DONE (5) automation and MIDI learn: a lane {ch (channel id or g), k "plug:<inst | slot uid>:<index>",
+    name (the parameter's, from the plug-in)} holds the plug-in's own 0..1 value; Scheduler::applyAuto calls
+    ScheduleTarget::pluginParam; VoiceMixer queues it and sets the parameter in the quantum it is due (in
+    playback and export alike; the queue is dropped when plug-ins are replaced). + Automation lists the
+    selected channel's instrument and effects and the master's effects (32 parameters to a submenu). MIDI
+    learn target "plug:<strip>:<slot>:<index>:<name>": from the channel menu or an effect slot's menu
+    (MIDI learn a parameter); the knob drives the parameter (soft takeover) and the plug-in's state keeps it.
+    PluginExportTests (lanes raise the Level 6x+, take the effect down); --vst3-selftest learns CC 21.
+  - NEXT (6) tests are in; the gate needs the user: a real VST3 instrument and effect (play, save, reopen,
+    export, a crashing plug-in marked broken).
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32

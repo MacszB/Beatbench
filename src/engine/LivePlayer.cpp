@@ -229,6 +229,7 @@ void LivePlayer::renderOne()
         }
         if (fxChanged)
         {
+            voices->dropParamChanges();
             mixer->setFx (pendingFx);
             fxChanged = false;
         }

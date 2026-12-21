@@ -65,6 +65,14 @@ bool isButton (const juce::String& t) { return isTransport (t) || t.endsWith (".
 
 juce::String label (const juce::var& S, const juce::String& t)
 {
+    if (t.startsWith ("plug:"))
+    {
+        // plug:<channel id or g>:<slot>:<index>:<parameter name>
+        const auto parts = juce::StringArray::fromTokens (t, ":", "");
+        const auto ch = parts[1];
+        const auto c = model::chan (S, ch);
+        return (ch == "g" ? juce::String ("Master") : js::truthy (c) ? js::get (c, "name").toString() : juce::String ("A plug-in")) + " " + t.fromLastOccurrenceOf (":", false, false);
+    }
     if (t == "play" || t == "stop" || t == "record")
         return t.substring (0, 1).toUpperCase() + t.substring (1);
     if (t == "tempo")
