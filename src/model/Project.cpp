@@ -355,6 +355,12 @@ juce::var migrate (const juce::var& d, const SoundCatalog& sounds)
             set (c, "vox", voxFill (has (c, "vox") ? get (c, "vox") : juce::var::undefined()));
         else if (js::looseEquals (type, "sampler"))
             set (c, "smp", smpFill (has (c, "smp") ? get (c, "smp") : juce::var::undefined()));
+        else if (js::looseEquals (type, "vst3") || js::looseEquals (type, "audio"))
+            ; // a plug-in channel or an audio track (the native app's own kinds): kept
+        else if (truthy (get (c, "plug")))
+            set (c, "type", "vst3"); // (saved after an earlier migrate had made it a Lead: its plug-in says what it is)
+        else if (has (c, "input") && has (c, "arm") && (js::looseEquals (type, "lead") || ! sounds.contains (type.toString())))
+            set (c, "type", "audio"); // (the same for an audio track: its input and arm say what it is)
         else if (! sounds.contains (has (c, "type") ? type.toString() : juce::String ("undefined")))
             set (c, "type", "lead");
     }

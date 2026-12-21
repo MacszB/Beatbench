@@ -261,3 +261,30 @@ TEST_CASE ("localPos: where the current pattern is playing (rack.js localStep)",
     CHECK (model::localPos (S, 66) == 6);     // off 4 + 2
     CHECK (model::localPos (S, 72) == -1);    // past the trimmed clip
 }
+
+TEST_CASE ("migrate keeps plug-in channels and audio tracks (and repairs ones saved as Lead)", "[model]")
+{
+    using namespace bb;
+    auto S = model::blank (16, 120);
+    auto* chans = js::get (S, "channels").getArray();
+    auto plug = model::mkSampler ({}, "Surge XT");
+    js::set (plug, "type", "vst3");
+    js::set (plug, "plug", js::obj ({ { "id", "VST3-Surge" }, { "name", "Surge XT" } }));
+    chans->add (plug);
+    chans->add (model::mkAudio ("Guitar"));
+    auto broken = js::deepCopy (plug); // saved by the old migrate: a Lead with a plug-in
+    js::set (broken, "type", "lead");
+    chans->add (broken);
+    auto brokenAudio = model::mkAudio ("Bass DI");
+    js::set (brokenAudio, "type", "lead");
+    chans->add (brokenAudio);
+    model::ProjectFile pf;
+    REQUIRE (model::readProjectText (model::projectToJson (S), pf).wasOk());
+    const auto c = js::get (pf.project, "channels");
+    const int n = c.size();
+    CHECK (js::get (c[n - 4], "type").toString() == "vst3");
+    CHECK (js::get (c[n - 3], "type").toString() == "audio");
+    CHECK (js::get (c[n - 2], "type").toString() == "vst3");
+    CHECK (js::get (c[n - 1], "type").toString() == "audio");
+    CHECK (js::get (c[0], "type").toString() == "kick"); // the rest as before
+}
