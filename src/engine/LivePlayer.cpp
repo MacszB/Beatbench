@@ -181,7 +181,13 @@ void LivePlayer::renderOne()
     // schedule the steps that start before the end of this quantum (plus a little), then render it
     const double qEnd = now + dsp::quantum / sr;
     if (transport.isPlaying())
+    {
+        transport.metronome = metro.load();
+        transport.metroAccent = metroAccent.load();
+        voices->clickKind = metroKind.load();
+        voices->clickVolume = metroVol.load();
         transport.tick (*scheduler, now, qEnd - now + 0.005, *voices);
+    }
 
     float l[dsp::quantum] {}, r[dsp::quantum] {};
     float* out[] = { l, r };

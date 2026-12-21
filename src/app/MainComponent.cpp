@@ -299,6 +299,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     toolbar.onRecord = [this] { toggleRecord(); };
     toolbar.onMidi = [this] { showMidiPanel(); };
+    toolbar.onMetronome = [this]
+    {
+        const bool on = ! static_cast<bool> (settings.get ("metro"));
+        settings.set ("metro", on);
+        toast.show (on ? "Metronome on" : "Metronome off");
+    };
     toolbar.onTempo = [this] (double bpm) { edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); }, true); };
     toolbar.onMode = [this] (bool song) { edit ([song] (juce::var& S) { js::set (S, "mode", song ? "song" : "pattern"); }); };
     toolbar.onMaster = [this] (double v) { edit ([v] (juce::var& S) { js::set (S, "master", v); }, true); };
@@ -1611,6 +1617,7 @@ void MainComponent::wireAssistant()
                 u.openWindows.add (w);
         u.frontWindow = u.openWindows.isEmpty() ? juce::String() : u.openWindows[u.openWindows.size() - 1];
         u.library = &library;
+        u.metronome = static_cast<bool> (settings.get ("metro"));
         return u;
     };
     assistant.openVocal = [this] (const juce::String& id)
@@ -1634,6 +1641,7 @@ void MainComponent::wireAssistant()
     h.play = [this] { if (! live.isPlaying()) togglePlay(); };
     h.stop = [this] { if (live.isPlaying()) togglePlay(); };
     h.toast = [this] (const juce::String& m) { toast.show (m); };
+    h.setMetronome = [this] (bool on) { settings.set ("metro", on); };
     h.runAutopilot = [this] (bool) { runAutopilot(); };
     h.followSong = [this]
     {
@@ -2969,6 +2977,35 @@ void MainComponent::showSettings()
 void MainComponent::applySetting (const juce::String& key)
 {
     const bool all = key == "*";
+    if (all || key == "metro" || key == "metroVol" || key == "metroSound" || key == "metroAccent")
+    {
+        // the metronome (audio.js click): on or off from the toolbar, its sound from Settings > Audio
+        const auto snd = settings.get ("metroSound").toString();
+        const int kind = snd == "wood" ? 1 : snd == "beep" ? 2 : 0;
+        const auto volV = settings.get ("metroVol");
+        const float vol = volV.isVoid() ? .7f : static_cast<float> (static_cast<double> (volV));
+        const bool accent = settings.get ("metroAccent").isVoid() || static_cast<bool> (settings.get ("metroAccent"));
+        const bool on = static_cast<bool> (settings.get ("metro"));
+        live.setMetronome (on, kind, vol, accent);
+        toolbar.setActive ("metro", on);
+        if (key == "metroSound")
+        {
+            // settings.js testMetro: four beats of it at the song's tempo
+            const double sr = std::max (8000.0, engine.getSampleRate()), beat = 60.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
+            auto clip = std::make_shared<AudioEngine::Clip>();
+            const auto n = static_cast<size_t> ((3 * beat + .1) * sr);
+            clip->left.assign (n, 0.0f);
+            for (int i = 0; i < 4; ++i)
+            {
+                const auto c = engine::metronomeClick (sr, kind, i == 0 && accent, vol);
+                const auto at = static_cast<size_t> (i * beat * sr);
+                for (size_t k = 0; k < c.size() && at + k < n; ++k)
+                    clip->left[at + k] += c[k];
+            }
+            clip->right = clip->left;
+            engine.playClip (std::move (clip));
+        }
+    }
     if (all || key == "accent")
         if (auto* lf = dynamic_cast<ui::BeatbenchLookAndFeel*> (&getLookAndFeel()))
         {

@@ -6,6 +6,7 @@
 #include "sampler/SamplerVoice.h"
 #include "vocals/TakeStore.h"
 
+#include <atomic>
 #include <functional>
 #include <vector>
 
@@ -39,6 +40,9 @@ SongRenderResult renderSong (const juce::var& project, const SongRenderOptions& 
 // -0.2 dB, so the file never clips. Returns the gain it applied.
 double exportGain (const std::vector<float>& left, const std::vector<float>& right);
 
+// audio.js click: one metronome click (kind 0 click, 1 woodblock, 2 beep), 70 ms, mono.
+std::vector<float> metronomeClick (double sampleRate, int kind, bool accent, float volume);
+
 // The renderer's moving parts, for tests and the live engine to reuse.
 class VoiceMixer final : public ScheduleTarget
 {
@@ -53,6 +57,10 @@ public:
     void setDrive (const juce::String& id, double d) override { mixer.setDrive (id, d); }
     void duck (const juce::String& id, double t, double amount, double release) override { mixer.duck (id, t, amount, release); }
     void ascHit (double t, double v, bool fixed) override { mixer.ascHit (t, v, fixed); }
+    void click (double t, bool accent) override; // audio.js click: into the master
+    // the metronome's sound (metroSound: 0 click, 1 woodblock, 2 beep) and volume (metroVol)
+    std::atomic<int> clickKind { 0 };
+    std::atomic<float> clickVolume { .7f };
     // audio.js audioClip / clipSrc: a stretch of a vocal take, with 4 ms fades, into its track's chain
     void audioClip (const juce::var& clip, double pos, double nextT, double stepSeconds) override;
     void markFresh() noexcept { fresh = true; freshPos = -1; } // after starting or seeking: clips under way start partway in
@@ -119,6 +127,12 @@ private:
         double when, off, dur, stopAt = 1e300;
     };
     std::vector<ClipSrc> clips;
+    struct Click
+    {
+        double t;
+        std::vector<float> samples;
+    };
+    std::vector<Click> clicks;
     bool fresh = true;
     double freshPos = -1;
     int played = 0;

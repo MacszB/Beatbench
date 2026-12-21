@@ -120,6 +120,8 @@ public:
     // Renders numSamples into out[0], out[1] (replacing). Whole quanta keep the reverb
     // latency-free; process in multiples of 128.
     void process (float* const* out, int numSamples) noexcept;
+    // added straight into the master bus by the next quantum (the metronome), then cleared
+    float* clickInput() noexcept { return clickIn; }
 
     // Master section parameters (audio.js build), for automation.
     dsp::AutomatedParam LL, RL, LR, RR; // width matrix
@@ -137,6 +139,7 @@ private:
     std::map<juce::String, std::unique_ptr<Strip>> strips;
 
     StereoBlock masterIn, revIn, dlyIn, scratch, scratch2;
+    float clickIn[dsp::quantum] {};
     dsp::Biquad revHp, revLp, delayLp;
     dsp::Convolver reverb;
     dsp::Compressor glue, limiter;

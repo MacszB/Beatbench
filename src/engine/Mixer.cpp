@@ -494,6 +494,12 @@ void Mixer::ascControl (int n) noexcept
 void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
 {
     masterIn.clear (n);
+    for (int i = 0; i < n; ++i)
+    {
+        masterIn.l[i] += clickIn[i];
+        masterIn.r[i] += clickIn[i];
+        clickIn[i] = 0;
+    }
     revIn.clear (n);
     dlyIn.clear (n);
     if (! ascTg.empty())

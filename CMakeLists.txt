@@ -417,6 +417,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/LookupTests.cpp
         tests/unit/AssistantTests.cpp
         tests/unit/ProviderTests.cpp
+        tests/unit/MetronomeTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

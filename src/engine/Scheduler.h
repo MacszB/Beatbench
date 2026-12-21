@@ -41,6 +41,8 @@ public:
     virtual void audioClip (const juce::var& clip, double pos, double nextT, double stepSeconds) { juce::ignoreUnused (clip, pos, nextT, stepSeconds); }
     // audio.js ascHit: the automatic sidechain dips from t (fixed: the level is v, from the rhythm grid)
     virtual void ascHit (double t, double v, bool fixed) { juce::ignoreUnused (t, v, fixed); }
+    // audio.js click: the metronome on a beat (accent: the first beat of a bar)
+    virtual void click (double t, bool accent) { juce::ignoreUnused (t, accent); }
 };
 
 class Scheduler
@@ -98,6 +100,8 @@ public:
 
     // A.loopLen: the song's length in song mode, else the current pattern's.
     static double loopLen (const juce::var& S);
+
+    bool metronome = false, metroAccent = true; // B.L.metro, the metroAccent setting
 
 private:
     bool playing = false;

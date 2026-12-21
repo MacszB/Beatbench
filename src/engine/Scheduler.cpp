@@ -306,6 +306,8 @@ void Transport::tick (Scheduler& scheduler, double now, double ahead, ScheduleTa
         const auto lp = song ? get (S, "loop") : juce::var();
         if (truthy (lp) ? pos >= toNumber (lp, "b") : pos >= loopLen (S))
             pos = truthy (lp) ? toNumber (lp, "a") : 0;
+        if (metronome && std::fmod (pos, 4) == 0)
+            target.click (nextT, std::fmod (pos, 16) == 0 && metroAccent);
         if (song)
             scheduler.stepSong (pos, nextT, sd, target);
         else

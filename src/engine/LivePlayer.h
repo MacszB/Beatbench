@@ -53,6 +53,15 @@ public:
     // Audio thread, once per block: the renderer may need to make more
     void wake() noexcept { notify(); }
     void setSidechainBypass (bool on) noexcept { ascBypass = on ? 1 : 0; } // the held Bypass button
+    // the metronome: on or off, its sound (0 click, 1 woodblock, 2 beep), volume (metroVol) and accent
+    void setMetronome (bool on, int kind, float volume, bool accent) noexcept
+    {
+        metro = on;
+        metroKind = kind;
+        metroVol = volume;
+        metroAccent = accent;
+    }
+    bool metronomeOn() const noexcept { return metro.load(); }
     // blocks the device asked for that were not all rendered yet (a crackle each)
     int underruns() const noexcept { return shortReads.load(); }
 
@@ -80,6 +89,9 @@ private:
     std::atomic<double> ahead { .04 };
     std::atomic<int> shortReads { 0 };
     std::atomic<int> ascBypass { 0 };
+    std::atomic<bool> metro { false }, metroAccent { true };
+    std::atomic<int> metroKind { 0 };
+    std::atomic<float> metroVol { .7f };
     int ascBypassWas = 0;
     juce::SpinLock liveLock;           // the MIDI threads push, the renderer takes
     std::array<LiveEvent, 256> liveQueue;

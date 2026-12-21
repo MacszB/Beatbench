@@ -480,7 +480,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         ASIO inputs 1+2 open (noise only, -84 dB: nothing plugged in); Windows mics open beside ASIO
         and record (UR22 Line 48 kHz, Steam mic 44.1 kHz). voc/play/export/sc self-tests pass.
     PHASE 8 (started 2026-12-21). Decisions: Inno Setup, unsigned (docs/DECISIONS.md). Order:
-        1. metronome (audio.js tick, metro setting, count-in for MIDI recording) - the assistant's
+        1. DONE: metronome (toolbar button, metroVol/metroSound/metroAccent, test clicks; count-in for MIDI recording still to do) - the assistant's
            metronome action then works
         2. playlist: loop range, slice tool, automation lanes, track menu, overview strip
         3. mixer: per-channel meters, EQ curve and spectrum, the sidechain box

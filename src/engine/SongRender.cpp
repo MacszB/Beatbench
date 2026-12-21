@@ -62,6 +62,60 @@ void VoiceMixer::buildVoices (int n)
 
 }
 
+std::vector<float> metronomeClick (double sr, int kind, bool accent, float volume)
+{
+    // audio.js click: a click (sine), a woodblock (band-passed noise) or a beep (square), 70 ms;
+    // peak .3 (accent) or .18, scaled by the volume setting (.7 is the default)
+    const double peak = (accent ? .3 : .18) * volume / .7;
+    std::vector<float> out (static_cast<size_t> (.07 * sr), 0.0f);
+    if (peak <= 0)
+        return out;
+    const double f = kind == 2 ? (accent ? 1000.0 : 800.0) : accent ? 1760.0 : 1320.0;
+    const auto bp = dsp::Biquad::coefficients (dsp::Biquad::Type::bandpass, sr, accent ? 2100.0 : 1500.0, 9.0, 0.0, 0.0);
+    double phase = 0, z1 = 0, z2 = 0;
+    juce::uint32 seed = accent ? 12345u : 54321u;
+    for (size_t i = 0; i < out.size(); ++i)
+    {
+        const double u = static_cast<double> (i) / sr;
+        double g, v;
+        if (kind == 0)
+            g = u < .001 ? peak * u / .001 : peak * std::pow (.0008 / peak, (u - .001) / .049);
+        else if (kind == 1)
+            g = u < .001 ? peak * 3.2 * u / .001 : peak * 3.2 * std::pow (.0008 / (peak * 3.2), std::min (1.0, (u - .001) / .034));
+        else
+            g = u < .001 ? peak * .45 * u / .001 : u < .045 ? peak * .45 : u < .06 ? peak * .45 * (.06 - u) / .015 : 0.0;
+        if (kind == 1)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            const double x = static_cast<double> (seed >> 8) / 8388608.0 - 1.0;
+            v = bp.b0 * x + z1;
+            z1 = bp.b1 * x - bp.a1 * v + z2;
+            z2 = bp.b2 * x - bp.a2 * v;
+        }
+        else if (kind == 2)
+        {
+            // band-limited: the odd harmonics below Nyquist
+            v = 0;
+            for (int k = 1; k * f < sr / 2; k += 2)
+                v += std::sin (k * phase) / k;
+            v *= 4 / juce::MathConstants<double>::pi;
+        }
+        else
+            v = std::sin (phase);
+        phase += 2 * juce::MathConstants<double>::pi * f / sr;
+        out[i] = static_cast<float> (v * g);
+    }
+    return out;
+}
+
+void VoiceMixer::click (double t, bool accent)
+{
+    // made here (off the audio thread), played by playQuantum
+    if (clickVolume.load() <= 0)
+        return;
+    clicks.push_back ({ t, metronomeClick (mixer.sampleRate(), clickKind.load(), accent, clickVolume.load()) });
+}
+
 void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
 {
     // Play the voices into their strips (mono voices feed both sides), then mix.
@@ -153,6 +207,21 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
         }
         const double end = t0 + n * dt;
         clips.erase (std::remove_if (clips.begin(), clips.end(), [end] (const ClipSrc& c) { return c.when + c.dur < end || c.stopAt + .03 < end; }), clips.end());
+    }
+    // the metronome, into the master
+    if (! clicks.empty())
+    {
+        auto* in = mixer.clickInput();
+        const double sr = mixer.sampleRate();
+        for (auto& c : clicks)
+            for (int i = 0; i < n; ++i)
+            {
+                const auto k = static_cast<long long> (std::llround ((t0 + i * dt - c.t) * sr));
+                if (k >= 0 && k < static_cast<long long> (c.samples.size()))
+                    in[i] += c.samples[static_cast<size_t> (k)];
+            }
+        const double end = t0 + n * dt;
+        clicks.erase (std::remove_if (clicks.begin(), clicks.end(), [end] (const Click& c) { return c.t + .07 < end; }), clicks.end());
     }
     float* o[] = { out[0] + offset, out[1] + offset };
     mixer.process (o, n);
