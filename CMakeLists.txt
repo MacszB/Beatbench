@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 
+# The C++ runtime is linked into the program and the LAME DLL (/MT), so a clean Windows PC needs no
+# Visual C++ redistributable (plan Phase 8 gate: a clean install on a second PC). No runtime objects
+# cross between the exe and LAME (plain buffers only), so each having its own copy is safe.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 project(BeatbenchNative VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)

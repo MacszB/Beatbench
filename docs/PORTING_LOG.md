@@ -494,8 +494,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         5. smaller gaps: sidechain Preview / playhead / GR bars, pitch bend + mod wheel, MIDI import
            Listen, sampler root + drag from My sounds, your own vocal presets, demo vocal, win-pin
         6. performance pass (64-sample buffers, UI frame times), memory, AddressSanitizer (.36072)
-        7. crash logging review, Inno Setup installer (.36167)
-        8. About + Licences windows, notices file, README, user guide (.36237)
+        7. Inno Setup installer WRITTEN (installer/Beatbench.iss, before-install.txt, tools/make-installer.ps1;
+           per-user, no admin; the C++ runtime is now static /MT so a clean PC needs no VC++ redistributable).
+           WAITING: the user installs Inno Setup 6 (winget install JRSoftware.InnoSetup; its licence is theirs
+           to accept), then make-installer.ps1 builds build\installer\Beatbench-0.1.0-setup.exe. Crash logging
+           exists (beatbench-crash.txt); review still to do (.36167)
+        8. DONE: About + Licences windows, generated notices file (cmake/MakeNotices.cmake). Still: README, user guide (.36237)
         Gate: clean install on a second Windows PC runs the demo, records, exports, reopens a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
         actions, Helper + NAV from data/assistant-nav.json, Providers: Claude / Gemini / local

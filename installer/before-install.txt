@@ -1,0 +1,15 @@
+Beatbench (native) for Windows
+
+This is a private build for your own computers. It is not code-signed, so Windows SmartScreen may
+warn the first time: choose "More info", then "Run anyway".
+
+Beatbench installs for your user account only (no administrator rights needed). Your projects,
+samples, vocal takes and settings are kept in %APPDATA%\BeatbenchNative and stay when you uninstall.
+
+Third-party components and their licences are listed in THIRD_PARTY_NOTICES.txt and the licenses
+folder next to the program, and in the app under Settings > About > Open-source licences.
+MP3 encoding uses LAME (LGPL), shipped unmodified as libmp3lame.dll; its source is linked in
+licenses\LAME-SOURCE.txt. ASIO is a trademark and software of Steinberg Media Technologies GmbH.
+
+The assistant sends your messages and a summary of the project only to the AI provider you choose
+in Settings > Assistant (none by default).
