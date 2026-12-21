@@ -50,6 +50,7 @@ private:
     std::vector<std::unique_ptr<juce::Component>> rows;
     juce::TextButton addRoute { "+ Add a route" }, panic { "Panic: all notes off" }, close { "Done" };
     juce::ComboBox quant;
-    juce::Label inputsHead, routesHead, routesCols, recHead, noInputs;
+    juce::Label inputsHead, routesHead, recHead, noInputs;
+    juce::OwnedArray<juce::Label> cols;
 };
 } // namespace bb::ui

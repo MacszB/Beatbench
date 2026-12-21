@@ -796,6 +796,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     *rep << "render-ahead " << juce::String (self->live.aheadTime() * 1000, 1) << " ms, device block " << (self->deviceManager.getCurrentAudioDevice() != nullptr ? self->deviceManager.getCurrentAudioDevice()->getCurrentBufferSizeSamples() : 0)
                          << ", short blocks " << self->live.underruns() << "\n";
                     juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-livemidi-selftest.txt").replaceWithText (*rep);
+                    // a picture of the MIDI window (the devices listed, not opened)
+                    self->midiPanel.open (self->liveMidi.devices(), self->state.project(), 1);
+                    {
+                        juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midipanel.png"));
+                        out.setPosition (0);
+                        out.truncate();
+                        juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                    }
                     juce::JUCEApplicationBase::quit();
                 });
             });

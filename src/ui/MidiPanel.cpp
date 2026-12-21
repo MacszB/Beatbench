@@ -198,7 +198,8 @@ MidiPanel::MidiPanel()
     };
     head (inputsHead, "Inputs", false);
     head (routesHead, "Routes: which channel each input plays. With none, an input plays the selected channel.", false);
-    head (routesCols, "Input                                     MIDI channel             Keys                         Transpose             Velocity                         Target", true);
+    for (auto t : { "Input", "MIDI channel", "Keys (lowest, highest)", "Transpose", "Velocity", "Target" })
+        head (*cols.add (new juce::Label()), t, true);
     head (recHead, "Recording", false);
     head (noInputs, "No MIDI inputs found. Connect a keyboard or interface; it shows up here.", true);
 }
@@ -312,7 +313,10 @@ void MidiPanel::resized()
     // routes
     y += 14;
     routesHead.setBounds (0, y, W, 26);
-    routesCols.setBounds (4, y + 26, W, 18);
+    // over the route rows' columns (RouteRow::resized: 4 in, widths 160 100 62+62 96 130 140, 4 apart)
+    const int xs[] = { 8, 172, 276, 408, 508, 642 }, ws[] = { 160, 100, 128, 96, 130, 140 };
+    for (int c = 0; c < cols.size(); ++c)
+        cols[c]->setBounds (xs[c] - 3, y + 26, ws[c] + 6, 18);
     y += 46;
     for (auto& r : rows)
         if (dynamic_cast<RouteRow*> (r.get()) != nullptr)
