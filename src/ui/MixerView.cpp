@@ -646,6 +646,13 @@ void MixerView::timerCallback()
         constexpr int N = 2048;
         std::vector<float> x (N);
         readTap (x.data(), N);
+        // silence (nothing playing) and the display already settled: nothing to compute or draw
+        float peak = 0;
+        for (auto v : x)
+            peak = std::max (peak, std::abs (v));
+        if (peak < 1e-6f && quietTicks > 40)
+            return;
+        quietTicks = peak < 1e-6f ? quietTicks + 1 : 0;
         std::vector<double> re (N), im (N, 0.0);
         for (int i = 0; i < N; ++i)
             re[static_cast<size_t> (i)] = x[static_cast<size_t> (i)] * (.5 - .5 * std::cos (2 * juce::MathConstants<double>::pi * i / N));

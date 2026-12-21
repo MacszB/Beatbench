@@ -67,6 +67,7 @@ private:
     std::vector<Strip> strips;
     std::vector<FxKnob> fx;
     juce::String selected = "master", fxFor;
+    int quietTicks = 0; // timer ticks the tap has been silent (the spectrum stops redrawing)
     juce::TextButton effectsBtn { "Plug-in effects" };
     juce::ComboBox clipMode;
 };

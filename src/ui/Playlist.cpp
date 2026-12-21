@@ -43,6 +43,10 @@ void Playlist::timerCallback()
     const double ph = playheadStep ? playheadStep() : -1;
     if (ph != lastPlayhead)
     {
+        // only the playhead's old and new columns are drawn again (the whole view only when it scrolls)
+        const double sx0 = scrollX;
+        const auto colAt = [this] (double step) { return juce::Rectangle<int> (static_cast<int> (TLW + step * stepWidth() - scrollX) - 6, 0, 12, getHeight()); };
+        const auto oldCol = lastPlayhead >= 0 ? colAt (lastPlayhead) : juce::Rectangle<int>();
         lastPlayhead = ph;
         if (follow && ph >= 0 && js::get (state.project(), "mode").toString() == "song" && drag.prime.isVoid() && ! ruler.on)
         {
@@ -54,7 +58,14 @@ void Playlist::timerCallback()
                     onViewChange();
             }
         }
-        repaint();
+        if (scrollX != sx0 || ph < 0)
+            repaint();
+        else
+        {
+            repaint (oldCol);
+            repaint (colAt (ph));
+            repaint (0, 0, getWidth(), RU); // (the ruler shows the position too)
+        }
     }
 }
 

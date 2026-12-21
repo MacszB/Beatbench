@@ -1909,6 +1909,8 @@ void SamplerView::showChannel (const juce::String& id)
 
 void SamplerView::timerCallback()
 {
+    if (! isShowing())
+        return;
     // the playhead of the note you hear (sampler.js ph)
     double ph = -1;
     if (lastNote && isNotePlaying && isNotePlaying() && playedSeconds)

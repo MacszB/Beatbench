@@ -872,6 +872,8 @@ void VocalView::rebuild()
 
 void VocalView::timerCallback()
 {
+    if (! isShowing())
+        return; // (closed: no input meter to draw, no inputs to list)
     // the Windows inputs again now and then: a headset may be plugged in while the window is open
     if (++micTick % 45 == 0 && ! micBox.isPopupActive())
         fillMics();
