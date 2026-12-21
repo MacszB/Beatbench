@@ -42,6 +42,9 @@ private:
     juce::ComboBox trackBox;
     juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, import { "Import audio..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
+    juce::ComboBox presetBox;
+    juce::TextButton prevPreset { "<" }, nextPreset { ">" };
+    void applyPreset (int index);
     juce::Viewport takesView, panelView;
     juce::Component takesList, panel;
     std::vector<std::unique_ptr<juce::Component>> items, takeItems;

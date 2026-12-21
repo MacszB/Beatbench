@@ -2,6 +2,7 @@
 
 #include "model/JsValue.h"
 #include "model/Project.h"
+#include "model/VocalPresets.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -143,6 +144,24 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
         b->onClick = [this, key = juce::String (k)] { tab = key; builtFor = {}; refresh(); };
         addAndMakeVisible (b);
     }
+    presetBox.setTooltip ("Presets set the voice (tuning style, voice changer, harmonies); the key, the notes and noise cancel stay as they are");
+    presetBox.onChange = [this] { if (presetBox.getSelectedId() > 0) applyPreset (presetBox.getSelectedId() - 1); };
+    prevPreset.setTooltip ("Previous preset");
+    nextPreset.setTooltip ("Next preset");
+    const auto step = [this] (int d)
+    {
+        const auto& list = model::vocalPresets();
+        const auto cur = js::get (js::get (track(), "vox"), "preset").toString();
+        int i = -1;
+        for (int k = 0; k < list.size(); ++k)
+            if (js::get (list[k], "name").toString() == cur)
+                i = k;
+        applyPreset (((i < 0 ? (d > 0 ? -1 : 0) : i) + d + list.size()) % list.size());
+    };
+    prevPreset.onClick = [step] { step (-1); };
+    nextPreset.onClick = [step] { step (1); };
+    for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset })
+        addAndMakeVisible (c);
     for (auto* c : std::initializer_list<juce::Component*> { &trackBox, &newTrack, &rec, &import, &hold })
         addAndMakeVisible (c);
     takesView.setViewedComponent (&takesList, false);
@@ -190,6 +209,21 @@ void VocalView::set (const juce::String& key, const juce::var& v, bool gesture)
     state.changed();
 }
 
+void VocalView::applyPreset (int index)
+{
+    auto ch = track();
+    const auto& list = model::vocalPresets();
+    if (! js::truthy (ch) || index < 0 || index >= list.size())
+        return;
+    state.commit();
+    model::vocalPresetInto (ch, list[index]);
+    state.changed();
+    builtFor = {};
+    refresh();
+    if (onToast)
+        onToast (js::get (ch, "name").toString() + ": " + js::get (list[index], "name").toString(), {});
+}
+
 void VocalView::refresh()
 {
     trackBox.clear (juce::dontSendNotification);
@@ -206,6 +240,24 @@ void VocalView::refresh()
     if (i == 0)
         trackBox.addItem ("No vocal track yet", 1000);
     rec.setButtonText (isRecording && isRecording() ? "Stop" : "Record");
+    presetBox.clear (juce::dontSendNotification);
+    {
+        const auto& list = model::vocalPresets();
+        const auto cur = js::get (js::get (ch, "vox"), "preset").toString();
+        juce::String cat;
+        for (int k = 0; k < list.size(); ++k)
+        {
+            if (js::get (list[k], "cat").toString() != cat)
+                presetBox.addSectionHeading (cat = js::get (list[k], "cat").toString());
+            presetBox.addItem (js::get (list[k], "name").toString(), k + 1);
+            if (js::get (list[k], "name").toString() == cur)
+                presetBox.setSelectedId (k + 1, juce::dontSendNotification);
+        }
+        if (presetBox.getSelectedId() == 0)
+            presetBox.setText (cur.isNotEmpty() ? cur : juce::String ("Custom"), juce::dontSendNotification);
+        for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset })
+            c->setEnabled (js::truthy (ch));
+    }
     for (int t = 0; t < tabs.size(); ++t)
         tabs[t]->setToggleState ((t == 0 && tab == "tune") || (t == 1 && tab == "voice") || (t == 2 && tab == "harm") || (t == 3 && tab == "clean"), juce::dontSendNotification);
     // rebuilt when the track, tab or takes change shape (not while a slider is dragged)
@@ -376,7 +428,11 @@ void VocalView::resized()
     r.removeFromLeft (10);
     auto tabRow = r.removeFromTop (28);
     for (auto* b : tabs)
-        b->setBounds (tabRow.removeFromLeft (110).reduced (1, 0));
+        b->setBounds (tabRow.removeFromLeft (100).reduced (1, 0));
+    tabRow.removeFromLeft (14);
+    prevPreset.setBounds (tabRow.removeFromLeft (26));
+    presetBox.setBounds (tabRow.removeFromLeft (170).reduced (2, 0));
+    nextPreset.setBounds (tabRow.removeFromLeft (26));
     r.removeFromTop (8);
     panelView.setBounds (r);
     const int W = std::max (200, r.getWidth() - 14);

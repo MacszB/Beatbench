@@ -239,6 +239,8 @@ add_library(bb_model STATIC
     src/model/ProjectStore.h
     src/model/SoundLibrary.cpp
     src/model/SoundLibrary.h
+    src/model/VocalPresets.cpp
+    src/model/VocalPresets.h
     src/model/Sidechain.cpp
     src/model/Sidechain.h
     src/midi/MidiFile.cpp
@@ -388,6 +390,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SidechainTests.cpp
         tests/unit/TakeStoreTests.cpp
         tests/unit/VocalDspTests.cpp
+        tests/unit/VocalPresetsTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
