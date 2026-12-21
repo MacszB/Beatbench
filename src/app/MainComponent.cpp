@@ -4211,7 +4211,7 @@ void MainComponent::updateMonitorFx()
         engine.setMonitorFx (nullptr);
         return;
     }
-    engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (std::max (8000.0, engine.getSampleRate()), js::get (js::get (ch, "vox"), "fx"),
+    engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (std::max (8000.0, engine.getSampleRate()), model::effectiveFx (js::get (ch, "vox")),
                                                                    js::isNullish (js::get (ch, "vol")) ? .85 : js::toNumber (js::get (ch, "vol")),
                                                                    js::toNumber (js::get (ch, "pan"))));
 }

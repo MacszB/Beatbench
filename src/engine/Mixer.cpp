@@ -1,4 +1,5 @@
 #include "engine/Mixer.h"
+#include "model/VocalPresets.h"
 #include "model/Sidechain.h"
 #include "model/Project.h"
 
@@ -295,7 +296,7 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
             auto& v = vchains[get (c, "id").toString()];
             if (v == nullptr)
                 v = std::make_unique<VocalChain> (sr, now);
-            v->set (get (get (c, "vox"), "fx"), t, vocalBypass);
+            v->set (model::effectiveFx (get (c, "vox")), t, vocalBypass);
         }
     }
     for (auto it = vchains.begin(); it != vchains.end();)

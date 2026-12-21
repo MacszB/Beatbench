@@ -1,5 +1,6 @@
 #include "vocals/VocalProcessor.h"
 
+#include "model/VocalPresets.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 
@@ -53,7 +54,7 @@ juce::String processKey (const juce::var& S, const juce::var& take)
     juce::String m;
     for (auto b : maskOf (S, ch))
         m << (b ? "1" : "0");
-    return juce::JSON::toString (js::get (vox, "clean"), true) + "|" + juce::JSON::toString (js::get (vox, "tune"), true) + m + "|" + juce::JSON::toString (js::get (vox, "fx"), true)
+    return juce::JSON::toString (js::get (vox, "clean"), true) + "|" + juce::JSON::toString (js::get (vox, "tune"), true) + m + "|" + juce::JSON::toString (model::effectiveFx (vox), true)
          + "|" + juce::JSON::toString (js::get (vox, "harm"), true) + "|" + juce::JSON::toString (js::get (take, "edits"), true);
 }
 
@@ -104,7 +105,7 @@ void VocalProcessor::update (const juce::var& S, const juce::String& first)
             }
             const auto ch = model::chan (S, js::get (t, "ch"));
             const auto vox = js::get (ch, "vox");
-            const auto cl = js::get (vox, "clean"), tu = js::get (vox, "tune"), fx = js::get (vox, "fx"), h = js::get (vox, "harm");
+            const auto cl = js::get (vox, "clean"), tu = js::get (vox, "tune"), fx = model::effectiveFx (vox), h = js::get (vox, "harm");
             Job j;
             j.id = id;
             j.name = js::get (t, "name").toString();

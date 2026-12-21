@@ -420,7 +420,7 @@ void VocalView::set (const juce::String& key, const juce::var& v, bool gesture)
     auto part = js::get (js::get (ch, "vox"), key.upToFirstOccurrenceOf (".", false, false));
     js::set (part, key.fromFirstOccurrenceOf (".", false, false), v);
     // the preset name turns to Custom when a sound setting changes (vocals.js custom)
-    if (! key.startsWith ("clean") && key != "tune.key" && key != "tune.scale" && key != "tune.notes")
+    if (! key.startsWith ("clean") && key != "tune.key" && key != "tune.scale" && key != "tune.notes" && key != "fx.on")
         js::set (js::get (ch, "vox"), "preset", "Custom");
     state.changed();
 }
@@ -770,6 +770,14 @@ void VocalView::rebuild()
     }
     else if (tab == "voice")
     {
+        {
+            // the voice changer's switch: its effects act only while it is on (a preset that changes the voice turns it on)
+            auto b = std::make_unique<juce::ToggleButton> ("Voice changer on");
+            b->setToggleState (model::voiceChangerOn (js::get (ch, "vox")), juce::dontSendNotification);
+            b->setTooltip ("The pitch, size and voice effects below act only while this is on. The compressor, de-esser, tone and air always do.");
+            b->onClick = [this, raw = b.get()] { set ("fx.on", raw->getToggleState(), false); };
+            add (std::move (b));
+        }
         auto pad = std::make_unique<VoicePad>();
         auto* padRaw = pad.get();
         pad->values = [this]

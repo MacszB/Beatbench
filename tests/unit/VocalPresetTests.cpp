@@ -41,3 +41,29 @@ TEST_CASE ("Vocal presets: your own, and what a new vocal track starts as", "[vo
     CHECK (js::get (js::get (other, "vox"), "preset").toString() == "Hard tune");
     CHECK (js::truthy (js::get (js::get (js::get (other, "vox"), "clean"), "on")));
 }
+
+TEST_CASE ("Vocal presets: the voice changer acts only while it is on", "[vocals]")
+{
+    auto ch = bb::model::mkVocal ("Vocals");
+    // a preset that changes the voice switches it on; one that doesn't, off
+    for (auto& p : bb::model::vocalPresets())
+        if (js::get (p, "name").toString() == "Robot")
+            bb::model::vocalPresetInto (ch, p);
+    auto vox = js::get (ch, "vox");
+    CHECK (bb::model::voiceChangerOn (vox));
+    CHECK (js::toNumber (js::get (bb::model::effectiveFx (vox), "robot")) == 1.0);
+    // switched off: the voice effects act as 0, the compressor stays
+    js::set (js::get (vox, "fx"), "on", false);
+    CHECK_FALSE (bb::model::voiceChangerOn (vox));
+    CHECK (js::toNumber (js::get (bb::model::effectiveFx (vox), "robot")) == 0.0);
+    CHECK (js::toNumber (js::get (bb::model::effectiveFx (vox), "comp")) == js::toNumber (js::get (js::get (vox, "fx"), "comp")));
+    CHECK (js::toNumber (js::get (js::get (vox, "fx"), "robot")) == 1.0); // (what you set is kept)
+    for (auto& p : bb::model::vocalPresets())
+        if (js::get (p, "name").toString() == "Pop polish")
+            bb::model::vocalPresetInto (ch, p);
+    CHECK_FALSE (bb::model::voiceChangerOn (js::get (ch, "vox")));
+    // an older project without the switch: on
+    auto old = bb::model::mkVocal ("Old");
+    js::get (js::get (old, "vox"), "fx").getDynamicObject()->removeProperty ("on");
+    CHECK (bb::model::voiceChangerOn (js::get (old, "vox")));
+}

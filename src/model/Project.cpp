@@ -154,7 +154,18 @@ juce::var voxFill (const juce::var& v)
     return r;
 }
 
+static juce::var mkVocal0 (const juce::String& name);
+
 juce::var mkVocal (const juce::String& name)
+{
+    auto c = mkVocal0 (name);
+    // a new track's voice changer starts off (no preset that changes the voice yet); older projects have no
+    // switch, which counts as on, so their voices stay as they were
+    js::set (js::get (js::get (c, "vox"), "fx"), "on", false);
+    return c;
+}
+
+static juce::var mkVocal0 (const juce::String& name)
 {
     return obj ({ { "id", nid() }, { "type", "vocal" }, { "name", name }, { "color", "#ff8fc8" }, { "vol", .85 }, { "pan", 0.0 },
                   { "rev", .16 }, { "dly", .05 }, { "tone", .6 }, { "drv", 0.0 }, { "wid", 0.0 }, { "tune", 0.0 }, { "att", 0.0 },

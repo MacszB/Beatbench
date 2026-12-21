@@ -10,6 +10,12 @@ namespace bb::model
 {
 const juce::Array<juce::var>& vocalPresets(); // built in: {cat, name, tune, fx, harm?}
 void vocalPresetInto (juce::var& channel, const juce::var& preset);
+// The voice changer's switch (native: the Voice tab's "Voice changer on"): the effects that change the
+// voice (vocals.js VOICE_FX) act only while it is on. fx.on missing (older projects): on.
+const juce::StringArray& voiceFxKeys();
+bool voiceChangerOn (const juce::var& vox);
+// the fx as they act: with the switch off, the voice effects are 0 (compressor, de-esser, air and tone stay)
+juce::var effectiveFx (const juce::var& vox);
 // allPresets: the built-in ones, then yours (Settings' vocPresets: {name, tune, fx, harm}, cat "Mine")
 juce::Array<juce::var> allVocalPresets (const juce::var& mine);
 // B.mkVocal: a new vocal track as Settings say (New vocal tracks: preset, noise cancel)

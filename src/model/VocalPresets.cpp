@@ -48,6 +48,13 @@ void vocalPresetInto (juce::var& ch, const juce::var& p)
     for (auto k : { "comp", "deess", "air", "vibRate" })
         js::set (base, k, js::get (js::get (V, "fx"), k));
     js::set (vox, "fx", merged (base, js::get (p, "fx")));
+    {
+        // the voice changer is on when the preset changes the voice, off when it doesn't
+        bool changes = false;
+        for (auto& k : voiceFxKeys())
+            changes = changes || js::toNumber (js::get (js::get (vox, "fx"), k)) != 0;
+        js::set (js::get (vox, "fx"), "on", changes);
+    }
     js::set (vox, "harm", merged (js::get (V, "harm"), js::get (p, "harm")));
     js::set (vox, "preset", js::get (p, "name"));
 }
@@ -101,4 +108,28 @@ std::optional<juce::Array<juce::var>> saveVocalPreset (const juce::var& ch, cons
     out.add (p);
     return out;
 }
+const juce::StringArray& voiceFxKeys()
+{
+    static const juce::StringArray k { "pitch", "formant", "octave", "octup", "robot", "vocoder", "whisper", "growl", "crush", "radio", "alien", "vib", "double" };
+    return k;
+}
+
+bool voiceChangerOn (const juce::var& vox)
+{
+    const auto on = js::get (js::get (vox, "fx"), "on");
+    return on.isVoid() || on.isUndefined() || js::truthy (on);
+}
+
+juce::var effectiveFx (const juce::var& vox)
+{
+    const auto fx = js::get (vox, "fx");
+    if (voiceChangerOn (vox) || ! fx.isObject())
+        return fx;
+    auto f = js::deepCopy (fx);
+    for (auto& k : voiceFxKeys())
+        if (js::has (f, k))
+            js::set (f, k, 0.0);
+    return f;
+}
+
 } // namespace bb::model
