@@ -422,6 +422,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Phase 5 gate passed** (2026-12-21). The user could not test with keyboards then: "just assume it
     works". Live MIDI with real hardware is still untested; check it when they can.
 
+- **Phase 6: Sidechain and vocals** (plan list `mpdn4es4nd9.35418`: `.35419` sidechain engine, editor,
+  presets, autopilot; `.35465` recorder with count-in and monitoring, take storage; `.35518` vdsp.js:
+  noise reduction, YIN (dsp/PitchTrack done), auto-tune, key detection, PSOLA, harmonies, vocoder,
+  whisper; live vocal chain; presets. Gate `.35645`: a UR22mkII vocal cleaned, tuned and harmonized
+  like the same take in the web app.)
+  Order: (1) the automatic sidechain in the engine (audio.js ascSync/ascHit/ascBuf/band: a curve as
+  a control signal at 8 kHz into each target's dk gain, or its low/high band through an LR crossover;
+  sources = kicks or chosen channels, or a rhythm grid; Scheduler fires the hits; 'ascamt' automation),
+  (2) the sidechain window (sidechain.js: curve editor, presets, rhythm grid, targets, preview, autopilot),
+  (3) takes + recorder + vocal studio, (4) vdsp ports, (5) live vocal chain and presets.
+
 ## Function table
 
 <!-- functions:begin -->
