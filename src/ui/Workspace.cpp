@@ -62,9 +62,17 @@ void FloatingWindow::paint (juce::Graphics& g)
         g.setColour (accentOf (*this));
         g.fillRect (bar.withHeight (2).reduced (6, 0));
     }
+    // the front window: a small accent mark before its title
+    float tx = 12;
+    if (front)
+    {
+        g.setColour (accentOf (*this));
+        g.fillRoundedRectangle (12, bar.getCentreY() - 5, 3, 10, 1.5f);
+        tx = 21;
+    }
     g.setColour (front ? colours::ink : colours::dim);
     g.setFont (font (Face::interSemiBold, 13.5f));
-    g.drawText (title, bar.reduced (12, 0).withTrimmedRight (100), juce::Justification::centredLeft, true);
+    g.drawText (title, bar.withTrimmedLeft (tx).withTrimmedRight (100), juce::Justification::centredLeft, true);
     g.setColour (colours::line);
     g.drawHorizontalLine (titleHeight, 0, r.getWidth());
     g.setColour (front ? colours::line.brighter (0.3f) : colours::line);
@@ -98,6 +106,9 @@ Workspace::Workspace()
         f->onPin = [this, id] { pin (id); };
         f->onMax = [this, id] { windows.toggleMax (id); apply(); };
         f->onClose = [this, id] { windows.close (id); apply(); };
+        auto sh = std::make_unique<WindowShadow>();
+        addChildComponent (*sh);
+        shadows[id] = std::move (sh);
         addChildComponent (*f);
         frames[id] = std::move (f);
     }
@@ -122,6 +133,20 @@ void Workspace::resized()
 
 void Workspace::paint (juce::Graphics& g) { g.fillAll (colours::bg0); }
 
+void Workspace::placeShadows (bool restack)
+{
+    for (const auto& id : WindowLayout::ids())
+    {
+        auto& f = *frames.at (id);
+        auto& sh = *shadows.at (id);
+        sh.follow (f);
+        if (windows.win (id).max)
+            sh.setVisible (false); // (filling the workspace: no edge to shade)
+        if (restack)
+            sh.toBehind (&f);
+    }
+}
+
 void Workspace::apply()
 {
     const auto order = windows.stackingOrder();
@@ -136,6 +161,7 @@ void Workspace::apply()
     }
     for (const auto& id : order) // bottom to top
         frames.at (id)->toFront (false);
+    placeShadows (true);
     save();
     if (onLayoutChanged)
         onLayoutChanged();
@@ -244,6 +270,7 @@ void Workspace::onDrag (const juce::MouseEvent& e)
     windows.moveTo (p.x, p.y, e.mods.isAltDown());
     for (const auto& id : WindowLayout::ids())
         frames.at (id)->setBounds (windows.boundsOf (id));
+    placeShadows (false);
 }
 
 void Workspace::onUp (const juce::MouseEvent&)

@@ -811,12 +811,14 @@ void Toast::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat().reduced (0.5f);
     g.setColour (colours::bg3);
-    g.fillRoundedRectangle (r, 9);
+    g.fillRoundedRectangle (r, 10);
     g.setColour (colours::line.brighter (0.2f));
-    g.drawRoundedRectangle (r, 9, 1);
+    g.drawRoundedRectangle (r, 10, 1);
+    g.setColour (accentOf (*this)); // an accent edge on the left
+    g.fillRoundedRectangle (r.withWidth (3).reduced (0, 10).translated (8, 0), 1.5f);
     g.setColour (colours::ink);
     g.setFont (font (Face::interRegular, 14));
-    g.drawText (message, getLocalBounds().reduced (18, 0).withTrimmedRight (undoButton.isVisible() ? 80 : 0), juce::Justification::centredLeft, true);
+    g.drawText (message, getLocalBounds().reduced (20, 0).withTrimmedRight (undoButton.isVisible() ? 80 : 0), juce::Justification::centredLeft, true);
 }
 
 void Toast::resized() { undoButton.setBounds (getLocalBounds().removeFromRight (84).reduced (8, 7)); }
