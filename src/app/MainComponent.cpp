@@ -143,6 +143,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("voc").setContent (&vocalView);
     vocalView.onRecord = [this] (const juce::String& id) { toggleVocalRecord (id); };
     vocalView.getSetting = [this] (const juce::String& k) { return settings.get (k); };
+    vocalView.micChoices = [this]
+    {
+        auto* d = deviceManager.getCurrentAudioDevice();
+        return std::make_pair (d != nullptr ? d->getName() : juce::String ("the audio device"), micNames());
+    };
+    vocalView.micProblem = [this] { return settings.get ("recInput").toString().isNotEmpty() && mic == nullptr ? micError : juce::String(); };
     vocalView.setSetting = [this] (const juce::String& k, const juce::var& v) { settings.set (k, v); };
     vocalView.isRecording = [this] { return vocalRecording; };
     vocalView.inputLevel = [this] { return engine.getInputPeak(); };
@@ -893,6 +899,91 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --rec-selftest: the audio input as the app opens it: the device, its input channels
+    // and the loudest level on each over 4 s, plus what the recorder captured; to %TEMP%\beatbench-rec-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--rec-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (2000, [self]
+        {
+            if (self == nullptr)
+                return;
+            for (int c = 0; c < 8; ++c)
+                self->engine.getChannelPeak (c);
+            self->engine.startRecording();
+            juce::Timer::callAfterDelay (4000, [self]
+            {
+                if (self == nullptr)
+                    return;
+                self->engine.stopRecording();
+                std::vector<float> got, got2;
+                self->engine.takeRecorded (got, got2);
+                int chosen = 0;
+                got = pickInput (got, got2, chosen);
+                juce::String r;
+                auto* d = self->deviceManager.getCurrentAudioDevice();
+                r << "device: " << (d ? d->getTypeName() + " / " + d->getName() : juce::String ("none")) << "\n";
+                if (d != nullptr)
+                {
+                    const auto names = d->getInputChannelNames();
+                    const auto active = d->getActiveInputChannels();
+                    r << "inputs on the device: " << names.joinIntoString (", ") << "\n";
+                    r << "inputs open: " << active.toString (2) << " (bits, lowest = first)\n";
+                    r << "rate " << d->getCurrentSampleRate() << ", block " << d->getCurrentBufferSizeSamples()
+                      << ", latency in " << d->getInputLatencyInSamples() << " out " << d->getOutputLatencyInSamples() << "\n";
+                }
+                r << "channels in the callback: " << self->engine.getInputCount() << "\n";
+                for (int c = 0; c < self->engine.getInputCount() && c < 8; ++c)
+                {
+                    const float p = self->engine.getChannelPeak (c);
+                    r << "  input " << (c + 1) << " peak " << juce::String (juce::Decibels::gainToDecibels (p, -150.0f), 1) << " dB\n";
+                }
+                float pk = 0;
+                for (auto v : got)
+                    pk = std::max (pk, std::abs (v));
+                r << "recorded: " << juce::String (static_cast<double> (got.size()) / std::max (1.0, self->engine.getSampleRate()), 2) << " s, peak "
+                  << juce::String (juce::Decibels::gainToDecibels (pk, -150.0f), 1) << " dB, from " << (chosen == 0 ? juce::String ("both inputs") : "input " + juce::String (chosen)) << "\n";
+                // then each microphone on the PC, opened beside the audio device for 2 s
+                const auto names = self->micNames();
+                r << "windows inputs: " << names.size() << "\n";
+                auto next = std::make_shared<std::function<void (int, juce::String)>>();
+                *next = [self, names, next] (int k, juce::String rep)
+                {
+                    if (self == nullptr)
+                        return;
+                    if (k >= std::min (6, names.size()))
+                    {
+                        self->closeMic();
+                        juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rec-selftest.txt").replaceWithText (rep);
+                        juce::JUCEApplicationBase::quit();
+                        return;
+                    }
+                    const auto err = self->openMic (names[k]);
+                    self->engine.getInputPeak();
+                    self->engine.startRecording();
+                    juce::Timer::callAfterDelay (2000, [self, names, next, k, rep, err] () mutable
+                    {
+                        if (self == nullptr)
+                            return;
+                        self->engine.stopRecording();
+                        std::vector<float> a, b;
+                        self->engine.takeRecorded (a, b);
+                        const float pk = self->engine.getInputPeak();
+                        rep << "  " << names[k] << ": ";
+                        if (err.isNotEmpty())
+                            rep << "couldn't open (" << err << ")\n";
+                        else
+                            rep << juce::String (self->mic->getCurrentSampleRate(), 0) << " Hz, " << self->mic->getInputChannelNames().size() << " ch, latency "
+                                << self->mic->getInputLatencyInSamples() << ", got " << juce::String (a.size() / std::max (1.0, self->mic->getCurrentSampleRate()), 2)
+                                << " s, peak " << juce::String (juce::Decibels::gainToDecibels (pk, -150.0f), 1) << " dB\n";
+                        self->closeMic();
+                        (*next) (k + 1, rep);
+                    });
+                };
+                (*next) (0, r);
+            });
+        });
+    }
     // Beatbench.exe --voc-selftest: a sung-like take (with a second of room noise) on a new vocal track
     // with auto-tune, a harmony and noise cancel on; waits for it to be processed and reports to
     // %TEMP%\beatbench-voc-selftest.txt, with a picture of the window in beatbench-voc-selftest.png
@@ -1072,6 +1163,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    closeMic();
     if (persist)
     {
         if (autosaveDue > 0)
@@ -1236,8 +1328,84 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
     applyAhead();
 }
 
+juce::StringArray MainComponent::micNames()
+{
+    if (wasapi == nullptr)
+        wasapi.reset (juce::AudioIODeviceType::createAudioIODeviceType_WASAPI (juce::WASAPIDeviceMode::shared));
+    if (wasapi == nullptr)
+        return {};
+    wasapi->scanForDevices();
+    return wasapi->getDeviceNames (true);
+}
+
+void MainComponent::closeMic()
+{
+    engine.setExternalInput (false, false);
+    if (mic != nullptr)
+    {
+        mic->stop();
+        mic->close();
+        mic.reset();
+    }
+}
+
+juce::String MainComponent::openMic (const juce::String& name)
+{
+    closeMic();
+    if (! micNames().contains (name))
+        return name + " isn't connected";
+    mic.reset (wasapi->createDevice ({}, name));
+    if (mic == nullptr)
+        return name + " couldn't be opened";
+    // the playback rate when the mic has it, so monitoring can pass straight through
+    const double want = engine.getSampleRate();
+    double rate = mic->getAvailableSampleRates().contains (want) ? want : 0.0;
+    if (rate <= 0 && ! mic->getAvailableSampleRates().isEmpty())
+        rate = mic->getAvailableSampleRates()[0];
+    juce::BigInteger ins;
+    ins.setRange (0, std::min (2, mic->getInputChannelNames().size()), true);
+    const auto err = mic->open (ins, {}, rate, mic->getDefaultBufferSize());
+    if (err.isNotEmpty())
+    {
+        mic.reset();
+        return err;
+    }
+    engine.setExternalInput (true, std::abs (mic->getCurrentSampleRate() - want) < 1);
+    mic->start (&micCallback);
+    return {};
+}
+
+void MainComponent::updateMic()
+{
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--rec-selftest"))
+        return; // the self-test opens each mic itself
+    const auto name = settings.get ("recInput").toString();
+    const bool want = name.isNotEmpty() && (vocalRecording || vocalView.isShowing());
+    if (vocalRecording && mic != nullptr)
+        return; // never switched in the middle of a take
+    if (! want)
+    {
+        if (mic != nullptr)
+            closeMic();
+        return;
+    }
+    if (mic != nullptr && mic->getName() == name && mic->isPlaying())
+        return;
+    // tried again every few seconds while it can't open (unplugged, in use)
+    static double lastTry = 0;
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (now - lastTry < 3000 && micError.isNotEmpty())
+        return;
+    lastTry = now;
+    micError = openMic (name);
+}
+
 void MainComponent::timerCallback()
 {
+    updateMic();
+    // the recording: emptied often, so takes can be as long as you like
+    if (vocalRecording)
+        engine.takeRecorded (vrec.counting ? vrec.pre : vrec.raw, vrec.counting ? vrec.pre2 : vrec.raw2);
     const auto peak = engine.getOutputPeak();
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
@@ -2135,6 +2303,40 @@ void MainComponent::runAutopilot()
     state.changed();
 }
 
+std::vector<float> MainComponent::pickInput (const std::vector<float>& a, const std::vector<float>& b, int& chosen)
+{
+    // the input that has the voice: one more than 12 dB louder than the other is used alone (a mic in
+    // one input, nothing in the other); otherwise both are mixed (a stereo source)
+    const auto energy = [] (const std::vector<float>& x)
+    {
+        double e = 0;
+        for (auto v : x)
+            e += static_cast<double> (v) * v;
+        return e;
+    };
+    if (b.size() != a.size() || b.empty())
+    {
+        chosen = 1;
+        return a;
+    }
+    const double ea = energy (a), eb = energy (b);
+    if (eb < ea / 16)
+    {
+        chosen = 1;
+        return a;
+    }
+    if (ea < eb / 16)
+    {
+        chosen = 2;
+        return b;
+    }
+    chosen = 0;
+    std::vector<float> m (a.size());
+    for (size_t i = 0; i < a.size(); ++i)
+        m[i] = .5f * (a[i] + b[i]);
+    return m;
+}
+
 juce::String MainComponent::addTake (std::vector<float> raw, double sr, const juce::String& chId0, std::vector<float> pre, const juce::String& name0)
 {
     // vocals.js addTake: a take on the track, a clip at the start marker on its lane
@@ -2208,7 +2410,7 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         vrec.counting = true;
         if (live.isPlaying())
             togglePlay();
-        engine.startRecording (-1);
+        engine.startRecording();
         const bool count = ! settings.get ("vocCount").isBool() || static_cast<bool> (settings.get ("vocCount"));
         const double bars = count ? std::max (0.0, static_cast<double> (settings.get ("countIn"))) : 0.0;
         engine.setMonitoring (static_cast<bool> (settings.get ("vocMon")));
@@ -2220,7 +2422,7 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         {
             if (self == nullptr || ! self->vocalRecording)
                 return;
-            self->engine.takeRecorded (self->vrec.pre);
+            self->engine.takeRecorded (self->vrec.pre, self->vrec.pre2);
             self->vrec.counting = false;
             self->togglePlay();
         });
@@ -2230,17 +2432,33 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
     vocalRecording = false;
     engine.stopRecording();
     engine.setMonitoring (false);
-    engine.takeRecorded (vrec.raw);
+    engine.takeRecorded (vrec.raw, vrec.raw2);
+    // the input with the voice on it (the other is often empty: a mic in Input 1 only)
+    int chosen = 0;
+    vrec.raw = pickInput (vrec.raw, vrec.raw2, chosen);
+    if (chosen == 1 || vrec.pre2.empty())
+        vrec.pre2.clear();
+    else if (chosen == 2)
+        std::swap (vrec.pre, vrec.pre2);
+    else
+        for (size_t i = 0; i < vrec.pre.size() && i < vrec.pre2.size(); ++i)
+            vrec.pre[i] = .5f * (vrec.pre[i] + vrec.pre2[i]);
     if (live.isPlaying())
         togglePlay();
     vocalView.refresh();
     if (vrec.counting)
         return; // stopped during the count-in: nothing to keep
-    // line the take up with the beat: what was heard came out late by the render-ahead and the device
+    // line the take up with the beat: what was heard came out late by the render-ahead and the output,
+    // and the singing came in late by the input's latency (the mic's own device when it has one)
     double lat = live.aheadTime() + static_cast<double> (settings.get ("recOffset")) / 1000;
+    double sr = engine.getSampleRate();
     if (auto* d = deviceManager.getCurrentAudioDevice())
-        lat += (d->getOutputLatencyInSamples() + d->getInputLatencyInSamples()) / std::max (1.0, d->getCurrentSampleRate());
-    const double sr = engine.getSampleRate();
+        lat += (d->getOutputLatencyInSamples() + (mic != nullptr ? 0 : d->getInputLatencyInSamples())) / std::max (1.0, d->getCurrentSampleRate());
+    if (mic != nullptr)
+    {
+        sr = mic->getCurrentSampleRate(); // the take keeps the mic's rate; playback converts it
+        lat += mic->getInputLatencyInSamples() / std::max (1.0, sr);
+    }
     const auto skip = static_cast<size_t> (std::max (0.0, lat * sr));
     if (vrec.raw.size() <= skip + static_cast<size_t> (sr * .4))
     {
@@ -2254,6 +2472,18 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
     {
         peak = std::max (peak, std::abs (v));
         clipped += std::abs (v) > .985f ? 1 : 0;
+    }
+    if (peak < .001f) // under -60 dB: nothing came in
+    {
+        if (mic != nullptr)
+            toast.show ("No sound came in from " + mic->getName() + ". Check it is plugged in and not muted, and that Windows lets desktop apps use the microphone (Settings, Privacy, Microphone). The level meter under Record shows what comes in.");
+        else
+        {
+            auto* d = deviceManager.getCurrentAudioDevice();
+            toast.show ("No sound came in" + (d != nullptr ? " from " + d->getName() : juce::String())
+                        + ". Check the mic is plugged into Input 1 or 2, its gain knob is turned up, and +48V is on for a condenser mic. A mic on the PC itself (a headset) can be picked under Mic. The level meter under Record shows what comes in.");
+        }
+        return;
     }
     const auto name = addTake (std::move (raw), sr, vrec.channel, std::move (vrec.pre), {});
     toast.show (name + " recorded"

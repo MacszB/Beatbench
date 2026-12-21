@@ -164,6 +164,15 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
         if (onToast)
             onToast (js::get (c, "name").toString() + " added" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "record or import a vocal", {});
     };
+    micBox.setTooltip ("Where you sing: the audio device's own inputs, or another microphone on this PC (a headset). Playback stays on the audio device.");
+    micBox.onChange = [this]
+    {
+        const int id = micBox.getSelectedId();
+        if (id <= 0 || ! setSetting)
+            return;
+        setSetting ("recInput", id == 1 ? juce::String() : micList[id - 2]);
+    };
+    addAndMakeVisible (micBox);
     countIn.setTooltip ("Count in before recording: the room on its own first (it teaches noise cancel what to remove), then the song");
     monitorBtn.setTooltip ("Hear yourself while recording (use headphones so the speakers don't feed back)");
     for (auto* b : { &countIn, &monitorBtn })
@@ -265,6 +274,25 @@ void VocalView::set (const juce::String& key, const juce::var& v, bool gesture)
     state.changed();
 }
 
+void VocalView::fillMics()
+{
+    if (! micChoices)
+        return;
+    auto [dev, names] = micChoices();
+    micList = names;
+    micBox.clear (juce::dontSendNotification);
+    micBox.addItem ("Mic: " + dev + " inputs", 1);
+    for (int i = 0; i < names.size(); ++i)
+        micBox.addItem ("Mic: " + names[i], i + 2);
+    const auto cur = getSetting ? getSetting ("recInput").toString() : juce::String();
+    if (cur.isEmpty())
+        micBox.setSelectedId (1, juce::dontSendNotification);
+    else if (names.contains (cur))
+        micBox.setSelectedId (names.indexOf (cur) + 2, juce::dontSendNotification);
+    else
+        micBox.setText ("Mic: " + cur + " (not connected)", juce::dontSendNotification);
+}
+
 void VocalView::applyPreset (int index)
 {
     auto ch = track();
@@ -332,6 +360,9 @@ void VocalView::refresh()
     if (i == 0)
         trackBox.addItem ("No vocal track yet", 1000);
     rec.setButtonText (isRecording && isRecording() ? "Stop" : "Record");
+    if (micBox.getNumItems() == 0)
+        fillMics();
+    micBox.setEnabled (! (isRecording && isRecording()));
     if (getSetting)
     {
         countIn.setToggleState (! getSetting ("vocCount").isBool() || static_cast<bool> (getSetting ("vocCount")), juce::dontSendNotification);
@@ -629,11 +660,18 @@ void VocalView::rebuild()
 
 void VocalView::timerCallback()
 {
+    // the Windows inputs again now and then: a headset may be plugged in while the window is open
+    if (++micTick % 45 == 0 && ! micBox.isPopupActive())
+        fillMics();
     const bool r = isRecording && isRecording();
     if (rec.getButtonText() != (r ? "Stop" : "Record"))
         rec.setButtonText (r ? "Stop" : "Record");
-    if (r)
-        repaint();
+    // the input meter, always: you can see the mic working before you record
+    const float lvl = inputLevel ? inputLevel() : 0.0f;
+    const float was = meter;
+    meter = std::max (lvl, meter * .8f);
+    if (std::abs (meter - was) > 1e-5f || r)
+        repaint (rec.getX(), rec.getBottom(), monitorBtn.getRight() - rec.getX(), 14);
 }
 
 void VocalView::paint (juce::Graphics& g)
@@ -642,14 +680,25 @@ void VocalView::paint (juce::Graphics& g)
     const auto ch = track();
     g.setColour (colours::dim);
     g.setFont (font (Face::interRegular, 12));
+    if (const auto mp = micProblem ? micProblem() : juce::String(); mp.isNotEmpty())
+    {
+        g.setColour (colours::coral);
+        g.drawText ("Mic: " + mp, 10, 44, micBox.getX() - 20, 18, juce::Justification::centredLeft, true);
+        g.setColour (colours::dim);
+    }
+    else
     g.drawText (js::truthy (ch) ? js::get (js::get (ch, "vox"), "preset").toString() + (status.isNotEmpty() ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + status : juce::String())
                                 : juce::String ("Add a vocal track, then record or import a vocal"),
                 10, 44, getWidth() - 20, 18, juce::Justification::centredLeft, true);
-    if (isRecording && isRecording() && inputLevel)
+    if (inputLevel)
     {
-        const float lvl = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (inputLevel(), -60.0f) + 60) / 60);
-        g.setColour (colours::coral);
-        g.fillRect (rec.getX(), rec.getBottom() + 3, static_cast<int> (static_cast<float> (monitorBtn.getRight() - rec.getX()) * lvl), 4);
+        // the input level over -60 dB .. 0 dB; red when it is near clipping
+        const float db = juce::Decibels::gainToDecibels (meter, -60.0f), lvl = juce::jlimit (0.0f, 1.0f, (db + 60) / 60);
+        const int w = monitorBtn.getRight() - rec.getX();
+        g.setColour (colours::bg3);
+        g.fillRect (rec.getX(), rec.getBottom() + 3, w, 4);
+        g.setColour (db > -3 ? colours::coral : isRecording && isRecording() ? mint : mint.withAlpha (.6f));
+        g.fillRect (rec.getX(), rec.getBottom() + 3, static_cast<int> (static_cast<float> (w) * lvl), 4);
     }
     g.setColour (colours::ink);
     g.setFont (font (Face::interSemiBold, 13));
@@ -672,6 +721,7 @@ void VocalView::resized()
     top.removeFromLeft (10);
     import.setBounds (top.removeFromLeft (120));
     hold.setBounds (top.removeFromRight (140));
+    micBox.setBounds (r.getRight() - 300, r.getY() + 4, 300, 24);
     r.removeFromTop (30);
     graph.setBounds (r.removeFromBottom (std::max (160, r.getHeight() * 2 / 5)));
     r.removeFromBottom (8);

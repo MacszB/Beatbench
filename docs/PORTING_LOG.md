@@ -469,6 +469,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
+    RECORDING FIX (after the user's first try: silent takes, -88 dB): the recorder keeps inputs 1 and 2
+        apart and uses the one with the voice (pickInput), drains 30x a second (takes were cut at 20 s),
+        refuses silent takes with advice, always-on input meter. Mic picker (settings recInput): any
+        Windows input opened as its own WASAPI shared device beside ASIO (MicCallback -> engine.pushInput;
+        monitoring through a short ring when the rates match; the take keeps the mic's rate; latency =
+        render-ahead + ASIO out + the mic's input latency). --rec-selftest reports the device's inputs and
+        each Windows mic's level. The user's headset (Crusher ANC 2) is on the UR22mkII's headphone jack,
+        which has no mic; Windows lists its mic only over Bluetooth. NOT YET RUN on the device: the
+        user's Beatbench (pid 15428) held the exe; link + --rec-selftest when it is closed.
     PHASE 6 BUILT (plan boxes .35419, .35465, .35518 ticked, doc rev 61). WAITING: the Phase 6 gate,
         the user records on the UR22mkII and compares with the web app. After the gate: Phase 7 (Assistant).
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).

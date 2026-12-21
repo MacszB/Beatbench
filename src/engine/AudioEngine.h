@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include <juce_audio_devices/juce_audio_devices.h>
 
 #include "engine/TestTone.h"
@@ -38,14 +40,23 @@ public:
     void stopClip() { playClip (nullptr); }
     bool isClipPlaying() const noexcept { return clipPlaying.load(); }
 
-    // Recording (vocals.js record): the input (channel 0 or 1, or -1 for both mixed) goes into a lock-free
-    // ring the message thread empties with takeRecorded. The input's level is always measured.
-    void startRecording (int inputChannel);
+    // Recording (vocals.js record): the first two inputs, each into its own lock-free ring that the
+    // message thread empties with takeRecorded (often: the rings hold 20 s). The caller picks the input
+    // that has the voice (pickInput). The input's level is always measured.
+    void startRecording();
     void stopRecording() noexcept { recording.store (false); }
     bool isRecording() const noexcept { return recording.load(); }
-    void takeRecorded (std::vector<float>& appendTo); // message thread
+    void takeRecorded (std::vector<float>& in1, std::vector<float>& in2); // message thread; in2 stays empty with one input
     float getInputPeak() noexcept { return inputPeak.exchange (0.0f); }
+    float getChannelPeak (int c) noexcept { return c >= 0 && c < 8 ? chanPeak[static_cast<size_t> (c)].exchange (0.0f) : 0.0f; } // since the last call
+    int getInputCount() const noexcept { return inputCount.load(); }
     void setMonitoring (bool on) noexcept { monitor.store (on); } // hear the input while recording (dry: no added delay)
+    // A microphone on another device (a headset on the PC while playback is on an ASIO interface): its
+    // callback hands its input to pushInput instead of the device's own inputs being used. Monitoring
+    // passes it through a short ring when both run at the same rate. Change it only while not recording.
+    void setExternalInput (bool on, bool sameRate) noexcept { externalInput.store (on); externalSameRate.store (sameRate); }
+    bool hasExternalInput() const noexcept { return externalInput.load(); }
+    void pushInput (const float* const* inputs, int numInputs, int numSamples) noexcept; // the input's audio thread
     // let the clip go: it fades out over about 10 ms (a key let go, Stop in the sampler)
     void fadeClip() noexcept { fadeRequest.fetch_add (1, std::memory_order_release); }
     // how far the clip has played, in samples (for playheads)
@@ -85,11 +96,15 @@ private:
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
     std::atomic<bool> clipPlaying { false };
-    std::atomic<bool> recording { false }, monitor { false };
-    std::atomic<int> recChannel { -1 };
+    std::atomic<bool> recording { false }, monitor { false }, externalInput { false }, externalSameRate { false };
+    juce::AbstractFifo monFifo { 8192 };
+    std::vector<float> monRing = std::vector<float> (8192);
+    std::atomic<int> recInputs { 0 };
     std::atomic<float> inputPeak { 0.0f };
+    std::array<std::atomic<float>, 8> chanPeak {};
+    std::atomic<int> inputCount { 0 };
     juce::AbstractFifo recFifo { 1 };
-    std::vector<float> recRing;
+    std::vector<float> recRing; // interleaved: input 1, input 2
     std::atomic<int> fadeRequest { 0 };
     std::atomic<size_t> clipPlayedShared { 0 };
     int fadeSeen = 0, fadeLeft = -1; // audio thread only

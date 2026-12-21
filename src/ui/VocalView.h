@@ -31,6 +31,8 @@ public:
     std::function<void (bool)> onHoldOriginal;
     std::function<juce::var (const juce::String&)> getSetting;
     std::function<void (const juce::String&, const juce::var&)> setSetting;
+    std::function<std::pair<juce::String, juce::StringArray>()> micChoices; // the audio device's name, the Windows inputs
+    std::function<juce::String()> micProblem;                               // why the chosen mic isn't open
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -41,11 +43,15 @@ private:
     void rebuild();
     void set (const juce::String& key, const juce::var& v, bool gesture);
     juce::String selTake;
+    int micTick = 0;
+    float meter = 0; // the input level, falling slowly
     juce::String shown, tab = "tune", builtFor, status;
 
     model::ProjectState& state;
     PitchGraph graph { state }; // after state: it keeps a reference to it
-    juce::ComboBox trackBox;
+    juce::ComboBox trackBox, micBox;
+    juce::StringArray micList;
+    void fillMics();
     juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
     juce::ComboBox presetBox;

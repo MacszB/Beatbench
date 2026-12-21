@@ -93,24 +93,30 @@ void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
         keepAlive.pop_front();
 }
 
-void AudioEngine::startRecording (int inputChannel)
+void AudioEngine::startRecording()
 {
     if (recRing.empty())
     {
-        recRing.assign (48000 * 20, 0.0f); // 20 s of slack between the callback and the message thread
-        recFifo.setTotalSize (static_cast<int> (recRing.size()));
+        recRing.assign (48000 * 20 * 2, 0.0f); // 20 s of slack between the callback and the message thread
+        recFifo.setTotalSize (48000 * 20);
     }
     recFifo.reset();
-    recChannel = inputChannel;
+    recInputs = 0;
     recording = true;
 }
 
-void AudioEngine::takeRecorded (std::vector<float>& out)
+void AudioEngine::takeRecorded (std::vector<float>& in1, std::vector<float>& in2)
 {
     int s1, n1, s2, n2;
     recFifo.prepareToRead (recFifo.getNumReady(), s1, n1, s2, n2);
-    out.insert (out.end(), recRing.begin() + s1, recRing.begin() + s1 + n1);
-    out.insert (out.end(), recRing.begin() + s2, recRing.begin() + s2 + n2);
+    const bool two = recInputs.load() > 1;
+    for (auto [s, n] : { std::pair { s1, n1 }, std::pair { s2, n2 } })
+        for (int i = 0; i < n; ++i)
+        {
+            in1.push_back (recRing[static_cast<size_t> (2 * (s + i))]);
+            if (two)
+                in2.push_back (recRing[static_cast<size_t> (2 * (s + i) + 1)]);
+        }
     recFifo.finishedRead (n1 + n2);
 }
 
@@ -121,42 +127,88 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
                                                     const juce::AudioIODeviceCallbackContext&)
 {
     renderBlock (outputChannelData, numOutputChannels, numSamples);
-    // the input: its level, and the recording
-    float pk = 0;
-    for (int c = 0; c < numInputs; ++c)
-        if (inputs[c] != nullptr)
-            for (int i = 0; i < numSamples; ++i)
-                pk = std::max (pk, std::abs (inputs[c][i]));
-    inputPeak.store (std::max (inputPeak.load (std::memory_order_relaxed), pk), std::memory_order_relaxed);
-    if (recording.load (std::memory_order_acquire) && numInputs > 0)
+    const bool mon = monitor.load (std::memory_order_relaxed) && recording.load (std::memory_order_relaxed);
+    if (! externalInput.load (std::memory_order_acquire))
     {
-        int s1, n1, s2, n2;
-        recFifo.prepareToWrite (numSamples, s1, n1, s2, n2);
-        const int ch = recChannel.load();
-        const auto at = [&] (int i)
-        {
-            if (ch >= 0 && ch < numInputs && inputs[ch] != nullptr)
-                return inputs[ch][i];
-            float v = 0;
-            int k = 0;
-            for (int c = 0; c < numInputs; ++c)
-                if (inputs[c] != nullptr)
-                {
-                    v += inputs[c][i];
-                    ++k;
-                }
-            return k > 0 ? v / static_cast<float> (k) : 0.0f;
-        };
-        for (int i = 0; i < n1; ++i)
-            recRing[static_cast<size_t> (s1 + i)] = at (i);
-        for (int i = 0; i < n2; ++i)
-            recRing[static_cast<size_t> (s2 + i)] = at (n1 + i);
-        recFifo.finishedWrite (n1 + n2);
-        if (monitor.load (std::memory_order_relaxed))
+        pushInput (inputs, numInputs, numSamples);
+        // monitoring: both inputs, so whichever has the mic is heard (a silent one adds nothing)
+        if (mon)
             for (int c = 0; c < std::min (2, numOutputChannels); ++c)
                 if (outputChannelData[c] != nullptr)
                     for (int i = 0; i < numSamples; ++i)
-                        outputChannelData[c][i] += at (i);
+                        for (int k = 0; k < std::min (2, numInputs); ++k)
+                            outputChannelData[c][i] += inputs[k] != nullptr ? inputs[k][i] : 0.0f;
+        return;
+    }
+    // a microphone on another device: what it sent since the last block, kept to a couple of blocks so
+    // the delay stays short (the two clocks drift apart slowly)
+    const int ready = monFifo.getNumReady();
+    if (ready > 3 * numSamples + 512)
+    {
+        int s1, n1, s2, n2;
+        monFifo.prepareToRead (ready - numSamples, s1, n1, s2, n2);
+        monFifo.finishedRead (n1 + n2);
+    }
+    int s1, n1, s2, n2;
+    monFifo.prepareToRead (numSamples, s1, n1, s2, n2);
+    if (mon && externalSameRate.load (std::memory_order_relaxed))
+        for (int c = 0; c < std::min (2, numOutputChannels); ++c)
+            if (outputChannelData[c] != nullptr)
+            {
+                for (int i = 0; i < n1; ++i)
+                    outputChannelData[c][i] += monRing[static_cast<size_t> (s1 + i)];
+                for (int i = 0; i < n2; ++i)
+                    outputChannelData[c][n1 + i] += monRing[static_cast<size_t> (s2 + i)];
+            }
+    monFifo.finishedRead (n1 + n2);
+}
+
+void AudioEngine::pushInput (const float* const* inputs, int numInputs, int numSamples) noexcept
+{
+    // the input: its level, and the recording
+    float pk = 0;
+    inputCount.store (numInputs, std::memory_order_relaxed);
+    for (int c = 0; c < numInputs; ++c)
+        if (inputs[c] != nullptr)
+        {
+            float cp = 0;
+            for (int i = 0; i < numSamples; ++i)
+                cp = std::max (cp, std::abs (inputs[c][i]));
+            pk = std::max (pk, cp);
+            if (c < 8)
+                chanPeak[static_cast<size_t> (c)].store (std::max (chanPeak[static_cast<size_t> (c)].load (std::memory_order_relaxed), cp), std::memory_order_relaxed);
+        }
+    inputPeak.store (std::max (inputPeak.load (std::memory_order_relaxed), pk), std::memory_order_relaxed);
+    if (numInputs <= 0)
+        return;
+    const float* a = inputs[0];
+    const float* b = numInputs > 1 && inputs[1] != nullptr ? inputs[1] : nullptr;
+    if (externalInput.load (std::memory_order_relaxed))
+    {
+        // for monitoring on the playback device
+        int s1, n1, s2, n2;
+        monFifo.prepareToWrite (numSamples, s1, n1, s2, n2);
+        for (int i = 0; i < n1; ++i)
+            monRing[static_cast<size_t> (s1 + i)] = (a != nullptr ? a[i] : 0.0f) + (b != nullptr ? b[i] : 0.0f);
+        for (int i = 0; i < n2; ++i)
+            monRing[static_cast<size_t> (s2 + i)] = (a != nullptr ? a[n1 + i] : 0.0f) + (b != nullptr ? b[n1 + i] : 0.0f);
+        monFifo.finishedWrite (n1 + n2);
+    }
+    if (recording.load (std::memory_order_acquire) && ! recRing.empty())
+    {
+        int s1, n1, s2, n2;
+        recFifo.prepareToWrite (numSamples, s1, n1, s2, n2);
+        recInputs.store (b != nullptr ? 2 : 1, std::memory_order_relaxed);
+        const auto put = [&] (int at, int i)
+        {
+            recRing[static_cast<size_t> (2 * at)] = a != nullptr ? a[i] : 0.0f;
+            recRing[static_cast<size_t> (2 * at + 1)] = b != nullptr ? b[i] : 0.0f;
+        };
+        for (int i = 0; i < n1; ++i)
+            put (s1 + i, i);
+        for (int i = 0; i < n2; ++i)
+            put (s2 + i, n1 + i);
+        recFifo.finishedWrite (n1 + n2);
     }
 }
 

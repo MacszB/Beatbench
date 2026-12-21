@@ -160,8 +160,33 @@ private:
     ui::VocalView vocalView { state };
     // vocals.js record / addTake
     void toggleVocalRecord (const juce::String& channelId);
+    // A microphone on another device (settings recInput: a Windows input such as a headset on the PC)
+    // while playback stays on the audio device. Open while the Vocals window shows or a take records.
+    struct MicCallback final : juce::AudioIODeviceCallback
+    {
+        explicit MicCallback (AudioEngine& e) : engine (e) {}
+        void audioDeviceIOCallbackWithContext (const float* const* in, int nIn, float* const* out, int nOut, int n, const juce::AudioIODeviceCallbackContext&) override
+        {
+            engine.pushInput (in, nIn, n);
+            for (int c = 0; c < nOut; ++c)
+                if (out[c] != nullptr)
+                    juce::FloatVectorOperations::clear (out[c], n);
+        }
+        void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+        void audioDeviceStopped() override {}
+        AudioEngine& engine;
+    };
+    juce::StringArray micNames();      // the Windows inputs
+    void updateMic();                  // opens or closes the mic to match the setting and the window
+    juce::String openMic (const juce::String& name); // an error, or empty
+    void closeMic();
+    std::unique_ptr<juce::AudioIODeviceType> wasapi;
+    std::unique_ptr<juce::AudioIODevice> mic;
+    MicCallback micCallback { engine };
+    juce::String micError;
+    static std::vector<float> pickInput (const std::vector<float>& in1, const std::vector<float>& in2, int& chosen); // chosen: 1, 2, or 0 = both
     juce::String addTake (std::vector<float> raw, double sr, const juce::String& channelId, std::vector<float> pre, const juce::String& name);
-    struct VocalRec { juce::String channel; std::vector<float> pre, raw; bool counting = false; double startMs = 0, countMs = 0; } vrec;
+    struct VocalRec { juce::String channel; std::vector<float> pre, pre2, raw, raw2; bool counting = false; double startMs = 0, countMs = 0; } vrec;
     bool vocalRecording = false;
     void runAutopilot();
     juce::String autopilotSig;
