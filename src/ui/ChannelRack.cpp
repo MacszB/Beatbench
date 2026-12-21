@@ -603,6 +603,24 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
     }
     const auto p = e.getPosition();
     const auto [r, s] = hitStep (p);
+    {
+        // a right-drag that starts anywhere empty in the rows (a gap, beside the steps, below the last row)
+        // erases the steps it passes over; a right-click on a name, light, insert number or audio lane keeps
+        // its own meaning
+        const bool inRows = p.y > barHeight && p.y < getHeight() - inspHeight && ! rows.empty();
+        const bool onSomething = r >= 0 && (nameBounds (r).contains (p) || ledBounds (r).expanded (4).contains (p) || insBoundsOf (rowBounds (r)).contains (p)
+                                            || (isAudio (r) && laneBounds (r).contains (p)));
+        if (e.mods.isPopupMenu() && s < 0 && inRows && ! onSomething)
+        {
+            state.commit();
+            paintRow = std::max (0, r); // (an erase stroke crosses rows: any row will do)
+            paintValue = 0;
+            erasing = true;
+            paintLast = p;
+            strokeToldMs = strokeHeardMs = 0;
+            return;
+        }
+    }
     if (r < 0)
         return;
     const auto id = rows[static_cast<size_t> (r)].id;

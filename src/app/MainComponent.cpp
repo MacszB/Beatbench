@@ -1651,6 +1651,22 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             self->rack.mouseDrag (ev (self->rack.stepCentreForTest (1, 8).toFloat(), true));
             self->rack.mouseUp (ev (self->rack.stepCentreForTest (1, 8).toFloat(), true));
             rep << "one jump across row 1, then back along row 2 to step 9: " << lit() << " / " << lit2() << "\n";
+            {
+                // a right-drag that starts in empty space (to the right of row 2's steps) and sweeps left
+                // over the row: it erases what it passes
+                self->edit ([id2] (juce::var& S)
+                {
+                    juce::Array<juce::var> on;
+                    for (int i = 0; i < 16; ++i)
+                        on.add (1.0);
+                    js::set (model::cell (model::curPat (S), id2), "steps", on);
+                });
+                const auto from = self->rack.stepCentreForTest (1, 15).toFloat() + juce::Point<float> (70, 0);
+                self->rack.mouseDown (ev (from, false));
+                self->rack.mouseDrag (ev (self->rack.stepCentreForTest (1, 4).toFloat(), true));
+                self->rack.mouseUp (ev (self->rack.stepCentreForTest (1, 4).toFloat(), true));
+                rep << "a right-drag from the empty space right of row 2, left to step 5: " << lit2() << "\n";
+            }
             // the middle button drags the views
             const auto mid = juce::ModifierKeys (juce::ModifierKeys::middleButtonModifier);
             const auto mev = [&] (juce::Component* c, juce::Point<float> at, juce::Point<float> down, bool dragged)
