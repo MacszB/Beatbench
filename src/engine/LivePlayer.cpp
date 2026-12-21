@@ -178,6 +178,8 @@ void LivePlayer::renderOne()
                 voices->livePanic (now);
             else if (e.type == LiveEvent::noteOff)
                 voices->liveOff (e.key, now);
+            else if (e.type == LiveEvent::bend)
+                voices->liveBend (e.key, e.cents);
             else if (const auto ch = model::chan (scheduler->project(), juce::String (e.channel)); js::truthy (ch))
                 voices->liveOn (ch, e.note, e.velocity, e.key, now);
         }

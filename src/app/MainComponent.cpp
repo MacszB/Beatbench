@@ -937,6 +937,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             self->selfTestPeak = 0;
             const auto now = juce::Time::getMillisecondCounterHiRes();
             self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOn (1, 40, (juce::uint8) 110), now);
+            // the wheels: a bend up while the note is held, back to the centre; the mod wheel halfway (Bass's Tone)
+            self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::pitchWheel (1, 16383), now + 100);
+            self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::pitchWheel (1, 8192), now + 250);
+            self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::controllerEvent (1, 1, 64), now + 260);
             juce::Timer::callAfterDelay (400, [self]
             {
                 if (self == nullptr)
@@ -980,6 +984,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                             *rep << ")\n";
                         }
                     }
+                    for (auto& c : *js::get (S, "channels").getArray())
+                        if (js::get (c, "name").toString() == "Bass" || js::get (c, "name").toString() == "Pad")
+                            *rep << js::get (c, "name").toString() << " tone " << js::get (c, "tone").toString() << (js::get (c, "name").toString() == "Bass" ? " (the mod wheel at 64: 0.5)\n" : " (untouched)\n");
                     *rep << "render-ahead " << juce::String (self->live.aheadTime() * 1000, 1) << " ms, device block " << (self->deviceManager.getCurrentAudioDevice() != nullptr ? self->deviceManager.getCurrentAudioDevice()->getCurrentBufferSizeSamples() : 0)
                          << ", short blocks " << self->live.underruns() << "\n";
                     juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-livemidi-selftest.txt").replaceWithText (*rep);
@@ -1905,10 +1912,12 @@ void MainComponent::handleControls (const std::vector<midi::LiveMidiInput::Contr
             saveMidiMaps();
             continue;
         }
+        bool mapped = false;
         for (auto& m : midiMaps)
         {
             if (m.note != c.note || m.number != c.number || (m.channel != 0 && m.channel != c.channel) || (m.device.isNotEmpty() && m.device != c.deviceName))
                 continue;
+            mapped = true;
             const double v = c.note ? (c.value > 0 ? 1.0 : 0.0) : c.value / 127.0;
             const bool pressed = v >= .5 && m.last < .5, released = v < .5 && m.last >= .5;
             if (midi::isButton (m.target) || m.mode == "toggle" || m.mode == "momentary")
@@ -1965,6 +1974,26 @@ void MainComponent::handleControls (const std::vector<midi::LiveMidiInput::Contr
                 midi::set (S, m.target, *nv);
                 dirty = true;
             }
+        }
+        // the mod wheel (CC 1), unless a mapping has it: the Tone of the channels this keyboard plays
+        if (! mapped && ! c.note && c.number == 1)
+        {
+            const auto targets = liveMidi.targetsOf (c.deviceId, c.deviceName, c.channel);
+            bool any = false;
+            for (auto& id : targets)
+                if (auto ch = model::chan (S, id); js::truthy (ch) && js::get (ch, "type").toString() != "vocal")
+                {
+                    if (! any)
+                    {
+                        const double now = juce::Time::getMillisecondCounterHiRes();
+                        if (now - lastMidiMove > 600)
+                            state.commit(); // a sweep of the wheel is one undo step
+                        lastMidiMove = now;
+                        any = true;
+                    }
+                    js::set (ch, "tone", std::round (c.value / 127.0 * 100) / 100);
+                }
+            dirty = dirty || any;
         }
     }
     if (dirty)

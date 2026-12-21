@@ -44,12 +44,13 @@ public:
     // Live notes (MIDI input), from any thread: they start in the next quantum the renderer makes.
     struct LiveEvent
     {
-        enum Type : uint8_t { noteOn, noteOff, panic };
+        enum Type : uint8_t { noteOn, noteOff, panic, bend };
         Type type = noteOn;
         char channel[32] {}; // the target channel's id
         int note = 60;
         float velocity = .8f;
         juce::uint32 key = 0; // pairs a note-off with its note-on
+        float cents = 0;      // bend: the key's pitch bend
     };
     void live (const LiveEvent& e) noexcept;
     // Audio thread, once per block: the renderer may need to make more

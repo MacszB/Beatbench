@@ -81,6 +81,9 @@ loop into slices that play from the piano roll.
 
 - **Keyboards:** notes play the selected channel (or the routes in the MIDI panel: splits, layers,
   transpose, velocity). Press Record in the toolbar to record what you play.
+- **Wheels and pedal:** the sustain pedal holds notes; the pitch wheel bends the notes you hold (2
+  semitones each way, or set **Bend** per route); the mod wheel sets the channel's **Tone** (brightness)
+  for the notes you play next, unless you have MIDI-learned it to something else.
 - **MIDI files:** drop a .mid file on the channel rack or the playlist, or use Import MIDI….
 - **MIDI learn:** right-click a fader, knob, on/off or solo light, the tempo, the master knob, or Play,
   Stop or Record, choose **MIDI learn**, then move a knob or press a button on your controller (Escape

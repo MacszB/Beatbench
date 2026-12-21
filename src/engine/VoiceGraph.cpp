@@ -158,7 +158,11 @@ void VoiceGraph::process (float* out, int n) noexcept
     if (! sorted)
         return;
 
-    float in[dsp::quantum], mod[dsp::quantum], mod2[dsp::quantum];
+    float in[dsp::quantum], mod[dsp::quantum], mod2[dsp::quantum], bend[dsp::quantum];
+    const bool bending = bendNow != 0 || bendTarget != 0;
+    if (bending)
+        for (int i = 0; i < n; ++i)
+            bend[i] = static_cast<float> (bendNow + (bendTarget - bendNow) * (i + 1) / n);
     for (auto id : order)
     {
         auto& node = *nodes[static_cast<size_t> (id)];
@@ -186,11 +190,18 @@ void VoiceGraph::process (float* out, int n) noexcept
         switch (node.kind)
         {
             case Kind::oscillator:
+                if (bending)
+                {
+                    for (int i = 0; i < n; ++i)
+                        mod2[i] += bend[i];
+                    hasMod2 = true;
+                }
                 node.osc->process (y, n, hasMod ? mod : nullptr, hasMod2 ? mod2 : nullptr);
                 break;
             case Kind::bufferSource:
             {
                 float* ch[] = { y };
+                node.src->liveBendCents = static_cast<float> (bendTarget);
                 node.src->process (ch, 1, n);
                 break;
             }
@@ -221,5 +232,6 @@ void VoiceGraph::process (float* out, int n) noexcept
             for (int i = 0; i < n; ++i)
                 out[i] += y[i];
     }
+    bendNow = bendTarget;
 }
 } // namespace bb::engine

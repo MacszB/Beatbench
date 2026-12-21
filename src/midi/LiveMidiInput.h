@@ -57,7 +57,7 @@ public:
     // thread, instead of being played
     struct Control
     {
-        juce::String deviceName;
+        juce::String deviceId, deviceName;
         int channel = 1;
         bool note = false;
         int number = 0, value = 0; // value: 0..127 (a note: its velocity, 0 when let go)
@@ -65,6 +65,8 @@ public:
     std::vector<Control> takeControls();
     void setLearning (bool on) noexcept { learning = on; }
     void setMappedNotes (std::vector<std::pair<juce::String, int>> deviceAndNote); // ("" = any device)
+    // the channels a device's MIDI channel plays (any key): for the mod wheel. Any thread.
+    juce::StringArray targetsOf (const juce::String& deviceId, const juce::String& deviceName, int midiChannel) const;
 
 private:
     void handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& m) override;
@@ -85,6 +87,10 @@ private:
     std::map<juce::String, std::vector<std::pair<juce::uint32, Seen>>> held; // "dev|ch|note" -> keys sounding
     std::map<juce::String, std::vector<juce::String>> pedalHeld;            // "dev|ch" -> notes let go while the pedal was down
     std::map<juce::String, bool> pedal;
+    std::map<juce::String, int> wheel;            // "dev|ch" -> the pitch wheel (0..16383, 8192 = centre)
+    std::map<juce::uint32, double> bendRangeOf;    // a sounding key -> its route's bend range (semitones)
+    void bendKey (juce::uint32 key, double range, int wheelValue);
+    std::vector<std::pair<juce::uint32, juce::String>> releasing; // let-go keys still fading, with their "dev|ch"
     std::vector<Seen> seen;
     std::vector<Control> controls;
     std::vector<std::pair<juce::String, int>> mappedNotes;

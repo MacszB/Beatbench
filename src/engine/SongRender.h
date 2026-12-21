@@ -93,6 +93,7 @@ public:
     void liveOn (const juce::var& channel, int note, double velocity, juce::uint32 key, double now);
     void liveOff (juce::uint32 key, double at);
     void livePanic (double at); // every live note off at once
+    void liveBend (juce::uint32 key, double cents); // pitch bend on a live note (also while it releases)
     int liveNotes() const noexcept;
 
 private:
@@ -101,6 +102,7 @@ private:
         std::unique_ptr<VoiceGraph> voice;
         Strip* strip;
         juce::uint32 liveKey = 0;             // a live note's key (0: a song note)
+        juce::uint32 bendKey = 0;             // the same, kept after the key is let go
         double releaseAt = 1e300, releaseLen = 0; // a live note let go: it fades out from releaseAt
     };
     Mixer& mixer;
@@ -116,7 +118,7 @@ private:
         juce::String channelId;
         sampler::SamplerNote note;
         Strip* strip;
-        juce::uint32 liveKey = 0;
+        juce::uint32 liveKey = 0, bendKey = 0;
         bool gated = false; // its envelope or loop follows the key
         double rel = .012;
         int engain = -1;    // (unused)

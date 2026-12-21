@@ -113,6 +113,13 @@ void LiveMidiInput::off (const juce::String& dev, int ch, int note, double timeM
         e.type = engine::LivePlayer::LiveEvent::noteOff;
         e.key = key;
         player.live (e);
+        releasing.emplace_back (key, dev + "|" + juce::String (ch));
+    }
+    // a few let-go keys are kept so their release follows the wheel; older ones are done
+    while (releasing.size() > 64)
+    {
+        bendRangeOf.erase (releasing.front().first);
+        releasing.erase (releasing.begin());
     }
     held.erase (it);
     auto s = first.second;
@@ -130,12 +137,12 @@ void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName
     // MIDI learn: CCs (other than the pedal) are controls; notes are too while learning or when mapped
     if (m.isController() && ! m.isSustainPedalOn() && ! m.isSustainPedalOff() && ! m.isAllNotesOff() && ! m.isAllSoundOff())
     {
-        controls.push_back ({ devName, ch, false, m.getControllerNumber(), m.getControllerValue() });
+        controls.push_back ({ dev, devName, ch, false, m.getControllerNumber(), m.getControllerValue() });
         return;
     }
     if ((m.isNoteOn() || m.isNoteOff()) && (learning.load() || isMapped (devName, m.getNoteNumber())))
     {
-        controls.push_back ({ devName, ch, true, m.getNoteNumber(), m.isNoteOn() ? m.getVelocity() : 0 });
+        controls.push_back ({ dev, devName, ch, true, m.getNoteNumber(), m.isNoteOn() ? m.getVelocity() : 0 });
         return;
     }
     if (m.isNoteOn())
@@ -160,6 +167,11 @@ void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName
             e.velocity = static_cast<float> (h.velocity);
             e.key = ++nextKey;
             player.live (e);
+            // its route's bend range; a note pressed while the wheel is off centre starts bent
+            const double range = h.route >= 0 && h.route < static_cast<int> (t->routes.size()) ? t->routes[static_cast<size_t> (h.route)].bendRange : 2.0;
+            bendRangeOf[e.key] = range;
+            if (const auto w = wheel.find (padKey); w != wheel.end() && w->second != 8192)
+                bendKey (e.key, range, w->second);
             s.targets.emplace_back (h.channel, h.note);
             list.emplace_back (e.key, s);
         }
@@ -173,6 +185,26 @@ void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName
             pedalHeld[padKey].push_back (juce::String (m.getNoteNumber()));
         else
             off (dev, ch, m.getNoteNumber(), timeMs);
+    }
+    else if (m.isPitchWheel())
+    {
+        // every note this device's MIDI channel holds (or is letting go) bends, each by its route's range
+        const int v = m.getPitchWheelValue();
+        wheel[padKey] = v;
+        for (auto& [k, list] : held)
+            if (k.startsWith (padKey + "|"))
+                for (auto& [key, s] : list)
+                {
+                    juce::ignoreUnused (s);
+                    const auto r = bendRangeOf.find (key);
+                    bendKey (key, r != bendRangeOf.end() ? r->second : 2.0, v);
+                }
+        for (auto& [key, ch2] : releasing)
+            if (ch2 == padKey)
+            {
+                const auto r = bendRangeOf.find (key);
+                bendKey (key, r != bendRangeOf.end() ? r->second : 2.0, v);
+            }
     }
     else if (m.isSustainPedalOn())
         pedal[padKey] = true;
@@ -224,10 +256,35 @@ void LiveMidiInput::panic()
         held.clear();
         pedalHeld.clear();
         pedal.clear();
+        wheel.clear();
+        bendRangeOf.clear();
+        releasing.clear();
     }
     engine::LivePlayer::LiveEvent e;
     e.type = engine::LivePlayer::LiveEvent::panic;
     player.live (e);
+}
+
+void LiveMidiInput::bendKey (juce::uint32 key, double range, int wheelValue)
+{
+    // (lock held) 8192 is the centre; the wheel's ends are +-range semitones
+    engine::LivePlayer::LiveEvent e;
+    e.type = engine::LivePlayer::LiveEvent::bend;
+    e.key = key;
+    e.cents = static_cast<float> ((wheelValue - 8192) / (wheelValue >= 8192 ? 8191.0 : 8192.0) * range * 100);
+    player.live (e);
+}
+
+juce::StringArray LiveMidiInput::targetsOf (const juce::String& dev, const juce::String& devName, int ch) const
+{
+    const auto t = table.load();
+    juce::StringArray out;
+    if (t == nullptr)
+        return out;
+    for (int note = 0; note < 128; ++note)
+        for (auto& h : resolve (t->routes, t->channels, t->selected, dev, devName, ch, note, 100))
+            out.addIfNotAlreadyThere (h.channel);
+    return out;
 }
 
 std::vector<LiveMidiInput::Seen> LiveMidiInput::takeSeen()

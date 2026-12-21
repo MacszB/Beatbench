@@ -514,7 +514,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             - AddressSanitizer (win-asan): all 137 tests pass, no reports.
             - UI: --frame-selftest, a whole-window paint (1560x900, list + rack + mixer open, playing): average
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
-          5 smaller gaps still open: sidechain Preview / curve playhead / GR bars, live pitch bend + mod wheel,
+          5 smaller gaps still open: sidechain Preview / curve playhead / GR bars, (pitch bend + mod wheel: done)
             MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
             (win-pin guide id: done.)
@@ -525,6 +525,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             inputs only when they correlate above 0.95, otherwise takes the louder one; monitoring plays the
             stronger input instead of the sum. tests/unit/InputPickTests.cpp [recorder].
           - bb-cli analyze <file> measures a recording or export (clicks, dropouts, spectrum, pitch).
+          - DONE after resume (2026-12-21): live pitch bend (VoiceGraph::setLiveBend: oscillators glide per
+            quantum, buffer sources per quantum; LiveMidiInput sends LiveEvent::bend to every key a device's
+            MIDI channel holds or is letting go, with its route's bendRange; the routes table has a Bend
+            column; the MIDI window is 1120 wide) and the mod wheel (CC 1 not mapped by MIDI learn sets the
+            Tone of the channels that keyboard plays; new notes only: the ported engines read tone at note
+            start). tests/unit/LiveBendTests.cpp: a held A4 measured 69.01 -> 71.01 -> 69.02.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

@@ -49,6 +49,10 @@ public:
     // Orders the nodes (allocates): call once the graph is built, before process().
     void finalize();
 
+    // Live MIDI pitch bend (cents) for the whole voice: oscillators glide to it over the next quantum,
+    // buffer sources take it per quantum. Render thread.
+    void setLiveBend (double cents) noexcept { bendTarget = cents; }
+
     // Adds the next n (<= quantum) samples of the voice's output to `out`.
     void process (float* out, int n) noexcept;
 
@@ -71,6 +75,7 @@ private:
 
     double sr, created;
     double lastStop = 0;
+    double bendNow = 0, bendTarget = 0;
     std::vector<std::unique_ptr<Node>> nodes;
     std::vector<NodeId> order; // inputs before the nodes they feed
     bool sorted = false;

@@ -56,7 +56,7 @@ public:
     juce::ToggleButton on;
 };
 
-// One route: Input, MIDI channel, Keys, Transpose, Velocity, Target, and its buttons.
+// One route: Input, MIDI channel, Keys, Transpose, Velocity, Bend, Target, and its buttons.
 class MidiPanel::RouteRow final : public juce::Component
 {
 public:
@@ -114,6 +114,12 @@ public:
         vel.addItemList ({ "Velocity as played", "Soft (lighter touch)", "Hard (firmer touch)", "Fixed" }, 1);
         vel.setSelectedId (vels.indexOf (r.velocity) + 1, juce::dontSendNotification);
         vel.onChange = [this, vels] { owner.routes[static_cast<size_t> (i)].velocity = vels[vel.getSelectedId() - 1]; owner.changed(); };
+        // the pitch wheel's range: 0 (off) to 24 semitones up and down
+        for (int b = 0; b <= 24; ++b)
+            bend.addItem (b == 0 ? juce::String ("No bend") : juce::String::fromUTF8 ("\xc2\xb1") + juce::String (b) + " st", b + 1);
+        bend.setSelectedId (juce::roundToInt (r.bendRange) + 1, juce::dontSendNotification);
+        bend.setTooltip ("How far the pitch wheel bends notes, up and down");
+        bend.onChange = [this] { owner.routes[static_cast<size_t> (i)].bendRange = bend.getSelectedId() - 1; owner.changed(); };
         target.addItem ("Selected channel", 1);
         targets.add ("sel");
         if (auto* chans = js::get (owner.S, "channels").getArray())
@@ -132,7 +138,7 @@ public:
         dup.onClick = [this] { owner.routes.insert (owner.routes.begin() + i + 1, owner.routes[static_cast<size_t> (i)]); owner.routes[static_cast<size_t> (i + 1)].id = juce::Uuid().toString(); owner.changed(); owner.rebuild(); };
         del.setTooltip ("Delete this route");
         del.onClick = [this] { owner.routes.erase (owner.routes.begin() + i); owner.changed(); owner.rebuild(); };
-        for (auto* c : std::initializer_list<juce::Component*> { &input, &ch, &lo, &hi, &tr, &vel, &target, &learn, &dup, &del })
+        for (auto* c : std::initializer_list<juce::Component*> { &input, &ch, &lo, &hi, &tr, &vel, &bend, &target, &learn, &dup, &del })
             addAndMakeVisible (c);
     }
     void resized() override
@@ -145,6 +151,7 @@ public:
         put (hi, 62);
         put (tr, 96);
         put (vel, 130);
+        put (bend, 80);
         put (target, 140);
         put (learn, 110);
         put (dup, 30);
@@ -152,7 +159,7 @@ public:
     }
     MidiPanel& owner;
     int i;
-    juce::ComboBox input, ch, lo, hi, tr, vel, target;
+    juce::ComboBox input, ch, lo, hi, tr, vel, bend, target;
     juce::StringArray ids, names, targets;
     juce::TextButton learn, dup { "+" }, del { "x" };
 };
@@ -198,7 +205,7 @@ MidiPanel::MidiPanel()
     };
     head (inputsHead, "Inputs", false);
     head (routesHead, "Routes: which channel each input plays. With none, an input plays the selected channel.", false);
-    for (auto t : { "Input", "MIDI channel", "Keys (lowest, highest)", "Transpose", "Velocity", "Target" })
+    for (auto t : { "Input", "MIDI channel", "Keys (lowest, highest)", "Transpose", "Velocity", "Bend", "Target" })
         head (*cols.add (new juce::Label()), t, true);
     head (recHead, "Recording", false);
     head (mapsHead, "Controller mappings", false);
@@ -325,7 +332,7 @@ void MidiPanel::timerCallback()
             r->repaint();
 }
 
-juce::Rectangle<int> MidiPanel::box() const { return getLocalBounds().withSizeKeepingCentre (std::min (1000, getWidth() - 40), std::min (620, getHeight() - 40)); }
+juce::Rectangle<int> MidiPanel::box() const { return getLocalBounds().withSizeKeepingCentre (std::min (1120, getWidth() - 40), std::min (620, getHeight() - 40)); }
 
 void MidiPanel::paint (juce::Graphics& g)
 {
@@ -364,8 +371,8 @@ void MidiPanel::resized()
     // routes
     y += 14;
     routesHead.setBounds (0, y, W, 26);
-    // over the route rows' columns (RouteRow::resized: 4 in, widths 160 100 62+62 96 130 140, 4 apart)
-    const int xs[] = { 8, 172, 276, 408, 508, 642 }, ws[] = { 160, 100, 128, 96, 130, 140 };
+    // over the route rows' columns (RouteRow::resized: 4 in, widths 160 100 62+62 96 130 80 140, 4 apart)
+    const int xs[] = { 8, 172, 276, 408, 508, 642, 726 }, ws[] = { 160, 100, 128, 96, 130, 80, 140 };
     for (int c = 0; c < cols.size(); ++c)
         cols[c]->setBounds (xs[c] - 3, y + 26, ws[c] + 6, 18);
     y += 46;

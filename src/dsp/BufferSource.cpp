@@ -31,7 +31,7 @@ void BufferSource::process (float* const* out, int numChannels, int numSamples) 
     {
         const int n = std::min (quantum, numSamples - quantumStart);
         // k-rate: one rate per quantum
-        const double rate = playbackRate.processKRate (n) * std::pow (2.0, detune.processKRate (n) / 1200.0);
+        const double rate = playbackRate.processKRate (n) * std::pow (2.0, (detune.processKRate (n) + liveBendCents) / 1200.0);
         const int length = buffer != nullptr ? buffer->length() : 0;
         const double step = length > 0 ? rate * buffer->sampleRate / sr : 0.0;
 

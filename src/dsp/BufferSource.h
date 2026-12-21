@@ -35,6 +35,7 @@ public:
 
     AutomatedParam playbackRate;
     AutomatedParam detune;
+    float liveBendCents = 0; // a held key's pitch bend (live MIDI), on top of detune
 
     // Writes numChannels channels (missing buffer channels repeat the last one; zeros
     // outside the playing time).

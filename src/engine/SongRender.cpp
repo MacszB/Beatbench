@@ -255,6 +255,7 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
                     sampler::cutNote (s.note, now, false);
         SamplerActive a { id, std::move (*sn), &mixer.strip (id) };
         a.liveKey = key;
+        a.bendKey = key;
         a.gated = gated;
         const auto env = js::get (smp, "env");
         a.rel = js::truthy (js::get (env, "on")) ? std::max (.004, js::toNumber (env, "r")) : .012;
@@ -276,10 +277,24 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
     {
         Active a { std::move (voice), &mixer.strip (id) };
         a.liveKey = synth ? key : 0; // a drum rings out whatever the key does
+        a.bendKey = a.liveKey;
         a.releaseLen = .04 + .25 * (.5 + 1.5 * (js::isNullish (js::get (ch, "rel")) ? 1.0 / 3 : js::toNumber (ch, "rel")));
         active.push_back (std::move (a));
         ++played;
     }
+}
+
+void VoiceMixer::liveBend (juce::uint32 key, double cents)
+{
+    if (key == 0)
+        return;
+    for (auto& a : active)
+        if (a.bendKey == key)
+            a.voice->setLiveBend (cents);
+    for (auto& s : samplers)
+        if (s.bendKey == key)
+            for (auto& g : s.note.graphs)
+                g->setLiveBend (cents);
 }
 
 void VoiceMixer::liveOff (juce::uint32 key, double at)
