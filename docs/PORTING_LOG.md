@@ -640,8 +640,11 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     (type "audio": input 1/2/stereo, arm, Record via the vocal recorder path, takes raw incl. a right
     channel <id>.right.wav also in .bbz, monitoring through the strip via engine/InputFeed with ~512
     samples in hand). Self-tests: --rackerase-selftest, --rackscroll-selftest, --audiotrack-selftest.
-  - NEXT: (7) web quality-of-life features missing natively: compare shell.js / rack.js / roll.js /
-    list.js keyboard shortcuts, menus and helpers with the native UI and port what is missing;
+  - (7) web quality-of-life, DONE so far: Home/End + Page Up/Down (roll, playlist), the rack's keys
+    (Ctrl C/V cell, Alt Up/Down, Delete, Up/Down select), middle-drag glide (ui/Glide.h; roll, playlist),
+    channel menu: Piano roll, Open in the mixer (MixerView::select), Copy/Paste steps and notes, Clear in
+    this pattern. Still to compare: the rack's multi-select (Ctrl A / Ctrl D), the playlist's and piano
+    roll's right-click menus, the browser's menus, toolbar right-click menus, hints.
     (8) design quality and feel (spacing, hover states, consistency), checked with pictures. Rebuild the
     installer at the end.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
