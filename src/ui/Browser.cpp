@@ -301,8 +301,17 @@ void Browser::paint (juce::Graphics& g)
                            || (r.kind == Kind::libItem && libSel.contains (r.id));
         if (selected || static_cast<int> (i) == hover)
         {
-            g.setColour (selected ? mix (r.colour, 18, juce::Colour (0xff20242c)) : juce::Colour (0xff292e38));
+            // as Settings' sidebar: the chosen row tinted with its colour, an edge and a bar on the left; a
+            // quiet lift under the mouse
+            g.setColour (selected ? mix (r.colour, 16, juce::Colour (0xff20242c)) : juce::Colours::white.withAlpha (.045f));
             g.fillRoundedRectangle (inner, 7);
+            if (selected)
+            {
+                g.setColour (r.colour.withAlpha (.45f));
+                g.drawRoundedRectangle (inner.reduced (.5f), 7, 1);
+                g.setColour (r.colour);
+                g.fillRoundedRectangle (inner.withWidth (3).reduced (0, 6), 1.5f);
+            }
         }
         auto content = box.withTrimmedLeft (r.kind == Kind::sound && search.getText().trim().isEmpty() ? 30 : 8).withTrimmedRight (8);
         if (r.kind == Kind::libFolder || r.kind == Kind::libItem)

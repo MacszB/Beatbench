@@ -406,11 +406,17 @@ void Playlist::paint (juce::Graphics& g)
             const int t = static_cast<int> (js::toNumber (k, "t"));
             const bool muted = tracks != nullptr && t < nTracks && js::truthy (js::get (tracks->getReference (t), "mute"));
             const float a = muted ? .35f : 1.0f;
-            g.setColour (col.withAlpha (.24f * a));
-            g.fillRoundedRectangle (r, 5);
+            // a clip: its body a soft wash of its colour fading down, its name bar on top, a darker edge so
+            // clips side by side stay apart (the roll's notes and Settings' cards)
+            g.setGradientFill (juce::ColourGradient (col.withAlpha (.30f * a), 0, r.getY(), col.withAlpha (.16f * a), 0, r.getBottom(), false));
+            g.fillRoundedRectangle (r, 6);
             g.setColour (col.withAlpha (a));
-            g.fillRoundedRectangle (r.withHeight (17), 5);
+            g.fillRoundedRectangle (r.withHeight (17), 6);
             g.fillRect (r.withTrimmedTop (9).withHeight (8));
+            g.setColour (juce::Colours::white.withAlpha (.18f * a));
+            g.fillRect (r.getX() + 6, r.getY() + 1, std::max (0.0f, r.getWidth() - 12), 1.0f);
+            g.setColour (col.darker (.7f).withAlpha (.9f * a));
+            g.drawRoundedRectangle (r.reduced (.5f), 6, 1);
             g.saveState();
             g.reduceClipRegion (r.toNearestInt());
             const double plen = js::toNumber (p, "len"), L = model::clipLen (S, k), off = offOf (k) > 0 ? offOf (k) : 0;
