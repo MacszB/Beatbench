@@ -1,4 +1,5 @@
 #include "ui/SettingsPanel.h"
+#include "ui/AssistantSettings.h"
 
 namespace bb::ui
 {
@@ -402,6 +403,13 @@ void SettingsPanel::rebuild()
             {
                 content.addAndMakeVisible (rows.add (new Heading (sec.name)));
                 any = true;
+                // the provider, its key and model come first (native: the web app has Claude built in)
+                if (sec.id == "asst")
+                {
+                    auto* a = new AssistantSettings (settings);
+                    a->onChange = [this] { resized(); if (onAssistantChange) onAssistantChange(); };
+                    content.addAndMakeVisible (rows.add (a));
+                }
             }
             content.addAndMakeVisible (rows.add (row.release()));
         }
@@ -458,6 +466,8 @@ void SettingsPanel::resized()
             h = row->heightFor (w);
         else if (auto* list = dynamic_cast<ShortcutList*> (r))
             h = list->height();
+        else if (auto* as = dynamic_cast<AssistantSettings*> (r))
+            h = as->idealHeight();
         r->setBounds (0, y, w, h);
         y += h;
     }

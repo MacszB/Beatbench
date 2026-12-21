@@ -15,7 +15,7 @@ class SettingsPanel final : public juce::Component
 {
 public:
     explicit SettingsPanel (model::Settings& settings);
-    std::function<void()> onClose, onAudioSettings, onResetLayout;
+    std::function<void()> onClose, onAudioSettings, onResetLayout, onAssistantChange;
     void showSection (const juce::String& id);
     void refresh(); // after a change made elsewhere
 

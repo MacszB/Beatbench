@@ -6,6 +6,8 @@
 #include "engine/AudioEngine.h"
 #include "engine/LivePlayer.h"
 #include "ui/AssistantDock.h"
+#include "ui/AssistantSettings.h"
+#include "ui/Guide.h"
 #include "model/ProjectState.h"
 #include "model/Settings.h"
 #include "ui/Browser.h"
@@ -145,10 +147,12 @@ private:
     ui::Toolbar toolbar;
     ui::Workspace workspace;
     ui::Browser browser;
-    ui::AssistantDock assistant;
     bool showBrowser = true, showAssistant = true;
     engine::LivePlayer live;
     model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
+    ui::AssistantDock assistant { state }; // after state: it keeps a reference to it
+    ui::TourOverlay tour;
+    void wireAssistant();
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };
     ui::Toast toast;

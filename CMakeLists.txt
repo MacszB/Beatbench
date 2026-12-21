@@ -177,7 +177,9 @@ add_library(bb_assistant STATIC
     src/assistant/Helper.cpp
     src/assistant/Helper.h
     src/assistant/Providers.cpp
-    src/assistant/Providers.h)
+    src/assistant/Providers.h
+    src/platform/KeyStore.h
+    src/platform/windows/KeyStoreWindows.cpp)
 target_include_directories(bb_assistant PUBLIC src)
 target_link_libraries(bb_assistant PUBLIC bb_engine bb_model PRIVATE bb_data bb_warnings)
 
@@ -314,6 +316,10 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MixerView.h
     src/ui/SidechainView.cpp
     src/ui/SidechainView.h
+    src/ui/AssistantSettings.cpp
+    src/ui/AssistantSettings.h
+    src/ui/Guide.cpp
+    src/ui/Guide.h
     src/ui/PitchGraph.cpp
     src/ui/PitchGraph.h
     src/ui/VocalView.cpp

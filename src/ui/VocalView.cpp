@@ -1,4 +1,5 @@
 #include "ui/VocalView.h"
+#include "ui/Guide.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -235,8 +236,31 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     addAndMakeVisible (takesView);
     addAndMakeVisible (graph);
     addAndMakeVisible (panelView);
+    // the guide ids (vocals.js data-g)
+    ui::guide (trackBox, "voc-track");
+    ui::guide (newTrack, "voc-new");
+    ui::guide (rec, "voc-rec");
+    ui::guide (micBox, "voc-mic");
+    ui::guide (graph, "voc-graph");
+    ui::guide (*tabs[0], "voc-tune voc-detect voc-notes");
+    ui::guide (*tabs[1], "voc-fx voc-pad");
+    ui::guide (*tabs[2], "voc-harm");
+    ui::guide (*tabs[3], "voc-clean voc-noise");
+    ui::guide (presetBox, "voc-preset");
     startTimerHz (15);
     refresh();
+}
+
+void VocalView::showTabFor (const juce::String& g)
+{
+    const auto t = g == "voc-tune" || g == "voc-detect" || g == "voc-notes" ? "tune" : g == "voc-fx" || g == "voc-pad" ? "voice" : g == "voc-harm" ? "harm"
+                 : g == "voc-clean" || g == "voc-noise" ? "clean" : "";
+    if (juce::String (t).isNotEmpty() && tab != t)
+    {
+        tab = t;
+        builtFor = {};
+        refresh();
+    }
 }
 
 VocalView::~VocalView() { stopTimer(); }

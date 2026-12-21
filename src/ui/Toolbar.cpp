@@ -1,4 +1,5 @@
 #include "ui/Toolbar.h"
+#include "ui/Guide.h"
 
 #include "ui/Icons.h"
 
@@ -212,5 +213,21 @@ void Toolbar::resized()
         place (*buttons[k], k == "projBtn" || k == "expBtn" ? 70 : 32, 32);
         gapIn();
     }
+}
+void Toolbar::tagGuides()
+{
+    static const std::vector<std::pair<const char*, const char*>> ids { { "play", "play" }, { "stop", "stop" }, { "metro", "metronome" }, { "ascBtn", "auto-sc" },
+                                                                        { "list", "btn-list" }, { "rack", "btn-rack" }, { "roll", "btn-roll" }, { "mix", "btn-mix" },
+                                                                        { "voc", "btn-voc" }, { "smp", "btn-smp" }, { "browser", "btn-browser" }, { "assist", "btn-assist" },
+                                                                        { "undo", "undo" }, { "projBtn", "project" }, { "expBtn", "export" }, { "setBtn", "settings" },
+                                                                        { "helpBtn", "help" } };
+    for (auto& [k, id] : ids)
+        if (const auto it = buttons.find (k); it != buttons.end())
+            ui::guide (*it->second, id);
+    ui::guide (hint, "hint");
+    ui::guide (position, "time");
+    ui::guide (tempo, "tempo");
+    ui::guide (mode, "mode");
+    ui::guide (master, "master");
 }
 } // namespace bb::ui

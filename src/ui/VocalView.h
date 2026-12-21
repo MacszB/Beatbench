@@ -20,6 +20,7 @@ public:
     void refresh();
     void setStatus (const juce::String& s) { status = graph.status = s; repaint(); }
     void detectKey(); // the Detect button
+    void showTabFor (const juce::String& guideId); // a tour's target: the tab it is on
 
     std::function<void (const juce::String& channelId)> onRecord;  // start or stop (the app owns the recorder)
     std::function<bool()> isRecording;

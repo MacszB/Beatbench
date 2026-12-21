@@ -374,6 +374,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onSettings = [this] { showSettings(); };
     addChildComponent (settingsPanel);
     addChildComponent (toast);
+    addChildComponent (tour);
+    wireAssistant();
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
     settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
     addChildComponent (midiDialog);
@@ -896,6 +898,46 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     juce::JUCEApplicationBase::quit();
                 });
+            });
+        });
+    }
+    // Beatbench.exe --assist-selftest: the built-in helper (whatever provider is set up) answers "make a trap beat"
+    // and "where is the mixer?"; the report goes to %TEMP%\beatbench-assist-selftest.txt with a picture
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--assist-selftest"))
+    {
+        assistant.makeProvider = [] { return std::unique_ptr<assistant::Provider>(); };
+        assistant.providerName = [] { return juce::String(); };
+        assistant.refreshMode();
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->showAssistant)
+                self->setSidePanels (self->showBrowser, true);
+            juce::String r;
+            const int pats = js::get (self->state.project(), "patterns").getArray()->size();
+            self->assistant.send ("make a trap beat");
+            r << "beat reply: " << self->assistant.lastReply().replace ("\n", " | ") << "\n";
+            r << "patterns: " << pats << " -> " << js::get (self->state.project(), "patterns").getArray()->size() << "\n";
+            r << "current: " << js::get (model::curPat (self->state.project()), "name").toString() << "\n";
+            r << "rack open: " << (self->workspace.layout().win ("rack").open ? "yes" : "no") << "\n";
+            self->assistant.send ("where is the mixer?");
+            r << "mixer reply: " << self->assistant.lastReply() << "\n";
+            juce::Timer::callAfterDelay (900, [self, r]() mutable
+            {
+                if (self == nullptr)
+                    return;
+                auto* t = ui::findGuide (*self, "btn-mix");
+                r << "tour running: " << (self->tour.isRunning() ? "yes" : "no") << ", btn-mix found: " << (t != nullptr ? "yes" : "no") << "\n";
+                const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+                dir.getChildFile ("beatbench-assist-selftest.txt").replaceWithText (r);
+                juce::FileOutputStream out (dir.getChildFile ("beatbench-assist-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
             });
         });
     }
@@ -1450,6 +1492,121 @@ void MainComponent::timerCallback()
 
 void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }
 
+void MainComponent::wireAssistant()
+{
+    // the dock: who answers, what it knows of the app, and what its actions do here
+    assistant.makeProvider = [this] { return ui::providerFromSettings (settings); };
+    assistant.providerName = [this] { return ui::providerNameFromSettings (settings); };
+    assistant.setting = [this] (const juce::String& k) { return settings.get (k); };
+    assistant.setSetting = [this] (const juce::String& k, const juce::var& v) { settings.set (k, v); };
+    assistant.toast = [this] (const juce::String& m) { toast.show (m); };
+    assistant.onSettings = [this] { settingsPanel.showSection ("asst"); settingsPanel.setVisible (true); settingsPanel.toFront (true); };
+    assistant.startTour = [this] (const juce::Array<juce::var>& steps) { tour.start (steps); };
+    assistant.uiInfo = [this]
+    {
+        assistant::UiInfo u;
+        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp" })
+            if (workspace.layout().win (w).open)
+                u.openWindows.add (w);
+        u.frontWindow = u.openWindows.isEmpty() ? juce::String() : u.openWindows[u.openWindows.size() - 1];
+        u.library = &library;
+        return u;
+    };
+    assistant.openVocal = [this] (const juce::String& id)
+    {
+        if (! workspace.layout().win ("voc").open)
+            workspace.toggle ("voc");
+        vocalView.refresh();
+        juce::ignoreUnused (id);
+    };
+    assistant.openSampler = [this] (const juce::String& id)
+    {
+        if (! workspace.layout().win ("smp").open)
+            workspace.toggle ("smp");
+        samplerView.showChannel (id);
+    };
+    auto& h = assistant.hooks;
+    h.library = &library;
+    h.openWindow = [this] (const juce::String& w) { if (! workspace.layout().win (w).open) workspace.toggle (w); };
+    h.showBrowser = [this] { if (! showBrowser) setSidePanels (true, showAssistant); };
+    h.openExport = [this] { showExportMenu(); };
+    h.play = [this] { if (! live.isPlaying()) togglePlay(); };
+    h.stop = [this] { if (live.isPlaying()) togglePlay(); };
+    h.toast = [this] (const juce::String& m) { toast.show (m); };
+    h.runAutopilot = [this] (bool) { runAutopilot(); };
+    h.followSong = [this]
+    {
+        auto copy = js::deepCopy (state.project());
+        bool ok = false;
+        const auto msg = sidechain::songDepth (copy, ok);
+        if (ok)
+            state.restore (model::projectToJson (copy));
+        return std::pair { ok, msg };
+    };
+    h.bounceInto = [this] (const juce::String& chId, const juce::String& type)
+    {
+        const auto* s = model::SoundCatalog::builtIn().find (type);
+        const auto r = bounceSound (type, .6, {});
+        auto ch = model::chan (state.project(), chId);
+        if (! r || ! js::truthy (ch) || s == nullptr)
+            return;
+        state.commit();
+        sampler::setSample (ch, r->first, s->name, true, r->second, true, static_cast<double> (js::get (state.project(), "bpm")));
+        state.changed();
+    };
+    h.detectKey = [this] (const juce::var& ch) -> std::optional<std::pair<int, bool>>
+    {
+        // vocals.js vocDetectKey: from the notes this track's takes spend their time on
+        std::vector<std::pair<std::vector<float>, std::vector<float>>> ans;
+        if (auto* tk = js::get (state.project(), "takes").getArray())
+            for (auto& t : *tk)
+                if (js::get (t, "ch").toString() == js::get (ch, "id").toString())
+                    if (const auto i = vocals::VocalProcessor::shared().info (js::get (t, "id").toString()))
+                        ans.emplace_back (i->pitch.f0, i->pitch.conf);
+        if (ans.empty())
+            return std::nullopt;
+        std::optional<dsp::vdsp::Key> prefer;
+        const auto sc = js::get (state.project(), "scale").toString();
+        if (sc == "major" || sc == "minor")
+            prefer = dsp::vdsp::Key { static_cast<int> (js::toNumber (js::get (state.project(), "key"))) % 12, sc == "minor", 0 };
+        const auto r = dsp::vdsp::detectKey (ans, prefer);
+        return r ? std::optional<std::pair<int, bool>> ({ r->key, r->minor }) : std::nullopt;
+    };
+    if (auto* a = settings.get ("ascPresets").getArray())
+        h.userAscPresets = *a;
+    settingsPanel.onAssistantChange = [this] { assistant.refreshMode(); };
+    assistant.refreshMode();
+
+    // guided tours: open what the target is in, then point at it (or at its window)
+    tour.root = [this]() -> juce::Component& { return *this; };
+    tour.prepare = [this] (const juce::String& t)
+    {
+        if (const auto w = ui::windowOfGuide (t); w.isNotEmpty() && ! workspace.layout().win (w).open)
+            workspace.toggle (w);
+        if (t.startsWith ("browser") && ! showBrowser)
+            setSidePanels (true, showAssistant);
+        if (t.startsWith ("voc-"))
+            vocalView.showTabFor (t);
+        if (t == "settings" || t == "project" || t == "export")
+            return;
+    };
+    tour.fallback = [this] (const juce::String& t) -> juce::Component*
+    {
+        const auto w = ui::windowOfGuide (t);
+        return w.isNotEmpty() && workspace.layout().win (w).open ? &workspace.window (w) : nullptr;
+    };
+    // the guide ids the web app's tours and the assistant use
+    toolbar.tagGuides();
+    ui::guide (browser, "browser-search browser-sounds browser-patterns browser-grooves browser-my");
+    ui::guide (assistant, "assist");
+    ui::guide (rack, "rack-steps rack-pattern rack-length rack-swing rack-add rack-midi rack-groove rack-inspector");
+    ui::guide (roll, "roll-grid roll-channel roll-snap roll-scale roll-tools roll-fx roll-velocity roll-pitch roll-zoom roll-nav");
+    ui::guide (playlist, "list-grid list-pattern list-snap list-tools list-follow list-auto list-bars list-nav list-zoom");
+    ui::guide (mixerView, "mix-strips mix-fx mix-sidechain mix-clipper mix-autosc");
+    ui::guide (sidechainView, "sc-on sc-curve sc-trigger sc-targets sc-band sc-preview");
+    ui::guide (samplerView, "smp-ch smp-sample smp-wave smp-chop");
+}
+
 void MainComponent::resized()
 {
     auto area = getLocalBounds();
@@ -1460,6 +1617,7 @@ void MainComponent::resized()
         assistant.setBounds (area.removeFromRight (ui::AssistantDock::width));
     workspace.setBounds (area);
     settingsPanel.setBounds (getLocalBounds());
+    tour.setBounds (getLocalBounds());
     midiDialog.setBounds (getLocalBounds());
     midiPanel.setBounds (getLocalBounds());
 }

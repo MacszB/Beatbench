@@ -42,6 +42,13 @@ double num (const juce::var& v)
 }
 double num (const juce::var& a, const char* k) { return num (get (a, k)); }
 double clamp (double v, double lo, double hi) { return std::isnan (v) ? lo : std::min (hi, std::max (lo, v)); }
+// a number as JavaScript prints it (140, not 140.0)
+juce::String jsNum (double v)
+{
+    if (std::abs (v - std::round (v)) < 1e-9 && std::abs (v) < 1e15)
+        return juce::String (static_cast<juce::int64> (std::llround (v)));
+    return juce::String (v, 6).trimCharactersAtEnd ("0");
+}
 juce::String str (const juce::var& a, const char* k) { return isNullish (get (a, k)) ? juce::String() : get (a, k).toString(); }
 juce::String norm (const juce::var& v) { return model::SoundCatalog::norm (isNullish (v) ? juce::String() : v.toString()); }
 bool onWord (const juce::var& v) { return (v.isBool() && static_cast<bool> (v)) || std::regex_match (v.toString().toLowerCase().toStdString(), std::regex ("true|on|yes|1")); }
@@ -102,6 +109,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
     auto& S = state.project();
     const auto& cat = model::SoundCatalog::builtIn();
     auto ctxPat = model::curPat (S);
+    bool light = false; // a change that isn't an undo step (the mode, the current pattern)
     const auto touch = [&]
     {
         if (out.before.isEmpty())
@@ -177,7 +185,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     fail ("tempo out of range");
                 touch();
                 set (S, "bpm", std::round (v * 10) / 10);
-                out.done.add ("Tempo " + get (S, "bpm").toString() + " BPM");
+                out.done.add ("Tempo " + jsNum (toNumber (S, "bpm")) + " BPM");
             }
             else if (what == "swing")
             {
@@ -254,6 +262,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     fail ("no pattern " + str (a, "pattern"));
                 ctxPat = p;
                 set (S, "cur", get (p, "id"));
+                light = true;
             }
             else if (what == "steps")
             {
@@ -402,7 +411,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 }
                 set (S, "bars", std::max (toNumber (S, "bars"), std::ceil ((s0 + n * plen) / 16) + 4));
                 out.done.add ("Placed " + get (p, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc3\x97")) + juce::String (n) + " on track "
-                              + juce::String (t + 1) + " from bar " + juce::String (s0 / 16 + 1));
+                              + juce::String (t + 1) + " from bar " + jsNum (s0 / 16 + 1));
             }
             else if (what == "clearSong")
             {
@@ -470,6 +479,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             else if (what == "mode")
             {
                 set (S, "mode", str (a, "value") == "song" ? "song" : "pattern");
+                light = true;
                 if (hooks.modeChanged)
                     hooks.modeChanged();
             }
@@ -572,14 +582,15 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     const double f = std::max (1.0, std::isnan (fv) || fv == 0 ? 1 : fv);
                     const double t = std::max (f + .25, std::isnan (tv) || tv == 0 ? f + 1 : tv);
                     set (S, "loop", js::obj ({ { "a", std::round ((f - 1) * 16) }, { "b", std::round ((t - 1) * 16) } }));
-                    out.done.add ("Loop from bar " + juce::String (f) + " to " + juce::String (t));
+                    out.done.add ("Loop from bar " + jsNum (f) + " to " + jsNum (t));
                 }
             }
             else if (what == "metronome")
             {
                 const bool on = truthy (get (a, "on"));
-                if (hooks.setMetronome)
-                    hooks.setMetronome (on);
+                if (! hooks.setMetronome)
+                    fail ("the metronome isn't in the desktop app yet");
+                hooks.setMetronome (on);
                 out.done.add (on ? "Metronome on" : "Metronome off");
             }
             else if (what == "play")
@@ -1333,7 +1344,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             out.errors.add (f.msg);
         }
     }
-    if (out.before.isNotEmpty())
+    if (out.before.isNotEmpty() || light)
         state.changed();
     return out;
 }

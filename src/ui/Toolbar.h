@@ -41,6 +41,8 @@ public:
     void setMaster (double v) { master.setValue (v, juce::dontSendNotification); }
     void toggleMode() { songMode = ! songMode; mode.setSong (songMode); if (onMode) onMode (songMode); }
 
+    void tagGuides(); // the guide ids of its controls (tours, the assistant)
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
