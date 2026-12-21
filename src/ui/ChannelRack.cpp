@@ -1183,28 +1183,56 @@ void ChannelRack::addChannelMenu()
 }
 namespace
 {
-juce::var copiedCell; // a channel's steps and notes copied (kept while the app runs)
+// B.CB.cells: the steps and notes of one or more channels, copied (kept while the app runs)
+std::vector<juce::var> copiedCells;
 }
 
 void ChannelRack::copyCell (const juce::String& id)
 {
-    copiedCell = js::deepCopy (model::cell (pattern(), id));
+    // rack.js copyCells: the picked channels (in their order), else this one
+    std::vector<juce::String> ids;
+    if (picked.size() > 1 && picked.count (id) != 0)
+    {
+        for (auto& row : rows)
+            if (picked.count (row.id) != 0)
+                ids.push_back (row.id);
+    }
+    else
+        ids.push_back (id);
+    copiedCells.clear();
+    for (auto& c : ids)
+        copiedCells.push_back (js::deepCopy (model::cell (pattern(), c)));
     if (onNote)
-        onNote ("Steps and notes copied: Ctrl+V pastes them onto the selected channel");
+        onNote ("Copied the steps and notes of " + (ids.size() == 1 ? js::get (model::chan (state.project(), ids[0]), "name").toString() : juce::String (static_cast<int> (ids.size())) + " channels")
+                + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "select a channel and press Ctrl+V");
 }
 
 void ChannelRack::pasteCell (const juce::String& id)
 {
-    if (! copiedCell.isObject())
+    // rack.js pasteCells: one copied channel goes onto every picked one; several go onto as many, in order
+    if (copiedCells.empty())
     {
         if (onNote)
             onNote ("Nothing to paste" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "copy a channel with Ctrl+C first");
         return;
     }
+    std::vector<juce::String> targets;
+    if (picked.size() > 1 && picked.count (id) != 0)
+    {
+        for (auto& row : rows)
+            if (picked.count (row.id) != 0)
+                targets.push_back (row.id);
+    }
+    else
+        targets.push_back (id);
+    const size_t n = copiedCells.size() == 1 ? targets.size() : std::min (copiedCells.size(), targets.size());
     state.commit();
-    js::set (js::get (pattern(), "data"), id, js::deepCopy (copiedCell));
+    for (size_t i = 0; i < n; ++i)
+        js::set (js::get (pattern(), "data"), targets[i], js::deepCopy (copiedCells[copiedCells.size() == 1 ? 0 : i]));
     state.changed();
     repaint();
+    if (onToast)
+        onToast ("Pasted into " + (n == 1 ? js::get (model::chan (state.project(), targets[0]), "name").toString() : juce::String (static_cast<int> (n)) + " channels"));
 }
 
 bool ChannelRack::handleKey (const juce::KeyPress& key)
@@ -1262,12 +1290,12 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
     }
     if (mods.isCommandDown() && key.getKeyCode() == 'C')
     {
-        copyCell (sel);
+        copyCell (picked.size() > 1 && picked.count (sel) == 0 ? *picked.begin() : sel); // (the group when several are picked)
         return true;
     }
     if (mods.isCommandDown() && key.getKeyCode() == 'V')
     {
-        pasteCell (sel);
+        pasteCell (picked.size() > 1 && picked.count (sel) == 0 ? *picked.begin() : sel); // (the group when several are picked)
         return true;
     }
     if (mods.isAltDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))
@@ -1325,6 +1353,8 @@ void ChannelRack::pickedMenu()
         group ([this, ids, anyOn] { for (auto& id : ids) js::set (model::chan (state.project(), id), "mute", anyOn); });
     });
     m.addItem ("Clone " + juce::String (n) + " channels", [this, ids, group] { group ([this, ids] { for (auto& id : ids) cloneChannel (id); }); });
+    m.addItem ("Copy their steps and notes (Ctrl+C)", [this, first = ids.front()] { copyCell (first); });
+    m.addItem ("Paste steps and notes (Ctrl+V)", [this, first = ids.front()] { pasteCell (first); });
     m.addItem ("Clear them in this pattern", [this, ids, group]
     {
         group ([this, ids]

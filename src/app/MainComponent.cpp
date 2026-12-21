@@ -1701,6 +1701,21 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 rep << "drag the rack by its title: furthest from the mouse " << worst << " px, then " << worst2 << " px; let go near the left edge: x = "
                     << self->workspace.layout().win ("rack").x << "\n";
             }
+            {
+                // several channels copied and pasted at once (rack.js copyCells / pasteCells): the first two
+                // channels' cells onto the next two
+                auto& rk = self->rack;
+                const auto chans = js::get (self->state.project(), "channels");
+                const auto cellJson = [self] (const juce::var& c) { return js::toJson (model::cell (model::curPat (self->state.project()), js::get (c, "id").toString())); };
+                rk.picked = { js::get (chans[0], "id").toString(), js::get (chans[1], "id").toString() };
+                rk.handleKey (juce::KeyPress ('C', juce::ModifierKeys::commandModifier, 'c'));
+                rk.picked = { js::get (chans[2], "id").toString(), js::get (chans[3], "id").toString() };
+                rk.handleKey (juce::KeyPress ('V', juce::ModifierKeys::commandModifier, 'v'));
+                const bool same = cellJson (chans[0]) == cellJson (chans[2]) && cellJson (chans[1]) == cellJson (chans[3]);
+                self->undo (false);
+                rk.picked.clear();
+                rep << "copy two channels' steps onto two others: " << (same ? "the same" : "DIFFERENT") << "\n";
+            }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();
             self->rack.handleKey (juce::KeyPress ('A', juce::ModifierKeys::commandModifier, 'a'));
