@@ -160,7 +160,9 @@ add_library(bb_engine STATIC
     src/sidechain/Autopilot.cpp
     src/sidechain/Autopilot.h
     src/vocals/TakeStore.cpp
-    src/vocals/TakeStore.h)
+    src/vocals/TakeStore.h
+    src/dsp/VocalDsp.cpp
+    src/dsp/VocalDsp.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -381,6 +383,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/MidiRoutesTests.cpp
         tests/unit/SidechainTests.cpp
         tests/unit/TakeStoreTests.cpp
+        tests/unit/VocalDspTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

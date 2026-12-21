@@ -453,7 +453,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         fades, takeAudio hook for processed takes; test) - was: the engine: audio clips of takes (Scheduler::audioClip -> VoiceMixer, audio.js ~1200
         playClips/srcs with offset/len/fades) into the vocal channel's chain: audio.js vchain/vset
         (lines 91-160: the live vocal chain on the strip, from ch.vox), and processed takes.
-    (c) dsp/VocalDsp: port vdsp.js: rng, fft, biq/filtfilt, findHum, noiseProfile, denoise, clean,
+    (c) PART 1 DONE in dsp/VocalDsp (bb_engine): fft, stft, biq/filtfilt, findHum, noiseProfile, denoise,
+        clean (test: hum 50 Hz from the count-in, room down >12 dB, voice kept). STILL TO PORT (vdsp.js
+        line 234 on): detectKey, shiftCurve, segments, psola, breaths, whisper, vocoder, harmInterval,
+        process, neutral; rng (line 10). Was: port vdsp.js: rng, fft, biq/filtfilt, findHum, noiseProfile, denoise, clean,
         analyze (done: dsp/PitchTrack), detectKey, shiftCurve, segments, psola, breaths, whisper,
         vocoder, harmInterval, process, neutral. Fixture idea: run vdsp.js in Node (no DOM) on a
         synthetic vocal and compare.
