@@ -460,7 +460,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         analyze (done: dsp/PitchTrack), detectKey, shiftCurve, segments, psola, breaths, whisper,
         vocoder, harmInterval, process, neutral. Fixture idea: run vdsp.js in Node (no DOM) on a
         synthetic vocal and compare.
-    (d) vocals.js: VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
+    (d) PARTLY DONE: vocals/VocalProcessor (the queue: clean -> analyze -> process on a background thread
+        from settings snapshots; maskOf, processKey; audioFor = processed or raw; bypass) and stereo
+        processed takes (harmonies: mid through the vocal chain, side straight to the strip). voxFill
+        was already in model/Project. NOT YET: the app wiring (TakeStore/VocalProcessor folders and
+        update() on every change, takes in .bbz audio/takes and in bundles, Hold for original), a
+        processing test. Remaining from vocals.js:
+        VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
         addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
         detectKey.
     (e) the recorder (JUCE audio input from the device: count-in from the countIn setting, recOffset,

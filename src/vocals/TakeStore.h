@@ -15,6 +15,7 @@ namespace bb::vocals
 struct TakeAudio
 {
     std::vector<float> raw, pre;
+    std::vector<float> right; // a processed take with harmonies: its right side (raw is the left)
     double sampleRate = 48000;
     double seconds() const noexcept { return raw.size() / sampleRate; }
 };

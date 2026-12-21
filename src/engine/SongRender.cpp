@@ -1,4 +1,5 @@
 #include "engine/SongRender.h"
+#include "vocals/VocalProcessor.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -99,11 +100,13 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     // vocal takes: each into its track's chain (or straight into the strip if it has none)
     if (! clips.empty())
     {
-        std::map<juce::String, std::array<float, dsp::quantum>> byChannel;
+        std::map<juce::String, std::array<float, dsp::quantum>> byChannel, sideOf;
         for (auto& c : clips)
         {
             auto& buf = byChannel.try_emplace (c.channelId).first->second;
+            auto& side = sideOf.try_emplace (c.channelId).first->second;
             const auto& x = c.take->raw;
+            const auto& xr = c.take->right; // harmonies: a right side too
             const double f = std::min (.004, c.dur / 3), end = std::min (c.when + c.dur, c.stopAt + .03);
             for (int i = 0; i < n; ++i)
             {
@@ -118,12 +121,27 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
                 double g = std::min (1.0, (t - c.when) / f) * std::min (1.0, (c.when + c.dur - t) / f);
                 if (t > c.stopAt)
                     g *= std::exp (-(t - c.stopAt) / .004); // stopped: gone in a few ms
-                buf[static_cast<size_t> (i)] += static_cast<float> (v * std::max (0.0, g));
+                g = std::max (0.0, g);
+                if (k + 1 < xr.size())
+                {
+                    // stereo: the middle goes through the chain, the difference keeps the width
+                    const double vr = xr[k] * (1 - fr) + xr[k + 1] * fr;
+                    buf[static_cast<size_t> (i)] += static_cast<float> ((v + vr) * .5 * g);
+                    side[static_cast<size_t> (i)] += static_cast<float> ((v - vr) * .5 * g);
+                }
+                else
+                    buf[static_cast<size_t> (i)] += static_cast<float> (v * g);
             }
         }
         for (auto& [id, buf] : byChannel)
         {
             auto& strip = mixer.strip (id);
+            const auto& side = sideOf[id];
+            for (int i = 0; i < n; ++i)
+            {
+                strip.input.l[i] += side[static_cast<size_t> (i)];
+                strip.input.r[i] -= side[static_cast<size_t> (i)];
+            }
             if (auto* vc = mixer.vocalChain (id))
                 vc->process (buf.data(), strip.input.l, strip.input.r, n);
             else
@@ -269,7 +287,7 @@ void VoiceMixer::audioClip (const juce::var& k, double pos, double nextT, double
     const auto chId = js::get (take, "ch").toString();
     if (! js::truthy (model::chan (S, chId)))
         return;
-    const auto audio = takeAudio ? takeAudio (js::get (take, "id").toString()) : vocals::TakeStore::shared().find (js::get (take, "id").toString());
+    const auto audio = takeAudio ? takeAudio (js::get (take, "id").toString()) : vocals::VocalProcessor::shared().audioFor (js::get (take, "id").toString());
     if (audio == nullptr || audio->raw.empty())
         return;
     const double off0 = js::isNullish (js::get (k, "off")) ? 0 : js::toNumber (k, "off");

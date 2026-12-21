@@ -161,6 +161,8 @@ add_library(bb_engine STATIC
     src/sidechain/Autopilot.h
     src/vocals/TakeStore.cpp
     src/vocals/TakeStore.h
+    src/vocals/VocalProcessor.cpp
+    src/vocals/VocalProcessor.h
     src/dsp/VocalDsp.cpp
     src/dsp/VocalDsp.h)
 target_include_directories(bb_engine PUBLIC src)
