@@ -114,3 +114,26 @@ TEST_CASE ("WindowLayout: windows scale with the workspace and stay inside it", 
     L.setWorkspaceSize (1560, 900);
     CHECK (std::abs (roll.x + roll.w - 1560) < .01); // and back
 }
+
+TEST_CASE ("WindowLayout: windows snap to the playlist's track list", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    L.innerEdges["list"] = 113; // its 1 px border and 112 px track names
+    auto& list = L.win ("list");
+    list = { 0, 0, 1400, 800 };
+    list.open = true;
+    auto& rack = L.win ("rack");
+    rack.open = true;
+    rack.x = 300;
+    rack.y = 300;
+    L.beginDrag ("rack", 310, 310);
+    L.moveTo (310 - 180, 310, false); // left side to 120: within 9 px of the track list
+    L.end();
+    CHECK (rack.x == 113);
+    list.max = true; // filling the workspace by maximize: the same
+    L.beginDrag ("rack", 400, 310);
+    L.moveTo (400 + 6, 310, false); // 113 -> 119
+    L.end();
+    CHECK (rack.x == 113);
+}

@@ -587,6 +587,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     for (juce::Component* c : std::initializer_list<juce::Component*> { &rack, &playlist, &roll, &mixerView, &browser })
         c->getProperties().set ("ownPan", true);
     juce::Desktop::getInstance().addGlobalMouseListener (&viewportPan);
+    workspace.layout().innerEdges["list"] = 1 + ui::Playlist::TLW; // windows snap to the playlist's track list
     toolbar.onSettings = [this] { showSettings(); };
     addChildComponent (settingsPanel);
     addChildComponent (toast);
@@ -1745,6 +1746,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 const double worst2 = self->workspace.dragTitleForTest ("rack", 5, 40); // within snapping distance of the edge
                 rep << "drag the rack by its title: furthest from the mouse " << worst << " px, then " << worst2 << " px; let go near the left edge: x = "
                     << self->workspace.layout().win ("rack").x << "\n";
+                const auto& lw = self->workspace.layout().win ("list");
+                const int trackList = static_cast<int> ((lw.max ? 0.0 : lw.x) + 1 + ui::Playlist::TLW);
+                self->workspace.dragTitleForTest ("rack", trackList + 7, 30);
+                rep << "let go 7 px right of the playlist's track list (x " << trackList << "): rack x = " << self->workspace.layout().win ("rack").x << "\n";
             }
             {
                 // several channels copied and pasted at once (rack.js copyCells / pasteCells): the first two

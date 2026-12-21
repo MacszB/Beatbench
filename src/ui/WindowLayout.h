@@ -21,6 +21,8 @@ struct WinState
 class WindowLayout
 {
 public:
+    // edges inside a window that others snap to as well, from its left side: the playlist's track list
+    std::map<juce::String, double> innerEdges;
     static constexpr double EOUT = 7, EIN = 5, ECOR = 16, SNAP = 9;
 
     // index.html's windows (WINS) with their titles and minimum sizes (MIN).

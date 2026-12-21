@@ -289,11 +289,18 @@ WindowLayout::Lines WindowLayout::snapLines (const juce::String& id) const
 {
     Lines l { { 0, W }, { 0, H } };
     for (const auto& [k, o] : wins)
-        if (k != id && o.open && ! o.max)
+    {
+        if (k == id || ! o.open)
+            continue;
+        if (! o.max)
         {
             l.xs.insert (l.xs.end(), { o.x, o.x + o.w });
             l.ys.insert (l.ys.end(), { o.y, o.y + o.h });
         }
+        // an edge inside it (the playlist's track list), also when it fills the workspace
+        if (const auto it = innerEdges.find (k); it != innerEdges.end())
+            l.xs.push_back ((o.max ? 0.0 : o.x) + it->second);
+    }
     return l;
 }
 
