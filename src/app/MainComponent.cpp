@@ -137,7 +137,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("rack").setContent (&rack);
     workspace.window ("roll").setContent (&roll);
     workspace.window ("list").setContent (&playlistWindow);
-    workspace.window ("mix").setContent (&mixerView);
+    workspace.window ("mix").setContent (&mixerScroll);
     workspace.window ("smp").setContent (&samplerView);
     workspace.window ("sc").setContent (&sidechainView);
     workspace.window ("voc").setContent (&vocalView);
@@ -262,6 +262,18 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     rack.onSampleChannel = [this] (const juce::String& id) { sampleChannel (id); };
     mixerView.masterLevel = [this] { return meterLevel; };
+    mixerView.meterOf = [this] (const juce::String& id) { return live.takeMeter (id); };
+    mixerView.setTap = [this] (const juce::String& id) { live.setTap (id); };
+    mixerView.readTap = [this] (float* d, int n) { return live.readTap (d, n); };
+    mixerView.onToast = [this] (const juce::String& t) { toast.show (t); };
+    mixerView.onOpenSidechain = [this] { if (! workspace.layout().win ("sc").open) workspace.toggle ("sc"); };
+    mixerView.onOpenVocal = [this] (const juce::String& id)
+    {
+        if (! workspace.layout().win ("voc").open)
+            workspace.toggle ("voc");
+        vocalView.showTake (id, {});
+    };
+    mixerView.userAscPresets = [this] { auto* a = settings.get ("ascPresets").getArray(); return a != nullptr ? *a : juce::Array<juce::var>(); };
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     playlist.onToast = [this] (const juce::String& t) { toast.show (t); };
@@ -657,11 +669,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const juce::Point<float> p (8 + (ui::MixerView::stripW + 6) * 1 + ui::MixerView::stripW / 2.0f, 20);
             mv.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
                                             &mv, &mv, juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false));
-            juce::Timer::callAfterDelay (500, [self]
+            // playing, so the meters and the spectrum move
+            if (! self->live.isPlaying())
+                self->togglePlay();
+            juce::Timer::callAfterDelay (1800, [self]
             {
                 if (self == nullptr)
                     return;
-                const auto img = self->createComponentSnapshot (self->getLocalBounds());
+                const auto img = self->mixerView.createComponentSnapshot (self->mixerView.getLocalBounds());
                 juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-mix-selftest.png"));
                 out.setPosition (0);
                 out.truncate();
@@ -673,7 +688,24 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 rackOut.truncate();
                 juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), rackOut);
                 rackOut.flush();
-                juce::JUCEApplicationBase::quit();
+                // the master selected: its clipper scope and the automatic sidechain box
+                auto& mv2 = self->mixerView;
+                const juce::Point<float> m (8 + ui::MixerView::stripW / 2.0f, 20);
+                mv2.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), m, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
+                                                 &mv2, &mv2, juce::Time::getCurrentTime(), m, juce::Time::getCurrentTime(), 1, false));
+                juce::Timer::callAfterDelay (800, [self]
+                {
+                    if (self == nullptr)
+                        return;
+                    juce::FileOutputStream o2 (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-mix-master.png"));
+                    o2.setPosition (0);
+                    o2.truncate();
+                    juce::PNGImageFormat().writeImageToStream (self->mixerView.createComponentSnapshot (self->mixerView.getLocalBounds()), o2);
+                    o2.flush();
+                    if (self->live.isPlaying())
+                        self->togglePlay();
+                    juce::JUCEApplicationBase::quit();
+                });
             });
         });
     }

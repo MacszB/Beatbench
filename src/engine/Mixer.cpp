@@ -165,6 +165,9 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
         const float l = input.l[i] * o[i], rr = input.r[i] * o[i];
         master.l[i] += l;
         master.r[i] += rr;
+        peakL = std::max (peakL, std::abs (l));
+        peakR = std::max (peakR, std::abs (rr));
+        lastOut[i] = .5f * (l + rr);
         reverb.l[i] += l * r[i];
         reverb.r[i] += rr * r[i];
         delay.l[i] += l * d[i];

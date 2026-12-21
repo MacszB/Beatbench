@@ -1,5 +1,7 @@
 #pragma once
 
+#include <map>
+
 #include "engine/SongRender.h"
 
 #include <array>
@@ -62,6 +64,11 @@ public:
         metroAccent = accent;
     }
     bool metronomeOn() const noexcept { return metro.load(); }
+
+    // The mixer's meters and one strip's recent output (for the spectrum and scope), for the UI.
+    std::pair<float, float> takeMeter (const juce::String& channelId); // peaks since the last call; "master" for the master
+    void setTap (const juce::String& channelId);                        // which strip the tap follows ("master")
+    int readTap (float* dest, int n);                                   // the latest n samples (mono), oldest first
     // blocks the device asked for that were not all rendered yet (a crackle each)
     int underruns() const noexcept { return shortReads.load(); }
 
@@ -89,6 +96,11 @@ private:
     std::atomic<double> ahead { .04 };
     std::atomic<int> shortReads { 0 };
     std::atomic<int> ascBypass { 0 };
+    juce::SpinLock meterLock;
+    std::map<juce::String, std::pair<float, float>> meters;
+    juce::String tapId = "master";
+    std::vector<float> tap = std::vector<float> (8192, 0.0f);
+    size_t tapPos = 0;
     std::atomic<bool> metro { false }, metroAccent { true };
     std::atomic<int> metroKind { 0 };
     std::atomic<float> metroVol { .7f };

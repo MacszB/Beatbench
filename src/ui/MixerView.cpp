@@ -1,7 +1,11 @@
 #include "ui/MixerView.h"
 
 #include "model/JsValue.h"
+#include "model/Lookup.h"
 #include "model/Project.h"
+#include "model/Sidechain.h"
+#include "dsp/VocalDsp.h"
+#include "ui/Guide.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -33,16 +37,121 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
         state.changed();
     };
     addChildComponent (clipMode);
+    // a channel's own sidechain (rack.js setDuck): the source, amount and release
+    duckSrc.setTooltip ("Dips this channel every time the source plays");
+    duckSrc.onChange = [this]
+    {
+        auto ch = model::chan (state.project(), selected);
+        if (! js::truthy (ch))
+            return;
+        const int i = duckSrc.getSelectedId() - 2;
+        auto* chans = js::get (state.project(), "channels").getArray();
+        juce::String src;
+        int n = 0;
+        for (auto& c : *chans)
+            if (js::get (c, "id") != js::get (ch, "id") && n++ == i)
+                src = js::get (c, "id").toString();
+        state.commit();
+        model::setDuck (ch, src, std::nullopt, std::nullopt);
+        state.changed();
+        if (onToast)
+            onToast (src.isNotEmpty() ? js::get (ch, "name").toString() + " ducks when " + js::get (model::chan (state.project(), src), "name").toString() + " plays" : juce::String ("Sidechain off"));
+    };
+    damt = std::make_unique<Knob> (0.0, 1.0, .7, "Duck amount");
+    drel = std::make_unique<Knob> (.04, .6, .22, "Duck release");
+    for (auto* k : { damt.get(), drel.get() })
+        k->onValueChange = [this, k]
+        {
+            auto ch = model::chan (state.project(), selected);
+            if (! js::truthy (ch) || ! js::truthy (js::get (ch, "duck")))
+                return;
+            state.beginGesture();
+            js::set (js::get (ch, "duck"), k == damt.get() ? "amt" : "rel", k->getValue());
+            state.changed();
+        };
+    // the automatic sidechain (rack.js ascBox), with the master
+    ascOff.onClick = [this] { setAsc ([] (juce::var& a) { js::set (a, "on", false); }); };
+    ascOn.onClick = [this] { setAsc ([] (juce::var& a) { js::set (a, "on", true); }); };
+    for (auto* b : { &ascOff, &ascOn })
+        b->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff5fd6bd).withAlpha (.45f));
+    ascPreset.setTooltip ("A starting point for the dip's shape and length");
+    ascPreset.onChange = [this]
+    {
+        auto all = model::ascPresets();
+        if (userAscPresets)
+            all.addArray (userAscPresets());
+        const int i = ascPreset.getSelectedId() - 1;
+        if (i < 0 || i >= all.size())
+            return;
+        const auto p = all[i];
+        setAsc ([p] (juce::var& a)
+        {
+            model::ascApply (a, p);
+            js::set (a, "on", true);
+            model::ascOwn (a, "shape");
+        });
+    };
+    ascDepth = std::make_unique<Knob> (0.0, 1.0, .6, "Sidechain depth");
+    ascDepth->onValueChange = [this]
+    {
+        state.beginGesture();
+        js::set (model::ascEnsure (state.project()), "amt", ascDepth->getValue());
+        state.changed();
+    };
+    ascEdit.setTooltip ("Draw the curve, pick the trigger, set each channel's depth, duck only the lows");
+    ascEdit.onClick = [this] { if (onOpenSidechain) onOpenSidechain(); };
+    ascInOut.onClick = [this]
+    {
+        // sidechain.js ascSetChan: in or out of the automatic sidechain (it becomes the user's choice)
+        state.commit();
+        auto& a = model::ascEnsure (state.project());
+        const auto ch = model::chan (state.project(), selected);
+        const bool in = model::ascIn (a, ch);
+        model::ascOwn (a, "chan", selected);
+        if (! js::get (a, "chans").isObject())
+            js::set (a, "chans", js::object());
+        auto c = js::get (js::get (a, "chans"), selected);
+        if (! c.isObject())
+        {
+            c = js::object();
+            js::set (js::get (a, "chans"), selected, c);
+        }
+        js::set (c, "on", ! in);
+        js::remove (c, "ap");
+        state.changed();
+    };
+    openVocal.onClick = [this] { if (onOpenVocal) onOpenVocal (selected); };
+    for (auto* c : std::initializer_list<juce::Component*> { &duckSrc, damt.get(), drel.get(), &ascOff, &ascOn, &ascPreset, ascDepth.get(), &ascEdit, &ascInOut, &openVocal })
+        addChildComponent (c);
+    guide (*this, "mix-strips");
+    startTimerHz (30);
     refresh();
+}
+
+void MixerView::setAsc (const std::function<void (juce::var& a)>& f)
+{
+    state.commit();
+    f (model::ascEnsure (state.project()));
+    state.changed();
+    if (onToast)
+        onToast (js::truthy (js::get (model::ascOf (state.project()), "on")) ? "Automatic sidechain on" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + model::ascSummary (state.project())
+                                                                             : juce::String ("Automatic sidechain off"));
 }
 
 void MixerView::set (const juce::String& id, const juce::String& key, double value)
 {
     state.beginGesture();
-    if (id == "master")
-        js::set (state.project(), key, value);
+    auto& S = state.project();
+    if (key == "clipdrive")
+    {
+        if (! js::get (S, "clip").isObject())
+            js::set (S, "clip", js::obj ({ { "mode", "off" }, { "drive", .3 } }));
+        js::set (js::get (S, "clip"), "drive", value);
+    }
+    else if (id == "master")
+        js::set (S, key, value);
     else
-        js::set (model::chan (state.project(), id), key, value);
+        js::set (model::chan (S, id), key, value);
     state.changed();
 }
 
@@ -108,21 +217,31 @@ void MixerView::rebuild()
 void MixerView::rebuildFx()
 {
     // the selected strip's effects (rack.js fx): rebuilt when the selection changes, else only updated
+    auto& S = state.project();
     const bool master = selected == "master";
-    const auto obj = master ? state.project() : model::chan (state.project(), selected);
+    const auto obj = master ? S : model::chan (S, selected);
+    const bool vocal = js::get (obj, "type").toString() == "vocal";
     if (fxFor != selected)
     {
         for (auto& f : fx)
             removeChildComponent (f.knob.get());
         fx.clear();
         fxFor = selected;
+        sm.clear();
+        if (setTap)
+            setTap (selected);
         struct Def { const char* key; const char* label; double min, max, def; };
         std::vector<Def> defs;
         if (master)
-            defs = { { "mwid", "Width", 0, 2, 1 } };
+            defs = { { "master", "Volume", 0, 1.2, .85 }, { "mwid", "Width", 0, 2, 1 }, { "clipdrive", "Clip drive", 0, 1, .3 } };
         else
-            defs = { { "eq0", "Low", -12, 12, 0 }, { "eq1", "Mid", -12, 12, 0 }, { "eq2", "High", -12, 12, 0 }, { "rev", "Reverb", 0, 1, 0 },
-                     { "dly", "Delay", 0, 1, 0 },  { "drv", "Drive", 0, 1, 0 },   { "wid", "Width", 0, 1, 0 } };
+        {
+            defs = { { "eq0", "Low", -12, 12, 0 }, { "eq1", "Mid", -12, 12, 0 }, { "eq2", "High", -12, 12, 0 }, { "drv", "Drive", 0, 1, 0 }, { "wid", "Width", 0, 1, 0 } };
+            if (! vocal)
+                defs.push_back ({ "tone", "Tone", 0, 1, .6 });
+            for (const Def& d : { Def { "rev", "Reverb", 0, 1, .1 }, Def { "dly", "Delay", 0, 1, 0 }, Def { "pan", "Pan", -1, 1, 0 } })
+                defs.push_back (d);
+        }
         for (auto& d : defs)
         {
             FxKnob f { d.key, d.label, std::make_unique<Knob> (d.min, d.max, d.def, d.label) };
@@ -144,17 +263,86 @@ void MixerView::rebuildFx()
             addAndMakeVisible (*f.knob);
             fx.push_back (std::move (f));
         }
+        // the sidechain source list: every other channel
+        duckSrc.clear (juce::dontSendNotification);
+        duckSrc.addItem ("Off", 1);
+        int id = 2;
+        if (auto* chans = js::get (S, "channels").getArray())
+            for (auto& c : *chans)
+                if (js::get (c, "id").toString() != selected)
+                    duckSrc.addItem ("When " + js::get (c, "name").toString() + " plays", id++);
     }
     for (auto& f : fx)
     {
-        double v = f.key.startsWith ("eq") ? js::toNumber (js::get (obj, "eq")[f.key.getLastCharacters (1).getIntValue()])
-                                           : js::isNullish (js::get (obj, f.key)) ? f.knob->getDoubleClickReturnValue() : js::toNumber (obj, f.key);
+        double v;
+        if (f.key.startsWith ("eq"))
+            v = js::toNumber (js::get (obj, "eq")[f.key.getLastCharacters (1).getIntValue()]);
+        else if (f.key == "clipdrive")
+            v = js::isNullish (js::get (js::get (S, "clip"), "drive")) ? .3 : js::toNumber (js::get (S, "clip"), "drive");
+        else
+            v = js::isNullish (js::get (obj, f.key)) ? f.knob->getDoubleClickReturnValue() : js::toNumber (obj, f.key);
         f.knob->setValue (v, juce::dontSendNotification);
         f.knob->setTooltip ((master ? juce::String ("Master ") : js::get (obj, "name").toString() + " ") + f.label.toLowerCase());
     }
+    // the side: a channel's sidechain, or the master's clipper and automatic sidechain
     clipMode.setVisible (master);
-    const auto mode = js::get (js::get (state.project(), "clip"), "mode").toString();
+    const auto mode = js::get (js::get (S, "clip"), "mode").toString();
     clipMode.setSelectedId (mode == "soft" ? 2 : mode == "hard" ? 3 : 1, juce::dontSendNotification);
+    for (auto* c : std::initializer_list<juce::Component*> { &duckSrc, damt.get(), drel.get() })
+        c->setVisible (! master);
+    for (auto* c : std::initializer_list<juce::Component*> { &ascOff, &ascOn, &ascPreset, ascDepth.get(), &ascEdit })
+        c->setVisible (master);
+    const auto a = model::ascOf (S);
+    const bool ascOnNow = js::truthy (js::get (a, "on"));
+    if (! master)
+    {
+        const auto duck = js::get (obj, "duck");
+        const auto src = js::get (duck, "src").toString();
+        int sel = 1, id = 2;
+        if (auto* chans = js::get (S, "channels").getArray())
+            for (auto& c : *chans)
+                if (js::get (c, "id").toString() != selected)
+                {
+                    if (js::get (c, "id").toString() == src)
+                        sel = id;
+                    ++id;
+                }
+        duckSrc.setSelectedId (sel, juce::dontSendNotification);
+        damt->setValue (js::isNullish (js::get (duck, "amt")) ? .7 : js::toNumber (duck, "amt"), juce::dontSendNotification);
+        drel->setValue (js::isNullish (js::get (duck, "rel")) ? .22 : js::toNumber (duck, "rel"), juce::dontSendNotification);
+        damt->setEnabled (src.isNotEmpty());
+        drel->setEnabled (src.isNotEmpty());
+        // the automatic sidechain's line for this channel (rack.js ascLine)
+        bool trigger = false;
+        for (auto& c : model::ascSources (S, a))
+            trigger = trigger || js::get (c, "id").toString() == selected;
+        ascInOut.setVisible (ascOnNow && ! trigger && src.isEmpty());
+        ascInOut.setButtonText (model::ascIn (a, obj) ? "Leave it out" : "Include it");
+        openVocal.setVisible (vocal);
+    }
+    else
+    {
+        ascInOut.setVisible (false);
+        openVocal.setVisible (false);
+        ascOff.setToggleState (! ascOnNow, juce::dontSendNotification);
+        ascOn.setToggleState (ascOnNow, juce::dontSendNotification);
+        auto all = model::ascPresets();
+        if (userAscPresets)
+            all.addArray (userAscPresets());
+        ascPreset.clear (juce::dontSendNotification);
+        int sel = 0;
+        for (int i = 0; i < all.size(); ++i)
+        {
+            ascPreset.addItem (js::get (all[i], "name").toString(), i + 1);
+            if (js::get (all[i], "name").toString() == js::get (a, "preset").toString())
+                sel = i + 1;
+        }
+        if (sel > 0)
+            ascPreset.setSelectedId (sel, juce::dontSendNotification);
+        else
+            ascPreset.setText ("Custom", juce::dontSendNotification);
+        ascDepth->setValue (js::toNumber (a, "amt"), juce::dontSendNotification);
+    }
 }
 
 juce::Rectangle<int> MixerView::ledBounds (int i, bool solo) const
@@ -172,14 +360,27 @@ void MixerView::resized()
             strips[i].pan->setBounds (r.getCentreX() - 14, r.getY() + 44, 28, 28);
         strips[i].fader->setBounds (r.getCentreX() - 2, r.getY() + 84, 32, r.getHeight() - 124);
     }
-    auto fxArea = getLocalBounds().withTrimmedTop (stripH + 24).reduced (16, 8);
-    fxArea.removeFromTop (24);
-    for (auto& f : fx)
-    {
-        f.knob->setBounds (fxArea.removeFromLeft (64).removeFromTop (40).withSizeKeepingCentre (36, 36));
-        fxArea.removeFromLeft (8);
-    }
-    clipMode.setBounds (fxArea.removeFromLeft (180).removeFromTop (30));
+    // below the strips: the spectrum (and EQ curve), the knobs in rows of five, then the side panel
+    const int x0 = 16, y1 = stripH + 24 + 8 + 26;
+    eqBox = { x0, y1, 250, 110 };
+    for (size_t i = 0; i < fx.size(); ++i)
+        fx[i].knob->setBounds (x0 + 266 + static_cast<int> (i % 5) * 64 + 14, y1 + static_cast<int> (i / 5) * 64, 36, 36);
+    sideArea = { x0 + 266 + 5 * 64 + 16, y1 - 26, std::max (260, getWidth() - (x0 + 266 + 5 * 64 + 16) - 16), 260 };
+    const int sx = sideArea.getX(), sy = sideArea.getY() + 26;
+    duckSrc.setBounds (sx + 90, sy - 2, 200, 26);
+    damt->setBounds (sx + 14, sy + 34, 36, 36);
+    drel->setBounds (sx + 78, sy + 34, 36, 36);
+    ascInOut.setBounds (sx, sy + 150, 120, 24);
+    openVocal.setBounds (sx, sy + 182, 180, 24);
+    clipMode.setBounds (sx + 90, sy - 2, 170, 26);
+    scopeBox = { sx, sy + 30, std::min (300, sideArea.getWidth()), 56 };
+    const int ay = sy + 100;
+    ascOff.setBounds (sx + 150, ay, 44, 24);
+    ascOn.setBounds (sx + 196, ay, 44, 24);
+    ascPreset.setBounds (sx, ay + 30, 170, 26);
+    curveBox = { sx, ay + 62, 140, 40 };
+    ascDepth->setBounds (sx + 160, ay + 62, 36, 36);
+    ascEdit.setBounds (sx + 210, ay + 66, 70, 26);
 }
 
 void MixerView::paint (juce::Graphics& g)
@@ -192,6 +393,8 @@ void MixerView::paint (juce::Graphics& g)
             solo = solo || js::truthy (js::get (c, "solo"));
     auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
     const auto accent = lf != nullptr ? lf->accent() : juce::Colour (0xff5fd6bd);
+    const bool ascOnNow = js::truthy (js::get (js::get (S, "asc"), "on"));
+    const auto ascT = ascOnNow ? model::ascTargets (S, model::ascOf (S)) : juce::Array<juce::var>();
     for (size_t i = 0; i < strips.size(); ++i)
     {
         const auto r = stripBounds (static_cast<int> (i)).toFloat();
@@ -210,19 +413,28 @@ void MixerView::paint (juce::Graphics& g)
         g.drawText (master ? juce::String ("Master") : js::get (obj, "name").toString(), r.withHeight (26).withY (r.getY() + 6).reduced (6, 0), juce::Justification::centred, true);
         g.setColour (colours::dim);
         g.setFont (font (Face::groteskBold, 12));
-        g.drawText (master ? juce::String ("M") : juce::String (static_cast<int> (i)), r.withHeight (16).withY (r.getY() + 26), juce::Justification::centred, false);
-        // the meter beside the fader (the master's level; channel meters come with per-strip metering)
-        const auto m = juce::Rectangle<float> (r.getCentreX() - 18, r.getY() + 84, 8, r.getHeight() - 124);
+        bool autoT = false;
+        for (auto& c : ascT)
+            autoT = autoT || js::get (c, "id").toString() == strips[i].id;
+        const auto num = master ? juce::String ("M") : juce::String (static_cast<int> (i)) + (js::truthy (js::get (js::get (obj, "duck"), "src")) ? " SC" : autoT ? " auto" : "");
+        g.drawText (num, r.withHeight (16).withY (r.getY() + 26), juce::Justification::centred, false);
+        // the meters beside the fader: left and right
+        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
         g.setColour (colours::bg0);
         g.fillRoundedRectangle (m, 3);
-        if (master && masterLevel)
+        auto lv = shown.count (strips[i].id) != 0 ? shown[strips[i].id] : std::pair<float, float> {};
+        if (master && ! meterOf && masterLevel)
+            lv = { masterLevel(), masterLevel() };
+        for (int side = 0; side < 2; ++side)
         {
-            const float level = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (masterLevel(), -60.0f) + 60) / 60);
+            const float v = side == 0 ? lv.first : lv.second;
+            const float level = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (v, -60.0f) + 60) / 60);
+            const auto bar = m.withWidth (4).withX (m.getX() + 1 + side * 5);
             juce::ColourGradient grad (juce::Colour (0xff4fcfb4), 0, m.getBottom(), colours::coral, 0, m.getY(), false);
             grad.addColour (.65, juce::Colour (0xff8fe0a0));
             grad.addColour (.82, colours::sun);
             g.setGradientFill (grad);
-            g.fillRoundedRectangle (m.withTop (m.getBottom() - m.getHeight() * level), 3);
+            g.fillRoundedRectangle (bar.withTop (bar.getBottom() - bar.getHeight() * level), 2);
         }
         if (! master)
         {
@@ -241,20 +453,193 @@ void MixerView::paint (juce::Graphics& g)
         }
     }
     // the effects of the selected strip
-    const auto fxArea = getLocalBounds().withTrimmedTop (stripH + 24).reduced (16, 8);
+    const bool master = selected == "master";
+    const auto selObj = master ? S : model::chan (S, selected);
     g.setColour (colours::line);
     g.drawHorizontalLine (stripH + 18, 0, static_cast<float> (getWidth()));
+    g.setColour (master ? colours::ink : hex (js::get (selObj, "color").toString()));
+    g.fillEllipse (16.0f, stripH + 24 + 13.0f, 10, 10);
     g.setColour (colours::ink);
     g.setFont (font (Face::interSemiBold, 14));
-    const auto selObj = selected == "master" ? S : model::chan (S, selected);
-    g.drawText ((selected == "master" ? juce::String ("Master") : js::get (selObj, "name").toString()) + " effects", fxArea.withHeight (20), juce::Justification::left, false);
+    int insert = 0;
+    if (auto* chans = js::get (S, "channels").getArray())
+        insert = chans->indexOf (selObj) + 1;
+    g.drawText (master ? juce::String ("Master") : js::get (selObj, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 insert ")) + juce::String (insert),
+                32, stripH + 24 + 8, 400, 20, juce::Justification::centredLeft, false);
+    paintSpectrum (g, eqBox.toFloat());
     g.setColour (colours::dim);
     g.setFont (font (Face::interMedium, 12));
-    int x = fxArea.getX();
     for (auto& f : fx)
+        g.drawText (f.label, f.knob->getBounds().getCentreX() - 32, f.knob->getBottom() + 2, 64, 16, juce::Justification::centred, false);
+    // the side panel
+    const int sx = sideArea.getX(), sy = sideArea.getY() + 26;
+    const auto text = [&] (const juce::String& t, juce::Rectangle<int> r, bool strong = false)
     {
-        g.drawText (f.label, x, fxArea.getY() + 66, 64, 16, juce::Justification::centred, false);
-        x += 72;
+        g.setColour (strong ? colours::ink : colours::dim);
+        g.setFont (font (strong ? Face::interSemiBold : Face::interRegular, strong ? 13.0f : 12.0f));
+        g.drawFittedText (t, r, juce::Justification::topLeft, 4);
+    };
+    if (! master)
+    {
+        text ("Sidechain", { sx, sy + 2, 90, 20 }, true);
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interMedium, 12));
+        g.drawText ("Amount", damt->getBounds().getCentreX() - 32, damt->getBottom() + 2, 64, 16, juce::Justification::centred, false);
+        g.drawText ("Release", drel->getBounds().getCentreX() - 32, drel->getBottom() + 2, 64, 16, juce::Justification::centred, false);
+        text ("Dips this channel every time the source plays, for that pumping sidechain feel.", { sx, sy + 92, sideArea.getWidth(), 34 });
+        if (ascOnNow)
+        {
+            const auto a = model::ascOf (S);
+            bool trigger = false;
+            for (auto& c : model::ascSources (S, a))
+                trigger = trigger || js::get (c, "id").toString() == selected;
+            const int d = juce::roundToInt (model::ascDepth (a, selObj) * 100);
+            text (trigger ? juce::String ("This channel triggers the automatic sidechain.")
+                  : js::truthy (js::get (js::get (selObj, "duck"), "src")) ? juce::String ("Its own sidechain replaces the automatic one.")
+                  : model::ascIn (a, selObj) ? "Ducks with the automatic sidechain" + (d < 100 ? " at " + juce::String (d) + "% depth." : juce::String ("."))
+                                             : juce::String ("Left out of the automatic sidechain."),
+                  { sx, sy + 128, sideArea.getWidth(), 20 });
+        }
+        if (js::get (selObj, "type").toString() == "vocal")
+            text ("Auto-tune, the voice changer and presets are in the vocal studio.", { sx + 186, sy + 184, sideArea.getWidth() - 186, 34 });
+    }
+    else
+    {
+        text ("Clipper", { sx, sy + 2, 90, 20 }, true);
+        // the master waveform; red when the clipper is cutting peaks
+        g.setColour (colours::bg0);
+        g.fillRoundedRectangle (scopeBox.toFloat(), 4);
+        if (! scope.empty())
+        {
+            const float mid = static_cast<float> (scopeBox.getCentreY()), hh = static_cast<float> (scopeBox.getHeight()) / 2.0f * .9f;
+            juce::Path p;
+            float peak = 0;
+            for (int x = 0; x < scopeBox.getWidth(); ++x)
+            {
+                const float v = scope[static_cast<size_t> (x * static_cast<int> (scope.size()) / scopeBox.getWidth())];
+                peak = std::max (peak, std::abs (v));
+                const float y = mid - juce::jlimit (-1.0f, 1.0f, v) * hh;
+                x == 0 ? p.startNewSubPath (static_cast<float> (scopeBox.getX()), y) : p.lineTo (static_cast<float> (scopeBox.getX() + x), y);
+            }
+            const auto cm = js::get (js::get (S, "clip"), "mode").toString();
+            g.setColour (peak > .95f && cm.isNotEmpty() && cm != "off" ? colours::coral : accent);
+            g.strokePath (p, juce::PathStrokeType (1.4f));
+        }
+        const int ay = sy + 100;
+        text ("Automatic sidechain", { sx, ay + 2, 150, 20 }, true);
+        g.setColour (colours::bg0);
+        g.fillRoundedRectangle (curveBox.toFloat(), 4);
+        const auto a = model::ascOf (S);
+        const auto pts = model::curvePoints (js::get (a, "curve"));
+        const double amt = js::toNumber (a, "amt");
+        juce::Path line;
+        for (int i = 0; i <= 60; ++i)
+        {
+            const double x = i / 60.0, c = pts.size() >= 2 ? model::ascCurve (pts, x) : 1.0;
+            const float px = curveBox.getX() + static_cast<float> (x) * curveBox.getWidth(), py = curveBox.getY() + (4 + static_cast<float> (amt * (1 - c)) * 32) * curveBox.getHeight() / 40.0f;
+            i == 0 ? line.startNewSubPath (px, py) : line.lineTo (px, py);
+        }
+        g.setColour (accent.withAlpha (ascOnNow ? 1.0f : .4f));
+        g.strokePath (line, juce::PathStrokeType (1.5f));
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interMedium, 12));
+        g.drawText ("Depth", ascDepth->getBounds().getCentreX() - 32, ascDepth->getBottom() + 2, 64, 16, juce::Justification::centred, false);
+        text (ascOnNow ? model::ascSummary (S) + "."
+                       : juce::String ("Bass, synths, pads and vocals duck under the kick so it punches through. Drums are left alone unless you add them."),
+              { sx, ay + 120, sideArea.getWidth(), 34 });
+    }
+}
+
+void MixerView::paintSpectrum (juce::Graphics& g, juce::Rectangle<float> box)
+{
+    // rack.js drawSpec: the strip's live spectrum (30 Hz to 16 kHz), and a channel's EQ curve on top
+    g.setColour (colours::bg0);
+    g.fillRoundedRectangle (box, 6);
+    const bool master = selected == "master";
+    const auto obj = master ? state.project() : model::chan (state.project(), selected);
+    const auto col = master ? juce::Colour (0xffdfe3ea) : hex (js::get (obj, "color").toString());
+    const float W = box.getWidth(), H = box.getHeight();
+    if (! sm.empty())
+    {
+        juce::Path p;
+        p.startNewSubPath (box.getX(), box.getBottom());
+        const double ny = 24000.0; // the tap runs at the mix rate; bins cover up to its Nyquist
+        for (int x = 0; x <= static_cast<int> (W); x += 2)
+        {
+            const double f = 30 * std::pow (16000.0 / 30, x / W);
+            const auto i = static_cast<size_t> (std::min (static_cast<double> (sm.size() - 1), std::round (f / ny * sm.size())));
+            const float y = H - juce::jlimit (0.0f, 1.0f, (sm[i] + 95) / 85) * H;
+            p.lineTo (box.getX() + x, box.getY() + y);
+        }
+        p.lineTo (box.getRight(), box.getBottom());
+        p.closeSubPath();
+        g.setColour (col.withAlpha (.2f));
+        g.fillPath (p);
+        g.setColour (col.withAlpha (.55f));
+        g.strokePath (p, juce::PathStrokeType (1.0f));
+    }
+    if (! master)
+    {
+        // rack.js eqResp: shelves at 180 Hz and 5.2 kHz, a bell at 1.1 kHz
+        const auto eq = js::get (obj, "eq");
+        const double g0 = js::toNumber (eq[0]), g1 = js::toNumber (eq[1]), g2 = js::toNumber (eq[2]);
+        juce::Path c;
+        for (int x = 0; x <= 240; x += 4)
+        {
+            const double f = 30 * std::pow (16000.0 / 30, x / 240.0), oct = std::log2 (f / 1100);
+            const double resp = g0 / (1 + std::pow (f / 180, 2)) + g1 * std::exp (-(oct * oct) / (2 * .75 * .75)) + g2 / (1 + std::pow (5200 / f, 2));
+            const float px = box.getX() + static_cast<float> (x) / 240 * W, py = box.getY() + static_cast<float> (48 - resp * 3.2) / 96 * H;
+            x == 0 ? c.startNewSubPath (px, py) : c.lineTo (px, py);
+        }
+        g.setColour (juce::Colour (0xff3a414e));
+        const float mid = box.getCentreY();
+        for (float x = box.getX(); x < box.getRight(); x += 7)
+            g.fillRect (x, mid, 3.0f, 1.0f);
+        g.setColour (col);
+        g.strokePath (c, juce::PathStrokeType (2.0f));
+    }
+}
+
+void MixerView::timerCallback()
+{
+    if (! isShowing())
+        return;
+    // the meters: a new peak shows at once, then falls
+    bool moved = false;
+    for (auto& s : strips)
+    {
+        const auto v = meterOf ? meterOf (s.id) : std::pair<float, float> {};
+        auto& d = shown[s.id];
+        const auto next = std::pair<float, float> { std::max (v.first, d.first * .85f), std::max (v.second, d.second * .85f) };
+        moved = moved || std::abs (next.first - d.first) > 1e-4f || std::abs (next.second - d.second) > 1e-4f;
+        d = next;
+    }
+    if (moved)
+        repaint (0, 0, getWidth(), stripH + 10);
+    // the spectrum (2048-point FFT, Hann) and the master's scope
+    if (readTap)
+    {
+        constexpr int N = 2048;
+        std::vector<float> x (N);
+        readTap (x.data(), N);
+        std::vector<double> re (N), im (N, 0.0);
+        for (int i = 0; i < N; ++i)
+            re[static_cast<size_t> (i)] = x[static_cast<size_t> (i)] * (.5 - .5 * std::cos (2 * juce::MathConstants<double>::pi * i / N));
+        dsp::vdsp::fft (re, im, false);
+        if (sm.size() != N / 2)
+            sm.assign (N / 2, -100.0f);
+        for (size_t i = 0; i < N / 2; ++i)
+        {
+            const double amp = std::sqrt (re[i] * re[i] + im[i] * im[i]) * 4 / N;
+            const float db = static_cast<float> (20 * std::log10 (std::max (1e-9, amp)));
+            sm[i] = std::max (db, sm[i] - 3.0f);
+        }
+        repaint (eqBox.expanded (2));
+        if (selected == "master")
+        {
+            scope.assign (x.end() - 1024, x.end());
+            repaint (scopeBox.expanded (2));
+        }
     }
 }
 

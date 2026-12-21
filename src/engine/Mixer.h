@@ -54,6 +54,9 @@ public:
     // Voices add into this block (mono voices write the same signal to both sides, as
     // the strip's forced-stereo stage would copy it).
     StereoBlock input;
+    // metering (render thread): the output's peaks since they were last taken, the last quantum (mid)
+    float peakL = 0, peakR = 0;
+    float lastOut[dsp::quantum] {};
 
     dsp::Biquad lo, mid, hi;
     dsp::WaveShaper drive;
@@ -101,6 +104,12 @@ public:
     // The strip for a channel id, created on first use (audio.js `strip`; allocates).
     Strip& strip (const juce::String& channelId);
     Strip* findStrip (const juce::String& channelId) noexcept;
+    template <typename F>
+    void forEachStrip (F&& f)
+    {
+        for (auto& [id, s] : strips)
+            f (id, *s);
+    }
 
     // audio.js syncE: sets every strip and master parameter from the project at time t,
     // with the same time constants. Creates and removes strips (not real-time safe yet).

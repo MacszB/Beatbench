@@ -485,7 +485,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         2. DONE: playlist window (toolbar: pattern, Snap + size, Draw/Slice/Select, loop chip, zoom/Fit, Follow,
            + Automation, + 8 bars; overview strip; ruler loop drag; slice; left-edge trim; Shift-drag copy;
            automation lanes; track lights + rename; vocal clips with waveforms; P/C/E/F keys)
-        3. mixer: per-channel meters, EQ curve and spectrum, the sidechain box
+        3. DONE: mixer meters per strip (L/R), live spectrum + EQ curve, channel sidechain box, auto-sidechain
+           box on the master, clipper scope, tone/pan/master knobs, scrolls when the window is small
         4. MIDI learn with soft takeover, Settings > MIDI mappings (plan box .58791)
         5. smaller gaps: sidechain Preview / playhead / GR bars, pitch bend + mod wheel, MIDI import
            Listen, sampler root + drag from My sounds, your own vocal presets, demo vocal, win-pin

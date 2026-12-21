@@ -4,6 +4,7 @@
 #include "ui/Widgets.h"
 
 #include <functional>
+#include <map>
 
 // The mixer window (rack.js renderMix and fx): the master strip and one strip per channel (name,
 // insert number, pan knob, volume fader, mute and solo lights), and below them the selected
@@ -11,11 +12,18 @@
 // master's width and clipper. Every change is undoable (a drag is one step).
 namespace bb::ui
 {
-class MixerView final : public juce::Component
+class MixerView final : public juce::Component, private juce::Timer
 {
 public:
     explicit MixerView (model::ProjectState& state);
-    std::function<float()> masterLevel; // the master meter
+    std::function<float()> masterLevel; // the master meter (when there are no strip meters)
+    std::function<std::pair<float, float> (const juce::String& id)> meterOf; // peaks since the last call; "master" too
+    std::function<void (const juce::String& id)> setTap;                    // the strip the spectrum follows
+    std::function<int (float* dest, int n)> readTap;                        // its latest samples
+    std::function<void()> onOpenSidechain;
+    std::function<void (const juce::String& channelId)> onOpenVocal;
+    std::function<void (const juce::String& message)> onToast;
+    std::function<juce::Array<juce::var>()> userAscPresets;
     void refresh();
 
     void paint (juce::Graphics&) override;
@@ -38,6 +46,16 @@ private:
     };
     void rebuild();
     void rebuildFx();
+    void timerCallback() override;
+    void paintSpectrum (juce::Graphics&, juce::Rectangle<float> box);
+    void setAsc (const std::function<void (juce::var& a)>& f);
+    std::map<juce::String, std::pair<float, float>> shown; // meter levels on screen (falling slowly)
+    std::vector<float> sm;                                // the spectrum, smoothed
+    std::vector<float> scope;
+    juce::Rectangle<int> eqBox, scopeBox, curveBox, sideArea;
+    juce::ComboBox duckSrc, ascPreset;
+    std::unique_ptr<Knob> damt, drel, ascDepth;
+    juce::TextButton ascOff { "Off" }, ascOn { "On" }, ascEdit { "Edit..." }, ascInOut, openVocal { "Open the vocal studio" };
     juce::Rectangle<int> stripBounds (int i) const { return { 8 + i * (stripW + 6), 8, stripW, stripH }; }
     juce::Rectangle<int> ledBounds (int i, bool solo) const;
     void set (const juce::String& id, const juce::String& key, double value); // a gesture step
@@ -47,5 +65,25 @@ private:
     std::vector<FxKnob> fx;
     juce::String selected = "master", fxFor;
     juce::ComboBox clipMode;
+};
+// The mixer in a scroll view (the window can be shorter than the strips and the effects below them).
+class MixerScroll final : public juce::Component
+{
+public:
+    explicit MixerScroll (MixerView& m) : mixer (m)
+    {
+        view.setViewedComponent (&mixer, false);
+        view.setScrollBarsShown (true, true);
+        addAndMakeVisible (view);
+    }
+    void resized() override
+    {
+        view.setBounds (getLocalBounds());
+        mixer.setSize (std::max (view.getMaximumVisibleWidth(), 980), std::max (view.getMaximumVisibleHeight(), MixerView::stripH + 24 + 300));
+    }
+
+private:
+    MixerView& mixer;
+    juce::Viewport view;
 };
 } // namespace bb::ui

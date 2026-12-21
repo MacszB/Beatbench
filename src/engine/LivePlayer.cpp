@@ -192,6 +192,40 @@ void LivePlayer::renderOne()
     float l[dsp::quantum] {}, r[dsp::quantum] {};
     float* out[] = { l, r };
     voices->renderQuantum (out, 0, dsp::quantum);
+    {
+        // the meters and the tap (the UI reads them under the lock)
+        const juce::SpinLock::ScopedLockType sl (meterLock);
+        float ml = 0, mr = 0;
+        for (int i = 0; i < dsp::quantum; ++i)
+        {
+            ml = std::max (ml, std::abs (l[i]));
+            mr = std::max (mr, std::abs (r[i]));
+        }
+        auto& mm = meters["master"];
+        mm = { std::max (mm.first, ml), std::max (mm.second, mr) };
+        const float* tapSrc = nullptr;
+        float mid[dsp::quantum];
+        if (tapId == "master")
+        {
+            for (int i = 0; i < dsp::quantum; ++i)
+                mid[i] = .5f * (l[i] + r[i]);
+            tapSrc = mid;
+        }
+        mixer->forEachStrip ([&] (const juce::String& id, Strip& s)
+        {
+            auto& m = meters[id];
+            m = { std::max (m.first, s.peakL), std::max (m.second, s.peakR) };
+            s.peakL = s.peakR = 0;
+            if (id == tapId)
+                tapSrc = s.lastOut;
+        });
+        if (tapSrc != nullptr)
+            for (int i = 0; i < dsp::quantum; ++i)
+            {
+                tap[tapPos] = tapSrc[i];
+                tapPos = (tapPos + 1) % tap.size();
+            }
+    }
 
     int start1, size1, start2, size2;
     fifo.prepareToWrite (dsp::quantum, start1, size1, start2, size2);
@@ -210,5 +244,35 @@ void LivePlayer::renderOne()
     renderedTime = mixer->time();
     if (transport.isPlaying())
         stepAtRendered = transport.position() - (transport.nextStepTime() - mixer->time()) / stepSeconds.load();
+}
+
+std::pair<float, float> LivePlayer::takeMeter (const juce::String& id)
+{
+    const juce::SpinLock::ScopedLockType sl (meterLock);
+    auto it = meters.find (id);
+    if (it == meters.end())
+        return {};
+    const auto v = it->second;
+    it->second = {};
+    return v;
+}
+
+void LivePlayer::setTap (const juce::String& id)
+{
+    const juce::SpinLock::ScopedLockType sl (meterLock);
+    if (tapId != id)
+    {
+        tapId = id;
+        std::fill (tap.begin(), tap.end(), 0.0f);
+    }
+}
+
+int LivePlayer::readTap (float* dest, int n)
+{
+    const juce::SpinLock::ScopedLockType sl (meterLock);
+    n = std::min (n, static_cast<int> (tap.size()));
+    for (int i = 0; i < n; ++i)
+        dest[i] = tap[(tapPos + tap.size() - static_cast<size_t> (n) + static_cast<size_t> (i)) % tap.size()];
+    return n;
 }
 } // namespace bb::engine

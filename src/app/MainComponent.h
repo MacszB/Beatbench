@@ -162,6 +162,7 @@ private:
     ui::Playlist playlist { state };
     ui::PlaylistWindow playlistWindow { state, playlist, settings };
     ui::MixerView mixerView { state };
+    ui::MixerScroll mixerScroll { mixerView };
     ui::SidechainView sidechainView { state, settings };
     ui::VocalView vocalView { state };
     // vocals.js record / addTake
