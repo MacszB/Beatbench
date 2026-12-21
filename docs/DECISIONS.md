@@ -42,3 +42,12 @@ changer) with its volume and pan in the audio callback instead, so monitoring ad
 and delay sends are left out, as they would cost the render-ahead (about 20 ms). Settings' help text says
 what is heard.
 
+
+## VST3 plugin hosting (2026-12-21, the user's choices)
+
+- Scope: instruments and effects. A channel can play a VST3 instrument; each mixer strip and the master
+  get effect slots.
+- Crash safety: plugins are scanned in a separate helper process (a plugin that crashes while loading is
+  marked broken); added plugins run inside Beatbench, as in most DAWs.
+- The VST3 SDK bundled with JUCE is MIT-licensed (Steinberg, 2025): no licence acceptance is needed, and
+  THIRD_PARTY.json already lists it.
