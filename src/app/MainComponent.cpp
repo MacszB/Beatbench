@@ -112,6 +112,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     state.onChange = [this]
     {
+        if (vocalRecording)
+            updateMonitorFx(); // the track's voice may have changed
         // the samples this project plays, loaded here so the render thread never reads the disk
         if (auto* chans = js::get (state.project(), "channels").getArray())
             for (auto& c : *chans)
@@ -3367,6 +3369,7 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
             togglePlay();
         engine.startRecording();
         engine.setMonitoring (static_cast<bool> (settings.get ("vocMon")));
+        updateMonitorFx();
         vrec.countMs = countInMs();
         vrec.startMs = juce::Time::getMillisecondCounterHiRes();
         playCountIn();
@@ -3387,6 +3390,7 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
     vocalRecording = false;
     engine.stopRecording();
     engine.setMonitoring (false);
+    engine.setMonitorFx (nullptr);
     engine.takeRecorded (vrec.raw, vrec.raw2);
     // the input with the voice on it (the other is often empty: a mic in Input 1 only)
     int chosen = 0;
@@ -3732,9 +3736,27 @@ void MainComponent::showSettings()
     settingsPanel.grabKeyboardFocus();
 }
 
+void MainComponent::updateMonitorFx()
+{
+    // vocals.js: the monitor goes through the track's live effects when Settings say so
+    const auto ch = model::chan (state.project(), vrec.channel);
+    if (! vocalRecording || ! static_cast<bool> (settings.get ("monitorFx")) || ! js::truthy (ch))
+    {
+        engine.setMonitorFx (nullptr);
+        return;
+    }
+    engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (std::max (8000.0, engine.getSampleRate()), js::get (js::get (ch, "vox"), "fx"),
+                                                                   js::isNullish (js::get (ch, "vol")) ? .85 : js::toNumber (js::get (ch, "vol")),
+                                                                   js::toNumber (js::get (ch, "pan"))));
+}
+
 void MainComponent::applySetting (const juce::String& key)
 {
     const bool all = key == "*";
+    if (key == "vocMon" && vocalRecording)
+        engine.setMonitoring (static_cast<bool> (settings.get ("vocMon"))); // the Monitor button, also while recording
+    if (key == "monitorFx")
+        updateMonitorFx();
     if (all || key == "metro" || key == "metroVol" || key == "metroSound" || key == "metroAccent")
     {
         // the metronome (audio.js click): on or off from the toolbar, its sound from Settings > Audio

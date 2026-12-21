@@ -58,3 +58,99 @@ TEST_CASE ("Recording: a laptop's two-mic array isn't mixed into a hollow sound"
     pickInput (a, {}, chosen);
     CHECK (chosen == 1);
 }
+
+TEST_CASE ("Recording: monitoring through the track's voice effects", "[recorder]")
+{
+    AudioEngine engine;
+    engine.startRecording();
+    engine.setMonitoring (true);
+    const int n = 480;
+    std::vector<float> in (static_cast<size_t> (n)), outL (static_cast<size_t> (n)), outR (static_cast<size_t> (n));
+    double ph = 0;
+    const auto block = [&]
+    {
+        for (auto& v : in)
+        {
+            v = static_cast<float> (.3 * std::sin (ph));
+            ph += 2 * juce::MathConstants<double>::pi * 440 / 48000;
+        }
+        std::fill (outL.begin(), outL.end(), 0.0f);
+        std::fill (outR.begin(), outR.end(), 0.0f);
+        const float* ins[] = { in.data() };
+        float* outs[] = { outL.data(), outR.data() };
+        engine.audioDeviceIOCallbackWithContext (ins, 1, outs, 2, n, {});
+    };
+    // dry: the microphone as it is, on both sides
+    block();
+    double diff = 0;
+    for (int i = 0; i < n; ++i)
+        diff = std::max (diff, (double) std::abs (outL[(size_t) i] - in[(size_t) i]));
+    CHECK (diff < 1e-6);
+    // through a radio voice at the track's volume .85, centred
+    auto fx = juce::JSON::parse (R"({"radio": 0.9, "comp": 0.6})");
+    engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (48000, fx, .85, 0.0));
+    double eIn = 0, eOut = 0, d2 = 0;
+    for (int b = 0; b < 20; ++b)
+    {
+        block();
+        if (b < 10)
+            continue; // let it settle
+        for (int i = 0; i < n; ++i)
+        {
+            eIn += in[(size_t) i] * (double) in[(size_t) i];
+            eOut += outL[(size_t) i] * (double) outL[(size_t) i];
+            d2 += std::abs (outL[(size_t) i] - in[(size_t) i]);
+        }
+    }
+    INFO ("in rms " << std::sqrt (eIn / (10 * n)) << ", out rms " << std::sqrt (eOut / (10 * n)));
+    CHECK (eOut > 1e-6);           // it is heard
+    CHECK (d2 / (10 * n) > .01);   // and it is not the bare microphone
+    CHECK (std::abs (outL[100] - outR[100]) < .05); // centred
+    // off again: dry
+    engine.setMonitorFx (nullptr);
+    block();
+    diff = 0;
+    for (int i = 0; i < n; ++i)
+        diff = std::max (diff, (double) std::abs (outL[(size_t) i] - in[(size_t) i]));
+    CHECK (diff < 1e-6);
+    engine.stopRecording();
+}
+
+#include "model/JsValue.h"
+#include "model/Project.h"
+
+TEST_CASE ("Recording: a new vocal track's monitor level", "[recorder]")
+{
+    AudioEngine engine;
+    engine.startRecording();
+    engine.setMonitoring (true);
+    const auto ch = model::mkVocal ("Vocals");
+    engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (48000, js::get (js::get (ch, "vox"), "fx"), js::toNumber (js::get (ch, "vol")), 0.0));
+    const int n = 480;
+    std::vector<float> in ((size_t) n), l ((size_t) n), r ((size_t) n);
+    double ph = 0, eIn = 0, eOut = 0;
+    for (int b = 0; b < 40; ++b)
+    {
+        for (auto& v : in)
+        {
+            v = static_cast<float> (.3 * std::sin (ph) * (.6 + .4 * std::sin (ph / 97)));
+            ph += 2 * juce::MathConstants<double>::pi * 220 / 48000;
+        }
+        std::fill (l.begin(), l.end(), 0.0f);
+        std::fill (r.begin(), r.end(), 0.0f);
+        const float* ins[] = { in.data() };
+        float* outs[] = { l.data(), r.data() };
+        engine.audioDeviceIOCallbackWithContext (ins, 1, outs, 2, n, {});
+        if (b >= 10)
+            for (int i = 0; i < n; ++i)
+            {
+                eIn += in[(size_t) i] * (double) in[(size_t) i];
+                eOut += l[(size_t) i] * (double) l[(size_t) i];
+            }
+    }
+    const double dB = 10 * std::log10 (eOut / eIn);
+    WARN ("a new vocal track's monitor: " << dB << " dB against the bare microphone");
+    CHECK (dB > -12);
+    CHECK (dB < 9);
+    engine.stopRecording();
+}

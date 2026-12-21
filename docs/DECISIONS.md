@@ -33,3 +33,12 @@ recommended option until the user decides otherwise.
 - Installer: **Inno Setup** (the user's choice, the plan's recommendation): setup.exe with Start-menu
   shortcut, uninstaller, the app's licence page, licenses\ and THIRD_PARTY_NOTICES.txt next to the exe.
 - Code signing: **unsigned** (the user's choice): private use; SmartScreen warns once per download.
+
+## Monitoring through the track's effects (monitorFx)
+
+The web app sends the monitored voice into the track's live chain and strip, reverb and delay
+included. The native app runs a copy of the track's voice effects (compressor, de-esser, tone, the voice
+changer) with its volume and pan in the audio callback instead, so monitoring adds no delay; the reverb
+and delay sends are left out, as they would cost the render-ahead (about 20 ms). Settings' help text says
+what is heard.
+

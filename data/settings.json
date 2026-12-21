@@ -347,7 +347,7 @@
    "sec": "rec",
    "k": "monitorFx",
    "label": "Monitor through the track’s effects",
-   "help": "With Monitor on, hear yourself through the compressor, de-esser and reverb. Off plays the bare microphone.",
+   "help": "With Monitor on, hear yourself through the track’s voice effects (compressor, de-esser, tone, the voice changer) at no extra delay. Off plays the bare microphone.",
    "type": "toggle"
   },
   {

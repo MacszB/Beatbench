@@ -137,10 +137,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
         {
             const float* src = inputs[monSide.load (std::memory_order_relaxed) == 1 && numInputs > 1 && inputs[1] != nullptr ? 1 : 0];
             if (src != nullptr)
-                for (int c = 0; c < std::min (2, numOutputChannels); ++c)
-                    if (outputChannelData[c] != nullptr)
-                        for (int i = 0; i < numSamples; ++i)
-                            outputChannelData[c][i] += src[i];
+                addMonitor (outputChannelData, numOutputChannels, src, numSamples);
         }
         return;
     }
@@ -155,16 +152,58 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
     }
     int s1, n1, s2, n2;
     monFifo.prepareToRead (numSamples, s1, n1, s2, n2);
-    if (mon && externalSameRate.load (std::memory_order_relaxed))
-        for (int c = 0; c < std::min (2, numOutputChannels); ++c)
-            if (outputChannelData[c] != nullptr)
-            {
-                for (int i = 0; i < n1; ++i)
-                    outputChannelData[c][i] += monRing[static_cast<size_t> (s1 + i)];
-                for (int i = 0; i < n2; ++i)
-                    outputChannelData[c][n1 + i] += monRing[static_cast<size_t> (s2 + i)];
-            }
+    if (mon && externalSameRate.load (std::memory_order_relaxed) && static_cast<size_t> (n1 + n2) <= monBuf.size())
+    {
+        for (int i = 0; i < n1; ++i)
+            monBuf[static_cast<size_t> (i)] = monRing[static_cast<size_t> (s1 + i)];
+        for (int i = 0; i < n2; ++i)
+            monBuf[static_cast<size_t> (n1 + i)] = monRing[static_cast<size_t> (s2 + i)];
+        addMonitor (outputChannelData, numOutputChannels, monBuf.data(), n1 + n2);
+    }
     monFifo.finishedRead (n1 + n2);
+}
+
+AudioEngine::MonitorFx::MonitorFx (double sr, const juce::var& fx, double volume, double pan) : chain (sr, 0.0)
+{
+    chain.set (fx, 0.0, false);
+    // the strip's volume (vol squared) and an equal-power pan
+    const double g = volume * volume, a = (std::clamp (pan, -1.0, 1.0) + 1) * juce::MathConstants<double>::pi / 4;
+    gainL = static_cast<float> (g * std::cos (a) * std::sqrt (2.0));
+    gainR = static_cast<float> (g * std::sin (a) * std::sqrt (2.0));
+}
+
+void AudioEngine::setMonitorFx (std::shared_ptr<MonitorFx> fx)
+{
+    monFx.store (fx.get(), std::memory_order_release);
+    monFxAlive.push_back (std::move (fx));
+    while (monFxAlive.size() > 4) // the audio thread moves on within one block
+        monFxAlive.pop_front();
+}
+
+void AudioEngine::addMonitor (float* const* out, int numOut, const float* mono, int n) noexcept
+{
+    auto* fx = monFx.load (std::memory_order_acquire);
+    if (fx == nullptr)
+    {
+        for (int c = 0; c < std::min (2, numOut); ++c)
+            if (out[c] != nullptr)
+                for (int i = 0; i < n; ++i)
+                    out[c][i] += mono[i];
+        return;
+    }
+    // through the track's voice effects, 128 samples at a time
+    for (int off = 0; off < n; off += 128)
+    {
+        const int k = std::min (128, n - off);
+        float l[128] {}, r[128] {};
+        fx->chain.process (mono + off, l, r, k);
+        if (numOut > 0 && out[0] != nullptr)
+            for (int i = 0; i < k; ++i)
+                out[0][off + i] += l[i] * fx->gainL;
+        if (numOut > 1 && out[1] != nullptr)
+            for (int i = 0; i < k; ++i)
+                out[1][off + i] += r[i] * fx->gainR;
+    }
 }
 
 void AudioEngine::pushInput (const float* const* inputs, int numInputs, int numSamples) noexcept

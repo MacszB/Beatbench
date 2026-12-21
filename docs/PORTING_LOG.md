@@ -516,7 +516,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
           5 smaller gaps still open: (sidechain Preview / curve playhead / GR bars: done), (pitch bend + mod wheel: done)
             (MIDI import Listen: done), (sampler root + drags: done), your own vocal presets,
-            the demo vocal, (Voice pad: done), monitorFx, (count-in for MIDI recording: done).
+            the demo vocal, (Voice pad: done), (monitorFx: done), (count-in for MIDI recording: done).
             (win-pin guide id: done.)
         PAUSED 2026-12-21 at the user's request (PC off). State when paused:
           - Laptop test (Phase 8 gate, in progress): the installer ran on the user's laptop. Recording through the
@@ -561,6 +561,11 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
           - DONE: the Voice tab's pitch/size pad (VoicePad: pitch across, formant up and down, double-click
             for the original; it and the Pitch / Formant sliders move each other). --voc-selftest pictures it
             (beatbench-voc-voice.png).
+          - DONE: monitorFx: with Monitor on, the recording track's voice effects (a VocalChain copy) and its
+            volume and pan run on the monitored input in the audio callback (no added delay). DEVIATION: the
+            reverb and delay sends are left out (they would need the render-ahead); Settings' help says so.
+            The Monitor button now acts during a recording too. A new vocal track monitors 5.5 dB over the
+            bare mic, as the take plays back. InputPickTests.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

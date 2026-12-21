@@ -227,6 +227,7 @@ private:
     // its clicks (A.clickAt), starting late by the render-ahead so the song comes in on the next beat
     double countInMs() const;
     void playCountIn();
+    void updateMonitorFx(); // the recording track's voice effects on what you hear of yourself (monitorFx)
     std::vector<RecNote> take;
     juce::StringArray lastMidiDevices;
     void drainMidi();
