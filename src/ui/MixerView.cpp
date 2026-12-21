@@ -189,6 +189,9 @@ void MixerView::rebuild()
             s.fader = std::make_unique<juce::Slider> (juce::Slider::LinearVertical, juce::Slider::NoTextBox);
             s.fader->setRange (0, id == "master" ? 1.2 : 1.0);
             s.fader->setDoubleClickReturnValue (true, id == "master" ? .85 : .8);
+            // its value while dragging and in the hint, as a knob's (shell.js fmt: percent)
+            s.fader->textFromValueFunction = [] (double v) { return ui::Knob::format ("vol", v); };
+            s.fader->setPopupDisplayEnabled (true, true, nullptr);
             s.fader->onValueChange = [this, id, f = s.fader.get()] { set (id, id == "master" ? "master" : "vol", f->getValue()); };
             addAndMakeVisible (*s.fader);
             if (id != "master")
@@ -201,7 +204,7 @@ void MixerView::rebuild()
         }
         const auto obj = id == "master" ? state.project() : model::chan (state.project(), id);
         s.fader->setValue (js::toNumber (obj, id == "master" ? "master" : "vol"), juce::dontSendNotification);
-        s.fader->setTooltip (id == "master" ? juce::String ("Master volume") : js::get (obj, "name").toString() + " volume");
+        s.fader->setTooltip ((id == "master" ? juce::String ("Master volume") : js::get (obj, "name").toString() + " volume") + ": drag, scroll or double-click to reset");
         if (s.pan != nullptr)
         {
             s.pan->setValue (js::toNumber (obj, "pan"), juce::dontSendNotification);
