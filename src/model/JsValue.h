@@ -13,6 +13,7 @@ namespace bb::js
 using Obj = juce::DynamicObject;
 
 juce::var object();                                    // {}
+juce::var obj (std::initializer_list<std::pair<juce::Identifier, juce::var>> props); // {k: v, ...} in order
 juce::var array (juce::Array<juce::var> items = {});   // [...]
 
 bool isObject (const juce::var& v);                    // plain object (not an array)

@@ -1,0 +1,42 @@
+#pragma once
+
+#include "model/ProjectState.h"
+
+#include <functional>
+#include <optional>
+
+namespace bb::model
+{
+class SoundLibrary;
+}
+
+// The assistant's actions on the project (assistant.js run): every provider and the built-in helper
+// return the same list, and this carries it out. All the changes of one reply are one undo step, and
+// the state before them is kept for the reply's own Undo button.
+namespace bb::assistant
+{
+// what the app does for actions that aren't project data
+struct Hooks
+{
+    std::function<void (const juce::String& window)> openWindow; // rack roll list mix voc sc smp
+    std::function<void()> showBrowser, openExport, play, stop, modeChanged;
+    std::function<void (bool)> setMetronome;
+    std::function<void (bool fresh)> runAutopilot;
+    std::function<std::pair<bool, juce::String>()> followSong;                            // B.ascSongDepth
+    std::function<void (const juce::String& channelId, const juce::String& soundId)> bounceInto; // a built-in sound sampled onto a channel
+    std::function<std::optional<std::pair<int, bool>> (const juce::var& channel)> detectKey; // key, minor
+    std::function<void (const juce::String&)> toast;
+    juce::Array<juce::var> userAscPresets, userVocPresets;
+    const model::SoundLibrary* library = nullptr;
+};
+
+struct Result
+{
+    juce::StringArray done, errors;
+    juce::Array<juce::var> guide;   // tour steps {target, text}
+    juce::String before;            // the project before the changes (empty: nothing changed)
+    juce::String openVoc, openSmp;  // a channel to show in the vocal studio or the sampler
+};
+
+Result run (model::ProjectState& state, const juce::Array<juce::var>& actions, Hooks& hooks);
+} // namespace bb::assistant

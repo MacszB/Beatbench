@@ -168,6 +168,17 @@ add_library(bb_engine STATIC
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
+# The assistant: prompt, actions, the built-in helper and the providers (Phase 7)
+add_library(bb_assistant STATIC
+    src/assistant/Prompt.cpp
+    src/assistant/Prompt.h
+    src/assistant/Actions.cpp
+    src/assistant/Actions.h
+    src/assistant/Helper.cpp
+    src/assistant/Helper.h)
+target_include_directories(bb_assistant PUBLIC src)
+target_link_libraries(bb_assistant PUBLIC bb_engine bb_model PRIVATE bb_data bb_warnings)
+
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
     src/io/WavWriter.h
@@ -223,7 +234,7 @@ juce_add_binary_data(bb_fonts
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
-    SOURCES data/sounds.json data/grooves.json data/settings.json)
+    SOURCES data/sounds.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json)
 
 add_library(bb_model STATIC
     src/model/JsValue.cpp
@@ -259,7 +270,7 @@ target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_data bb_warnings)
 # Debug static libraries sometimes come out corrupt (LNK1235), also with Defender excluded; building
 # again fixes it. Writing each archive fresh (not updating the old one in place) is a first measure;
 # it did not cure it (see docs/PORTING_LOG.md).
-foreach(lib bb_juce bb_engine bb_io bb_dsp bb_ui_logic bb_model)
+foreach(lib bb_juce bb_engine bb_assistant bb_io bb_dsp bb_ui_logic bb_model)
     add_custom_command(TARGET ${lib} PRE_LINK COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE:${lib}> VERBATIM)
 endforeach()
 
@@ -313,7 +324,7 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MidiPanel.h
     src/ui/Icons.h
     src/app/MainComponent.h)
-target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)
 
 # ---------------------------------------------------------------------------
 # bb-cli: headless command-line tool
@@ -396,6 +407,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/VocalDspTests.cpp
         tests/unit/VocalPresetsTests.cpp
         tests/unit/LookupTests.cpp
+        tests/unit/AssistantTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
@@ -409,7 +421,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
         tests/unit/WindowLayoutTests.cpp)
-    target_link_libraries(bb-tests PRIVATE bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_warnings Catch2::Catch2WithMain)
+    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_warnings Catch2::Catch2WithMain)
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     # The golden checks render hundreds of sounds: Release runs them, Debug skips the [slow] ones
     # (run them there with: bb-tests "[slow]").

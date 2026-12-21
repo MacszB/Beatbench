@@ -71,6 +71,14 @@ double stringToNumber (const juce::String& raw)
 
 juce::var object() { return juce::var (new Obj()); }
 
+juce::var obj (std::initializer_list<std::pair<juce::Identifier, juce::var>> props)
+{
+    auto o = object();
+    for (auto& [k, v] : props)
+        set (o, k, v);
+    return o;
+}
+
 juce::var array (juce::Array<juce::var> items) { return juce::var (items); }
 
 bool isObject (const juce::var& v) { return v.getDynamicObject() != nullptr && ! v.isArray(); }

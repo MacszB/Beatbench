@@ -1,0 +1,514 @@
+[
+ {
+  "re": "setting|preference|options menu|\\bconfig|accent colou?r|theme|colou?r scheme|tooltip|pop.?up tip|reduce motion|animation|latency|crackl|glitch|stutter|output device|speaker|headphone out|metronome (volume|sound|louder|quieter)|count.?in (length|2 bars|two bars)|knob (speed|sensitiv)|middle c is|undo (steps|limit)|erase everything|free up space|storage",
+  "steps": [
+   {
+    "target": "settings",
+    "text": "The gear opens Settings (or press Ctrl+,). Search finds any setting by name."
+   }
+  ],
+  "say": "Settings live behind the gear button next to Help (or press Ctrl+,): the accent colour, pop-up tips, animations, the position display, note names, the audio engine (Stable stops crackling on slower computers), output device, metronome volume and sound, count-in length, recording timing, knob speed, undo steps, export defaults, backups and storage. The search box at the top finds any of them."
+ },
+ {
+  "re": "play ?head|scrub|(move|drag|jump|skip|go) (the )?(position|play ?head|marker|line)|start (marker|position|point)|play (it )?from (a |the |bar |here)|jump to (a |the )?(bar|part|chorus|drop|verse)",
+  "steps": [
+   {
+    "target": "list-grid",
+    "text": "While the song plays, drag the white playhead line (or its cap at the top). Playback waits while you hold it and plays on from where you let go."
+   },
+   {
+    "target": "list-grid",
+    "text": "When stopped, drag the triangle in the ruler to move the start marker, where Play begins. Click the ruler to put it on a bar."
+   }
+  ],
+  "say": "While the song plays, drag the white playhead in the playlist (or the piano roll): playback waits while you hold it and plays on from where you let go. It snaps to the grid unless you hold Alt. When stopped, drag the triangle in the playlist ruler to move the start marker, which is where Play begins."
+ },
+ {
+  "re": "\\bmidi\\b|\\.mid\\b|import (a |my |the |some )?(song|melody|chords?|notes)|(load|open) (a |my )?(song|track) file",
+  "steps": [
+   {
+    "target": "rack-midi",
+    "text": "Import MIDI… opens a .mid file. You can also drop one on the channel rack or the playlist."
+   }
+  ],
+  "say": "Press Import MIDI… under the channel rack (or drop a .mid file on the channel rack or the playlist). Each part of the file becomes a channel with a fitting sound, and General MIDI drums split into kick, snare, hats and the rest. Pick what each part becomes, whether to use its tempo and key, and whether to arrange it in the playlist. Drop a file on the piano roll to put its notes onto the channel you are editing."
+ },
+ {
+  "re": "my sounds|my own (sounds?|samples?)|own samples?|import (a |my |some |the |an )?(samples?|sounds?|audio|wav|mp3|files?)|sample (pack|folder|library)|organi[sz]e (my )?(sounds|samples)|folders? (for|of) (my )?(sounds|samples)|(my|a) samples? folder",
+  "steps": [
+   {
+    "target": "browser-my",
+    "text": "My sounds: import your own audio files here (or drop them on it), make folders and drag sounds between them."
+   }
+  ],
+  "say": "My sounds sits at the top of the browser's sound list. Press Import… or drop WAV, MP3, OGG, FLAC or M4A files on it, make folders with New folder, and drag sounds onto folders to move them (Ctrl-click picks several, right-click renames, moves or deletes). Double-click a sound to add it as a sampler channel, or drag it onto the channel rack."
+ },
+ {
+  "re": "sampler|\\bchop|slic(e|ing) (a |the |my |up )?(loop|sample|vocal|beat)|time.?stretch|stretch (a |the |my )?(loop|sample)|fit (a |the |my )?(loop|sample)|reverse (a |the |my )?(sample|sound)|trim (a |the |my )?sample|loop points?|root note|one.?shot",
+  "steps": [
+   {
+    "target": "btn-smp",
+    "text": "This opens the Sampler, where you trim, tune, stretch, loop and chop a sample."
+   },
+   {
+    "target": "smp-wave",
+    "text": "Drag Start and End here and the dots for fades; drag across the wave to pick the part that plays."
+   },
+   {
+    "target": "smp-chop",
+    "text": "Turn Chop on to cut it into slices, then Make a pattern to play them from the piano roll."
+   }
+  ],
+  "say": "A sampler channel plays one of your own sounds. Add one with + Sampler under the channel rack (or drop an audio file on the rack), then open the Sampler: drag Start, End and the fades on the waveform, set the root note (Detect finds it), fit loops to the tempo, loop held notes, and Chop to cut a loop into slices that play from the piano roll."
+ },
+ {
+  "re": "export|mp3|bounce|render|mixdown|share (my|the) (song|beat|track)",
+  "steps": [
+   {
+    "target": "export",
+    "text": "Export renders your song, loop or pattern to an MP3 file."
+   }
+  ],
+  "say": "Press Export in the toolbar: pick the whole song, the loop range or the current pattern, choose a quality and save the MP3."
+ },
+ {
+  "re": "(can'?t|cannot|doesn'?t|won'?t|not able to|unable to) (record|use (the |my )?mic)|record(ing)? (button )?(doesn'?t|does not|isn'?t|won'?t) work|mic(rophone)? (is )?(blocked|not working|doesn'?t work|isn'?t working)|actually record|record (for )?real|record (my )?voice",
+  "steps": [
+   {
+    "target": "voc-mic",
+    "text": "Pick where you sing: the audio interface's inputs or another microphone such as a headset."
+   },
+   {
+    "target": "voc-rec",
+    "text": "The meter under Record shows what comes in. Press Record to start."
+   }
+  ],
+  "say": "Pick the microphone under Mic in the vocal studio (F8): the audio interface's own inputs, or another microphone on this computer such as a headset. The meter under Record shows whether sound comes in. If it stays still, check the cable, the interface's gain knob (and +48V for a condenser mic), or Windows' microphone privacy setting."
+ },
+ {
+  "re": "noise|hiss|\\bhum\\b|humming sound|background sound|denois|clean (up )?(the |my )?(vocal|recording|take|audio)|fan sound|room sound",
+  "steps": [
+   {
+    "target": "voc-noise",
+    "text": "Noise cancel is on by default for new vocal tracks: it cleans background noise, hum and rumble out of every take."
+   },
+   {
+    "target": "voc-clean",
+    "text": "Fine-tune it here: reduction, gate, breaths, low cut and hum. Hear what's removed plays only the noise, so you can check it isn't eating the voice."
+   }
+  ],
+  "say": "Noise cancel in the vocal studio (F8) cleans your takes after you record: it learns the room's noise during the count-in (so leave the count-in on), turns it down, removes 50 or 60 Hz mains hum and rumble, and can quiet the gaps and breaths. Your recording is kept as it was, so you can change it any time, and Hold for original lets you compare."
+ },
+ {
+  "re": "vocal harmon|harmon(y|ies) (voice|vocal|for (my|the) vocal)|backing vocal|harmoni[sz]er|double (my|the) vocal|thirds? above",
+  "steps": [
+   {
+    "target": "voc-harm",
+    "text": "Add up to two harmony voices here. They follow the scale, so a third stays in key, and each is sung twice, left and right."
+   }
+  ],
+  "say": "In the vocal studio (F8), the Harmony tab adds up to two extra voices a 3rd, 4th, 5th, 6th or an octave above or below what you sing. Loose makes them sound like other singers. The Harmony presets (Third above, Harmony stack, Choir) are a quick start."
+ },
+ {
+  "re": "vocal|vox|\\bsing|singing|record|\\bmic\\b|microphone|auto.?tune|autotune|pitch correct|voice|formant|robot voice|chipmunk|demon voice|t.?pain",
+  "steps": [
+   {
+    "target": "btn-voc",
+    "text": "Open the vocal studio here (or press F8)."
+   },
+   {
+    "target": "voc-rec",
+    "text": "Record from your microphone, or import a vocal you recorded elsewhere."
+   },
+   {
+    "target": "voc-tune",
+    "text": "Auto-tune: pick the key and scale (or press Detect), then set the retune speed. Instant gives the hard robotic sound; natural vibrato and flex-tune keep it human."
+   },
+   {
+    "target": "voc-fx",
+    "text": "Pick a preset or shape the voice: drag the pad for pitch and size, or use the sliders (robot, vocoder, octave layers, de-esser, air and more). Save your own presets too."
+   },
+   {
+    "target": "voc-graph",
+    "text": "Drag any note up or down to fix it by hand."
+   }
+  ],
+  "say": "The vocal studio (F8) records or imports vocals, with noise cancel, auto-tune (key detection, flex-tune, natural vibrato, hand-moved notes), a voice changer, harmony voices, presets and a pitch graph. Takes land in the playlist. Beatbench can't sing typed lyrics, so record or import the voice."
+ },
+ {
+  "re": "auto(matic)? ?side.?chain|sidechain (everything|all|curve|shape|editor|window)|duck (everything|all)|make (the )?kick punch|pump(ing)?|trance gate|gate effect|duck (only )?(the )?lows",
+  "steps": [
+   {
+    "target": "auto-sc",
+    "text": "This button opens the Sidechain window. Right-click it to keep the window on top."
+   },
+   {
+    "target": "sc-on",
+    "text": "Switch the automatic sidechain on here."
+   },
+   {
+    "target": "sc-curve",
+    "text": "Draw the dip yourself: drag points, double-click to add one, drag the small circles to bend it."
+   },
+   {
+    "target": "sc-trigger",
+    "text": "Pick what triggers it: the kick, any channels, or a rhythm of its own for gates and stutters."
+   },
+   {
+    "target": "sc-targets",
+    "text": "Set how deep each channel ducks, or leave it out."
+   },
+   {
+    "target": "sc-band",
+    "text": "Duck only the lows to clear room for the kick while pads stay full."
+   }
+  ],
+  "say": "Click the sidechain button next to the metronome to open the Sidechain window, then switch it On: everything melodic ducks under the kick. In the same window you draw the curve, pick the trigger (kick, channels or its own rhythm), set each channel's depth and duck only the lows. Right-click the button to keep the window on top. The presets are a quick start, and the Depth knob can be automated."
+ },
+ {
+  "re": "sidechain|side.chain|duck|pump",
+  "steps": [
+   {
+    "target": "mix-sidechain",
+    "text": "Pick the source here (usually the kick) and set how hard and how long it ducks."
+   }
+  ],
+  "say": "Sidechain is one click: open the mixer, select the channel to duck and choose \"When Kick plays\". Or right-click a channel name in the channel rack and pick \"Duck when Kick plays\"."
+ },
+ {
+  "re": "automat|envelope",
+  "steps": [
+   {
+    "target": "list-auto",
+    "text": "Add an automation lane here, or right-click any knob and choose Automate."
+   }
+  ],
+  "say": "Right-click any knob and choose \"Automate in the playlist\", or use + Automation in the playlist. Click the lane to add points and drag them; it plays in Song mode."
+ },
+ {
+  "re": "groove|shuffle|swing feel|humaniz|dilla|drunk",
+  "steps": [
+   {
+    "target": "rack-groove",
+    "text": "Choose a groove template for this pattern and set its strength with the knob."
+   }
+  ],
+  "say": "Each pattern can have its own groove: shuffle, triplet, laid back, push or drunk. Pick it at the top of the channel rack and turn the knob for strength."
+ },
+ {
+  "re": "slide|bend|glide|portamento|808",
+  "steps": [
+   {
+    "target": "roll-pitch",
+    "text": "Switch the lane to Pitch, then drag a note stem up or down to bend it."
+   }
+  ],
+  "say": "Open the piano roll, switch the bottom lane to Pitch and drag a note up or down: it glides that many semitones over its length, which is how 808 slides are done."
+ },
+ {
+  "re": "clipper|clipping|louder|loudness",
+  "steps": [
+   {
+    "target": "mix-clipper",
+    "text": "Turn the clipper on, soft or hard, and push it with Clip drive. The scope turns red when peaks are cut."
+   }
+  ],
+  "say": "Select the Master strip in the mixer: the clipper (soft or hard) with its drive and scope lives there."
+ },
+ {
+  "re": "saturat|drive|distort|warmth|width|stereo|spectrum|analy",
+  "steps": [
+   {
+    "target": "mix-fx",
+    "text": "Each insert has drive, width and a live spectrum behind its EQ."
+   }
+  ],
+  "say": "Select a strip in the mixer: drive (saturation), stereo width and a live spectrum behind the EQ curve are in its effects panel."
+ },
+ {
+  "re": "backup|restore|recover|lost",
+  "steps": [
+   {
+    "target": "project",
+    "text": "Backups are listed in the Project menu: restore any of them."
+   }
+  ],
+  "say": "Open the Project menu: automatic backups are listed there, with a Restore button on each."
+ },
+ {
+  "re": "\\b(cut|slice|split|chop|trim)",
+  "steps": [
+   {
+    "target": "list-tools",
+    "text": "Pick Slice (or press C) and click a clip to cut it. In Draw mode, drag a clip edge to trim it or repeat the pattern."
+   },
+   {
+    "target": "roll-tools",
+    "text": "The piano roll has a Slice tool too: click a note to cut it, or swipe up or down to cut a chord."
+   }
+  ],
+  "say": "Use the Slice tool (C) in the playlist or piano roll to cut clips and notes. In the playlist, dragging a clip edge trims it, or repeats the pattern if you drag past its end."
+ },
+ {
+  "re": "snap|grid|quantiz|off.?grid|freely",
+  "steps": [
+   {
+    "target": "roll-snap",
+    "text": "Turn snap on or off and pick the grid size here. Hold Alt while dragging to ignore it."
+   },
+   {
+    "target": "list-snap",
+    "text": "The playlist has its own snap switch."
+   }
+  ],
+  "say": "The piano roll and the playlist each have a Snap switch and a grid size. Hold Alt while dragging to place things freely, and use Tools in the piano roll to quantize notes back to the grid."
+ },
+ {
+  "re": "zoom|scroll|\\bpan (around|the view)|navigat|camera|move around|look around|minimap|overview strip|see (the )?whole|\\bfit\\b",
+  "steps": [
+   {
+    "target": "list-nav",
+    "text": "This strip shows the whole song: drag the box to move around, drag its sides to zoom, click to jump, double-click to see everything."
+   },
+   {
+    "target": "list-zoom",
+    "text": "Ctrl + scroll zooms where the mouse is, Alt + scroll changes track height, Fit (F) shows the whole song."
+   }
+  ],
+  "say": "Hold the middle mouse button and drag to move the view (flick it to glide). Scroll moves up and down, Shift + scroll sideways, Ctrl + scroll zooms where the mouse is, Alt + scroll makes rows taller. F fits everything, Home and End jump to the start or end, and dragging notes or clips to an edge scrolls along."
+ },
+ {
+  "re": "on top|always on top|\\bpin|keep .{0,20}(above|in front)|stay(s)? (above|in front)|float",
+  "steps": [
+   {
+    "target": "win-pin",
+    "text": "Click the pin in a window's title bar to keep that window on top of the others. Click it again to let it go."
+   }
+  ],
+  "say": "Click the pin button in the top right of any window to keep it on top, even when you click another window. You can pin several at once; the one you used last sits on top. If a window is hidden under pinned ones, right-click (or Shift-click) its button in the top bar to pin it. Pinned windows show a mint line along the top and a mint dot on their top-bar button."
+ },
+ {
+  "re": "resiz|bigger window|smaller window|window size|stretch",
+  "steps": [
+   {
+    "target": "rack-steps",
+    "text": "Drag any edge or corner of a window to resize it. Double-click the bottom edge of the channel rack to fit all its channels."
+   }
+  ],
+  "say": "Drag any edge or corner of a window to resize it. The edge lights up when you can grab it, and sides snap to the workspace and other windows (hold Alt to place freely). Double-click an edge to stretch the window to that side."
+ },
+ {
+  "re": "renam|pattern name|name (the |a |my )?pattern|recolou?r|pattern colou?r",
+  "steps": [
+   {
+    "target": "browser-patterns",
+    "text": "Double-click a pattern here to rename it and pick its color. Right-click for clone and delete."
+   },
+   {
+    "target": "rack-pattern",
+    "text": "Or use Rename here, or press F2 to rename the current pattern."
+   }
+  ],
+  "say": "Double-click a pattern in the list on the left (or press F2, or click Rename in the channel rack) to rename it and pick its color. Its clips in the playlist update too."
+ },
+ {
+  "re": "select|multiple|several|many|copy|paste|duplicat|move (them|all|notes|clips)|group|shortcut|ctrl",
+  "steps": [
+   {
+    "target": "roll-grid",
+    "text": "Ctrl-drag a box around notes (Ctrl-click adds or removes one). Drag any selected note to move them all, Shift-drag to copy, Ctrl+C/V to copy and paste, Ctrl+B to duplicate."
+   },
+   {
+    "target": "list-grid",
+    "text": "Same in the playlist: Ctrl-drag around clips, drag to move them together across tracks, Shift-drag to copy, Ctrl+V pastes at the start marker."
+   },
+   {
+    "target": "rack-steps",
+    "text": "In the channel rack, Ctrl-click or Shift-click channel names, then Alt+Up/Down moves them and right-click shows group actions."
+   }
+  ],
+  "say": "Selecting works like FL: Ctrl-drag draws a box, Ctrl-click adds or removes one item, Shift-drag copies, Ctrl+C/X/V copy, cut and paste, Ctrl+B duplicates, Delete removes. The help (?) lists every shortcut."
+ },
+ {
+  "re": "loop",
+  "steps": [
+   {
+    "target": "list-grid",
+    "text": "Drag across the ruler at the top of the playlist to loop that section in Song mode."
+   }
+  ],
+  "say": "Drag across the playlist ruler to loop a section; click the Loop chip to remove it."
+ },
+ {
+  "re": "metronome|click track",
+  "steps": [
+   {
+    "target": "metronome",
+    "text": "Switch the metronome on or off here."
+   }
+  ],
+  "say": "The metronome button sits next to the position display."
+ },
+ {
+  "re": "velocity|accent|softer|louder|quieter|dynamics",
+  "steps": [
+   {
+    "target": "rack-steps",
+    "text": "Scroll over a lit step to change its velocity, or Shift-click for a soft hit."
+   },
+   {
+    "target": "roll-velocity",
+    "text": "In the piano roll, drag the stems in the velocity lane."
+   }
+  ],
+  "say": "Scroll over a lit step to change its velocity (Shift-click makes a soft hit). In the piano roll, drag the velocity stems under the notes."
+ },
+ {
+  "re": "tempo|bpm|speed|faster|slower",
+  "steps": [
+   {
+    "target": "tempo",
+    "text": "This is the tempo. Drag it up or down, scroll on it, or double-click to type a number."
+   }
+  ],
+  "say": "The tempo sits in the toolbar. Drag it up or down, scroll over it, or double-click it to type a number."
+ },
+ {
+  "re": "mixer|fader|level|volume|\\beq\\b|equali|reverb|delay|pan",
+  "steps": [
+   {
+    "target": "btn-mix",
+    "text": "Open the mixer here (or press F9)."
+   },
+   {
+    "target": "mix-strips",
+    "text": "Each channel has a strip with a fader, pan knob, on/off and solo."
+   },
+   {
+    "target": "mix-fx",
+    "text": "Click a strip to shape it with EQ, reverb and delay."
+   }
+  ],
+  "say": "Levels, panning, EQ and effects live in the mixer (F9). Click a strip to edit its EQ, reverb and delay."
+ },
+ {
+  "re": "piano|roll|note|melod|chord",
+  "steps": [
+   {
+    "target": "btn-roll",
+    "text": "Open the piano roll here (or press F7)."
+   },
+   {
+    "target": "roll-grid",
+    "text": "Click to add notes, drag to move them, drag the right edge to make them longer."
+   },
+   {
+    "target": "roll-scale",
+    "text": "Pick a key and scale to highlight the notes that fit."
+   }
+  ],
+  "say": "Notes are written in the piano roll (F7). Double-clicking a channel name in the channel rack also opens it."
+ },
+ {
+  "re": "playlist|arrang|song|timeline|structure",
+  "steps": [
+   {
+    "target": "list-pattern",
+    "text": "Choose which pattern to paint with."
+   },
+   {
+    "target": "list-grid",
+    "text": "Click to place it on the timeline, drag to move, right-click to delete."
+   },
+   {
+    "target": "mode",
+    "text": "Switch to Song to hear the whole arrangement."
+   }
+  ],
+  "say": "Songs are arranged in the playlist (F5): pick a pattern, click the timeline to place it, then switch to Song and press play."
+ },
+ {
+  "re": "save|export|load|open|file|backup|new project",
+  "steps": [
+   {
+    "target": "project",
+    "text": "Copy your project out, load one back, or start over here."
+   }
+  ],
+  "say": "Your work saves automatically, with backups. The Project menu saves it as a file (Ctrl+S), opens one (Ctrl+O), exports it for the web app, or starts a new one."
+ },
+ {
+  "re": "swing|groove feel|shuffle",
+  "steps": [
+   {
+    "target": "rack-swing",
+    "text": "Turn this knob to swing the off-beat 16ths."
+   }
+  ],
+  "say": "Swing is the small knob at the top of the channel rack."
+ },
+ {
+  "re": "add (a )?(channel|instrument|sound)|new (channel|instrument|sound)|instrument|sound|sample|library|preset",
+  "steps": [
+   {
+    "target": "rack-add",
+    "text": "Add channel opens the sound picker: pick a category, use the arrow keys to hear each sound, Enter adds it."
+   },
+   {
+    "target": "browser-sounds",
+    "text": "The browser has the same sounds in folders. Drag one onto a channel to swap its sound."
+   },
+   {
+    "target": "rack-inspector",
+    "text": "The arrows beside a channel's sound flip through similar sounds while the beat plays."
+   }
+  ],
+  "say": "There are {{SOUND_COUNT}} built-in sounds in {{CAT_COUNT}} categories. Add channel in the channel rack opens the sound picker; the browser on the left has them in folders too."
+ },
+ {
+  "re": "step|drum|beat|rack",
+  "steps": [
+   {
+    "target": "btn-rack",
+    "text": "Open the channel rack here (or press F6)."
+   },
+   {
+    "target": "rack-steps",
+    "text": "Click squares to add hits, drag across to paint, right-click to erase."
+   }
+  ],
+  "say": "Beats are built in the channel rack (F6): click the squares to add hits."
+ },
+ {
+  "re": "undo|mistake|go back",
+  "steps": [
+   {
+    "target": "undo",
+    "text": "Undo is here, or press Ctrl+Z."
+   }
+  ],
+  "say": "Undo is in the toolbar, or press Ctrl+Z (Ctrl+Y redoes)."
+ },
+ {
+  "re": "around|tour|start|begin|basics|overview",
+  "steps": [
+   {
+    "target": "play",
+    "text": "Play and stop live here. Space also plays."
+   },
+   {
+    "target": "rack-steps",
+    "text": "Build beats in the channel rack."
+   },
+   {
+    "target": "list-grid",
+    "text": "Arrange patterns into a song in the playlist."
+   },
+   {
+    "target": "btn-mix",
+    "text": "Balance everything in the mixer."
+   }
+  ],
+  "say": "Here is the quick tour."
+ }
+]

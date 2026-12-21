@@ -35,8 +35,9 @@ public:
     std::function<void()> onChange;
     void changed() { if (onChange) onChange(); }
 
+    juce::String snap() const; // the project as JSON text (for restore)
+
 private:
-    juce::String snap() const;
     juce::var S;
     std::vector<juce::String> undoStack, redoStack;
     bool pending = false;
