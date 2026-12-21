@@ -350,6 +350,13 @@ void ChannelRack::paint (juce::Graphics& g)
                 g.setColour ((group ? juce::Colour (0xff424958) : juce::Colour (0xff373e4a)).withMultipliedAlpha (alpha));
             }
             g.fillRoundedRectangle (cell, 5);
+            if (i == hoverRow && s == hoverStep)
+            {
+                g.setColour (juce::Colours::white.withAlpha (v > 0 ? .22f : .10f));
+                g.fillRoundedRectangle (cell, 5);
+                g.setColour (juce::Colours::white.withAlpha (.35f));
+                g.drawRoundedRectangle (cell.reduced (.5f), 5, 1);
+            }
         }
         if (selected) // .sdot
         {
@@ -590,17 +597,52 @@ void ChannelRack::mouseUp (const juce::MouseEvent&)
     }
 }
 
+void ChannelRack::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    // rack.js: double-click a name opens where its sound is made
+    if (e.mods.isPopupMenu() || e.mods.isCommandDown())
+        return;
+    for (size_t i = 0; i < rows.size(); ++i)
+    {
+        const int r = static_cast<int> (i);
+        if (! nameBounds (r).contains (e.getPosition()))
+            continue;
+        const auto id = rows[i].id;
+        const auto type = js::get (model::chan (state.project(), id), "type").toString();
+        const auto& f = type == "vocal" ? onOpenVocal : type == "sampler" ? onOpenSampler : type == "vst3" ? onShowPlugin : type == "audio" ? onOpenMixer : onOpenRoll;
+        if (f)
+            f (id);
+        return;
+    }
+}
+
+void ChannelRack::mouseExit (const juce::MouseEvent&)
+{
+    if (hoverStep >= 0)
+        repaint (stepBounds (hoverRow, hoverStep).expanded (2));
+    hoverRow = hoverStep = -1;
+}
+
 void ChannelRack::mouseMove (const juce::MouseEvent& e)
 {
+    const auto [r, s] = hitStep (e.getPosition());
+    if (r != hoverRow || s != hoverStep)
+    {
+        if (hoverStep >= 0)
+            repaint (stepBounds (hoverRow, hoverStep).expanded (2));
+        hoverRow = s >= 0 ? r : -1;
+        hoverStep = s;
+        if (hoverStep >= 0)
+            repaint (stepBounds (hoverRow, hoverStep).expanded (2));
+    }
     if (! onHint)
         return;
-    const auto [r, s] = hitStep (e.getPosition());
     if (s >= 0)
         onHint ("Click to add or remove steps, drag to paint, right-click (or right-drag, across rows too) to erase. Scroll over a lit step to change its velocity; Shift-click for a soft hit.");
     else if (r >= 0 && ledBounds (r).expanded (4).contains (e.getPosition()))
         onHint ("Channel on or off. Right-click to solo it.");
     else if (r >= 0 && nameBounds (r).contains (e.getPosition()))
-        onHint ("Click to select and hear it.");
+        onHint ("Click to select and hear it. Double-click opens its sound (piano roll, sampler or plugin); right-click for its menu; Ctrl-click picks several; Alt+Up/Down moves it.");
 }
 
 void ChannelRack::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)

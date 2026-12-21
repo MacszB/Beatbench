@@ -49,6 +49,7 @@ public:
     FloatingWindow& window (const juce::String& id) { return *frames.at (id); }
 
     void toggle (const juce::String& id);
+    void show (const juce::String& id); // opened if closed, and brought to the front (never closed)
     void pin (const juce::String& id);
     std::function<void()> onLayoutChanged;       // pinned dots, active buttons
     std::function<void (const juce::String&)> onHint;  // e.g. "Resizing Playlist ..."

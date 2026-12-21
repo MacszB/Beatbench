@@ -156,6 +156,12 @@ void Workspace::toggle (const juce::String& id)
         onToast (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
 }
 
+void Workspace::show (const juce::String& id)
+{
+    windows.open (id);
+    apply();
+}
+
 void Workspace::pin (const juce::String& id)
 {
     windows.pin (id);

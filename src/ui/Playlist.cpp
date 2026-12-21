@@ -759,6 +759,27 @@ void Playlist::headerDown (const juce::MouseEvent& e)
 
 void Playlist::mouseDoubleClick (const juce::MouseEvent& e)
 {
+    // list.js: double-click the ruler to clear the loop, a clip to open it
+    if (e.x >= TLW && e.y < RU)
+    {
+        if (js::truthy (js::get (state.project(), "loop")))
+        {
+            state.commit();
+            js::set (state.project(), "loop", juce::var());
+            state.changed();
+            repaint();
+            if (onToast)
+                onToast ("Loop cleared");
+        }
+        return;
+    }
+    if (e.x >= TLW && ! e.mods.isPopupMenu())
+    {
+        if (const int hit = clipAt (e.getPosition()); hit >= 0 && onOpenClip)
+            if (auto* clips = js::get (state.project(), "clips").getArray())
+                onOpenClip (clips->getReference (hit));
+        return;
+    }
     if (e.x >= TLW || e.y < RU || e.y + scrollY >= lanesTop())
         return;
     const int t = trackAt (e.y);

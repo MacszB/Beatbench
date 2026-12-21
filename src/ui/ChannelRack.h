@@ -23,7 +23,7 @@ public:
     std::function<void (const juce::String& text)> onToast;
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
-    std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer; // the channel in the piano roll / mixer
+    std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer, onOpenVocal; // the channel in the piano roll / mixer / vocal studio
     void copyCell (const juce::String& channelId);  // its steps and notes in this pattern (Ctrl C)
     // several channels picked (Ctrl-click names, Ctrl A all, Ctrl D none): moved, muted, cloned, copied,
     // cleared or deleted together, each action one undo step
@@ -54,6 +54,9 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    int hoverRow = -1, hoverStep = -1; // the step under the mouse (lit a little: you see where a click lands)
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     static constexpr int rowHeight = 36, barHeight = 44;
@@ -64,6 +67,7 @@ public:
     // Alt Up / Down move it, Delete deletes it, Up / Down pick the channel above or below
     bool handleKey (const juce::KeyPress& key);
     juce::Point<int> stepCentreForTest (int row, int step) const { return stepBounds (row, step).getCentre(); }
+    juce::Point<int> nameCentreForTest (int row) const { return nameBounds (row).getCentre(); }
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }
 

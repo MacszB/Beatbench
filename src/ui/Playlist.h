@@ -25,6 +25,7 @@ public:
     std::function<void (const juce::String& hint)> onHint;
     std::function<void (const juce::String& message)> onToast;
     std::function<void (const juce::String& takeId)> onPickTake; // a vocal clip clicked: its take in the vocal studio
+    std::function<void (const juce::var& clip)> onOpenClip;       // a clip double-clicked: its pattern in the rack, its take in the vocal studio
     std::function<void()> onViewChange;                           // zoom, scroll or tool changed (the toolbar and overview)
     void refresh() { repaint(); if (onViewChange) onViewChange(); }
     bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter); // while the playlist is in front

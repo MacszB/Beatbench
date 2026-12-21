@@ -287,12 +287,16 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     samplerView.onDropSound = [this] (const juce::String& snd, const juce::String& chId) { bounceSoundInto (snd, chId); };
     rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     rack.onShowPlugin = [this] (const juce::String& chId) { showPluginWindow (chId); };
+    rack.onOpenVocal = [this] (const juce::String& id)
+    {
+        workspace.show ("voc");
+        vocalView.showTake (id, {});
+    };
     rack.onArmChanged = [this] { syncArm(); };
-    rack.onOpenRoll = [this] (const juce::String&) { if (! workspace.layout().win ("roll").open) workspace.toggle ("roll"); };
+    rack.onOpenRoll = [this] (const juce::String&) { workspace.show ("roll"); };
     rack.onOpenMixer = [this] (const juce::String& chId)
     {
-        if (! workspace.layout().win ("mix").open)
-            workspace.toggle ("mix");
+        workspace.show ("mix");
         mixerView.select (chId);
     };
     mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
@@ -357,8 +361,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     rack.onOpenSampler = [this] (const juce::String& id)
     {
         samplerView.showChannel (id);
-        if (! workspace.layout().win ("smp").open)
-            workspace.toggle ("smp");
+        workspace.show ("smp");
     };
     rack.onSampleChannel = [this] (const juce::String& id) { sampleChannel (id); };
     mixerView.masterLevel = [this] { return meterLevel; };
@@ -378,6 +381,19 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     playlist.onToast = [this] (const juce::String& t) { toast.show (t); };
+    playlist.onOpenClip = [this] (const juce::var& k)
+    {
+        if (js::truthy (js::get (k, "a")))
+        {
+            const auto t = model::take (state.project(), js::get (k, "a").toString());
+            if (! js::truthy (t))
+                return;
+            workspace.show ("voc");
+            vocalView.showTake (js::get (t, "ch").toString(), js::get (k, "a").toString());
+            return;
+        }
+        workspace.show ("rack");
+    };
     playlist.onPickTake = [this] (const juce::String& takeId)
     {
         // a vocal clip's take becomes the one the vocal studio shows (list.js pickClip)
@@ -1524,6 +1540,36 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             self->playlist.mouseDrag (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
             self->playlist.mouseUp (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
             rep << "playlist middle-drag left 200: view from step " << juce::String (v0, 1) << " to " << juce::String (self->playlist.viewStart(), 1) << "\n";
+            // a double-click on a name opens where its sound is made
+            {
+                for (auto w : { "roll", "smp" })
+                    if (self->workspace.layout().win (w).open)
+                        self->workspace.toggle (w);
+                const auto chans = js::get (self->state.project(), "channels");
+                int synthRow = -1, smpRow = -1;
+                for (int i = 0; i < chans.size(); ++i)
+                {
+                    const auto ty = js::get (chans[i], "type").toString();
+                    if (ty != "sampler" && ty != "vocal" && ty != "audio" && ty != "vst3" && synthRow < 0) synthRow = i;
+                    if (ty == "sampler" && smpRow < 0) smpRow = i;
+                }
+                const auto dbl = [&] (int row)
+                {
+                    const auto c = self->rack.nameCentreForTest (row);
+                    const juce::MouseEvent me (juce::Desktop::getInstance().getMainMouseSource(), c.toFloat(), juce::ModifierKeys(), 0, 0, 0, 0, 0, &self->rack, &self->rack,
+                                               juce::Time::getCurrentTime(), c.toFloat(), juce::Time::getCurrentTime(), 2, false);
+                    self->rack.mouseDoubleClick (me);
+                };
+                if (synthRow >= 0)
+                    dbl (synthRow);
+                rep << "double-click an instrument's name: piano roll " << (self->workspace.layout().win ("roll").open ? "open" : "closed");
+                if (smpRow >= 0)
+                {
+                    dbl (smpRow);
+                    rep << ", a sampler's name: sampler " << (self->workspace.layout().win ("smp").open ? "open" : "closed");
+                }
+                rep << " (synth row " << synthRow << ", sampler row " << smpRow << ")\n";
+            }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();
             self->rack.handleKey (juce::KeyPress ('A', juce::ModifierKeys::commandModifier, 'a'));
