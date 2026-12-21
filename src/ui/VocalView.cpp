@@ -93,9 +93,10 @@ public:
         for (auto& [c, w] : parts)
         {
             c->setBounds (x, 0, w, getHeight());
-            x += w + 4;
+            x += w + gap;
         }
     }
+    int gap = 4;
     std::vector<std::pair<std::unique_ptr<juce::Component>, int>> parts;
 };
 
@@ -737,6 +738,7 @@ void VocalView::rebuild()
         add (std::move (row));
         // the notes auto-tune can land on: click one to take it out or put it back
         auto notes = std::make_unique<HRow>();
+        notes->gap = 1; // twelve buttons wide enough for "C#" in the panel's 420 px
         const auto mask = vocals::maskOf (S, ch);
         for (int i = 0; i < 12; ++i)
         {
@@ -763,7 +765,7 @@ void VocalView::rebuild()
                 js::set (tune, "notes", s);
                 state.changed();
             };
-            notes->add (std::move (b), 30);
+            notes->add (std::move (b), 34);
         }
         add (std::move (notes));
         sliders (tuneDefs);
@@ -946,8 +948,12 @@ void VocalView::resized()
     takesView.setBounds (left);
     r.removeFromLeft (10);
     auto tabRow = r.removeFromTop (28);
-    for (auto* b : tabs)
-        b->setBounds (tabRow.removeFromLeft (88).reduced (1, 0));
+    for (auto* b : tabs) // each as wide as its words ("Noise cancel" was cut short)
+    {
+        const auto f = getLookAndFeel().getTextButtonFont (*b, tabRow.getHeight());
+        const int w = std::max (76, static_cast<int> (juce::GlyphArrangement::getStringWidth (f, b->getButtonText())) + 26);
+        b->setBounds (tabRow.removeFromLeft (w).reduced (1, 0));
+    }
     tabRow.removeFromLeft (12);
     prevPreset.setBounds (tabRow.removeFromLeft (26));
     presetBox.setBounds (tabRow.removeFromLeft (150).reduced (2, 0));
