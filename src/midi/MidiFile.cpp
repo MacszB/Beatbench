@@ -727,7 +727,7 @@ std::vector<std::pair<juce::String, juce::String>> destOptions (const Part& pt, 
         allDrum = allDrum && gmDrum().count (n.key) != 0;
     if (pt.drum || allDrum)
     {
-        o.emplace_back ("kit", "Drum kit, split into kick, snare, hats...");
+        o.emplace_back ("kit", "Drum kit, a channel per drum" /* midi.js: "split into kick, snare, hats..." (too long for the box) */);
         o.emplace_back ("kitmine", "Drum kit, onto my drum channels");
     }
     if (pt.drum)

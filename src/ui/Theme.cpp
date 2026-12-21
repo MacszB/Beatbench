@@ -1,5 +1,8 @@
 #include "ui/Theme.h"
 
+#include <set>
+#include <typeinfo>
+
 #include <FontData.h>
 
 namespace bb::ui
@@ -108,6 +111,24 @@ juce::Font BeatbenchLookAndFeel::getTextButtonFont (juce::TextButton&, int butto
     return font (Face::interMedium, juce::jmin (14.0f, buttonHeight * 0.5f));
 }
 
+namespace
+{
+// self-test runs list every text drawn cut short (%TEMP%\beatbench-cut.txt), to find them all
+void noteCut (const juce::Component& c, const juce::String& text, const juce::Font& f, juce::Rectangle<int> area, int lines)
+{
+    static const bool on = juce::JUCEApplicationBase::getCommandLineParameters().contains ("-selftest");
+    if (! on || text.isEmpty() || juce::GlyphArrangement::getStringWidth (f, text) <= static_cast<float> (area.getWidth() * lines) + .5f)
+        return;
+    juce::String where;
+    for (auto* p = c.getParentComponent(); p != nullptr && where.length() < 200; p = p->getParentComponent())
+        where << " < " << typeid (*p).name();
+    static std::set<juce::String> seen;
+    const auto line = "\"" + text + "\" in " + juce::String (area.getWidth()) + " px" + where;
+    if (seen.insert (line).second)
+        juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-cut.txt").appendText (line + "\n");
+}
+} // namespace
+
 void BeatbenchLookAndFeel::drawLabel (juce::Graphics& g, juce::Label& label)
 {
     g.fillAll (label.findColour (juce::Label::backgroundColourId));
@@ -118,7 +139,9 @@ void BeatbenchLookAndFeel::drawLabel (juce::Graphics& g, juce::Label& label)
         g.setColour (label.findColour (juce::Label::textColourId).withMultipliedAlpha (alpha));
         g.setFont (f);
         const auto area = getLabelBorderSize (label).subtractedFrom (label.getLocalBounds());
-        g.drawFittedText (label.getText(), area, label.getJustificationType(), juce::jmax (1, static_cast<int> (static_cast<float> (area.getHeight()) / f.getHeight())), 1.0f);
+        const int lines = juce::jmax (1, static_cast<int> (static_cast<float> (area.getHeight()) / f.getHeight()));
+        noteCut (label, label.getText(), f, area, lines);
+        g.drawFittedText (label.getText(), area, label.getJustificationType(), lines, 1.0f);
         g.setColour (label.findColour (juce::Label::outlineColourId).withMultipliedAlpha (alpha));
     }
     else if (label.isEnabled())
@@ -141,6 +164,7 @@ void BeatbenchLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& 
     g.setFont (f);
     const bool twoLines = juce::GlyphArrangement::getStringWidth (f, text) > static_cast<float> (area.getWidth()) && text.trim().containsChar (' ')
                           && static_cast<float> (area.getHeight()) >= f.getHeight() * 2.0f;
+    noteCut (button, text, f, area, twoLines ? 2 : 1);
     g.drawFittedText (text, area, juce::Justification::centred, twoLines ? 2 : 1, 1.0f);
 }
 
