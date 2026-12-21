@@ -152,7 +152,9 @@ add_library(bb_engine STATIC
     src/sampler/SamplerTools.cpp
     src/sampler/SamplerTools.h
     src/sampler/Stretch.cpp
-    src/sampler/Stretch.h)
+    src/sampler/Stretch.h
+    src/midi/LiveMidiInput.cpp
+    src/midi/LiveMidiInput.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -285,6 +287,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/SamplerView.h
     src/ui/MidiImportDialog.cpp
     src/ui/MidiImportDialog.h
+    src/ui/MidiPanel.cpp
+    src/ui/MidiPanel.h
     src/ui/Icons.h
     src/app/MainComponent.h)
 target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)

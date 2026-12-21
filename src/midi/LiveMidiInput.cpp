@@ -1,0 +1,207 @@
+#include "midi/LiveMidiInput.h"
+
+#include "model/JsValue.h"
+
+namespace bb::midi
+{
+LiveMidiInput::LiveMidiInput (engine::LivePlayer& p) : player (p) { table.store (std::make_shared<const Table>()); }
+
+LiveMidiInput::~LiveMidiInput()
+{
+    std::vector<std::unique_ptr<juce::MidiInput>> closing;
+    {
+        const std::scoped_lock g (lock);
+        closing = std::move (inputs);
+    }
+    for (auto& i : closing)
+        i->stop();
+}
+
+std::vector<LiveMidiInput::Device> LiveMidiInput::devices() const
+{
+    std::vector<Device> out;
+    const std::scoped_lock g (lock);
+    for (auto& d : juce::MidiInput::getAvailableDevices())
+    {
+        bool open = false;
+        for (auto& i : inputs)
+            open = open || i->getIdentifier() == d.identifier;
+        out.push_back ({ d.identifier, d.name, ! disabled.contains (d.identifier), open });
+    }
+    return out;
+}
+
+void LiveMidiInput::setDisabled (const juce::StringArray& ids)
+{
+    {
+        const std::scoped_lock g (lock);
+        disabled = ids;
+    }
+    refresh();
+}
+
+void LiveMidiInput::refresh()
+{
+    const auto available = juce::MidiInput::getAvailableDevices();
+    std::vector<std::unique_ptr<juce::MidiInput>> closing;
+    std::vector<juce::MidiDeviceInfo> toOpen;
+    {
+        const std::scoped_lock g (lock);
+        // close what is gone or switched off
+        for (auto it = inputs.begin(); it != inputs.end();)
+        {
+            bool keep = ! disabled.contains ((*it)->getIdentifier());
+            bool there = false;
+            for (auto& d : available)
+                there = there || d.identifier == (*it)->getIdentifier();
+            if (! keep || ! there)
+            {
+                closing.push_back (std::move (*it));
+                it = inputs.erase (it);
+            }
+            else
+                ++it;
+        }
+        for (auto& d : available)
+        {
+            bool open = false;
+            for (auto& i : inputs)
+                open = open || i->getIdentifier() == d.identifier;
+            if (! open && ! disabled.contains (d.identifier))
+                toOpen.push_back (d);
+        }
+    }
+    for (auto& i : closing)
+        i->stop();
+    for (auto& d : toOpen)
+        if (auto in = juce::MidiInput::openDevice (d.identifier, this))
+        {
+            in->start();
+            const std::scoped_lock g (lock);
+            inputs.push_back (std::move (in));
+        }
+}
+
+void LiveMidiInput::setProject (const juce::var& S)
+{
+    auto t = std::make_shared<Table>();
+    t->routes = routesOf (S);
+    t->selected = js::get (S, "sel").toString();
+    if (auto* chans = js::get (S, "channels").getArray())
+        for (auto& c : *chans)
+            if (js::get (c, "type").toString() != "vocal")
+                t->channels.add (js::get (c, "id").toString());
+    table.store (std::move (t));
+}
+
+void LiveMidiInput::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& m)
+{
+    handle (source->getIdentifier(), source->getName(), m, juce::Time::getMillisecondCounterHiRes());
+}
+
+void LiveMidiInput::off (const juce::String& dev, int ch, int note, double timeMs)
+{
+    // (lock held) every live note this key started goes off
+    const auto k = dev + "|" + juce::String (ch) + "|" + juce::String (note);
+    auto it = held.find (k);
+    if (it == held.end() || it->second.empty())
+        return;
+    auto first = it->second.front();
+    for (auto& [key, s] : it->second)
+    {
+        engine::LivePlayer::LiveEvent e;
+        e.type = engine::LivePlayer::LiveEvent::noteOff;
+        e.key = key;
+        player.live (e);
+    }
+    held.erase (it);
+    auto s = first.second;
+    s.on = false;
+    s.timeMs = timeMs;
+    s.firstKey = first.first;
+    seen.push_back (s);
+}
+
+void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName, const juce::MidiMessage& m, double timeMs)
+{
+    const int ch = m.getChannel();
+    const auto padKey = dev + "|" + juce::String (ch);
+    const std::scoped_lock g (lock);
+    if (m.isNoteOn())
+    {
+        const auto t = table.load();
+        Seen s;
+        s.deviceId = dev;
+        s.deviceName = devName;
+        s.channel = ch;
+        s.note = m.getNoteNumber();
+        s.velocity = m.getVelocity() / 127.0;
+        s.timeMs = timeMs;
+        // a key pressed again while still held: the old note goes first
+        off (dev, ch, s.note, timeMs);
+        auto& list = held[dev + "|" + juce::String (ch) + "|" + juce::String (s.note)];
+        for (auto& h : resolve (t->routes, t->channels, t->selected, dev, devName, ch, s.note, m.getVelocity()))
+        {
+            engine::LivePlayer::LiveEvent e;
+            e.type = engine::LivePlayer::LiveEvent::noteOn;
+            h.channel.copyToUTF8 (e.channel, sizeof (e.channel));
+            e.note = h.note;
+            e.velocity = static_cast<float> (h.velocity);
+            e.key = ++nextKey;
+            player.live (e);
+            s.targets.emplace_back (h.channel, h.note);
+            list.emplace_back (e.key, s);
+        }
+        if (! list.empty())
+            s.firstKey = list.front().first;
+        seen.push_back (s);
+    }
+    else if (m.isNoteOff())
+    {
+        if (pedal[padKey])
+            pedalHeld[padKey].push_back (juce::String (m.getNoteNumber()));
+        else
+            off (dev, ch, m.getNoteNumber(), timeMs);
+    }
+    else if (m.isSustainPedalOn())
+        pedal[padKey] = true;
+    else if (m.isSustainPedalOff())
+    {
+        pedal[padKey] = false;
+        for (auto& n : pedalHeld[padKey])
+            off (dev, ch, n.getIntValue(), timeMs);
+        pedalHeld.erase (padKey);
+    }
+    else if (m.isAllNotesOff() || m.isAllSoundOff())
+    {
+        std::vector<int> notes;
+        for (auto& [k, v] : held)
+            if (k.startsWith (padKey + "|"))
+                notes.push_back (k.fromLastOccurrenceOf ("|", false, false).getIntValue());
+        for (auto n : notes)
+            off (dev, ch, n, timeMs);
+        pedalHeld.erase (padKey);
+    }
+}
+
+void LiveMidiInput::panic()
+{
+    {
+        const std::scoped_lock g (lock);
+        held.clear();
+        pedalHeld.clear();
+        pedal.clear();
+    }
+    engine::LivePlayer::LiveEvent e;
+    e.type = engine::LivePlayer::LiveEvent::panic;
+    player.live (e);
+}
+
+std::vector<LiveMidiInput::Seen> LiveMidiInput::takeSeen()
+{
+    const std::scoped_lock g (lock);
+    std::vector<Seen> out;
+    out.swap (seen);
+    return out;
+}
+} // namespace bb::midi

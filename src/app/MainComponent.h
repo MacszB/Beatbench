@@ -15,6 +15,8 @@
 #include "ui/MixerView.h"
 #include "ui/SamplerView.h"
 #include "ui/MidiImportDialog.h"
+#include "ui/MidiPanel.h"
+#include "midi/LiveMidiInput.h"
 #include "model/ProjectStore.h"
 #include "model/SoundLibrary.h"
 #include "ui/SettingsPanel.h"
@@ -155,6 +157,24 @@ private:
     model::SoundLibrary library;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;
+    // live MIDI input, its settings window, and recording what is played into the channels it plays
+    midi::LiveMidiInput liveMidi { live };
+    ui::MidiPanel midiPanel;
+    struct RecNote
+    {
+        juce::String channel;
+        int note = 60;
+        double velocity = .8, start = 0, end = -1;
+        juce::uint32 key = 0;
+    };
+    bool recording = false;
+    std::vector<RecNote> take;
+    juce::StringArray lastMidiDevices;
+    void drainMidi();
+    void toggleRecord();
+    void commitTake();
+    void applyAhead();
+    void showMidiPanel();
     // B.openMidi: a MIDI file into the import window (channel mode: into one channel's notes)
     void openMidi (const juce::File& file, bool channelMode = false, std::optional<std::pair<double, int>> at = {});
     std::unique_ptr<juce::TooltipWindow> tooltips;

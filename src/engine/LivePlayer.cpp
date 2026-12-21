@@ -99,6 +99,8 @@ void LivePlayer::read (float* const* out, int numOutputs, int numSamples) noexce
     };
     copy (start1, size1, 0);
     copy (start2, size2, size1);
+    if (size1 + size2 < numSamples && heardTime.load() > .5) // (not while it starts up)
+        shortReads.fetch_add (1);
     fifo.finishedRead (size1 + size2);
     heardTime = heardTime.load() + (size1 + size2) / sr;
 }

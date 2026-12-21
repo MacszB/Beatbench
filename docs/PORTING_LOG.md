@@ -409,10 +409,17 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Done:** (4b) ui/MidiImportDialog (parts with tick, note lane, destination + label; options; the
     "what" line from a dry run); Project > Import MIDI file; .mid drops (roll = channel mode, playlist =
     at the bar); one undo step. --midi-selftest. Not done: the per-part Listen button (preview).
-  - **Next step:** (5) live MIDI input with
-    per-device, per-channel routing, key splits, layers and multi-channel recording. Not done yet in
-    the sampler: the smpRoot setting (detect the note when a sound is added), dragging My sounds items
-    onto rack channels (double-click / menu work).
+  - **Done:** (5) live MIDI: midi/MidiRoutes (routes in the project, splits, layers, default = selected
+    channel), midi/LiveMidiInput (all enabled inputs, sustain pedal, note-offs reach their notes),
+    live notes in VoiceMixer, toolbar Record (pattern: overdub the current pattern; song: new patterns
+    at the playhead) and MIDI light, ui/MidiPanel (inputs on/off, routes table, Learn split, record
+    quantize, Panic), render-ahead tightened (DECISIONS.md). --livemidi-selftest: two made-up keyboards
+    play Bass and Pad live and both record. Plan box .35125 ticked.
+    Not done yet: pitch bend and mod wheel live, count-in, per-channel arm toggles and the rack's
+    "MIDI in" line, the import window's Listen button.
+    Also not done in the sampler: the smpRoot setting (detect the note when a sound is added),
+    dragging My sounds items onto rack channels (double-click and the menu work).
+  - **Phase 5 gate reported to the user (2026-12-21), waiting for their try.**
 
 ## Function table
 

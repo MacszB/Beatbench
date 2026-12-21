@@ -18,7 +18,9 @@ public:
 
     // Actions the app wires up (window ids as index.html's data-open: list, rack, roll, mix, voc,
     // smp, browser, assist, sc).
-    std::function<void()> onPlay, onStop, onSettings, onHelp, onProject, onExport, onUndo, onRedo, onMetronome;
+    std::function<void()> onPlay, onStop, onSettings, onHelp, onProject, onExport, onUndo, onRedo, onMetronome, onRecord, onMidi;
+    void setRecording (bool on);
+    void flashMidi (const juce::String& tooltip); // a note came in (the MIDI activity light)
     std::function<void (const juce::String& window, bool pin)> onWindowButton;
     std::function<void (double)> onTempo, onMaster;
     std::function<void (bool)> onMode;

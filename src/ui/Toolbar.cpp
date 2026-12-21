@@ -16,6 +16,8 @@ Toolbar::Toolbar()
 
     button ("play", "Play / pause. Shortcut: Space").onClick = [this] { if (onPlay) onPlay(); };
     button ("stop", "Stop and go back to the start").onClick = [this] { if (onStop) onStop(); };
+    button ("rec", "Record what you play on MIDI keyboards into the channels they play (it starts playback)").onClick = [this] { if (onRecord) onRecord(); };
+    button ("midi", "MIDI: blinks when a note comes in. Click for inputs, routes, splits and layers").onClick = [this] { if (onMidi) onMidi(); };
     tempo.setTooltip ("Tempo: drag up or down, scroll, or double-click to type a number");
     tempo.setBpm (120);
     tempo.onChange = [this] (double v) { if (onTempo) onTempo (v); };
@@ -60,15 +62,39 @@ Toolbar::Toolbar()
 
 Toolbar::~Toolbar() { juce::Desktop::getInstance().removeGlobalMouseListener (&hintWatcher); }
 
+namespace
+{
+// icons of the native app's own buttons (index.html has none for them)
+const char* nativeIcon (const juce::String& key)
+{
+    if (key == "rec")
+        return R"svg(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.6"/></svg>)svg";
+    if (key == "midi")
+        return R"svg(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="8" r="1"/><circle cx="11" cy="8" r="1"/><circle cx="6" cy="5.4" r="1"/><circle cx="10" cy="5.4" r="1"/><circle cx="8" cy="4.6" r="1"/><rect x="7" y="10.6" width="2" height="1.6"/></svg>)svg";
+    return nullptr;
+}
+} // namespace
+
 IconButton& Toolbar::button (const juce::String& key, const juce::String& hintText, const juce::String& label)
 {
-    auto b = std::make_unique<IconButton> (label.isNotEmpty() ? label : key, label.isNotEmpty() ? juce::String() : juce::String (icons::get (key.toStdString())));
+    const char* own = nativeIcon (key);
+    auto b = std::make_unique<IconButton> (label.isNotEmpty() ? label : key, label.isNotEmpty() ? juce::String() : juce::String (own != nullptr ? own : icons::get (key.toStdString())));
     b->setButtonText (label);
     b->setTooltip (hintText);
     addAndMakeVisible (*b);
     auto& ref = *b;
     buttons[key] = std::move (b);
     return ref;
+}
+
+void Toolbar::setRecording (bool on) { buttons["rec"]->setAccentFill (on); }
+
+void Toolbar::flashMidi (const juce::String& tooltip)
+{
+    buttons["midi"]->setAccentFill (true);
+    buttons["midi"]->setTooltip (tooltip);
+    juce::Component::SafePointer<Toolbar> self (this);
+    juce::Timer::callAfterDelay (120, [self] { if (self != nullptr) self->buttons["midi"]->setAccentFill (false); });
 }
 
 void Toolbar::setPlaying (bool playing)
@@ -114,8 +140,8 @@ void Toolbar::paint (juce::Graphics& g)
 
 int Toolbar::oneRowWidth() const
 {
-    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32 + 6;
-    const int masterGroup = 28 + 6 + 64;
+    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 32 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32 + 6;
+    const int masterGroup = 28 + 6 + 64 + 6 + 32;
     const int windows = windowKeys.size() * 38;
     const int ends = 4 * 38 + 2 * 76;
     return 24 + 130 + 10 + 240 + 10 + transport + 10 + masterGroup + 10 + windows + 10 + ends;
@@ -139,8 +165,8 @@ void Toolbar::resized()
     const auto gapIn = [&] { area.removeFromLeft (6); };
     const auto gapOut = [&] { area.removeFromLeft (10); };
 
-    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
-    const int rest = 10 + 28 + 6 + 64 + 10 + windowKeys.size() * 38 + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
+    const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 32 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
+    const int rest = 10 + 28 + 6 + 64 + 6 + 32 + 10 + windowKeys.size() * 38 + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
     place (logo, 130, 30);
     gapOut();
     place (hint, juce::jmax (120, area.getWidth() - transport - 10 - rest), 34);
@@ -150,6 +176,8 @@ void Toolbar::resized()
     place (*buttons["play"], 42, 36);
     gapIn();
     place (*buttons["stop"], 42, 36);
+    gapIn();
+    place (*buttons["rec"], 32, 32);
     gapIn();
     place (tempo, 120, 34);
     gapIn();
@@ -164,6 +192,8 @@ void Toolbar::resized()
     place (master, 28, 28);
     gapIn();
     place (meter, 64, 16);
+    gapIn();
+    place (*buttons["midi"], 32, 32);
     gapOut();
     for (const auto& k : windowKeys)
     {

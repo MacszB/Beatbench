@@ -105,6 +105,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     sampler::SampleStore::shared().find (js::get (smp, "sid").toString(), js::truthy (js::get (smp, "rev")));
                 }
         sampler::prepareStretches (state.project(), false); // fits to the tempo, made before they are needed
+        liveMidi.setProject (state.project());
         browser.setProject (state.project());
         live.setProject (state.project());
         rack.refresh();
@@ -198,7 +199,16 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onPlay = [this] { togglePlay(); };
     toolbar.onProject = [this] { showProjectMenu(); };
     toolbar.onExport = [this] { showExportMenu(); };
-    toolbar.onStop = [this] { live.stop(); toolbar.setPlaying (false); toolbar.setPosition ("1:1:1"); };
+    toolbar.onStop = [this]
+    {
+        live.stop();
+        toolbar.setPlaying (false);
+        toolbar.setPosition ("1:1:1");
+        if (recording)
+            toggleRecord();
+    };
+    toolbar.onRecord = [this] { toggleRecord(); };
+    toolbar.onMidi = [this] { showMidiPanel(); };
     toolbar.onTempo = [this] (double bpm) { edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); }, true); };
     toolbar.onMode = [this] (bool song) { edit ([song] (juce::var& S) { js::set (S, "mode", song ? "song" : "pattern"); }); };
     toolbar.onMaster = [this] (double v) { edit ([v] (juce::var& S) { js::set (S, "master", v); }, true); };
@@ -277,6 +287,20 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
     settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
     addChildComponent (midiDialog);
+    addChildComponent (midiPanel);
+    midiPanel.onClose = [this] { midiPanel.setVisible (false); grabKeyboardFocus(); };
+    midiPanel.onRoutes = [this] (const std::vector<midi::Route>& r) { edit ([&r] (juce::var& S) { midi::setRoutes (S, r); }); };
+    midiPanel.onDevices = [this] (const juce::StringArray& off)
+    {
+        juce::Array<juce::var> a;
+        for (auto& x : off)
+            a.add (x);
+        settings.set ("midiOff", a);
+        liveMidi.setDisabled (off);
+        midiPanel.refresh (liveMidi.devices(), state.project());
+    };
+    midiPanel.onQuantize = [this] (double q) { settings.set ("midiRecQ", q); };
+    midiPanel.onPanic = [this] { liveMidi.panic(); toast.show ("Every MIDI note is off"); };
     midiDialog.onClose = [this] { midiDialog.setVisible (false); grabKeyboardFocus(); };
     midiDialog.onImport = [this] (const midi::File& m, const std::vector<midi::Part>& parts, const midi::Options& o)
     {
@@ -365,7 +389,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 if (self == nullptr)
                     return;
                 const auto report = "playing: " + juce::String (self->live.isPlaying() ? "yes" : "no") + "\npeak: " + juce::String (self->selfTestPeak, 4)
-                                  + "\nstep heard: " + juce::String (self->live.currentStep(), 2) + "\n";
+                                  + "\nstep heard: " + juce::String (self->live.currentStep(), 2) + "\nrender-ahead: " + juce::String (self->live.aheadTime() * 1000, 1)
+                                  + " ms\nshort blocks: " + juce::String (self->live.underruns()) + "\n";
                 juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-play-selftest.txt").replaceWithText (report);
                 juce::JUCEApplicationBase::quit();
             });
@@ -690,7 +715,103 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // live MIDI test: two made-up keyboards, routed to Bass and Pad; a note heard with the song stopped,
+    // then a recording in Pattern mode; the report goes to %TEMP%\beatbench-livemidi-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--livemidi-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            auto& S0 = self->state.project();
+            juce::String bassId, padId;
+            for (auto& c : *js::get (S0, "channels").getArray())
+            {
+                if (js::get (c, "name").toString() == "Bass")
+                    bassId = js::get (c, "id").toString();
+                if (js::get (c, "name").toString() == "Pad")
+                    padId = js::get (c, "id").toString();
+            }
+            std::vector<midi::Route> r (2);
+            r[0].device = "kbdA";
+            r[0].deviceName = "Keyboard A";
+            r[0].target = bassId;
+            r[1].device = "kbdB";
+            r[1].deviceName = "Keyboard B";
+            r[1].target = padId;
+            self->edit ([&] (juce::var& S)
+            {
+                midi::setRoutes (S, r);
+                js::set (S, "mode", "pattern");
+                for (auto& c : *js::get (S, "channels").getArray()) // only the live notes heard
+                    js::set (c, "mute", js::get (c, "id").toString() != bassId && js::get (c, "id").toString() != padId);
+            });
+            self->selfTestPeak = 0;
+            const auto now = juce::Time::getMillisecondCounterHiRes();
+            self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOn (1, 40, (juce::uint8) 110), now);
+            juce::Timer::callAfterDelay (400, [self]
+            {
+                if (self == nullptr)
+                    return;
+                self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOff (1, 40), juce::Time::getMillisecondCounterHiRes());
+                const float heard = self->selfTestPeak;
+                // now record: both keyboards play while the pattern loops
+                self->toggleRecord();
+                auto rep = std::make_shared<juce::String> ("a live note with the song stopped: peak " + juce::String (heard, 3) + "\n");
+                for (int i = 0; i < 4; ++i)
+                    juce::Timer::callAfterDelay (300 + i * 350, [self, i]
+                    {
+                        if (self == nullptr)
+                            return;
+                        const auto t = juce::Time::getMillisecondCounterHiRes();
+                        self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOn (1, 36 + i * 2, (juce::uint8) 100), t);
+                        self->liveMidi.handle ("kbdB", "Keyboard B", juce::MidiMessage::noteOn (3, 60 + i, (juce::uint8) 80), t);
+                        juce::Timer::callAfterDelay (200, [self, i]
+                        {
+                            if (self == nullptr)
+                                return;
+                            const auto t2 = juce::Time::getMillisecondCounterHiRes();
+                            self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOff (1, 36 + i * 2), t2);
+                            self->liveMidi.handle ("kbdB", "Keyboard B", juce::MidiMessage::noteOff (3, 60 + i), t2);
+                        });
+                    });
+                juce::Timer::callAfterDelay (1900, [self, rep]
+                {
+                    if (self == nullptr)
+                        return;
+                    self->toggleRecord(); // stop recording: the take goes into the pattern
+                    const auto& S = self->state.project();
+                    for (auto& c : *js::get (S, "channels").getArray())
+                    {
+                        const auto notes = js::get (model::cell (model::curPat (S), js::get (c, "id").toString()), "notes");
+                        if (js::get (c, "name").toString() == "Bass" || js::get (c, "name").toString() == "Pad")
+                        {
+                            *rep << js::get (c, "name").toString() << ": " << notes.size() << " notes in " << js::get (model::curPat (S), "name").toString() << " (";
+                            for (int k = 0; k < notes.size(); ++k)
+                                *rep << (k > 0 ? ", " : "") << notes[k]["p"].toString() << "@" << juce::String (static_cast<double> (notes[k]["s"]), 2);
+                            *rep << ")\n";
+                        }
+                    }
+                    *rep << "render-ahead " << juce::String (self->live.aheadTime() * 1000, 1) << " ms, device block " << (self->deviceManager.getCurrentAudioDevice() != nullptr ? self->deviceManager.getCurrentAudioDevice()->getCurrentBufferSizeSamples() : 0)
+                         << ", short blocks " << self->live.underruns() << "\n";
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-livemidi-selftest.txt").replaceWithText (*rep);
+                    juce::JUCEApplicationBase::quit();
+                });
+            });
+        });
+    }
     initialiseAudio();
+    applyAhead();
+    if (persist)
+    {
+        // the MIDI inputs (the self-tests leave your devices alone)
+        juce::StringArray off;
+        if (auto* a = settings.get ("midiOff").getArray())
+            for (auto& x : *a)
+                off.add (x.toString());
+        liveMidi.setDisabled (off);
+    }
     if (persist)
     {
         // the project you had open last time (core.js keeps it in localStorage)
@@ -874,6 +995,7 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
 {
     updateDeviceLabel();
     saveDeviceState();
+    applyAhead();
 }
 
 void MainComponent::timerCallback()
@@ -892,6 +1014,7 @@ void MainComponent::timerCallback()
     if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         state.endGesture(); // a knob drag or tempo drag is one undo step
     debugView.setMeter (meterLevel);
+    drainMidi();
     const auto now = juce::Time::getMillisecondCounterHiRes();
     if (persist && autosaveDue > 0 && now >= autosaveDue && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         autosaveNow();
@@ -917,6 +1040,7 @@ void MainComponent::resized()
     workspace.setBounds (area);
     settingsPanel.setBounds (getLocalBounds());
     midiDialog.setBounds (getLocalBounds());
+    midiPanel.setBounds (getLocalBounds());
 }
 
 void MainComponent::windowButton (const juce::String& id, bool pin)
@@ -1705,8 +1829,184 @@ void MainComponent::showProjectMenu()
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
 }
 
+void MainComponent::applyAhead()
+{
+    // how far ahead the live player renders (Settings > Audio engine): live notes are heard that much later
+    const auto mode = settings.get ("engine").toString();
+    const double sr = std::max (1.0, engine.getSampleRate());
+    int block = 512;
+    if (auto* d = deviceManager.getCurrentAudioDevice())
+        block = d->getCurrentBufferSizeSamples();
+    const double b = block / sr;
+    // one device block (the callback takes that much at once) plus a margin of quanta for the renderer
+    live.setAhead (mode == "fast" ? b + 128 / sr : mode == "stable" ? std::max (.04, 2 * b) : std::max (b + 384 / sr, .008));
+}
+
+void MainComponent::showMidiPanel()
+{
+    liveMidi.refresh();
+    midiPanel.open (liveMidi.devices(), state.project(), static_cast<double> (settings.get ("midiRecQ")));
+}
+
+void MainComponent::drainMidi()
+{
+    const auto seen = liveMidi.takeSeen();
+    if (seen.empty())
+        return;
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    const double stepSec = model::stepSec (state.project());
+    for (auto& s : seen)
+    {
+        if (s.on)
+        {
+            toolbar.flashMidi ("MIDI: the last note came from " + s.deviceName + ". Click for inputs, routes, splits and layers");
+            lastMidiDevices.addIfNotAlreadyThere (s.deviceName);
+            midiPanel.noteSeen (s.deviceId);
+            if (midiPanel.isVisible() && midiPanel.learning())
+                midiPanel.learnNote (s.note);
+        }
+        if (! recording || ! live.isPlaying())
+            continue;
+        // the step that was being heard when the key moved
+        const double step = live.currentStep() - (nowMs - s.timeMs) / 1000 / std::max (1e-3, stepSec);
+        if (s.on)
+            for (auto& [ch, note] : s.targets)
+                take.push_back ({ ch, note, s.velocity, step, -1, s.firstKey });
+        else
+            for (auto& n : take)
+                if (n.key == s.firstKey && n.end < 0)
+                    n.end = step;
+    }
+}
+
+void MainComponent::toggleRecord()
+{
+    if (! recording)
+    {
+        recording = true;
+        take.clear();
+        if (! live.isPlaying())
+            togglePlay();
+        toolbar.setRecording (true);
+        toast.show (js::get (state.project(), "mode").toString() == "song" ? juce::String ("Recording into new patterns at the playhead: play your MIDI keyboards")
+                                                                             : "Recording into " + js::get (model::curPat (state.project()), "name").toString() + ": play your MIDI keyboards");
+        return;
+    }
+    recording = false;
+    toolbar.setRecording (false);
+    commitTake();
+}
+
+void MainComponent::commitTake()
+{
+    // what was played, into the channels it played: the current pattern (overdub) in Pattern mode, new
+    // patterns at the playhead in Song mode; one undo step
+    const double cur = live.isPlaying() ? live.currentStep() : -1;
+    for (auto& n : take)
+        if (n.end < 0)
+            n.end = cur >= n.start ? cur : n.start + 1;
+    take.erase (std::remove_if (take.begin(), take.end(), [] (const RecNote& n) { return n.start < 0; }), take.end());
+    if (take.empty())
+        return;
+    const double q = static_cast<double> (settings.get ("midiRecQ"));
+    const auto qs = [q] (double x) { return q > 0 ? std::round (x / q) * q : std::round (x * 8) / 8; };
+    juce::StringArray chans;
+    for (auto& n : take)
+        chans.addIfNotAlreadyThere (n.channel);
+    const bool song = js::get (state.project(), "mode").toString() == "song";
+    int count = 0;
+    edit ([&] (juce::var& S)
+    {
+        if (! song)
+        {
+            auto p = model::curPat (S);
+            const double len = js::toNumber (p, "len");
+            for (auto& n : take)
+            {
+                auto cell = model::cell (p, n.channel);
+                if (! js::get (cell, "notes").isArray())
+                    js::set (cell, "notes", juce::Array<juce::var>());
+                const double s = std::fmod (std::max (0.0, qs (n.start)), len);
+                auto x = js::object();
+                js::set (x, "p", n.note);
+                js::set (x, "s", s);
+                js::set (x, "l", std::max (.125, std::min (len - s, qs (n.end) - qs (n.start))));
+                js::set (x, "v", std::round (n.velocity * 100) / 100);
+                js::get (cell, "notes").getArray()->add (x);
+                ++count;
+            }
+            return;
+        }
+        auto* tracks = js::get (S, "tracks").getArray();
+        auto* clips = js::get (S, "clips").getArray();
+        for (auto& chId : chans)
+        {
+            double a = 1e9, b = 0;
+            for (auto& n : take)
+                if (n.channel == chId)
+                {
+                    a = std::min (a, qs (n.start));
+                    b = std::max (b, qs (n.end));
+                }
+            const double start = std::floor (std::max (0.0, a) / 16) * 16, len = std::clamp (std::ceil ((b - start) / 16) * 16, 16.0, 256.0);
+            auto p = model::mkPat (js::get (model::chan (S, chId), "name").toString() + " take", len);
+            js::set (p, "color", js::get (model::chan (S, chId), "color"));
+            auto cell = model::cell (p, chId);
+            js::set (cell, "notes", juce::Array<juce::var>());
+            for (auto& n : take)
+                if (n.channel == chId && qs (n.start) - start < len)
+                {
+                    auto x = js::object();
+                    js::set (x, "p", n.note);
+                    js::set (x, "s", std::max (0.0, qs (n.start) - start));
+                    js::set (x, "l", std::max (.125, qs (n.end) - qs (n.start)));
+                    js::set (x, "v", std::round (n.velocity * 100) / 100);
+                    js::get (cell, "notes").getArray()->add (x);
+                    ++count;
+                }
+            js::get (S, "patterns").getArray()->add (p);
+            // the first track with nothing there yet
+            int t = -1;
+            for (int i = 0; i < tracks->size() && t < 0; ++i)
+            {
+                bool free = true;
+                for (auto& k : *clips)
+                    if (static_cast<int> (js::toNumber (k, "t")) == i && model::clipOk (S, k) && js::toNumber (k, "s") < start + len
+                        && js::toNumber (k, "s") + model::clipLen (S, k) > start)
+                        free = false;
+                if (free)
+                    t = i;
+            }
+            if (t < 0)
+            {
+                auto tk = js::object();
+                js::set (tk, "name", "Track " + juce::String (tracks->size() + 1));
+                js::set (tk, "mute", false);
+                tracks->add (tk);
+                t = tracks->size() - 1;
+            }
+            auto k = js::object();
+            js::set (k, "t", t);
+            js::set (k, "s", start);
+            js::set (k, "p", js::get (p, "id"));
+            clips->add (k);
+        }
+    });
+    take.clear();
+    juce::StringArray names;
+    for (auto& c : chans)
+        names.add (js::get (model::chan (state.project(), c), "name").toString());
+    toast.show ("Recorded " + juce::String (count) + (count == 1 ? " note" : " notes") + " into " + names.joinIntoString (", "), [this] { undo (false); });
+}
+
 void MainComponent::togglePlay()
 {
+    if (live.isPlaying() && recording)
+    {
+        recording = false;
+        toolbar.setRecording (false);
+        commitTake();
+    }
     if (live.isPlaying())
         live.stop();
     else
@@ -1769,11 +2069,13 @@ void MainComponent::applySetting (const juce::String& key)
         const auto speed = settings.get ("knob").toString();
         toolbar.setKnobOptions (speed == "slow" ? 400 : speed == "fast" ? 100 : 200, static_cast<bool> (settings.get ("wheelKnobs")));
     }
+    if (all || key == "engine")
+        applyAhead();
     if (all || key == "undo")
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm" };
+    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "engine", "smpPreview", "smpMax" };
     if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
 }
