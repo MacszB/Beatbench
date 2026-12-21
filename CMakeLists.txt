@@ -209,6 +209,8 @@ add_library(bb_model STATIC
     src/model/Settings.cpp
     src/model/Settings.h
     src/model/ProjectState.cpp
+    src/model/ProjectStore.cpp
+    src/model/ProjectStore.h
     src/model/ProjectState.h)
 target_include_directories(bb_model PUBLIC src)
 target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_data bb_warnings)
@@ -314,6 +316,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/WavWriterTests.cpp
         tests/unit/JsonTests.cpp
         tests/unit/ModelTests.cpp
+        tests/unit/ProjectStoreTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

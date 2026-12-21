@@ -379,6 +379,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   sampler voice (samples.js / audio.js smpTrig) + My sounds + import, (4) MIDI file import
   (midi.js), (5) live MIDI routing and recording (midi.js; revisit the render-ahead latency
   decision, docs/DECISIONS.md). Phase 4 gaps (above) remain refinements.
+  - **Done:** (1) export: MP3 (LAME 3.100 DLL, fetched + SHA-checked, loaded at run time), WAV, FLAC
+    of song/loop/pattern; --export-selftest. (2) model/ProjectStore: .bbz (zip with project.json;
+    audio/ comes with samples), autosave.json (400 ms after a change, loaded at start), backups
+    (bkEvery/bkKeep, on exit, Project > Backups with restore, Back up now), Ctrl+S / Ctrl+Shift+S /
+    Ctrl+O, web JSON export. Self-tests never read or write them.
+  - **Next step:** (3) samples: the sampler voice and My sounds.
 
 ## Function table
 

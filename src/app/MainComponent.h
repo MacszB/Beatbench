@@ -13,6 +13,7 @@
 #include "ui/PianoRoll.h"
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
+#include "model/ProjectStore.h"
 #include "ui/SettingsPanel.h"
 #include "ui/Toolbar.h"
 #include "ui/Workspace.h"
@@ -71,6 +72,13 @@ private:
     void undo (bool redo);
     void togglePlay();
     void showProjectMenu();
+    void saveProject (bool askForFile);
+    void openProject (const juce::File& file);
+    void autosaveNow();
+    // autosave (core.js B.save) and automatic backups (shell.js B.backup); off in the self-tests
+    bool persist = true;
+    juce::File projectFile; // the .bbz this project was opened from or saved to
+    double autosaveDue = 0, lastBackup = 0;
     void showExportMenu();
     void exportAudio (const juce::String& what, const juce::String& format);
     // format: wav, flac or mp3; returns an error or an empty string

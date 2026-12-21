@@ -90,6 +90,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
+        autosaveDue = juce::Time::getMillisecondCounterHiRes() + 400;
     };
     engine.setLivePlayer (&live);
     workspace.window ("rack").setContent (&rack);
@@ -375,6 +376,24 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         });
     }
     initialiseAudio();
+    for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
+        if (arg.endsWith ("-selftest"))
+            persist = false;
+    if (persist)
+    {
+        // the project you had open last time (core.js keeps it in localStorage)
+        juce::String json;
+        model::ProjectFile pf;
+        if (const auto f = platform::getAppDataFile ("autosave.json"); f.existsAsFile() && model::loadProjectText (f, json).wasOk() && model::readProjectText (json, pf).wasOk())
+        {
+            state.setProject (pf.project);
+            state.changed();
+        }
+        if (const auto last = settings.get ("lastProject").toString(); last.isNotEmpty() && juce::File (last).existsAsFile())
+            projectFile = juce::File (last);
+        autosaveDue = 0;
+    }
+    lastBackup = juce::Time::getMillisecondCounterHiRes();
     startTimerHz (30);
     updatePinDots();
     setSize (1560, 900); // below about 1500 px the toolbar wraps onto a second row
@@ -382,6 +401,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    if (persist)
+    {
+        if (autosaveDue > 0)
+            autosaveNow();
+        model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
+    }
     removeMouseListener (&focusReturn);
     engine.setLivePlayer (nullptr);
     if (keyTarget != nullptr)
@@ -555,6 +580,14 @@ void MainComponent::timerCallback()
     if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         state.endGesture(); // a knob drag or tempo drag is one undo step
     debugView.setMeter (meterLevel);
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (persist && autosaveDue > 0 && now >= autosaveDue && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        autosaveNow();
+    if (const int every = static_cast<int> (settings.get ("bkEvery")); persist && every > 0 && now - lastBackup >= every * 60000.0 - 500)
+    {
+        lastBackup = now;
+        model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
+    }
     if (workspace.layout().win ("mix").open)
         mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);
 }
@@ -692,6 +725,16 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         toolbar.toggleMode();
         return true;
     }
+    if ((ctrlOnly || ctrlShift) && letter == 's')
+    {
+        saveProject (ctrlShift || projectFile == juce::File());
+        return true;
+    }
+    if (ctrlOnly && letter == 'o')
+    {
+        showProjectMenu();
+        return true;
+    }
     if (ctrlOnly && letter == 'z')
     {
         undo (false);
@@ -790,50 +833,121 @@ juce::String MainComponent::renderToFile (const juce::var& project, const juce::
     return {};
 }
 
+void MainComponent::autosaveNow()
+{
+    autosaveDue = 0;
+    platform::getAppDataFile ("autosave.json").replaceWithText (model::projectToJson (state.project()));
+}
+
+void MainComponent::openProject (const juce::File& f)
+{
+    juce::String json;
+    model::ProjectFile pf;
+    auto r = model::loadProjectText (f, json);
+    if (r.wasOk())
+        r = model::readProjectText (json, pf);
+    if (r.failed())
+    {
+        toast.show (r.getErrorMessage());
+        return;
+    }
+    live.stop();
+    state.restore (model::projectToJson (pf.project)); // undoable, like loading in the web app
+    projectFile = f.hasFileExtension ("bbz") ? f : juce::File();
+    settings.set ("lastProject", projectFile.getFullPathName());
+    toast.show ("Opened " + f.getFileName() + ". Ctrl+Z goes back to what you had.", [this] { undo (false); });
+}
+
+void MainComponent::saveProject (bool askForFile)
+{
+    const auto write = [this] (juce::File f)
+    {
+        f = f.withFileExtension ("bbz");
+        if (const auto r = model::saveBbz (f, model::projectToJson (state.project())); r.failed())
+        {
+            toast.show (r.getErrorMessage());
+            return;
+        }
+        projectFile = f;
+        settings.set ("lastProject", f.getFullPathName());
+        toast.show ("Saved " + f.getFileName());
+    };
+    if (! askForFile && projectFile != juce::File())
+    {
+        write (projectFile);
+        return;
+    }
+    const auto start = projectFile != juce::File() ? projectFile : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench project.bbz");
+    chooser = std::make_unique<juce::FileChooser> ("Save the project", start, "*.bbz");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [write] (const juce::FileChooser& fc)
+    {
+        if (fc.getResult() != juce::File())
+            write (fc.getResult());
+    });
+}
+
 void MainComponent::showProjectMenu()
 {
     juce::PopupMenu m;
     m.addItem ("New empty project", [this]
     {
         // undoable: Ctrl+Z brings the old project back (B.restore)
+        live.stop();
         state.restore (model::projectToJson (model::blank (16, static_cast<double> (settings.get ("newBpm")))));
+        projectFile = juce::File();
+        settings.set ("lastProject", juce::String());
         toast.show ("New empty project", [this] { undo (false); });
     });
-    m.addItem ("Open project file...", [this]
+    m.addItem ("Open...", [this]
     {
-        chooser = std::make_unique<juce::FileChooser> ("Open a Beatbench project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.json;*.bbproj;*.txt");
+        chooser = std::make_unique<juce::FileChooser> ("Open a Beatbench project", projectFile != juce::File() ? projectFile.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),
+                                                       "*.bbz;*.json;*.txt");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
         {
-            const auto f = fc.getResult();
-            if (! f.existsAsFile())
-                return;
-            model::ProjectFile pf;
-            if (auto r = model::readProjectText (f.loadFileAsString(), pf); r.failed())
-            {
-                toast.show (r.getErrorMessage());
-                return;
-            }
-            state.restore (model::projectToJson (pf.project));
-            toast.show ("Opened " + f.getFileName(), [this] { undo (false); });
+            if (fc.getResult().existsAsFile())
+                openProject (fc.getResult());
         });
     });
-    m.addItem ("Save project file...", [this]
+    m.addItem (projectFile != juce::File() ? "Save " + projectFile.getFileName() + "   (Ctrl+S)" : juce::String ("Save...   (Ctrl+S)"), [this] { saveProject (false); });
+    m.addItem ("Save as...   (Ctrl+Shift+S)", [this] { saveProject (true); });
+    m.addItem ("Export for the web app (.json)...", [this]
     {
-        chooser = std::make_unique<juce::FileChooser> ("Save the project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench project.json"), "*.json");
+        chooser = std::make_unique<juce::FileChooser> ("Save a web app project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench project.json"), "*.json");
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
         {
             auto f = fc.getResult();
             if (f == juce::File())
                 return;
-            if (! f.hasFileExtension ("json"))
-                f = f.withFileExtension ("json");
-            // the web app's project JSON (opens in the web app too)
-            if (f.replaceWithText (model::projectToJson (state.project())))
-                toast.show ("Saved " + f.getFileName());
-            else
-                toast.show ("Could not save " + f.getFullPathName());
+            f = f.withFileExtension ("json");
+            toast.show (f.replaceWithText (model::projectToJson (state.project())) ? "Saved " + f.getFileName() : "Could not save " + f.getFullPathName());
         });
     });
+    m.addSeparator();
+    // shell.js bkRender: the backups, newest first, each restorable
+    juce::PopupMenu bk;
+    const auto list = model::Backups (platform::getAppDataFile ("backups")).list();
+    for (const auto& b : list)
+        bk.addItem (b.time.formatted ("%d %b %Y, %H:%M") + "   " + juce::String (b.patterns) + " patterns, " + juce::String (b.channels) + " channels", [this, f = b.file]
+        {
+            model::ProjectFile pf;
+            if (model::readProjectText (f.loadFileAsString(), pf).failed())
+            {
+                toast.show ("That backup could not be read");
+                return;
+            }
+            live.stop();
+            state.restore (model::projectToJson (pf.project));
+            toast.show ("Backup restored. Ctrl+Z goes back to what you had.", [this] { undo (false); });
+        });
+    if (list.empty())
+        bk.addItem ("No backups yet. The first one is made a few minutes after you start working.", false, false, nullptr);
+    bk.addSeparator();
+    bk.addItem ("Back up now", [this]
+    {
+        const bool ok = model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), true);
+        toast.show (ok ? "Backup saved." : "Could not save a backup.");
+    });
+    m.addSubMenu ("Backups", bk);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
 }
 
@@ -905,7 +1019,8 @@ void MainComponent::applySetting (const juce::String& key)
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    if (! all && key != "accent" && key != "tips" && key != "knob" && key != "wheelKnobs" && key != "time" && key != "undo")
+    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm" };
+    if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
 }
 
