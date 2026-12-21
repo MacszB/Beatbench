@@ -2,6 +2,7 @@
 
 #include "engine/SongRender.h"
 
+#include <array>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -34,7 +35,23 @@ public:
     // Audio thread: adds the rendered audio to the outputs (silence if the renderer is behind).
     void read (float* const* outputs, int numOutputs, int numSamples) noexcept;
 
-    static constexpr double aheadSeconds = 0.04;
+    // How far ahead it renders (the Audio engine setting): live notes are heard this much later.
+    void setAhead (double seconds) noexcept { ahead = std::clamp (seconds, .003, .2); }
+    double aheadTime() const noexcept { return ahead.load(); }
+
+    // Live notes (MIDI input), from any thread: they start in the next quantum the renderer makes.
+    struct LiveEvent
+    {
+        enum Type : uint8_t { noteOn, noteOff, panic };
+        Type type = noteOn;
+        char channel[32] {}; // the target channel's id
+        int note = 60;
+        float velocity = .8f;
+        juce::uint32 key = 0; // pairs a note-off with its note-on
+    };
+    void live (const LiveEvent& e) noexcept;
+    // Audio thread, once per block: the renderer may need to make more
+    void wake() noexcept { notify(); }
 
 private:
     void run() override;
@@ -57,6 +74,10 @@ private:
     std::vector<float> ringL, ringR;
 
     std::atomic<bool> playing { false };
+    std::atomic<double> ahead { .04 };
+    juce::SpinLock liveLock;           // the MIDI threads push, the renderer takes
+    std::array<LiveEvent, 256> liveQueue;
+    int liveCount = 0;
     std::atomic<double> renderedTime { 0 }, heardTime { 0 }, stepAtRendered { 0 }, stepSeconds { .125 };
 };
 } // namespace bb::engine

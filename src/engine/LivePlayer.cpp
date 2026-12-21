@@ -73,6 +73,16 @@ double LivePlayer::currentStep() const noexcept
     return stepAtRendered.load() - (renderedTime.load() - heardTime.load()) / stepSeconds.load();
 }
 
+void LivePlayer::live (const LiveEvent& e) noexcept
+{
+    {
+        const juce::SpinLock::ScopedLockType g (liveLock);
+        if (liveCount < static_cast<int> (liveQueue.size()))
+            liveQueue[static_cast<size_t> (liveCount++)] = e;
+    }
+    notify();
+}
+
 void LivePlayer::read (float* const* out, int numOutputs, int numSamples) noexcept
 {
     int start1, size1, start2, size2;
@@ -98,7 +108,7 @@ void LivePlayer::run()
     while (! threadShouldExit())
     {
         const double buffered = fifo.getNumReady() / sr;
-        if (buffered < aheadSeconds && fifo.getFreeSpace() >= dsp::quantum)
+        if (buffered < ahead.load() && fifo.getFreeSpace() >= dsp::quantum)
             renderOne();
         else
             wait (2);
@@ -134,6 +144,28 @@ void LivePlayer::renderOne()
             transport.stop();
             voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
             voices->stopSamplers (mixer->time()); // long samples stop (audio.js stopSmp)
+        }
+    }
+
+    // live notes that came in since the last quantum
+    {
+        std::array<LiveEvent, 256> got;
+        int n = 0;
+        {
+            const juce::SpinLock::ScopedLockType g (liveLock);
+            n = liveCount;
+            std::copy (liveQueue.begin(), liveQueue.begin() + n, got.begin());
+            liveCount = 0;
+        }
+        for (int i = 0; i < n; ++i)
+        {
+            const auto& e = got[static_cast<size_t> (i)];
+            if (e.type == LiveEvent::panic)
+                voices->livePanic (now);
+            else if (e.type == LiveEvent::noteOff)
+                voices->liveOff (e.key, now);
+            else if (const auto ch = model::chan (scheduler->project(), juce::String (e.channel)); js::truthy (ch))
+                voices->liveOn (ch, e.note, e.velocity, e.key, now);
         }
     }
 

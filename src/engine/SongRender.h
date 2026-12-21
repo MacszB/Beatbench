@@ -69,11 +69,21 @@ public:
     // Stop: sounding sampler notes fade out at `at` (audio.js stopSmp); other voices ring out.
     void stopSamplers (double at);
 
+    // Live notes (MIDI input): a note held until liveOff with the same key. Synth sounds fade out
+    // over a short release then; drum one-shots and one-shot samples ring out; a sampler with its
+    // envelope or loop on releases as its envelope says. Render thread.
+    void liveOn (const juce::var& channel, int note, double velocity, juce::uint32 key, double now);
+    void liveOff (juce::uint32 key, double at);
+    void livePanic (double at); // every live note off at once
+    int liveNotes() const noexcept;
+
 private:
     struct Active
     {
         std::unique_ptr<VoiceGraph> voice;
         Strip* strip;
+        juce::uint32 liveKey = 0;             // a live note's key (0: a song note)
+        double releaseAt = 1e300, releaseLen = 0; // a live note let go: it fades out from releaseAt
     };
     Mixer& mixer;
     VoiceContext& cx;
@@ -88,6 +98,10 @@ private:
         juce::String channelId;
         sampler::SamplerNote note;
         Strip* strip;
+        juce::uint32 liveKey = 0;
+        bool gated = false; // its envelope or loop follows the key
+        double rel = .012;
+        int engain = -1;    // (unused)
     };
     std::vector<SamplerActive> samplers;
     int played = 0;

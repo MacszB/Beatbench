@@ -65,10 +65,14 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
 {
     // Play the voices into their strips (mono voices feed both sides), then mix.
     float mono[dsp::quantum];
+    const double t0 = mixer.time(), dt = 1 / mixer.sampleRate();
     for (auto& a : active)
     {
         std::fill (mono, mono + n, 0.0f);
         a.voice->process (mono, n);
+        if (a.releaseAt < t0 + n * dt)
+            for (int i = 0; i < n; ++i)
+                mono[i] *= static_cast<float> (std::clamp (1 - (t0 + i * dt - a.releaseAt) / a.releaseLen, 0.0, 1.0)); // a live note let go
         for (int i = 0; i < n; ++i)
         {
             a.strip->input.l[i] += mono[i];
@@ -101,6 +105,110 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     active.erase (std::remove_if (active.begin(), active.end(), [after] (const Active& a) { return a.voice->endTime() < after; }), active.end());
     samplers.erase (std::remove_if (samplers.begin(), samplers.end(), [after] (const SamplerActive& s) { return s.note.graphs.empty() || s.note.graphs[0]->endTime() < after; }),
                     samplers.end());
+}
+
+void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32 key, double now)
+{
+    const auto type = js::get (ch, "type").toString();
+    const auto id = js::get (ch, "id").toString();
+    if (type == "vocal" || id.isEmpty())
+        return;
+    if (type == "sampler")
+    {
+        const auto smp = js::get (ch, "smp");
+        const bool gated = js::truthy (js::get (js::get (smp, "env"), "on")) || js::truthy (js::get (smp, "loop"));
+        sampler::NoteOptions o;
+        o.hold = gated;
+        auto sn = sampler::makeNote (ch, now, note, gated ? 30.0 : .3, vel, 0, std::nullopt, now, cx.sampleRate, cx.bpm, o);
+        if (! sn)
+            return;
+        if (sn->cut)
+            for (auto& s : samplers)
+                if (s.channelId == id && s.note.t < now - 1e-4 && s.note.end > now)
+                    sampler::cutNote (s.note, now, false);
+        SamplerActive a { id, std::move (*sn), &mixer.strip (id) };
+        a.liveKey = key;
+        a.gated = gated;
+        const auto env = js::get (smp, "env");
+        a.rel = js::truthy (js::get (env, "on")) ? std::max (.004, js::toNumber (env, "r")) : .012;
+        samplers.push_back (std::move (a));
+        ++played;
+        return;
+    }
+    // a synth note is held (30 s at most) until it is let go; a drum plays as a step
+    const auto* s = sounds.find (type);
+    const bool synth = s != nullptr && s->kind == "synth";
+    NoteTrigger t;
+    t.channelId = id;
+    t.time = now;
+    t.pitch = note;
+    t.duration = synth ? 30.0 : .2;
+    t.velocity = vel;
+    t.step = false;
+    if (auto voice = makeVoice (ch, t, now, cx, sounds))
+    {
+        Active a { std::move (voice), &mixer.strip (id) };
+        a.liveKey = synth ? key : 0; // a drum rings out whatever the key does
+        a.releaseLen = .04 + .25 * (.5 + 1.5 * (js::isNullish (js::get (ch, "rel")) ? 1.0 / 3 : js::toNumber (ch, "rel")));
+        active.push_back (std::move (a));
+        ++played;
+    }
+}
+
+void VoiceMixer::liveOff (juce::uint32 key, double at)
+{
+    if (key == 0)
+        return;
+    for (auto& a : active)
+        if (a.liveKey == key && a.releaseAt > at)
+        {
+            a.releaseAt = at;
+            a.voice->endAt (at + a.releaseLen + .02);
+            a.liveKey = 0;
+        }
+    for (auto& s : samplers)
+        if (s.liveKey == key)
+        {
+            s.liveKey = 0;
+            if (! s.gated || s.note.end <= at)
+                continue;
+            // A.smpRelease: the envelope's release starts now
+            using PS = VoiceGraph::ParamSlot;
+            for (auto& g : s.note.graphs)
+            {
+                auto& C = g->param (s.note.ck, PS::gain);
+                const auto v = static_cast<float> (C.valueAt (at));
+                C.cancelScheduledValues (at);
+                C.setValueAtTime (v, at);
+                C.linearRampToValueAtTime (0, at + s.rel);
+                g->stop (s.note.src, at + s.rel + .02);
+                g->endAt (at + s.rel + .02);
+            }
+            s.note.end = at + s.rel;
+        }
+}
+
+void VoiceMixer::livePanic (double at)
+{
+    for (auto& a : active)
+        if (a.liveKey != 0)
+            liveOff (a.liveKey, at);
+    for (auto& s : samplers)
+        if (s.liveKey != 0)
+        {
+            s.liveKey = 0;
+            sampler::cutNote (s.note, at, true);
+        }
+}
+
+int VoiceMixer::liveNotes() const noexcept
+{
+    int n = 0;
+    for (auto& a : active)
+        n += a.liveKey != 0 ? 1 : 0;
+    for (auto& s : samplers)
+        n += s.liveKey != 0 ? 1 : 0;
+    return n;
 }
 
 void VoiceMixer::stopSamplers (double at)

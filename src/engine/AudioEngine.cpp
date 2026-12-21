@@ -28,7 +28,10 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
         tone.addTo (outputs, numOutputs, numSamples);
 
     if (auto* player = live.load (std::memory_order_acquire))
+    {
         player->read (outputs, numOutputs, numSamples);
+        player->wake(); // it tops the buffer up now rather than at its next look
+    }
 
     // the one-shot clip (a new one starts from its beginning)
     if (const auto* next = nextClip.load (std::memory_order_acquire); next != clip)
