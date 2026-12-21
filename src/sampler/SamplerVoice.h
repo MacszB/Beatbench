@@ -1,0 +1,60 @@
+#pragma once
+
+#include "engine/VoiceGraph.h"
+#include "sampler/SampleStore.h"
+
+#include <juce_core/juce_core.h>
+
+#include <optional>
+
+// A sampler channel's note (audio.js smpTrig with samples.js smpPlay): the sample (or one slice of
+// it) at a speed for the note, through fades, an envelope, a filter and the channel's tone, into the
+// channel's strip. A stereo sample plays as two mono graphs, one per side.
+namespace bb::sampler
+{
+// samples.js smpPlay: everything one note needs (nullopt: no sample, or it is missing).
+struct Play
+{
+    std::vector<std::shared_ptr<const dsp::AudioData>> channels; // mono, 1 or 2
+    double D = 0; // the buffer's length in seconds
+    double a = 0, b = 0, la = 0, lb = 0;
+    bool loop = false;
+    double fi = 0, fo = 0, amp = 1, fine = 0, rate0 = 1, k = 1;
+    int root = 60;
+    struct Env { bool on = false; double a = 0, d = .3, s = 1, r = .15; } env;
+    bool cut = false;
+    std::optional<std::pair<dsp::Biquad::Type, std::pair<double, double>>> filter; // type, (frequency, Q)
+    std::vector<std::pair<double, double>> slices; // seconds
+};
+std::optional<Play> smpPlay (const juce::var& channel, double bpm, SampleStore& store = SampleStore::shared());
+
+// B.smpFitBeats: how many beats the part is fitted to at the tempo (0: not fitted)
+double fitBeats (const juce::var& smp, double regionSeconds, double bpm);
+
+// The loudest point between two positions (0..1) of the sample, as samples.js peakIn.
+double peakIn (const Sample& s, double a, double b);
+
+struct NoteOptions
+{
+    std::optional<double> from; // a position in the sample to start at (0..1), the sampler window's click
+    double max = 0;             // longest it may sound (0: no limit), auditions
+    bool hold = false, solo = false;
+};
+
+struct SamplerNote
+{
+    std::vector<std::unique_ptr<engine::VoiceGraph>> graphs; // one per side: [both] or [left, right]
+    double t = 0, end = 0, rate = 1, a = 0, b = 0, la = 0, lb = 0, D = 0;
+    bool loop = false, cut = false;
+    engine::VoiceGraph::NodeId src = -1, ck = -1;
+};
+
+// smpTrig: builds the note, or nothing when the channel has no playable sample (or the note has no
+// slice). `tone`: the channel's tone at this moment (automation), else its own.
+std::optional<SamplerNote> makeNote (const juce::var& channel, double t, std::optional<double> pitch, double duration, double velocity, double bend,
+                                     std::optional<double> tone, double now, double sampleRate, double bpm, const NoteOptions& o = {},
+                                     SampleStore& store = SampleStore::shared());
+
+// "cut itself" and Stop: fade a sounding note out quickly from `at` (audio.js fadeOut / the cut ramp).
+void cutNote (SamplerNote& note, double at, bool stopFade);
+} // namespace bb::sampler

@@ -44,6 +44,7 @@ public:
 
     // When the voice is silent for good: its last source stop plus a short tail.
     double endTime() const noexcept { return lastStop + 0.05; }
+    void endAt (double t) noexcept { lastStop = t; } // a note cut short (its sources stop by then)
 
     // Orders the nodes (allocates): call once the graph is built, before process().
     void finalize();

@@ -146,7 +146,9 @@ add_library(bb_engine STATIC
     src/engine/LivePlayer.cpp
     src/engine/LivePlayer.h
     src/sampler/SampleStore.cpp
-    src/sampler/SampleStore.h)
+    src/sampler/SampleStore.h
+    src/sampler/SamplerVoice.cpp
+    src/sampler/SamplerVoice.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -324,6 +326,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/ModelTests.cpp
         tests/unit/ProjectStoreTests.cpp
         tests/unit/SampleStoreTests.cpp
+        tests/unit/SamplerTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

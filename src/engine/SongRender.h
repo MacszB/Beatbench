@@ -3,6 +3,7 @@
 #include "engine/Mixer.h"
 #include "engine/Scheduler.h"
 #include "engine/Voices.h"
+#include "sampler/SamplerVoice.h"
 
 #include <functional>
 #include <vector>
@@ -64,7 +65,9 @@ public:
 
     int voicesPlayed() const noexcept { return played; }
     void dropPending() { pending.erase (pending.begin() + static_cast<std::ptrdiff_t> (next), pending.end()); } // notes not started yet
-    size_t activeVoices() const noexcept { return active.size(); }
+    size_t activeVoices() const noexcept { return active.size() + samplers.size(); }
+    // Stop: sounding sampler notes fade out at `at` (audio.js stopSmp); other voices ring out.
+    void stopSamplers (double at);
 
 private:
     struct Active
@@ -80,6 +83,13 @@ private:
     size_t next = 0;
     bool sorted = false;
     std::vector<Active> active;
+    struct SamplerActive
+    {
+        juce::String channelId;
+        sampler::SamplerNote note;
+        Strip* strip;
+    };
+    std::vector<SamplerActive> samplers;
     int played = 0;
 };
 } // namespace bb::engine

@@ -133,6 +133,7 @@ void LivePlayer::renderOne()
             stopRequested = false;
             transport.stop();
             voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
+            voices->stopSamplers (mixer->time()); // long samples stop (audio.js stopSmp)
         }
     }
 

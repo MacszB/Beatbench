@@ -38,6 +38,20 @@ void VoiceMixer::buildVoices (int n)
         const auto ch = model::chan (S, note.channelId);
         if (! js::truthy (ch))
             continue;
+        if (js::get (ch, "type").toString() == "sampler")
+        {
+            auto sn = sampler::makeNote (ch, note.time, note.pitch, note.duration, note.velocity, note.bend, note.tone, now, cx.sampleRate, cx.bpm);
+            if (! sn)
+                continue;
+            // "cut itself": a new note silences the one before it
+            if (sn->cut)
+                for (auto& s : samplers)
+                    if (s.channelId == note.channelId && s.note.t < note.time - 1e-4 && s.note.end > note.time)
+                        sampler::cutNote (s.note, note.time, false);
+            samplers.push_back ({ note.channelId, std::move (*sn), &mixer.strip (note.channelId) });
+            ++played;
+            continue;
+        }
         if (auto voice = makeVoice (ch, note, now, cx, sounds))
         {
             active.push_back ({ std::move (voice), &mixer.strip (note.channelId) });
@@ -61,6 +75,23 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
             a.strip->input.r[i] += mono[i];
         }
     }
+    // sampler notes: one graph feeds both sides, or two feed one side each
+    for (auto& s : samplers)
+    {
+        const bool stereo = s.note.graphs.size() > 1;
+        for (size_t g = 0; g < s.note.graphs.size(); ++g)
+        {
+            std::fill (mono, mono + n, 0.0f);
+            s.note.graphs[g]->process (mono, n);
+            for (int i = 0; i < n; ++i)
+            {
+                if (! stereo || g == 0)
+                    s.strip->input.l[i] += mono[i];
+                if (! stereo || g == 1)
+                    s.strip->input.r[i] += mono[i];
+            }
+        }
+    }
     float* o[] = { out[0] + offset, out[1] + offset };
     mixer.process (o, n);
 
@@ -68,6 +99,15 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     // live engine hands them back to the message thread instead.)
     const double after = mixer.time();
     active.erase (std::remove_if (active.begin(), active.end(), [after] (const Active& a) { return a.voice->endTime() < after; }), active.end());
+    samplers.erase (std::remove_if (samplers.begin(), samplers.end(), [after] (const SamplerActive& s) { return s.note.graphs.empty() || s.note.graphs[0]->endTime() < after; }),
+                    samplers.end());
+}
+
+void VoiceMixer::stopSamplers (double at)
+{
+    for (auto& s : samplers)
+        if (s.note.end > at)
+            sampler::cutNote (s.note, at, true);
 }
 
 SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, const model::SoundCatalog& sounds)

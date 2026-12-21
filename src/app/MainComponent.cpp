@@ -4,6 +4,7 @@
 #include "engine/SongRender.h"
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
+#include "sampler/SampleStore.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "platform/AppPaths.h"
@@ -79,8 +80,17 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addChildComponent (browser);
     addChildComponent (assistant);
     browser.setProject (state.project());
+    sampler::SampleStore::shared().setFolder (platform::getAppDataFile ("samples"));
     state.onChange = [this]
     {
+        // the samples this project plays, loaded here so the render thread never reads the disk
+        if (auto* chans = js::get (state.project(), "channels").getArray())
+            for (auto& c : *chans)
+                if (js::get (c, "type").toString() == "sampler")
+                {
+                    const auto smp = js::get (c, "smp");
+                    sampler::SampleStore::shared().find (js::get (smp, "sid").toString(), js::truthy (js::get (smp, "rev")));
+                }
         browser.setProject (state.project());
         live.setProject (state.project());
         rack.refresh();
