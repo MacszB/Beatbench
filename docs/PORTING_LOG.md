@@ -419,7 +419,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     "MIDI in" line, the import window's Listen button.
     Also not done in the sampler: the smpRoot setting (detect the note when a sound is added),
     dragging My sounds items onto rack channels (double-click and the menu work).
-  - **Phase 5 gate reported to the user (2026-12-21), waiting for their try.**
+  - **Phase 5 gate passed** (2026-12-21). The user could not test with keyboards then: "just assume it
+    works". Live MIDI with real hardware is still untested; check it when they can.
 
 ## Function table
 
