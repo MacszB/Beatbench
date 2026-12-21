@@ -222,7 +222,11 @@ private:
         double velocity = .8, start = 0, end = -1;
         juce::uint32 key = 0;
     };
-    bool recording = false;
+    bool recording = false, countingIn = false; // MIDI Record, and its count-in before the song starts
+    // the count-in (vocals.js record / Record): its length in ms (0 when the Count-in switch is off), and
+    // its clicks (A.clickAt), starting late by the render-ahead so the song comes in on the next beat
+    double countInMs() const;
+    void playCountIn();
     std::vector<RecNote> take;
     juce::StringArray lastMidiDevices;
     void drainMidi();

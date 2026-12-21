@@ -516,7 +516,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
               9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
           5 smaller gaps still open: (sidechain Preview / curve playhead / GR bars: done), (pitch bend + mod wheel: done)
             (MIDI import Listen: done), (sampler root + drags: done), your own vocal presets,
-            the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.
+            the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, (count-in for MIDI recording: done).
             (win-pin guide id: done.)
         PAUSED 2026-12-21 at the user's request (PC off). State when paused:
           - Laptop test (Phase 8 gate, in progress): the installer ran on the user's laptop. Recording through the
@@ -551,6 +551,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
             rule), My sounds onto the rack or a channel (B.useLibItem) or the Sampler, built-in sounds onto
             the Sampler (bounceInto), patterns onto the playlist (list.js drop). autoRoot (smpRoot) when a
             sound goes on a sampler. --drop-selftest: every drop, and a 220 Hz tone found as A3 (57).
+          - DONE: count-in for MIDI Record (from stopped: the vocal studio's switch and length), and the
+            count-in's clicks (A.clickAt) for vocals too, which were silent before; the clicks start late by
+            the render-ahead so the song comes in on the next beat. --livemidi-selftest counts in.
           - NEXT on resume: rebuild the installer (tools/make-installer.ps1) and ask the user to retry the laptop's
             built-in mic; then finish the gate checks (demo, record, export, save + reopen). Then the smaller gaps.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second

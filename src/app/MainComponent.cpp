@@ -1023,11 +1023,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     return;
                 self->liveMidi.handle ("kbdA", "Keyboard A", juce::MidiMessage::noteOff (1, 40), juce::Time::getMillisecondCounterHiRes());
                 const float heard = self->selfTestPeak;
-                // now record: both keyboards play while the pattern loops
+                // now record (after the count-in, when it is on): both keyboards play while the pattern loops
+                const int ci = static_cast<int> (self->countInMs());
                 self->toggleRecord();
                 auto rep = std::make_shared<juce::String> ("a live note with the song stopped: peak " + juce::String (heard, 3) + "\n");
+                *rep << "count-in " << ci << " ms, counting in: " << (self->countingIn ? "yes" : "no") << ", playing during it: " << (self->live.isPlaying() ? "yes" : "no") << "\n";
                 for (int i = 0; i < 4; ++i)
-                    juce::Timer::callAfterDelay (300 + i * 350, [self, i]
+                    juce::Timer::callAfterDelay (ci + 300 + i * 350, [self, i]
                     {
                         if (self == nullptr)
                             return;
@@ -1043,7 +1045,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                             self->liveMidi.handle ("kbdB", "Keyboard B", juce::MidiMessage::noteOff (3, 60 + i), t2);
                         });
                     });
-                juce::Timer::callAfterDelay (1900, [self, rep]
+                juce::Timer::callAfterDelay (ci + 1900, [self, rep]
                 {
                     if (self == nullptr)
                         return;
@@ -3352,12 +3354,12 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         if (live.isPlaying())
             togglePlay();
         engine.startRecording();
-        const bool count = ! settings.get ("vocCount").isBool() || static_cast<bool> (settings.get ("vocCount"));
-        const double bars = count ? std::max (0.0, static_cast<double> (settings.get ("countIn"))) : 0.0;
         engine.setMonitoring (static_cast<bool> (settings.get ("vocMon")));
-        vrec.countMs = bars * 4 * 60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
+        vrec.countMs = countInMs();
         vrec.startMs = juce::Time::getMillisecondCounterHiRes();
-        toast.show (bars > 0 ? "Count-in: " + juce::String (bars, 0) + (bars == 1 ? " bar" : " bars") + ", then sing" : juce::String ("Recording: sing"));
+        playCountIn();
+        const int beats = juce::roundToInt (vrec.countMs / (60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")))));
+        toast.show (beats > 0 ? "Count-in: sing after the " + juce::String (beats) + " clicks" : juce::String ("Recording: sing"));
         juce::Component::SafePointer<MainComponent> self (this);
         juce::Timer::callAfterDelay (static_cast<int> (vrec.countMs), [self]
         {
@@ -3388,7 +3390,10 @@ void MainComponent::toggleVocalRecord (const juce::String& chId)
         togglePlay();
     vocalView.refresh();
     if (vrec.counting)
-        return; // stopped during the count-in: nothing to keep
+    {
+        engine.stopClip(); // the count-in's clicks
+        return;            // stopped during the count-in: nothing to keep
+    }
     // line the take up with the beat: what was heard came out late by the render-ahead and the output,
     // and the singing came in late by the input's latency (the mic's own device when it has one)
     double lat = live.aheadTime() + static_cast<double> (settings.get ("recOffset")) / 1000;
@@ -3485,21 +3490,86 @@ void MainComponent::drainMidi()
     }
 }
 
+double MainComponent::countInMs() const
+{
+    // the vocal studio's Count-in switch (on unless switched off) and Settings' length (1 or 2 bars)
+    const bool on = ! settings.get ("vocCount").isBool() || static_cast<bool> (settings.get ("vocCount"));
+    const auto len = settings.get ("countIn");
+    const double bars = on ? std::max (0.0, len.isVoid() ? 1.0 : static_cast<double> (len)) : 0.0;
+    return bars * 4 * 60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
+}
+
+void MainComponent::playCountIn()
+{
+    const double ms = countInMs();
+    if (ms <= 0)
+        return;
+    const double sr = std::max (8000.0, engine.getSampleRate()), beat = 60.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")));
+    const int beats = juce::roundToInt (ms / 1000 / beat);
+    // the song is heard the render-ahead after Play: the clicks start that late too
+    const double lead = live.aheadTime();
+    const auto snd = settings.get ("metroSound").toString();
+    const int kind = snd == "wood" ? 1 : snd == "beep" ? 2 : 0;
+    const auto volV = settings.get ("metroVol");
+    const float vol = volV.isVoid() ? .7f : static_cast<float> (static_cast<double> (volV));
+    const bool accent = settings.get ("metroAccent").isVoid() || static_cast<bool> (settings.get ("metroAccent"));
+    auto clip = std::make_shared<AudioEngine::Clip>();
+    const auto n = static_cast<size_t> ((lead + beats * beat) * sr);
+    clip->left.assign (n, 0.0f);
+    for (int i = 0; i < beats; ++i)
+    {
+        const auto c = engine::metronomeClick (sr, kind, i % 4 == 0 && accent, vol);
+        const auto at = static_cast<size_t> ((lead + i * beat) * sr);
+        for (size_t k = 0; k < c.size() && at + k < n; ++k)
+            clip->left[at + k] += c[k];
+    }
+    clip->right = clip->left;
+    engine.playClip (std::move (clip));
+}
+
 void MainComponent::toggleRecord()
 {
     if (! recording)
     {
         recording = true;
         take.clear();
+        toolbar.setRecording (true);
+        const auto into = js::get (state.project(), "mode").toString() == "song" ? juce::String ("Recording into new patterns at the playhead: play your MIDI keyboards")
+                                                                                 : "Recording into " + js::get (model::curPat (state.project()), "name").toString() + ": play your MIDI keyboards";
+        // the same count-in as the vocal studio, when starting from stopped
+        const double ms = live.isPlaying() ? 0 : countInMs();
+        if (ms > 0)
+        {
+            countingIn = true;
+            playCountIn();
+            const int beats = juce::roundToInt (ms / (60000.0 / std::max (40.0, static_cast<double> (js::get (state.project(), "bpm")))));
+            toast.show ("Count-in: play after the " + juce::String (beats) + " clicks");
+            juce::Component::SafePointer<MainComponent> self (this);
+            juce::Timer::callAfterDelay (static_cast<int> (ms), [self, into]
+            {
+                if (self == nullptr || ! self->recording || ! self->countingIn)
+                    return;
+                self->countingIn = false;
+                if (! self->live.isPlaying())
+                    self->togglePlay();
+                self->toast.show (into);
+            });
+            return;
+        }
         if (! live.isPlaying())
             togglePlay();
-        toolbar.setRecording (true);
-        toast.show (js::get (state.project(), "mode").toString() == "song" ? juce::String ("Recording into new patterns at the playhead: play your MIDI keyboards")
-                                                                             : "Recording into " + js::get (model::curPat (state.project()), "name").toString() + ": play your MIDI keyboards");
+        toast.show (into);
         return;
     }
     recording = false;
     toolbar.setRecording (false);
+    if (countingIn)
+    {
+        // stopped during the count-in: nothing played yet
+        countingIn = false;
+        engine.stopClip();
+        return;
+    }
     commitTake();
 }
 
