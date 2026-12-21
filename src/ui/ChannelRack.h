@@ -129,6 +129,14 @@ private:
     model::ProjectState& state;
     std::vector<Row> rows;
     juce::TextButton prevPat { "<" }, nextPat { ">" }, patName, newPat { "New" }, addChannel { "+ Add channel" };
+    // the inspector (rack.js insp): the selected channel's sound, flipped through its category with the arrows
+    // (heard in the beat while it plays) or picked from the list; its step tools; Delete
+    juce::TextButton soundPrev { "<" }, soundName, soundNext { ">" }, stepToolsBtn { "Step tools" }, deleteBtn { "Delete" };
+    void stepSound (int delta); // B.stepSound
+public:
+    void stepSoundForTest (int delta) { stepSound (delta); }
+private:
+    void syncInspector();
     int scrollY = 0;
     int dropRow = -2; // a drag over the rack: the row under it, -1 for empty space, -2 for none
     // painting steps

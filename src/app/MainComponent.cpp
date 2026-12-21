@@ -1716,6 +1716,17 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 rk.picked.clear();
                 rep << "copy two channels' steps onto two others: " << (same ? "the same" : "DIFFERENT") << "\n";
             }
+            {
+                // the inspector's arrows: the next sound of its category, then back with one undo
+                const auto c0 = js::get (self->state.project(), "channels")[0];
+                js::set (self->state.project(), "sel", js::get (c0, "id"));
+                self->state.changed();
+                const auto before = js::get (c0, "type").toString();
+                self->rack.stepSoundForTest (1);
+                const auto after = js::get (model::chan (self->state.project(), js::get (c0, "id")), "type").toString();
+                self->undo (false);
+                rep << "sound arrow: " << before << " -> " << after << ", undo -> " << js::get (model::chan (self->state.project(), js::get (c0, "id")), "type").toString() << "\n";
+            }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();
             self->rack.handleKey (juce::KeyPress ('A', juce::ModifierKeys::commandModifier, 'a'));

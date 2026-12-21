@@ -31,6 +31,41 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel, &clonePat, &renamePat })
         addAndMakeVisible (b);
     clonePat.setTooltip ("Copy this pattern into a new one");
+    for (auto* b : { &soundPrev, &soundName, &soundNext, &stepToolsBtn, &deleteBtn })
+        addChildComponent (b);
+    const auto soundHint = juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to browse every sound.");
+    soundPrev.setTooltip (soundHint);
+    soundNext.setTooltip (soundHint);
+    soundName.setTooltip (soundHint);
+    stepToolsBtn.setTooltip ("Shift, reverse, fill, humanize or accent this channel's steps");
+    deleteBtn.setTooltip ("Delete this channel from the project");
+    soundPrev.onClick = [this] { stepSound (-1); };
+    soundNext.onClick = [this] { stepSound (1); };
+    soundName.onClick = [this]
+    {
+        // every sound, by category (the web app's picker; the browser searches them)
+        const auto id = js::get (state.project(), "sel").toString();
+        const auto& cat = model::SoundCatalog::builtIn();
+        const auto cur = js::get (model::chan (state.project(), id), "type").toString();
+        juce::PopupMenu m;
+        for (auto& c : cat.categories())
+        {
+            juce::PopupMenu sub;
+            for (auto* snd : cat.inCategory (c.name))
+                sub.addItem (snd->name, true, snd->id == cur, [this, id, sid = snd->id] { changeSound (id, sid); });
+            m.addSubMenu (c.name, sub, true, nullptr, cat.find (cur) != nullptr && cat.find (cur)->cat == c.name);
+        }
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&soundName));
+    };
+    stepToolsBtn.onClick = [this]
+    {
+        // the channel's menu has the step tools
+        const auto id = js::get (state.project(), "sel").toString();
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].id == id)
+                channelMenu (static_cast<int> (i));
+    };
+    deleteBtn.onClick = [this] { deleteChannel (js::get (state.project(), "sel").toString()); };
     patName.setTooltip ("The pattern being edited: click to pick another, right-click for rename, clone or delete");
     patName.addMouseListener (&patNameClick, false);
     patName.onClick = [this]
@@ -133,6 +168,7 @@ juce::var ChannelRack::pattern() const { return model::curPat (state.project());
 void ChannelRack::refresh()
 {
     patName.setButtonText (js::get (pattern(), "name").toString());
+    syncInspector();
     lengthBox.setSelectedId (static_cast<int> (js::toNumber (pattern(), "len")), juce::dontSendNotification);
     {
         static const juce::StringArray keys { "none", "shuffle", "triplet", "laid", "push", "drunk" };
@@ -254,13 +290,40 @@ void ChannelRack::resized()
         swingKnob->setBounds (bar.removeFromLeft (28));
     }
     auto bottom = getLocalBounds().removeFromBottom (inspHeight).reduced (12, 6);
-    bottom.removeFromLeft (200); // the selected channel's name is drawn there
+    bottom.removeFromLeft (150); // the selected channel's name is drawn there
+    {
+        auto sp = bottom.removeFromLeft (172).withSizeKeepingCentre (172, 26);
+        soundPrev.setBounds (sp.removeFromLeft (26));
+        soundNext.setBounds (sp.removeFromRight (26));
+        soundName.setBounds (sp.reduced (3, 0));
+        bottom.removeFromLeft (12);
+    }
+    const auto* selSnd = model::SoundCatalog::builtIn().find (js::get (model::chan (state.project(), js::get (state.project(), "sel")), "type").toString());
+    const bool drum = selSnd != nullptr && selSnd->kind == "drum";
     for (auto& k : insp)
     {
+        if (drum && juce::String (k.key) == "att")
+        {
+            k.knob->setBounds ({}); // (a drum has no attack: no gap where it was)
+            continue;
+        }
         auto cell = bottom.removeFromLeft (96);
         k.knob->setBounds (cell.removeFromLeft (32).withSizeKeepingCentre (28, 28));
         k.knob->setVisible (! rows.empty()); // (no channels: nothing for them to turn)
     }
+    // Step tools and Delete when there is room for them (both are in the channel's menu too)
+    for (auto* b : { &stepToolsBtn, &deleteBtn })
+    {
+        const int w = b == &stepToolsBtn ? 92 : 66;
+        if (bottom.getWidth() >= w + 6)
+        {
+            bottom.removeFromLeft (6);
+            b->setBounds (bottom.removeFromLeft (w).withSizeKeepingCentre (w, 26));
+        }
+        else
+            b->setBounds ({});
+    }
+    syncInspector();
     for (size_t i = 0; i < rows.size(); ++i)
     {
         const auto r = rowBounds (static_cast<int> (i));
@@ -430,15 +493,12 @@ void ChannelRack::paint (juce::Graphics& g)
     g.fillEllipse (14, static_cast<float> (bottom.getCentreY() - 5), 10, 10);
     g.setColour (colours::ink);
     g.setFont (font (Face::interSemiBold, 14));
-    g.drawText (js::truthy (sel) ? js::get (sel, "name").toString() : juce::String ("No channel"), 32, bottom.getY(), 170, bottom.getHeight(), juce::Justification::centredLeft, true);
+    g.drawText (js::truthy (sel) ? js::get (sel, "name").toString() : juce::String ("No channel"), 32, bottom.getY(), 126, bottom.getHeight(), juce::Justification::centredLeft, true);
     g.setColour (colours::dim);
     g.setFont (font (Face::interMedium, 12));
-    int x = 12 + 200;
-    for (auto& k : insp)
-    {
-        g.drawText (k.label, x + 34, bottom.getY(), 60, bottom.getHeight(), juce::Justification::centredLeft, false);
-        x += 96;
-    }
+    for (auto& k : insp) // beside each knob
+        if (k.knob->isVisible())
+            g.drawText (k.label, k.knob->getRight() + 6, bottom.getY(), 60, bottom.getHeight(), juce::Justification::centredLeft, false);
 }
 
 int ChannelRack::hitRow (juce::Point<int> p) const
@@ -979,6 +1039,51 @@ void ChannelRack::renameChannel (const juce::String& id)
 }
 
 void ChannelRack::changeSound (const juce::String& id, const juce::String& soundId) { setSound (id, soundId); }
+
+void ChannelRack::syncInspector()
+{
+    const auto ch = model::chan (state.project(), js::get (state.project(), "sel"));
+    const auto* snd = js::truthy (ch) ? model::SoundCatalog::builtIn().find (js::get (ch, "type").toString()) : nullptr;
+    for (auto* b : { &soundPrev, &soundName, &soundNext })
+        b->setVisible (snd != nullptr); // (a built-in sound: not a sampler, vocal, audio track or plug-in)
+    if (snd != nullptr)
+        soundName.setButtonText (snd->name);
+    // rack.js insp: a drum has no attack, and its release is its decay
+    const bool synth = snd == nullptr || snd->kind != "drum";
+    for (auto& k : insp)
+    {
+        if (juce::String (k.key) == "att")
+            k.knob->setVisible (! rows.empty() && synth);
+        if (juce::String (k.key) == "rel")
+            k.label = synth ? "Release" : "Decay";
+    }
+    repaint (getLocalBounds().removeFromBottom (inspHeight));
+    stepToolsBtn.setVisible (js::truthy (ch) && stepToolsBtn.getWidth() > 0);
+    deleteBtn.setVisible (js::truthy (ch) && deleteBtn.getWidth() > 0);
+}
+
+void ChannelRack::stepSound (int delta)
+{
+    // B.stepSound: the next or previous sound of its category, wrapping; the hint says which
+    const auto id = js::get (state.project(), "sel").toString();
+    const auto type = js::get (model::chan (state.project(), id), "type").toString();
+    const auto& cat = model::SoundCatalog::builtIn();
+    const auto* snd = cat.find (type);
+    if (snd == nullptr)
+        return;
+    const auto ids = cat.inCategory (snd->cat);
+    if (ids.empty())
+        return;
+    int i = 0;
+    for (size_t k = 0; k < ids.size(); ++k)
+        if (ids[k]->id == type)
+            i = static_cast<int> (k);
+    const int n = static_cast<int> (ids.size());
+    const auto* next = ids[static_cast<size_t> (((i + delta) % n + n) % n)];
+    changeSound (id, next->id);
+    if (onHint)
+        onHint (next->name + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + next->cat + " " + juce::String (((i + delta) % n + n) % n + 1) + " of " + juce::String (n));
+}
 
 void ChannelRack::setSound (const juce::String& id, const juce::String& soundId)
 {
