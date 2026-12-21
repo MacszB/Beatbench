@@ -120,6 +120,13 @@ private:
     InputFeed* inFeed = nullptr;
     juce::String inStrip;
     bool inPrimed = false;
+    // idle: stopped, nothing sounding or coming, the output silent for a while: the mixer stops running
+    // (its reverb, delay and compressors cost about a fifth of a core on silence) and only the clock moves
+    int silentQuanta = 0;
+    std::atomic<bool> idle { false };
+public:
+    bool isIdle() const noexcept { return idle.load(); }
+private:
     bool fxChanged = false;
     bool pluginsChanged = false;
 

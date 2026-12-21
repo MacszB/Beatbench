@@ -170,6 +170,7 @@ void LivePlayer::renderOne()
             voices->setProject (pendingProject);
             mixer->sync (pendingProject, now, transport.isPlaying());
             stepSeconds = model::stepSec (pendingProject);
+            silentQuanta = 0; // after an edit the mixer runs (and listens) again before it may idle
         }
         if (startRequested)
         {
@@ -205,6 +206,7 @@ void LivePlayer::renderOne()
         mixer->setAscBypass (b != 0);
     }
     // live notes that came in since the last quantum
+    bool liveCame = false;
     {
         std::array<LiveEvent, 256> got;
         int n = 0;
@@ -214,6 +216,7 @@ void LivePlayer::renderOne()
             std::copy (liveQueue.begin(), liveQueue.begin() + n, got.begin());
             liveCount = 0;
         }
+        liveCame = n > 0;
         for (int i = 0; i < n; ++i)
         {
             const auto& e = got[static_cast<size_t> (i)];
@@ -246,19 +249,23 @@ void LivePlayer::renderOne()
         {
             voices->setPlugins (pendingPlugins);
             pluginsChanged = false;
+            silentQuanta = 0;
         }
         if (fxChanged)
         {
             voices->dropParamChanges();
             mixer->setFx (pendingFx);
             fxChanged = false;
+            silentQuanta = 0; // (an effect may make sound of its own)
         }
     }
+    bool feeding = false;
     {
         // an armed audio track: the input that came in, through its strip. About 512 samples are kept in
         // hand, so device blocks that don't line up with quanta never leave a gap; when it runs dry it
         // waits for them again.
         const std::scoped_lock g (pluginLock);
+        feeding = inFeed != nullptr;
         if (inFeed != nullptr)
         {
             auto& f = inFeed->fifo;
@@ -313,7 +320,21 @@ void LivePlayer::renderOne()
 
     float l[dsp::quantum] {}, r[dsp::quantum] {};
     float* out[] = { l, r };
-    voices->renderQuantum (out, 0, dsp::quantum);
+    const bool canIdle = ! transport.isPlaying() && ! liveCame && ! feeding && ! previewWant.load() && ! previewOn.load() && voices->quiet();
+    if (canIdle && silentQuanta >= static_cast<int> (3.0 * sr / dsp::quantum))
+    {
+        mixer->skip (dsp::quantum); // silence: the tails died away seconds ago
+        idle = true;
+    }
+    else
+    {
+        voices->renderQuantum (out, 0, dsp::quantum);
+        idle = false;
+        float pk = 0;
+        for (int i = 0; i < dsp::quantum; ++i)
+            pk = std::max (pk, std::max (std::abs (l[i]), std::abs (r[i])));
+        silentQuanta = canIdle && pk < 1e-5f ? silentQuanta + 1 : 0;
+    }
     {
         // where the dip is as heard now (the render runs ahead of what is heard)
         const double heard = std::max (0.0, now - (renderedTime.load() - heardTime.load()));

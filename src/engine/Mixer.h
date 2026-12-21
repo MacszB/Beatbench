@@ -108,6 +108,12 @@ public:
 
     double sampleRate() const noexcept { return sr; }
     double time() const noexcept { return now; }
+    // silence while idle: only the clock moves on (the effects' states are silent already)
+    void skip (int n) noexcept
+    {
+        samplesDone += n;
+        now = startSeconds + static_cast<double> (samplesDone) / sr;
+    }
 
     // The strip for a channel id, created on first use (audio.js `strip`; allocates).
     Strip& strip (const juce::String& channelId);

@@ -93,6 +93,12 @@ public:
     int voicesPlayed() const noexcept { return played; }
     void dropPending() { pending.erase (pending.begin() + static_cast<std::ptrdiff_t> (next), pending.end()); } // notes not started yet
     size_t activeVoices() const noexcept { return active.size() + samplers.size(); }
+    // nothing sounding or about to (no voices, notes, clips or clicks) and no plug-in instrument (its own
+    // window can play notes): the live player may stop running the mixer once the output is silent
+    bool quiet() const noexcept
+    {
+        return active.empty() && samplers.empty() && clips.empty() && clicks.empty() && next >= pending.size() && (plugins == nullptr || plugins->empty());
+    }
     // Stop: sounding sampler notes fade out at `at` (audio.js stopSmp); other voices ring out.
     void stopSamplers (double at);
 

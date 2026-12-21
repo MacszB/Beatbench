@@ -2046,6 +2046,47 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::Timer::callAfterDelay (300, [] { juce::JUCEApplicationBase::quit(); });
         });
     }
+    // Beatbench.exe --idle-selftest [--playing]: the playlist, rack and mixer open, nothing happens for 8 s (or
+    // the song plays), then it quits: for measuring the CPU it takes while idle
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--idle-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (500, [self]
+        {
+            if (self == nullptr)
+                return;
+            for (auto w : { "list", "rack", "mix" })
+                self->workspace.show (w);
+            if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--playing") && ! self->live.isPlaying())
+                self->togglePlay();
+        });
+        // when not playing: idle by 5.5 s; a live note then must sound at once (the mixer wakes)
+        juce::Timer::callAfterDelay (5500, [self]
+        {
+            if (self == nullptr || self->live.isPlaying())
+                return;
+            const bool wasIdle = self->live.isIdle();
+            self->selfTestPeak = 0;
+            const auto now = juce::Time::getMillisecondCounterHiRes();
+            self->liveMidi.handle ("kbdIdle", "Keyboard", juce::MidiMessage::noteOn (1, 60, (juce::uint8) 110), now);
+            juce::Timer::callAfterDelay (100, [self, wasIdle]
+            {
+                if (self == nullptr)
+                    return;
+                const float p100 = self->selfTestPeak;
+                juce::Timer::callAfterDelay (200, [self, wasIdle, p100]
+                {
+                    if (self == nullptr)
+                        return;
+                    self->liveMidi.handle ("kbdIdle", "Keyboard", juce::MidiMessage::noteOff (1, 60), juce::Time::getMillisecondCounterHiRes());
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-idle.txt")
+                        .replaceWithText ("idle before the note: " + juce::String (wasIdle ? "yes" : "no") + "\nlive note peak after 0.1 s: " + juce::String (p100, 3)
+                                          + ", after 0.3 s: " + juce::String (self->selfTestPeak, 3) + "\n");
+                });
+            });
+        });
+        juce::Timer::callAfterDelay (8500, [] { juce::JUCEApplicationBase::quit(); });
+    }
     // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
         juce::Timer::callAfterDelay (1000, []
