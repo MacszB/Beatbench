@@ -476,8 +476,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         monitoring through a short ring when the rates match; the take keeps the mic's rate; latency =
         render-ahead + ASIO out + the mic's input latency). --rec-selftest reports the device's inputs and
         each Windows mic's level. The user's headset (Crusher ANC 2) is on the UR22mkII's headphone jack,
-        which has no mic; Windows lists its mic only over Bluetooth. NOT YET RUN on the device: the
-        user's Beatbench (pid 15428) held the exe; link + --rec-selftest when it is closed.
+        which has no mic; Windows lists its mic only over Bluetooth. --rec-selftest on the device:
+        ASIO inputs 1+2 open (noise only, -84 dB: nothing plugged in); Windows mics open beside ASIO
+        and record (UR22 Line 48 kHz, Steam mic 44.1 kHz). voc/play/export/sc self-tests pass.
     PHASE 6 BUILT (plan boxes .35419, .35465, .35518 ticked, doc rev 61). WAITING: the Phase 6 gate,
         the user records on the UR22mkII and compares with the web app. After the gate: Phase 7 (Assistant).
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
