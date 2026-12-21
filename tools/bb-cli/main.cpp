@@ -11,6 +11,9 @@
 #include "engine/SongRender.h"
 #include "model/Project.h"
 #include "io/Analysis.h"
+#include "io/AudioImport.h"
+#include "dsp/VocalDsp.h"
+#include "dsp/PitchTrack.h"
 #include "io/WavWriter.h"
 #include "model/JsValue.h"
 
@@ -529,6 +532,126 @@ int runCompareSounds (const juce::StringArray& args)
 }
 } // namespace
 
+// bb-cli analyze <audio file>: what a recording or an export looks like, to find what spoils it
+static int runAnalyze (const juce::StringArray& args)
+{
+    if (args.size() < 2)
+        return 2;
+    bb::io::DecodedAudio d;
+    if (const auto r = bb::io::decodeAudioFile (juce::File (args[1]), d); r.failed())
+    {
+        std::cerr << r.getErrorMessage() << "\n";
+        return 1;
+    }
+    const auto& L = d.channels[0];
+    const auto& R = d.channels.size() > 1 ? d.channels[1] : d.channels[0];
+    const size_t n = L.size();
+    const double sr = d.sampleRate;
+    std::cout << "rate " << sr << ", channels " << d.channels.size() << ", " << d.seconds() << " s\n";
+    // level, clipping, clicks (a big jump between two samples whose neighbours are calm)
+    double peak = 0, sumL = 0, sumR = 0, sumLR = 0, sumM = 0, sumS = 0;
+    size_t clipped = 0, clicks = 0, zeros = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+        peak = std::max (peak, (double) std::max (std::abs (L[i]), std::abs (R[i])));
+        clipped += std::abs (L[i]) > .98f || std::abs (R[i]) > .98f ? 1 : 0;
+        sumL += L[i] * (double) L[i];
+        sumR += R[i] * (double) R[i];
+        sumLR += L[i] * (double) R[i];
+        const double m = .5 * (L[i] + R[i]), sd = .5 * (L[i] - R[i]);
+        sumM += m * m;
+        sumS += sd * sd;
+        if (i > 2 && i + 2 < n)
+        {
+            const double jump = std::abs (L[i] - L[i - 1]), calm = std::max (std::abs (L[i - 1] - L[i - 2]), std::abs (L[i + 2] - L[i + 1]));
+            clicks += jump > .25 && jump > 6 * calm ? 1 : 0;
+        }
+        zeros += L[i] == 0 && R[i] == 0 ? 1 : 0;
+    }
+    auto db = [] (double p) { return 10 * std::log10 (std::max (1e-12, p)); };
+    std::cout << "peak " << 20 * std::log10 (std::max (1e-9, peak)) << " dBFS, rms L " << db (sumL / n) << " R " << db (sumR / n) << " dB\n";
+    std::cout << "clipped samples " << clipped << ", clicks " << clicks << ", exact-zero samples " << zeros << "\n";
+    std::cout << "L/R correlation " << sumLR / std::sqrt (std::max (1e-12, sumL * sumR)) << ", side vs mid " << db (sumS / n) - db (sumM / n) << " dB\n";
+    // loudness every 250 ms (mid), and sudden gaps inside loud parts
+    std::cout << "rms every 0.25 s (dB):";
+    const size_t w = (size_t) (sr / 4);
+    std::vector<double> lv;
+    for (size_t a = 0; a + w <= n; a += w)
+    {
+        double e = 0;
+        for (size_t i = a; i < a + w; ++i)
+        {
+            const double m = .5 * (L[i] + R[i]);
+            e += m * m;
+        }
+        lv.push_back (db (e / w));
+    }
+    for (auto v : lv)
+        std::cout << " " << (int) std::round (v);
+    std::cout << "\n";
+    size_t gaps = 0;
+    const size_t g = (size_t) (sr * .005);
+    for (size_t a = g; a + 2 * g < n; a += g)
+    {
+        double e0 = 0, e1 = 0, e2 = 0;
+        for (size_t i = 0; i < g; ++i)
+        {
+            e0 += L[a - g + i] * (double) L[a - g + i];
+            e1 += L[a + i] * (double) L[a + i];
+            e2 += L[a + g + i] * (double) L[a + g + i];
+        }
+        gaps += e1 < 1e-3 * std::min (e0, e2) && std::min (e0, e2) > g * 1e-4 ? 1 : 0;
+    }
+    std::cout << "5 ms dropouts inside sound: " << gaps << "\n";
+    // the average spectrum (4096-point, Hann), in octave bands
+    const int N = 4096;
+    std::vector<double> acc (N / 2, 0.0);
+    int frames = 0;
+    for (size_t a = 0; a + N <= n; a += N / 2, ++frames)
+    {
+        std::vector<double> re (N), im (N, 0.0);
+        for (int i = 0; i < N; ++i)
+            re[(size_t) i] = .5 * (L[a + (size_t) i] + R[a + (size_t) i]) * (.5 - .5 * std::cos (2 * juce::MathConstants<double>::pi * i / N));
+        bb::dsp::vdsp::fft (re, im, false);
+        for (int k = 0; k < N / 2; ++k)
+            acc[(size_t) k] += re[(size_t) k] * re[(size_t) k] + im[(size_t) k] * im[(size_t) k];
+    }
+    std::cout << "octave bands (dB, relative):";
+    for (double f = 31.25; f < sr / 2; f *= 2)
+    {
+        double e = 0;
+        for (int k = (int) (f / sr * N); k < (int) (2 * f / sr * N) && k < N / 2; ++k)
+            e += acc[(size_t) k];
+        std::cout << " " << (int) f << "Hz:" << (int) std::round (db (e / std::max (1, frames)));
+    }
+    std::cout << "\n";
+    // the pitch (YIN every 10 ms): how close the voiced frames sit to an exact semitone. Natural singing
+    // and speech slide between notes; hard auto-tune parks most frames within a few cents of one.
+    std::vector<float> mid (n);
+    for (size_t i = 0; i < n; ++i)
+        mid[i] = .5f * (L[i] + R[i]);
+    const auto pt = bb::dsp::analyzePitch (mid, sr);
+    int voiced = 0, near = 0, jumps = 0;
+    double lastM = -1;
+    for (size_t i = 0; i < pt.f0.size(); ++i)
+    {
+        if (pt.f0[i] <= 0)
+        {
+            lastM = -1;
+            continue;
+        }
+        const double m = 69 + 12 * std::log2 (pt.f0[i] / 440.0);
+        ++voiced;
+        near += std::abs (m - std::round (m)) < .1 ? 1 : 0;
+        if (lastM >= 0 && std::abs (m - lastM) >= .9 && std::abs (m - lastM) < 3)
+            ++jumps; // a whole-semitone step from one 10 ms frame to the next
+        lastM = m;
+    }
+    std::cout << "voiced frames " << voiced << " (" << voiced * 10 << " ms), within 10 cents of a semitone: "
+              << (voiced > 0 ? 100 * near / voiced : 0) << "% (about 20% when untuned), sudden semitone steps: " << jumps << "\n";
+    return 0;
+}
+
 int main (int argc, char* argv[])
 {
     juce::StringArray args;
@@ -570,6 +693,9 @@ int main (int argc, char* argv[])
 
     if (args[0] == "compare-sounds")
         return runCompareSounds (args);
+
+    if (args[0] == "analyze")
+        return runAnalyze (args);
 
     std::cerr << "Unknown command: " << args[0] << "\n";
     printUsage();
