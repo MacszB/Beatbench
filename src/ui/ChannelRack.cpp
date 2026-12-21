@@ -385,6 +385,12 @@ void ChannelRack::setStep (int r, int s, double value)
 
 void ChannelRack::mouseDown (const juce::MouseEvent& e)
 {
+    if (e.mods.isMiddleButtonDown())
+    {
+        panFromY = e.getPosition().y;
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        return;
+    }
     const auto p = e.getPosition();
     const auto [r, s] = hitStep (p);
     if (r < 0)
@@ -405,6 +411,8 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
         }
         paintRow = r;
         paintValue = e.mods.isPopupMenu() ? 0 : (v0 != 0 ? 0 : 1);
+        erasing = e.mods.isPopupMenu();
+        paintLast = p;
         setStep (r, s, paintValue);
         return;
     }
@@ -441,15 +449,45 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
 
 void ChannelRack::mouseDrag (const juce::MouseEvent& e)
 {
+    if (panFromY >= 0)
+    {
+        scrollRows (panFromY - e.getPosition().y);
+        panFromY = e.getPosition().y;
+        return;
+    }
     if (paintRow < 0)
         return;
-    // drag to paint across steps (in the row the stroke started in, as rack.js)
-    const auto [r, s] = hitStep ({ e.getPosition().x, rowBounds (paintRow).getCentreY() });
-    if (r == paintRow && s >= 0)
-        setStep (r, s, paintValue);
+    // drag to paint across steps (in the row the stroke started in, as rack.js); a right-button stroke
+    // erases in any row it crosses. Every step between this point and the last is reached, however fast.
+    const auto to = e.getPosition();
+    const int n = std::max (1, juce::roundToInt (paintLast.getDistanceFrom (to) / 4.0));
+    int lastR = -1, lastS = -1;
+    for (int k = 1; k <= n; ++k)
+    {
+        auto q = paintLast + (to - paintLast) * k / n;
+        if (! erasing)
+            q.y = rowBounds (paintRow).getCentreY();
+        const auto [r, s] = hitStep (q);
+        if (r < 0 || s < 0 || (r == lastR && s == lastS) || (! erasing && r != paintRow))
+            continue;
+        lastR = r;
+        lastS = s;
+        const auto* steps = js::get (model::cell (pattern(), rows[static_cast<size_t> (r)].id), "steps").getArray();
+        if (steps != nullptr && s < steps->size() && js::toNumber (steps->getReference (s)) != paintValue)
+            setStep (r, s, paintValue);
+    }
+    paintLast = to;
 }
 
-void ChannelRack::mouseUp (const juce::MouseEvent&) { paintRow = -1; }
+void ChannelRack::mouseUp (const juce::MouseEvent&)
+{
+    paintRow = -1;
+    if (panFromY >= 0)
+    {
+        panFromY = -1;
+        setMouseCursor (juce::MouseCursor::NormalCursor);
+    }
+}
 
 void ChannelRack::mouseMove (const juce::MouseEvent& e)
 {
@@ -457,7 +495,7 @@ void ChannelRack::mouseMove (const juce::MouseEvent& e)
         return;
     const auto [r, s] = hitStep (e.getPosition());
     if (s >= 0)
-        onHint ("Click to add or remove steps, drag to paint, right-click to erase. Scroll over a lit step to change its velocity; Shift-click for a soft hit.");
+        onHint ("Click to add or remove steps, drag to paint, right-click (or right-drag, across rows too) to erase. Scroll over a lit step to change its velocity; Shift-click for a soft hit.");
     else if (r >= 0 && ledBounds (r).expanded (4).contains (e.getPosition()))
         onHint ("Channel on or off. Right-click to solo it.");
     else if (r >= 0 && nameBounds (r).contains (e.getPosition()))

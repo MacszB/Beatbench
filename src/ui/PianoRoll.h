@@ -62,6 +62,7 @@ private:
     int rowH = 16;
     juce::String shownKey; // channel + pattern last shown: a new one scrolls to its notes
     double zoom = 1, scrollX = 0, scrollY = (HI - 72) * 16.0, lastLen = 2;
+    juce::Point<double> panFrom { -1, -1 }, panScroll; // middle-drag moves the view (B.pan)
     struct Drag { int index = -1; bool resize = false, erase = false, velocity = false; double s0 = 0, l0 = 0, x0 = 0; int p0 = 0, y0 = 0; } drag;
 };
 } // namespace bb::ui

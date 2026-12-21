@@ -1425,6 +1425,100 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --rackerase-selftest: the first row's 16 steps lit, then a right-button press on step 1
+    // and a drag to step 8 sent to the rack (its own handlers, no real mouse); report to
+    // %TEMP%\beatbench-rackerase.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--rackerase-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->workspace.layout().win ("rack").open)
+                self->workspace.toggle ("rack");
+            const auto id = js::get (js::get (self->state.project(), "channels")[0], "id").toString();
+            self->edit ([id] (juce::var& S)
+            {
+                juce::Array<juce::var> on;
+                for (int i = 0; i < 16; ++i)
+                    on.add (1.0);
+                js::set (model::cell (model::curPat (S), id), "steps", on);
+            });
+            self->rack.scrollRows (-100000);
+            const auto lit = [self, id]
+            {
+                juce::String r;
+                for (auto& v : *js::get (model::cell (model::curPat (self->state.project()), id), "steps").getArray())
+                    r << (js::toNumber (v) > 0 ? "x" : "-");
+                return r;
+            };
+            juce::String rep = "before: " + lit() + "\n";
+            auto src = juce::Desktop::getInstance().getMainMouseSource();
+            const auto rightBtn = juce::ModifierKeys (juce::ModifierKeys::rightButtonModifier);
+            const auto stepAt = [self] (int s) { return self->rack.stepCentreForTest (0, s).toFloat(); };
+            const auto ev = [&] (juce::Point<float> p, bool dragged)
+            {
+                return juce::MouseEvent (src, p, rightBtn, 1.0f, 0, 0, 0, 0, &self->rack, &self->rack, juce::Time::getCurrentTime(), stepAt (0), juce::Time::getCurrentTime(), 1, dragged);
+            };
+            self->rack.mouseDown (ev (stepAt (0), false));
+            for (int s = 1; s < 8; ++s)
+                self->rack.mouseDrag (ev (stepAt (s), true));
+            self->rack.mouseUp (ev (stepAt (7), true));
+            rep << "after a right-drag over steps 1-8: " << lit() << "\n";
+            // a fast stroke: one jump from step 1 to step 16, then down into the second row
+            const auto id2 = js::get (js::get (self->state.project(), "channels")[1], "id").toString();
+            self->edit ([id, id2] (juce::var& S)
+            {
+                for (auto c : { id, id2 })
+                {
+                    juce::Array<juce::var> on;
+                    for (int i = 0; i < 16; ++i)
+                        on.add (1.0);
+                    js::set (model::cell (model::curPat (S), c), "steps", on);
+                }
+            });
+            const auto lit2 = [self, id2]
+            {
+                juce::String r;
+                for (auto& v : *js::get (model::cell (model::curPat (self->state.project()), id2), "steps").getArray())
+                    r << (js::toNumber (v) > 0 ? "x" : "-");
+                return r;
+            };
+            self->rack.mouseDown (ev (stepAt (0), false));
+            self->rack.mouseDrag (ev (stepAt (15), true));
+            self->rack.mouseDrag (ev (self->rack.stepCentreForTest (1, 15).toFloat(), true));
+            self->rack.mouseDrag (ev (self->rack.stepCentreForTest (1, 8).toFloat(), true));
+            self->rack.mouseUp (ev (self->rack.stepCentreForTest (1, 8).toFloat(), true));
+            rep << "one jump across row 1, then back along row 2 to step 9: " << lit() << " / " << lit2() << "\n";
+            // the middle button drags the views
+            const auto mid = juce::ModifierKeys (juce::ModifierKeys::middleButtonModifier);
+            const auto mev = [&] (juce::Component* c, juce::Point<float> at, juce::Point<float> down, bool dragged)
+            {
+                return juce::MouseEvent (src, at, mid, 1.0f, 0, 0, 0, 0, c, c, juce::Time::getCurrentTime(), down, juce::Time::getCurrentTime(), 1, dragged);
+            };
+            self->edit ([] (juce::var& S)
+            {
+                auto* chans = js::get (S, "channels").getArray();
+                while (chans->size() < 20)
+                    chans->add (model::mkCh ("lead"));
+            });
+            const int y0 = self->rack.stepCentreForTest (0, 0).y;
+            self->rack.mouseDown (mev (&self->rack, { 400, 300 }, { 400, 300 }, false));
+            self->rack.mouseDrag (mev (&self->rack, { 400, 200 }, { 400, 300 }, true));
+            self->rack.mouseUp (mev (&self->rack, { 400, 200 }, { 400, 300 }, true));
+            rep << "rack middle-drag up 100: rows moved " << (y0 - self->rack.stepCentreForTest (0, 0).y) << " px\n";
+            if (! self->workspace.layout().win ("list").open)
+                self->workspace.toggle ("list");
+            const double v0 = self->playlist.viewStart();
+            self->playlist.mouseDown (mev (&self->playlist, { 600, 200 }, { 600, 200 }, false));
+            self->playlist.mouseDrag (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
+            self->playlist.mouseUp (mev (&self->playlist, { 400, 200 }, { 600, 200 }, true));
+            rep << "playlist middle-drag left 200: view from step " << juce::String (v0, 1) << " to " << juce::String (self->playlist.viewStart(), 1) << "\n";
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackerase.txt").replaceWithText (rep);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --drop-selftest: what the browser's drags do when they land (no mouse: the drop
     // handlers are called as JUCE would): a sound on empty rack space and on a channel; a sound from My
     // sounds (a 220 Hz tone, in the self-test's own My sounds) on the rack and on a channel, with "Find

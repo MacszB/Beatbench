@@ -50,6 +50,8 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    // middle-drag moves the view (B.pan)
+    juce::Point<double> panFrom { -1, -1 }, panScroll;
     // a pattern dragged from the browser (list.js drop): placed on the track and step under it
     bool isInterestedInDragSource (const SourceDetails& d) override { return d.description.toString().startsWith ("pat:"); }
     void itemDropped (const SourceDetails&) override;

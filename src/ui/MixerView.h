@@ -78,7 +78,9 @@ public:
         view.setViewedComponent (&mixer, false);
         view.setScrollBarsShown (true, true);
         addAndMakeVisible (view);
+        mixer.addMouseListener (&pan, true); // middle-drag moves the view (B.pan)
     }
+    ~MixerScroll() override { mixer.removeMouseListener (&pan); }
     void resized() override
     {
         view.setBounds (getLocalBounds());
@@ -88,5 +90,24 @@ public:
 private:
     MixerView& mixer;
     juce::Viewport view;
+    struct Pan final : juce::MouseListener
+    {
+        MixerScroll& o;
+        juce::Point<int> from { -1, -1 }, start;
+        explicit Pan (MixerScroll& s) : o (s) {}
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isMiddleButtonDown())
+                return;
+            from = e.getScreenPosition();
+            start = o.view.getViewPosition();
+        }
+        void mouseDrag (const juce::MouseEvent& e) override
+        {
+            if (from.x >= 0)
+                o.view.setViewPosition (start - (e.getScreenPosition() - from));
+        }
+        void mouseUp (const juce::MouseEvent&) override { from = { -1, -1 }; }
+    } pan { *this };
 };
 } // namespace bb::ui

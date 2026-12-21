@@ -49,6 +49,7 @@ public:
 
     void deleteChannel (const juce::String& id); // rack.js delCh
     void scrollRows (int px); // down by px (the wheel; the self-test)
+    juce::Point<int> stepCentreForTest (int row, int step) const { return stepBounds (row, step).getCentre(); }
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }
 
@@ -92,6 +93,9 @@ private:
     int dropRow = -2; // a drag over the rack: the row under it, -1 for empty space, -2 for none
     // painting steps
     int paintRow = -1;
+    juce::Point<int> paintLast; // the stroke's last point: the steps in between are painted too
+    bool erasing = false;       // a right-button stroke: it erases across rows
+    int panFromY = -1;          // middle-drag moves the rows (B.pan)
     double paintValue = 0;
     bool wheelGesture = false;
     juce::uint32 lastWheel = 0;

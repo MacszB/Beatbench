@@ -299,6 +299,13 @@ void PianoRoll::paint (juce::Graphics& g)
 
 void PianoRoll::mouseDown (const juce::MouseEvent& e)
 {
+    if (e.mods.isMiddleButtonDown())
+    {
+        panFrom = e.position.toDouble();
+        panScroll = { scrollX, scrollY };
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        return;
+    }
     const auto pos = e.getPosition();
     const auto ch = channel();
     if (! js::truthy (ch))
@@ -400,6 +407,14 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
 
 void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 {
+    if (panFrom.x >= 0)
+    {
+        const auto d = e.position.toDouble() - panFrom;
+        scrollX = std::max (0.0, panScroll.x - d.x);
+        scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())), panScroll.y - d.y);
+        repaint();
+        return;
+    }
     const auto pos = e.getPosition();
     if (boxSelecting)
     {
@@ -469,6 +484,12 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 
 void PianoRoll::mouseUp (const juce::MouseEvent&)
 {
+    if (panFrom.x >= 0)
+    {
+        panFrom = { -1, -1 };
+        setMouseCursor (juce::MouseCursor::NormalCursor);
+        return;
+    }
     if (boxSelecting)
     {
         boxSelecting = false;

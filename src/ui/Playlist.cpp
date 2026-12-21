@@ -847,6 +847,14 @@ void Playlist::laneMove (const juce::MouseEvent& e)
 // ---------------------------------------------------------------------------------------------
 void Playlist::mouseDown (const juce::MouseEvent& e)
 {
+    if (e.mods.isMiddleButtonDown())
+    {
+        // B.pan: the middle button drags the view
+        panFrom = e.position.toDouble();
+        panScroll = { scrollX, scrollY };
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        return;
+    }
     auto& S = state.project();
     const auto pos = e.getPosition();
     drag = {};
@@ -1019,6 +1027,18 @@ void Playlist::boxSelect()
 
 void Playlist::mouseDrag (const juce::MouseEvent& e)
 {
+    if (panFrom.x >= 0)
+    {
+        const auto d = e.position.toDouble() - panFrom;
+        const auto* autos = js::get (state.project(), "autos").getArray();
+        const double content = lanesTop() + (autos != nullptr ? autos->size() : 0) * AH;
+        scrollX = std::max (0.0, panScroll.x - d.x);
+        scrollY = juce::jlimit (0.0, std::max (0.0, content - getHeight()), panScroll.y - d.y);
+        repaint();
+        if (onViewChange)
+            onViewChange();
+        return;
+    }
     auto& S = state.project();
     if (ruler.on)
     {
@@ -1162,6 +1182,12 @@ void Playlist::mouseDrag (const juce::MouseEvent& e)
 
 void Playlist::mouseUp (const juce::MouseEvent&)
 {
+    if (panFrom.x >= 0)
+    {
+        panFrom = { -1, -1 };
+        setMouseCursor (juce::MouseCursor::NormalCursor);
+        return;
+    }
     auto& S = state.project();
     if (ruler.on)
     {
