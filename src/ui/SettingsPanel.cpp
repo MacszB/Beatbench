@@ -40,7 +40,7 @@ public:
         {
             g.setColour (colours::dim);
             g.setFont (font (Face::interRegular, 13));
-            g.drawFittedText (item.text, getLocalBounds().reduced (0, 6), juce::Justification::topLeft, 3);
+            g.drawFittedText (item.text, getLocalBounds().reduced (0, 6), juce::Justification::topLeft, 3, 1.0f);
             return;
         }
         g.setColour (colours::ink);
@@ -48,7 +48,7 @@ public:
         g.drawText (item.label, r.removeFromTop (28).withTrimmedTop (8), juce::Justification::topLeft, true);
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 13));
-        g.drawFittedText (item.help, r, juce::Justification::topLeft, 4);
+        g.drawFittedText (item.help, r, juce::Justification::topLeft, 4, 1.0f);
         g.setColour (colours::line);
         g.drawHorizontalLine (getHeight() - 1, 0, static_cast<float> (getWidth()));
     }
@@ -274,7 +274,7 @@ public:
         g.drawText (title, 0, 8, getWidth(), 20, juce::Justification::left, false);
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 13));
-        g.drawFittedText (help, juce::Rectangle<int> (0, 30, getWidth(), 40), juce::Justification::topLeft, 3);
+        g.drawFittedText (help, juce::Rectangle<int> (0, 30, getWidth(), 40), juce::Justification::topLeft, 3, 1.0f);
     }
     void resized() override
     {

@@ -545,7 +545,7 @@ void AssistantDock::paint (juce::Graphics& g)
     // where messages go
     g.setColour (colours::dim);
     g.setFont (font (Face::interRegular, 11));
-    g.drawFittedText (footer, getLocalBounds().removeFromBottom (30).reduced (12, 2), juce::Justification::centredLeft, 2);
+    g.drawFittedText (footer, getLocalBounds().removeFromBottom (30).reduced (12, 2), juce::Justification::centredLeft, 2, 1.0f);
 }
 
 void AssistantDock::resized()

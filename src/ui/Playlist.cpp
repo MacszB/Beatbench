@@ -532,7 +532,7 @@ void Playlist::paint (juce::Graphics& g)
         g.setColour (col);
         g.fillRect (0, y, 3, AH - 1);
         g.setColour (colours::dim);
-        g.drawFittedText (model::autoName (S, a), juce::Rectangle<int> (8, y, TLW - 30, AH), juce::Justification::centredLeft, 2);
+        g.drawFittedText (model::autoName (S, a), juce::Rectangle<int> (8, y, TLW - 30, AH), juce::Justification::centredLeft, 2, 1.0f);
         g.setColour (colours::dim.withAlpha (.8f));
         g.drawText (juce::String (juce::CharPointer_UTF8 ("\xc3\x97")), juce::Rectangle<int> (TLW - 22, y + AH / 2 - 10, 18, 20), juce::Justification::centred, false);
         g.setColour (juce::Colour (0xff16191e));

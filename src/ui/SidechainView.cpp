@@ -873,7 +873,9 @@ void SidechainView::resized()
     auto shapesRow = r.removeFromTop (28);
     for (auto* b : shapeBtns)
     {
-        b->setBounds (shapesRow.removeFromLeft (56).reduced (1, 0));
+        // as wide as its word needs (never squeezed)
+        const int w = std::max (48, juce::GlyphArrangement::getStringWidthInt (font (Face::interMedium, 14), b->getButtonText()) + 20);
+        b->setBounds (shapesRow.removeFromLeft (w).reduced (1, 0));
     }
     shapesRow.removeFromLeft (6);
     flip.setBounds (shapesRow.removeFromLeft (70));

@@ -34,6 +34,10 @@ public:
     juce::Typeface::Ptr getTypefaceForFont (const juce::Font&) override;
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool highlighted, bool down) override;
     juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
+    // text never squashed (JUCE squeezes it to 70% by default): it wraps onto the lines there is room for,
+    // and ends with an ellipsis only when there is none
+    void drawLabel (juce::Graphics&, juce::Label&) override;
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool highlighted, bool down) override;
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float pos, float minPos, float maxPos, juce::Slider::SliderStyle,
                            juce::Slider&) override;

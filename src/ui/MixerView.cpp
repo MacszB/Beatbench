@@ -501,7 +501,7 @@ void MixerView::paint (juce::Graphics& g)
     {
         g.setColour (strong ? colours::ink : colours::dim);
         g.setFont (font (strong ? Face::interSemiBold : Face::interRegular, strong ? 13.0f : 12.0f));
-        g.drawFittedText (t, r, juce::Justification::topLeft, 4);
+        g.drawFittedText (t, r, juce::Justification::topLeft, 4, 1.0f);
     };
     if (! master)
     {

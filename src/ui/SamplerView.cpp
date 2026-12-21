@@ -1962,7 +1962,7 @@ void SamplerView::paint (juce::Graphics& g)
         g.drawText (emptyTitle, r.withHeight (24), juce::Justification::centred, true);
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 13));
-        g.drawFittedText (emptyText, r.withTrimmedTop (28).withHeight (44), juce::Justification::centredTop, 3);
+        g.drawFittedText (emptyText, r.withTrimmedTop (28).withHeight (44), juce::Justification::centredTop, 3, 1.0f);
     }
 }
 

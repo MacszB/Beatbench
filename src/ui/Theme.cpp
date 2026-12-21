@@ -108,6 +108,50 @@ juce::Font BeatbenchLookAndFeel::getTextButtonFont (juce::TextButton&, int butto
     return font (Face::interMedium, juce::jmin (14.0f, buttonHeight * 0.5f));
 }
 
+void BeatbenchLookAndFeel::drawLabel (juce::Graphics& g, juce::Label& label)
+{
+    g.fillAll (label.findColour (juce::Label::backgroundColourId));
+    const float alpha = label.isEnabled() ? 1.0f : 0.5f;
+    if (! label.isBeingEdited())
+    {
+        const auto f = getLabelFont (label);
+        g.setColour (label.findColour (juce::Label::textColourId).withMultipliedAlpha (alpha));
+        g.setFont (f);
+        const auto area = getLabelBorderSize (label).subtractedFrom (label.getLocalBounds());
+        g.drawFittedText (label.getText(), area, label.getJustificationType(), juce::jmax (1, static_cast<int> (static_cast<float> (area.getHeight()) / f.getHeight())), 1.0f);
+        g.setColour (label.findColour (juce::Label::outlineColourId).withMultipliedAlpha (alpha));
+    }
+    else if (label.isEnabled())
+        g.setColour (label.findColour (juce::Label::outlineColourId));
+    g.drawRect (label.getLocalBounds());
+}
+
+void BeatbenchLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool)
+{
+    auto f = getTextButtonFont (button, button.getHeight());
+    g.setColour (button.findColour (button.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId)
+                     .withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f));
+    const int indent = juce::jmin (8, 2 + juce::jmin (button.getHeight(), button.getWidth()) / 4);
+    const auto area = button.getLocalBounds().reduced (indent, 1);
+    if (area.getWidth() <= 0)
+        return;
+    const auto text = button.getButtonText();
+    if (juce::GlyphArrangement::getStringWidth (f, text) > static_cast<float> (area.getWidth()) && text.trim().containsChar (' '))
+    {
+        // too wide for one line: two lines in a slightly smaller size when they fit the height (a single
+        // word can't wrap: it keeps its size)
+        const auto small = f.withHeight (f.getHeight() * .84f);
+        if (static_cast<float> (area.getHeight()) >= small.getHeight() * 2.05f)
+        {
+            g.setFont (small);
+            g.drawFittedText (text, area, juce::Justification::centred, 2, 1.0f);
+            return;
+        }
+    }
+    g.setFont (f);
+    g.drawFittedText (text, area, juce::Justification::centred, 1, 1.0f);
+}
+
 void BeatbenchLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&)
 {
     // a knob: dark cap, a value arc in the accent, a pointer

@@ -41,7 +41,7 @@ void Lcd::paint (juce::Graphics& g)
     g.setFont (font (Face::groteskBold, fontHeight)); // 600: Bold stands in (no static SemiBold)
     if (small.isEmpty())
     {
-        g.drawFittedText (text, area, justification, 1);
+        g.drawFittedText (text, area, justification, 1, 1.0f);
         return;
     }
     const auto mainFont = font (Face::groteskBold, fontHeight);

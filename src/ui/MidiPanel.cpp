@@ -92,7 +92,7 @@ public:
             rr.deviceName = names[input.getSelectedId() - 1];
             owner.changed();
         };
-        ch.addItem ("Any channel", 1);
+        ch.addItem ("Any", 1);
         for (int c = 1; c <= 16; ++c)
             ch.addItem ("Channel " + juce::String (c), c + 1);
         ch.setSelectedId (r.channel + 1, juce::dontSendNotification);
@@ -107,11 +107,14 @@ public:
         lo.onChange = [this] { auto& rr = owner.routes[static_cast<size_t> (i)]; rr.lo = lo.getSelectedId() - 1; rr.hi = std::max (rr.hi, rr.lo); owner.changed(); };
         hi.onChange = [this] { auto& rr = owner.routes[static_cast<size_t> (i)]; rr.hi = hi.getSelectedId() - 1; rr.lo = std::min (rr.hi, rr.lo); owner.changed(); };
         for (int t = -48; t <= 48; ++t)
-            tr.addItem (t == 0 ? juce::String ("No transpose") : (t > 0 ? "+" : "") + juce::String (t) + " st", t + 49);
+            tr.addItem (t == 0 ? juce::String ("None") : (t > 0 ? "+" : "") + juce::String (t) + " st", t + 49);
         tr.setSelectedId (r.transpose + 49, juce::dontSendNotification);
         tr.onChange = [this] { owner.routes[static_cast<size_t> (i)].transpose = tr.getSelectedId() - 49; owner.changed(); };
         const juce::StringArray vels { "lin", "soft", "hard", "fixed" };
-        vel.addItemList ({ "Velocity as played", "Soft (lighter touch)", "Hard (firmer touch)", "Fixed" }, 1);
+        vel.addItemList ({ "As played", "Soft", "Hard", "Fixed" }, 1);
+        vel.setTooltip ("Velocity: as played, Soft (a lighter touch), Hard (a firmer touch), or Fixed");
+        tr.setTooltip ("Transpose: move what this input plays up or down, in semitones");
+        ch.setTooltip ("The MIDI channel this route listens to: Any, or 1 to 16");
         vel.setSelectedId (vels.indexOf (r.velocity) + 1, juce::dontSendNotification);
         vel.onChange = [this, vels] { owner.routes[static_cast<size_t> (i)].velocity = vels[vel.getSelectedId() - 1]; owner.changed(); };
         // the pitch wheel's range: 0 (off) to 24 semitones up and down
@@ -145,7 +148,7 @@ public:
     {
         auto r = getLocalBounds().reduced (4, 4);
         const auto put = [&] (juce::Component& c, int w) { c.setBounds (r.removeFromLeft (w)); r.removeFromLeft (4); };
-        put (input, 160);
+        put (input, 196);
         put (ch, 100);
         put (lo, 62);
         put (hi, 62);
@@ -371,8 +374,8 @@ void MidiPanel::resized()
     // routes
     y += 14;
     routesHead.setBounds (0, y, W, 26);
-    // over the route rows' columns (RouteRow::resized: 4 in, widths 160 100 62+62 96 130 80 140, 4 apart)
-    const int xs[] = { 8, 172, 276, 408, 508, 642, 726 }, ws[] = { 160, 100, 128, 96, 130, 80, 140 };
+    // over the route rows' columns (RouteRow::resized: 4 in, widths 196 100 62+62 96 130 80 140, 4 apart)
+    const int xs[] = { 8, 208, 312, 444, 544, 678, 762 }, ws[] = { 196, 100, 128, 96, 130, 80, 140 };
     for (int c = 0; c < cols.size(); ++c)
         cols[c]->setBounds (xs[c] - 3, y + 26, ws[c] + 6, 18);
     y += 46;

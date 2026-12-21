@@ -175,7 +175,7 @@ public:
         g.setColour (colours::dim);
         g.setFont (font (Face::interRegular, 11));
         g.drawFittedText ("Drag to design the voice: left and right move the pitch, up and down the size (formant). Double-click for the original voice.",
-                          pad().getRight() + 14, pad().getY() + 22, std::max (60, getWidth() - pad().getRight() - 14), 48, juce::Justification::topLeft, 3);
+                          pad().getRight() + 14, pad().getY() + 22, std::max (60, getWidth() - pad().getRight() - 14), 48, juce::Justification::topLeft, 3, 1.0f);
     }
     juce::Rectangle<int> pad() const { return { 0, 0, getHeight(), getHeight() }; }
     void mouseDown (const juce::MouseEvent& e) override { setFrom (e.position); }

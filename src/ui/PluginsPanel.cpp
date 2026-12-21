@@ -110,7 +110,7 @@ void PluginsPanel::paint (juce::Graphics& g)
     g.setFont (font (Face::interRegular, 13));
     g.drawFittedText ("Instruments go on channels (+ Add channel > Plug-ins); effects go in the mixer's slots. Beatbench looks in the usual VST3 folders "
                       "and any you add. Plug-ins are loaded one at a time in a separate helper when scanned, so one that crashes is only marked broken.",
-                      juce::Rectangle<int> (0, 30, getWidth(), 54), juce::Justification::topLeft, 3);
+                      juce::Rectangle<int> (0, 30, getWidth(), 54), juce::Justification::topLeft, 3, 1.0f);
     // the folders
     int y = 124;
     g.setFont (font (Face::interRegular, 12));

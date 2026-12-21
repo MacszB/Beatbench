@@ -164,7 +164,7 @@ public:
         int y = 66;
         for (auto& l : lines)
         {
-            g.drawFittedText (l, 24, y, getWidth() - 48, 34, juce::Justification::topLeft, 2);
+            g.drawFittedText (l, 24, y, getWidth() - 48, 34, juce::Justification::topLeft, 2, 1.0f);
             y += l.length() > 70 ? 36 : 22;
         }
     }

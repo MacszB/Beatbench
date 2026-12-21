@@ -227,7 +227,7 @@ void AssistantSettings::paint (juce::Graphics& g)
     {
         g.setColour (strong ? colours::ink : colours::dim);
         g.setFont (font (strong ? Face::interSemiBold : Face::interRegular, strong ? 14.0f : 13.0f));
-        g.drawFittedText (t, r, juce::Justification::topLeft, 4);
+        g.drawFittedText (t, r, juce::Justification::topLeft, 4, 1.0f);
     };
     const int w = getWidth() - 24;
     label ("Provider", { 12, 6, 200, 20 }, true);
@@ -262,7 +262,7 @@ void AssistantSettings::paint (juce::Graphics& g)
         label ("Model", { 12, y, 200, 20 }, true);
         g.setColour (statusColour.isTransparent() ? colours::dim : statusColour);
         g.setFont (font (Face::interRegular, 13));
-        g.drawFittedText (status, 12, y + 82, w, 24, juce::Justification::centredLeft, 2);
+        g.drawFittedText (status, 12, y + 82, w, 24, juce::Justification::centredLeft, 2, 1.0f);
         y += 110;
     }
     if (k == "gemini" || k == "claude")
