@@ -25,6 +25,7 @@ struct SongRenderOptions
     bool bypassDynamics = false; // diagnostics
     std::function<void (double)> onProgress;
     std::vector<float>* quantumMs = nullptr; // the performance test: each quantum's render time
+    std::vector<float>* buildMs = nullptr;   // and the part of it spent making the voices that start in it
 };
 
 struct SongRenderResult

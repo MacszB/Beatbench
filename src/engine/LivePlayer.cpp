@@ -1,4 +1,5 @@
 #include "engine/LivePlayer.h"
+#include "dsp/Oscillator.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -13,6 +14,10 @@ void LivePlayer::prepare (double sampleRate)
 {
     release();
     sr = sampleRate;
+    // the basic wavetables at this rate, now rather than on the first note that needs each (about 4 ms
+    // each, too long for one quantum at small device buffers)
+    for (auto t : { dsp::PeriodicWave::Basic::sine, dsp::PeriodicWave::Basic::square, dsp::PeriodicWave::Basic::sawtooth, dsp::PeriodicWave::Basic::triangle })
+        dsp::PeriodicWave::basic (t, sr);
     const int capacity = static_cast<int> (sr * 0.5);
     fifo.setTotalSize (capacity);
     fifo.reset();

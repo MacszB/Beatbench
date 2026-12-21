@@ -427,9 +427,16 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     for (size_t offset = 0; offset < length; offset += dsp::quantum)
     {
         const auto t0 = juce::Time::getHighResolutionTicks();
-        voices.renderQuantum (out, static_cast<int> (offset), static_cast<int> (std::min<size_t> (dsp::quantum, length - offset)));
+        const int n = static_cast<int> (std::min<size_t> (dsp::quantum, length - offset));
+        voices.buildVoices (n);
+        const auto t1 = juce::Time::getHighResolutionTicks();
+        voices.playQuantum (out, static_cast<int> (offset), n);
         if (o.quantumMs != nullptr)
+        {
             o.quantumMs->push_back (static_cast<float> (juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000));
+            if (o.buildMs != nullptr)
+                o.buildMs->push_back (static_cast<float> (juce::Time::highResolutionTicksToSeconds (t1 - t0) * 1000));
+        }
         if (o.onProgress && offset - lastReport > length / 50)
         {
             lastReport = offset;

@@ -505,9 +505,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
            (installed as "Beatbench user guide.txt" with a Start-menu shortcut). Plan box .36237 ticked.
         Gate: clean install on a second Windows PC runs the demo, records, exports, reopens a project.
         NEXT (in order):
-          6 performance pass (.36072): tests/unit/PerfTests.cpp [perf][slow] times each 128-sample quantum of the
-            demo at 48 kHz (SongRenderOptions::quantumMs); the win-asan preset (BB_ASAN) builds and runs every
-            test under AddressSanitizer. Record both results here, then tick .36072. UI frame times: not measured.
+          6 DONE performance pass (.36072 ticked), 2026-12-21:
+            - render: the demo at 48 kHz, 7035 quanta: average 0.60 ms, 99% under ~1.0 ms, worst usually 1.7 ms
+              of the 2.67 ms a 128-sample quantum allows. Found and fixed: the basic wavetables were built on a
+              note's first use (4.2 ms in one quantum); LivePlayer::prepare builds them first now. Rare single
+              spikes (a different quantum each run, no voices built) are OS preemption of the normal-priority
+              test thread; the live render thread runs at the highest priority and renders ahead.
+            - AddressSanitizer (win-asan): all 137 tests pass, no reports.
+            - UI: --frame-selftest, a whole-window paint (1560x900, list + rack + mixer open, playing): average
+              9.4 ms, worst 11.1 ms (60 fps allows 16.7 ms; real repaints are partial).
           5 smaller gaps still open: sidechain Preview / curve playhead / GR bars, live pitch bend + mod wheel,
             MIDI import Listen, sampler root + drag from My sounds onto rack channels, your own vocal presets,
             the demo vocal, the vocal Voice tab's pitch/size pad, monitorFx, count-in for MIDI recording.

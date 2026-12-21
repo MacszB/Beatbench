@@ -996,6 +996,49 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --frame-selftest: UI frame times (plan: performance pass): the playlist, channel rack and
+    // mixer open while the song plays; 40 whole-window paints timed; report to %TEMP%\beatbench-frame-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--frame-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            for (auto w : { "list", "rack", "mix" })
+                if (! self->workspace.layout().win (w).open)
+                    self->workspace.toggle (w);
+            if (! self->live.isPlaying())
+                self->togglePlay();
+            juce::Timer::callAfterDelay (1000, [self]
+            {
+                if (self == nullptr)
+                    return;
+                std::vector<double> ms;
+                juce::Image img (juce::Image::ARGB, self->getWidth(), self->getHeight(), true);
+                for (int i = 0; i < 40; ++i)
+                {
+                    const auto t0 = juce::Time::getHighResolutionTicks();
+                    {
+                        juce::Graphics g (img);
+                        self->paintEntireComponent (g, false);
+                    }
+                    ms.push_back (juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000);
+                }
+                std::sort (ms.begin(), ms.end());
+                double sum = 0;
+                for (auto v : ms)
+                    sum += v;
+                const auto r = "window " + juce::String (self->getWidth()) + " x " + juce::String (self->getHeight()) + ", whole-window paint: average "
+                             + juce::String (sum / ms.size(), 2) + " ms, median " + juce::String (ms[ms.size() / 2], 2) + " ms, worst " + juce::String (ms.back(), 2)
+                             + " ms (60 frames a second allow 16.7 ms)\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r);
+                if (self->live.isPlaying())
+                    self->togglePlay();
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
         juce::Timer::callAfterDelay (1000, []
