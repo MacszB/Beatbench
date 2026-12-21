@@ -1,16 +1,23 @@
-# Beatbench Native
+# Beatbench
 
-A C++20 / JUCE 8 Windows desktop port of the Beatbench web app. The plan lives in the
-Claude Doc "Beatbench Native: JUCE/C++ port plan"; the web app in
-`reference/beatbench-web/` is the source of truth for behaviour and numbers.
+A beat-making studio for Windows: a channel rack, piano roll, playlist and mixer, nearly 500 built-in
+sounds, a sampler, a vocal studio (record, noise cancel, auto-tune, voice changer, harmonies), automatic
+sidechain, MIDI keyboards, VST3 instruments and effects, and export to MP3, WAV or FLAC. A built-in
+assistant explains things and can make beats and melodies for you.
 
-## Status
+## Get it
 
-Phases 0-7 done (engine, sounds, every window, export and projects, sampler, MIDI, sidechain, vocals,
-assistant); Phase 8 (polish and release) under way. See `docs/PORTING_LOG.md` for progress and the next
-step, and `docs/USER_GUIDE.md` for how to use the app.
+Download the installer from the [Releases](../../releases) page and run it. Until the installer is
+code-signed, Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.
 
-## Build, test, install
+How to use it: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
+## For developers
+
+Beatbench is a C++20 / JUCE 8 port of the Beatbench web app (kept in `reference/beatbench-web/` as the
+reference for behaviour). Progress and decisions: `docs/PORTING_LOG.md`, `docs/DECISIONS.md`.
+
+### Build, test, install
 
 ```powershell
 . .\tools\devshell.ps1                  # the MSVC environment
@@ -26,7 +33,7 @@ for example `Beatbench.exe --play-selftest`, `--mix-selftest`, `--list-selftest`
 installed app needs nothing else on a clean PC. Release builds keep `Beatbench.pdb` beside the exe for
 reading crash dumps (`%TEMP%\beatbench-crash.dmp`); it isn't shipped.
 
-## Requirements
+### Requirements
 
 Run `tools/check-env.ps1` to check them all:
 
@@ -37,7 +44,7 @@ Run `tools/check-env.ps1` to check them all:
 - Optional: the Steinberg ASIO SDK in `external/asiosdk` (see ASIO below) and the
   Yamaha Steinberg USB driver for the UR22mkII
 
-## Pinned dependencies
+### Pinned dependencies
 
 | Component | Version | How |
 |---|---|---|
@@ -47,7 +54,7 @@ Run `tools/check-env.ps1` to check them all:
 Every third-party component has an entry in `THIRD_PARTY.json` and its licence text in
 `licenses/`; `tools/check-licenses.ps1` runs as a CMake test and fails when one is missing.
 
-## Building
+### Building
 
 ```powershell
 git clone --recurse-submodules <repo> C:\Dev\BeatbenchNative
@@ -64,7 +71,7 @@ Outputs:
 - `build/<preset>/bb-cli_artefacts/<Config>/bb-cli.exe` - headless tool (`bb-cli tone out.wav`)
 - `build/<preset>/bb-tests.exe` - unit tests (Catch2)
 
-## ASIO
+### ASIO
 
 `BB_ASIO` (CMake cache variable) picks where the ASIO headers come from:
 
@@ -74,7 +81,15 @@ Outputs:
 - `BUNDLED`: the copy JUCE 8.0.18 ships (Steinberg ASIO License or GPLv3)
 - `OFF`: WASAPI only
 
-## Layout
+### Layout
 
 See the plan's "Repository layout and build" section. Libraries are added as their first
 sources arrive: today `bb_juce` (JUCE modules, compiled once), `bb_engine`, `bb_io`.
+
+## Licence
+
+Beatbench is free software under the GNU Affero General Public License v3 ([LICENSE](LICENSE)). It is
+built with [JUCE](https://juce.com) (AGPLv3), and uses LAME for MP3 export (LGPL) and the ASIO headers
+JUCE ships (GPLv3). Every third-party component and its licence is listed in
+THIRD_PARTY_NOTICES.txt next to the installed program (made by cmake/MakeNotices.cmake) and in the app
+under Settings, About.

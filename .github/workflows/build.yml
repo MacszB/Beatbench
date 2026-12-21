@@ -1,0 +1,47 @@
+# Builds Beatbench on GitHub's Windows machines: the app, the tests, the installer. The installer is kept
+# as a download ("artifact") of each run; SignPath signs it from here once the project is accepted.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Visual Studio developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Tools (Ninja, Inno Setup)
+        run: choco install ninja innosetup -y --no-progress
+
+      - name: Configure
+        run: cmake --preset win-release -DBB_ASIO=BUNDLED
+
+      - name: Build
+        run: cmake --build --preset win-release
+
+      - name: Test
+        run: ctest --preset win-release -E "Performance" --output-on-failure
+
+      - name: Installer
+        shell: pwsh
+        run: .\tools\make-installer.ps1
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Beatbench-installer
+          path: build/installer/*.exe

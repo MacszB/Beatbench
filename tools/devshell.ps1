@@ -1,6 +1,8 @@
 # devshell.ps1 - turns the current PowerShell into a VS 2026 x64 developer shell,
 # so cl, cmake and ninja work. Dot-source it:  . .\tools\devshell.ps1
 
+# already a developer shell (a build machine that set one up, e.g. GitHub Actions): nothing to do
+if ($env:VCToolsInstallDir) { return }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path $vswhere)) { throw 'vswhere.exe not found: install Visual Studio 2026 with the C++ workload (run tools/check-env.ps1).' }
 
