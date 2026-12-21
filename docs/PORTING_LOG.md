@@ -658,18 +658,28 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     empty rack, an empty playlist); tooltips on every unlabelled icon; mixer bottom scroll bar overlap;
     piano roll and playlist zoom-to-mouse checks; first-run guidance; startup time; idle CPU (timers
     that repaint when nothing changes); the [perf] test on a quiet PC.
-  - Improvement pass, DONE so far (commits 30a27f3 .. c9906a5, each checked by self-tests and pictures):
-    performance (playlist repaints only the playhead's columns; FFT stops in silence; hidden windows'
-    timers idle; flat unlit steps: rack 2.1 -> 1.5 ms; mixer strips repaint only with automation);
-    hints in empty views; hover on rack steps; double-clicks (rack names, playlist clips, ruler);
-    Workspace::show; windows scale with a smaller workspace (laptop) and the rack/playlist bars give way;
-    the hint goes to the 2nd toolbar row when squeezed; F2; title shows name and unsaved *; vocal tab and
-    note names; self-tests log cut-off text (%TEMP%\beatbench-cut.txt); the rack's playing step and the
-    roll's playhead (model::localPos); the (k.off || 0) NaN bug in the playlist; roll and playlist keys
-    and messages ported from roll.js/list.js; pattern menu and delete; mixer hints; Shift-click range;
-    the hint falls back to the front window's guide.
-  - Still worth doing: the roll's playhead drag (roll.js rph); hover states in the mixer; the browser's
-    pattern rename via F2 when it is focused; the sampler and sidechain views' empty hints.
+  - Improvement pass DONE (2026-12-21, commits 30a27f3 .. 266d900; each checked by self-tests, pictures,
+    the unit tests (154/154 incl. [perf]) and an ASan run of rackerase/roll/list/frame/idle/play/livemidi):
+    * Speed: window up in 0.2 s instead of 0.65 (audio device opens after the first paint;
+      --startup-selftest + app/StartupMarks.h); idle CPU 18% -> ~1% of a core (LivePlayer idles once
+      stopped and silent for 3 s: VoiceMixer::quiet, Mixer::skip; --idle-selftest checks a live note
+      still sounds within 0.1 s); playing 32% -> 29% (meters repaint alone; playlist/rack/roll repaint
+      only the playhead columns; FFT stops in silence; hidden windows' timers idle; flat unlit steps).
+    * Layout: windows scale with a smaller workspace (laptop) and snap with no gap (drag self-test);
+      rack and playlist bars give way when narrow; the hint moves to the 2nd toolbar row; no cut-off
+      text (self-tests log any to %TEMP%\beatbench-cut.txt).
+    * From the web app: rack multi-select (Ctrl-click, Shift-click range, Ctrl A/D, group menu, group
+      copy/paste), the playing step outlined, the inspector's sound arrows / Step tools / Delete, drum
+      Decay, insert number opens the mixer, double-clicks, pattern picker / menu / delete; roll playhead
+      (draggable; model::localPos, LivePlayer::seek) and roll/playlist keys and messages as roll.js and
+      list.js (tiling paste, nudge with edge check, view arrows, tools menu); F2; Escape; knob and fader
+      values formatted as shell.js fmt; mixer hints; the hint falls back to the front window's guide.
+    * Feel: hover on steps, clips, notes and mixer strips; empty-view hints; title shows name and *.
+    * Fixes: clips without "off" (NaN offsets when slicing); Ctrl+X with no selection cut every note;
+      the sidechain's help text over the curve; Undo offered on refusals.
+  - Left for later: the web holds playback while the roll's playhead is held (here it carries on until
+    let go); sampler channels' arrows through My sounds (stepSample); bypassing flat EQ filters while
+    playing (would need the golden-sound tests rechecked).
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
