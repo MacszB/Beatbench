@@ -14,6 +14,7 @@
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
 #include "ui/SamplerView.h"
+#include "ui/MidiImportDialog.h"
 #include "model/ProjectStore.h"
 #include "model/SoundLibrary.h"
 #include "ui/SettingsPanel.h"
@@ -153,6 +154,9 @@ private:
     ui::MixerView mixerView { state };
     model::SoundLibrary library;
     ui::SamplerView samplerView { state, library };
+    ui::MidiImportDialog midiDialog;
+    // B.openMidi: a MIDI file into the import window (channel mode: into one channel's notes)
+    void openMidi (const juce::File& file, bool channelMode = false, std::optional<std::pair<double, int>> at = {});
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;

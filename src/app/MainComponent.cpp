@@ -8,6 +8,7 @@
 #include "sampler/SamplerVoice.h"
 #include "sampler/SamplerTools.h"
 #include "sampler/Stretch.h"
+#include "midi/MidiFile.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -275,6 +276,41 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addChildComponent (toast);
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
     settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
+    addChildComponent (midiDialog);
+    midiDialog.onClose = [this] { midiDialog.setVisible (false); grabKeyboardFocus(); };
+    midiDialog.onImport = [this] (const midi::File& m, const std::vector<midi::Part>& parts, const midi::Options& o)
+    {
+        // the import on a copy, then into the project as one undo step
+        auto copy = js::deepCopy (state.project());
+        const auto r = midi::import (copy, m, parts, o);
+        if (r.err.isNotEmpty())
+        {
+            toast.show (r.err);
+            return;
+        }
+        midiDialog.setVisible (false);
+        live.stop();
+        state.restore (model::projectToJson (copy));
+        const auto ddot = juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "));
+        if (o.mode == "channel")
+        {
+            if (! workspace.layout().win ("roll").open)
+                workspace.toggle ("roll");
+            toast.show (juce::String (r.notes) + (r.notes == 1 ? " note" : " notes") + " into " + js::get (model::chan (state.project(), o.ch), "name").toString()
+                            + (r.grew > 0 ? ddot + r.pattern + " is now " + juce::String (r.grew / 16) + " bars long" : juce::String())
+                            + (r.cut ? ddot + "the file is longer than 16 bars, so the rest was left out" : "") + (r.bpm ? ddot + juce::String (*r.bpm) + " BPM" : juce::String()),
+                        [this] { undo (false); });
+            return;
+        }
+        const auto win = r.placed ? "list" : "rack";
+        if (! workspace.layout().win (win).open)
+            workspace.toggle (win);
+        toast.show (o.name.upToLastOccurrenceOf (".", false, false) + ": " + juce::String (r.patterns) + (r.patterns == 1 ? " pattern" : " patterns")
+                        + (r.sections > 1 ? " (" + juce::String (r.sections) + " sections of " + juce::String (r.len / 16) + (r.len == 16 ? " bar)" : " bars)") : juce::String())
+                        + ", " + juce::String (r.channels) + (r.channels == 1 ? " new channel" : " new channels") + (r.placed ? ", arranged from bar " + juce::String (r.at) : juce::String())
+                        + (r.bpm ? ddot + juce::String (*r.bpm) + " BPM" : juce::String()) + (r.key.isNotEmpty() ? ddot + r.key : juce::String()),
+                    [this] { undo (false); });
+    };
     settingsPanel.onResetLayout = [this] { workspace.layout().resetToDefaults(); workspace.resized(); toast.show ("The windows are back where they start"); };
     settings.onChange = [this] (const juce::String& key) { applySetting (key); };
     workspace.onToast = [this] (const juce::String& t) { toast.show (t); };
@@ -592,6 +628,68 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --midi-selftest: a MIDI file (written here with JUCE: a bass line and a drum beat)
+    // into the import window, a picture of it, Import, and a report of what the project got.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--midi-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self, selfTestData]
+        {
+            if (self == nullptr)
+                return;
+            juce::MidiFile mf;
+            mf.setTicksPerQuarterNote (96);
+            juce::MidiMessageSequence meta, bass, drums;
+            meta.addEvent (juce::MidiMessage::tempoMetaEvent (500000));
+            bass.addEvent (juce::MidiMessage::textMetaEvent (3, "Bass"));
+            bass.addEvent (juce::MidiMessage::programChange (1, 38));
+            for (int i = 0; i < 8; ++i)
+            {
+                bass.addEvent (juce::MidiMessage::noteOn (1, 36 + (i % 4) * 3, (juce::uint8) 100), i * 96.0);
+                bass.addEvent (juce::MidiMessage::noteOff (1, 36 + (i % 4) * 3), i * 96.0 + 80);
+            }
+            for (int i = 0; i < 16; ++i)
+            {
+                const int key = i % 4 == 0 ? 36 : i % 4 == 2 ? 38 : 42;
+                drums.addEvent (juce::MidiMessage::noteOn (10, key, (juce::uint8) 110), i * 48.0);
+                drums.addEvent (juce::MidiMessage::noteOff (10, key), i * 48.0 + 20);
+            }
+            for (auto* q : { &bass, &drums })
+                q->updateMatchedPairs();
+            mf.addTrack (meta);
+            mf.addTrack (bass);
+            mf.addTrack (drums);
+            const auto f = selfTestData.getChildFile ("Test beat.mid");
+            selfTestData.createDirectory();
+            {
+                juce::FileOutputStream out (f);
+                mf.writeTo (out, 1);
+            }
+            const int chans0 = js::get (self->state.project(), "channels").size(), pats0 = js::get (self->state.project(), "patterns").size();
+            self->openMidi (f);
+            juce::Timer::callAfterDelay (400, [self, chans0, pats0]
+            {
+                if (self == nullptr)
+                    return;
+                juce::String report;
+                report << "dialog open: " << (self->midiDialog.isVisible() ? "yes" : "no") << "\nwhat: " << self->midiDialog.whatItWillDo() << "\n";
+                {
+                    juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midi-selftest.png"));
+                    out.setPosition (0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                }
+                self->midiDialog.importNow();
+                const auto& S = self->state.project();
+                report << "after Import: channels " << chans0 << " -> " << js::get (S, "channels").size() << ", patterns " << pats0 << " -> " << js::get (S, "patterns").size()
+                       << ", bpm " << js::get (S, "bpm").toString() << ", current " << js::get (model::curPat (S), "name").toString() << "\n";
+                self->undo (false);
+                report << "after Ctrl+Z: channels " << js::get (self->state.project(), "channels").size() << "\n";
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-midi-selftest.txt").replaceWithText (report);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     initialiseAudio();
     if (persist)
     {
@@ -818,6 +916,7 @@ void MainComponent::resized()
         assistant.setBounds (area.removeFromRight (ui::AssistantDock::width));
     workspace.setBounds (area);
     settingsPanel.setBounds (getLocalBounds());
+    midiDialog.setBounds (getLocalBounds());
 }
 
 void MainComponent::windowButton (const juce::String& id, bool pin)
@@ -1171,10 +1270,36 @@ void MainComponent::restoreLibrary()
     });
 }
 
+void MainComponent::openMidi (const juce::File& f, bool channelMode, std::optional<std::pair<double, int>> at)
+{
+    juce::MemoryBlock bytes;
+    midi::File m;
+    if (! f.loadFileAsData (bytes))
+    {
+        toast.show ("Could not read " + f.getFileName());
+        return;
+    }
+    if (const auto r = midi::parse (bytes, m); r.failed())
+    {
+        toast.show (f.getFileName() + " couldn't be read as MIDI: " + r.getErrorMessage());
+        return;
+    }
+    if (m.notes.empty())
+    {
+        toast.show (f.getFileName() + " has no notes in it");
+        return;
+    }
+    auto chId = js::get (state.project(), "sel").toString();
+    const auto ch = model::chan (state.project(), chId);
+    if (channelMode && (! js::truthy (ch) || js::get (ch, "type").toString() == "vocal"))
+        channelMode = false;
+    midiDialog.open (m, f.getFileName(), state.project(), channelMode, chId, at);
+}
+
 bool MainComponent::isInterestedInFileDrag (const juce::StringArray& files)
 {
     for (auto& f : files)
-        if (io::isAudioFile (juce::File (f)))
+        if (io::isAudioFile (juce::File (f)) || midi::isMidiFile (juce::File (f)))
             return true;
     return false;
 }
@@ -1185,6 +1310,19 @@ void MainComponent::filesDropped (const juce::StringArray& paths, int x, int y)
     for (auto& p : paths)
         files.add (juce::File (p));
     const juce::Point<int> pt (x, y);
+    // a MIDI file: into the selected channel when dropped on the piano roll, at the drop when on the playlist
+    for (auto& f : files)
+        if (midi::isMidiFile (f))
+        {
+            const auto g = localPointToGlobal (pt);
+            if (roll.isShowing() && roll.getScreenBounds().contains (g))
+                openMidi (f, true);
+            else if (playlist.isShowing() && playlist.getScreenBounds().contains (g))
+                openMidi (f, false, playlist.dropAt (playlist.getLocalPoint (this, pt)));
+            else
+                openMidi (f);
+            return;
+        }
     // on the browser: into the folder under the drop; on the channel rack: new sampler channels;
     // anywhere else: into My sounds
     if (browser.isVisible() && browser.getBounds().contains (pt))
@@ -1505,6 +1643,15 @@ void MainComponent::showProjectMenu()
     });
     m.addItem (projectFile != juce::File() ? "Save " + projectFile.getFileName() + "   (Ctrl+S)" : juce::String ("Save...   (Ctrl+S)"), [this] { saveProject (false); });
     m.addItem ("Save as...   (Ctrl+Shift+S)", [this] { saveProject (true); });
+    m.addItem ("Import MIDI file...", [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Import a MIDI file", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.mid;*.midi;*.kar;*.rmi;*.smf");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+        {
+            if (fc.getResult().existsAsFile())
+                openMidi (fc.getResult());
+        });
+    });
     m.addItem ("Export for the web app (.json)...", [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Save a web app project", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Beatbench project.json"), "*.json");

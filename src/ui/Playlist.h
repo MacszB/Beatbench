@@ -20,6 +20,8 @@ public:
     std::function<void (const juce::String& hint)> onHint;
     void refresh() { repaint(); }
     bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter); // while the playlist is in front
+    // a drop at a point (B.listPos): the bar's first step and the track
+    std::pair<double, int> dropAt (juce::Point<int> p) const { return { std::max (0.0, std::floor (stepAt (p.x) / 16) * 16), std::max (0, trackAt (p.y)) }; }
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;

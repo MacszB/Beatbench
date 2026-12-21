@@ -281,6 +281,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/MixerView.h
     src/ui/SamplerView.cpp
     src/ui/SamplerView.h
+    src/ui/MidiImportDialog.cpp
+    src/ui/MidiImportDialog.h
     src/ui/Icons.h
     src/app/MainComponent.h)
 target_link_libraries(BeatbenchNative PRIVATE bb_engine bb_io bb_fonts bb_ui_logic bb_warnings)

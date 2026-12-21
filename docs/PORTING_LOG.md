@@ -406,8 +406,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Done:** sound search ported exactly (54 queries match the web, tools/make-search-fixtures.mjs);
     (4a) midi/MidiFile: parse, partsOf, guess, import (tools/make-midi-fixtures.mjs: song.mid and
     long.mid import identically to the web's midi.js).
-  - **Next step:** (4b) the MIDI import dialog (ui/MidiImportDialog: parts with use/destination,
-    options, the "what" line; Project menu + .mid drops: roll = channel mode, playlist = at), then (5) live MIDI input with
+  - **Done:** (4b) ui/MidiImportDialog (parts with tick, note lane, destination + label; options; the
+    "what" line from a dry run); Project > Import MIDI file; .mid drops (roll = channel mode, playlist =
+    at the bar); one undo step. --midi-selftest. Not done: the per-part Listen button (preview).
+  - **Next step:** (5) live MIDI input with
     per-device, per-channel routing, key splits, layers and multi-channel recording. Not done yet in
     the sampler: the smpRoot setting (detect the note when a sound is added), dragging My sounds items
     onto rack channels (double-click / menu work).
