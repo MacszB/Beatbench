@@ -21,6 +21,8 @@ public:
     explicit PianoRoll (model::ProjectState& state);
     std::function<void (const juce::var& channel, int pitch)> onAudition;
     std::function<void (const juce::String& hint)> onHint;
+    std::function<void (const juce::String& text)> onToast;
+    std::function<void()> onImportMidi; // roll.js: Import MIDI notes into this channel...
     // roll.js ph: the playhead where this pattern is playing (-1: hidden); follow keeps it in view
     void setPlayPos (bool playing, double songPos, bool follow);
     double playPos = -1;
@@ -55,12 +57,14 @@ private:
     int noteAt (juce::Point<int> p) const; // index in notes(), or -1
 
     void showTools();
-    void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn);
+    void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn, const juce::String& done = {});
     juce::TextButton toolsButton { "Tools" };
     bool isSelected (const juce::var& n) const;
     void pruneSelection();
     model::ProjectState& state;
-    juce::Array<juce::var> selection, clipboard; // note objects (shared with the project)
+    juce::Array<juce::var> selection; // note objects (shared with the project)
+    // B.CB.notes: copies, where they came from, the span a repeated paste moves on by, and how many times
+    struct NoteClip { juce::Array<juce::var> notes; juce::String ch, pat; double span = 0; int n = 0; } clipboard;
     bool boxSelecting = false, boxAdd = false;
     juce::Point<int> boxStart, boxEnd;
     std::vector<std::tuple<juce::var, double, int>> group; // selected notes' start and pitch when a move began

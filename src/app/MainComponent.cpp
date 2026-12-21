@@ -413,6 +413,16 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             previewSound (type, pitch + (js::truthy (js::get (ch, "tune")) ? static_cast<double> (js::get (ch, "tune")) : 0.0));
     };
     roll.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    roll.onToast = [this] (const juce::String& t) { toast.show (t); };
+    roll.onImportMidi = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Import MIDI notes into this channel", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.mid;*.midi;*.kar;*.rmi;*.smf");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+        {
+            if (fc.getResult().existsAsFile())
+                openMidi (fc.getResult(), true);
+        });
+    };
     rack.onAudition = [this] (const juce::var& ch)
     {
         // A.audition: hear the channel (not while playing, and only if "Play sounds while editing" is on)
@@ -735,7 +745,30 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const bool undone = self->state.undo();
             const auto report = "channel " + chId + ", pattern " + patId + ", front " + self->workspace.layout().front() + "\nbefore: " + before + "\nafter Ctrl+A, Up (handled "
                               + juce::String (a ? "yes" : "no") + "/" + juce::String (up ? "yes" : "no") + "): " + after + "\nafter undo (" + juce::String (undone ? "yes" : "no") + "): " + pitches() + "\nCtrl+Q handled " + juce::String (q ? "yes" : "no") + ", first note start after quantize: " + juce::String (s0) + "\n";
-            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll-selftest.txt").replaceWithText (report);
+            // the keys' messages (roll.js): duplicate with nothing selected, copy, paste twice (tiles forward),
+            // nudge left until the edge, delete
+            juce::StringArray said;
+            self->roll.onToast = [&said] (const juce::String& t) { said.add (t); };
+            auto& rl = self->roll;
+            const auto key = [&rl] (juce::juce_wchar c, bool ctrl) { rl.handleKey (juce::KeyPress (c, ctrl ? juce::ModifierKeys::commandModifier : juce::ModifierKeys(), c), c); };
+            const auto count = [self, chId, patId] { return js::get (js::get (js::get (model::pat (self->state.project(), patId), "data"), chId), "notes").size(); };
+            juce::String keys;
+            key ('d', true);
+            key ('b', true);
+            key ('a', true);
+            key ('c', true);
+            const int n0 = count();
+            key ('v', true);
+            const int n1 = count();
+            key ('v', true);
+            const int n2 = count();
+            keys << "notes " << n0 << ", after a paste " << n1 << ", after another " << n2 << "\n";
+            for (int i = 0; i < 70; ++i)
+                rl.handleKey (juce::KeyPress (juce::KeyPress::leftKey), 0);
+            rl.handleKey (juce::KeyPress (juce::KeyPress::deleteKey), 0);
+            keys << "after Delete: " << count() << " notes\nsaid: " << said.joinIntoString (" | ") << "\n";
+            const auto report2 = report + keys;
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll-selftest.txt").replaceWithText (report2);
             juce::JUCEApplicationBase::quit();
         });
     }
