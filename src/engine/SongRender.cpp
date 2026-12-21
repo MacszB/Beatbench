@@ -96,6 +96,46 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
             }
         }
     }
+    // vocal takes: each into its track's chain (or straight into the strip if it has none)
+    if (! clips.empty())
+    {
+        std::map<juce::String, std::array<float, dsp::quantum>> byChannel;
+        for (auto& c : clips)
+        {
+            auto& buf = byChannel.try_emplace (c.channelId).first->second;
+            const auto& x = c.take->raw;
+            const double f = std::min (.004, c.dur / 3), end = std::min (c.when + c.dur, c.stopAt + .03);
+            for (int i = 0; i < n; ++i)
+            {
+                const double t = t0 + i * dt;
+                if (t < c.when || t >= end)
+                    continue;
+                const double pos = (c.off + (t - c.when)) * c.take->sampleRate;
+                const auto k = static_cast<size_t> (pos);
+                if (k + 1 >= x.size())
+                    continue;
+                const double fr = pos - static_cast<double> (k), v = x[k] * (1 - fr) + x[k + 1] * fr;
+                double g = std::min (1.0, (t - c.when) / f) * std::min (1.0, (c.when + c.dur - t) / f);
+                if (t > c.stopAt)
+                    g *= std::exp (-(t - c.stopAt) / .004); // stopped: gone in a few ms
+                buf[static_cast<size_t> (i)] += static_cast<float> (v * std::max (0.0, g));
+            }
+        }
+        for (auto& [id, buf] : byChannel)
+        {
+            auto& strip = mixer.strip (id);
+            if (auto* vc = mixer.vocalChain (id))
+                vc->process (buf.data(), strip.input.l, strip.input.r, n);
+            else
+                for (int i = 0; i < n; ++i)
+                {
+                    strip.input.l[i] += buf[static_cast<size_t> (i)];
+                    strip.input.r[i] += buf[static_cast<size_t> (i)];
+                }
+        }
+        const double end = t0 + n * dt;
+        clips.erase (std::remove_if (clips.begin(), clips.end(), [end] (const ClipSrc& c) { return c.when + c.dur < end || c.stopAt + .03 < end; }), clips.end());
+    }
     float* o[] = { out[0] + offset, out[1] + offset };
     mixer.process (o, n);
 
@@ -209,6 +249,47 @@ int VoiceMixer::liveNotes() const noexcept
     for (auto& s : samplers)
         n += s.liveKey != 0 ? 1 : 0;
     return n;
+}
+
+void VoiceMixer::audioClip (const juce::var& k, double pos, double nextT, double sd)
+{
+    if (fresh && freshPos >= 0 && pos != freshPos)
+        fresh = false;
+    if (fresh && freshPos < 0)
+        freshPos = pos;
+    const double L = model::clipLen (S, k), ks = js::toNumber (k, "s");
+    if (pos + 1 <= ks || pos >= ks + L)
+        return;
+    const bool starts = ks >= pos && ks < pos + 1;
+    if (! starts && ! fresh)
+        return;
+    const auto take = model::take (S, js::get (k, "a"));
+    if (! js::truthy (take))
+        return;
+    const auto chId = js::get (take, "ch").toString();
+    if (! js::truthy (model::chan (S, chId)))
+        return;
+    const auto audio = takeAudio ? takeAudio (js::get (take, "id").toString()) : vocals::TakeStore::shared().find (js::get (take, "id").toString());
+    if (audio == nullptr || audio->raw.empty())
+        return;
+    const double off0 = js::isNullish (js::get (k, "off")) ? 0 : js::toNumber (k, "off");
+    const double off = off0 + (starts ? 0 : (pos - ks) * sd);
+    double dur = model::clipSec (S, k) - (off - off0);
+    if (dur <= .01 || off >= audio->seconds())
+        return;
+    const double when = std::max (starts ? nextT + (ks - pos) * sd : nextT, mixer.time());
+    dur = std::min (dur, audio->seconds() - off);
+    if (dur <= .005)
+        return;
+    clips.push_back ({ audio, chId, when, off, dur });
+}
+
+void VoiceMixer::stopClips (double at)
+{
+    for (auto& c : clips)
+        c.stopAt = std::min (c.stopAt, at);
+    fresh = true;
+    freshPos = -1;
 }
 
 void VoiceMixer::stopSamplers (double at)

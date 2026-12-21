@@ -265,8 +265,16 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
         s.hz.delayTime.setTargetAtTime (static_cast<float> (numOr0 (c, "wid") * .014), t, .02);
         if (! isPlaying)
             s.dk.setTargetAtTime (static_cast<float> (s.base()), t, .02);
-        // Vocal chains (vchain/vset) come with their phase.
+        if (get (c, "type").toString() == "vocal")
+        {
+            auto& v = vchains[get (c, "id").toString()];
+            if (v == nullptr)
+                v = std::make_unique<VocalChain> (sr, now);
+            v->set (get (get (c, "vox"), "fx"), t, vocalBypass);
+        }
     }
+    for (auto it = vchains.begin(); it != vchains.end();)
+        it = ids.count (it->first) == 0 ? vchains.erase (it) : std::next (it);
     ascSync (S, t);
 
     master.setTargetAtTime (static_cast<float> (toNumber (S, "master")), t, .015);
@@ -409,6 +417,12 @@ void Mixer::ascSync (const juce::var& S, double t)
         s.ascBand = mode;
     }
     ascLive = ascOn && ! want.empty();
+}
+
+VocalChain* Mixer::vocalChain (const juce::String& id) noexcept
+{
+    auto it = vchains.find (id);
+    return it == vchains.end() ? nullptr : it->second.get();
 }
 
 void Mixer::ascHit (double t, double v, bool fixed)

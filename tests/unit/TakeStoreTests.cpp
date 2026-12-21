@@ -42,3 +42,58 @@ TEST_CASE ("vocal takes are kept exactly and move as the web app packs them", "[
     dir.deleteRecursively();
     dir2.deleteRecursively();
 }
+
+#include "engine/SongRender.h"
+#include "model/JsValue.h"
+#include "model/Project.h"
+
+TEST_CASE ("a take in the song is heard through its vocal track", "[takes]")
+{
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("bb-takes-song", "");
+    auto& store = vocals::TakeStore::shared();
+    store.setFolder (dir);
+    // a 1 s tone as the take, starting at bar 2
+    std::vector<float> raw (44100);
+    for (size_t i = 0; i < raw.size(); ++i)
+        raw[i] = .3f * std::sin (static_cast<float> (i) * 2 * 3.14159265f * 220 / 44100);
+    REQUIRE (store.put ("tk1", raw, 44100));
+    auto S = model::blank (16, 120);
+    for (auto& c : *js::get (S, "channels").getArray())
+        js::set (c, "mute", true);
+    auto v = model::mkVocal ("Vox");
+    js::set (v, "rev", 0); // no reverb or delay tail after the clip
+    js::set (v, "dly", 0);
+    js::get (S, "channels").getArray()->add (v);
+    auto take = js::object();
+    js::set (take, "id", "tk1");
+    js::set (take, "ch", js::get (v, "id"));
+    js::set (take, "name", "Take 1");
+    js::set (take, "dur", 1.0);
+    js::set (take, "sr", 44100);
+    js::set (S, "takes", juce::Array<juce::var> { take });
+    auto k = js::object();
+    js::set (k, "a", "tk1");
+    js::set (k, "t", 0);
+    js::set (k, "s", 16);
+    js::get (S, "clips").getArray()->add (k);
+    js::set (S, "mode", "song");
+    engine::SongRenderOptions o;
+    o.sampleRate = 48000;
+    o.tail = false;
+    const auto r = engine::renderSong (S, o);
+    const auto rms = [&r] (double a, double b)
+    {
+        double s = 0;
+        const auto i0 = static_cast<size_t> (a * 48000), i1 = static_cast<size_t> (b * 48000);
+        for (size_t i = i0; i < i1; ++i)
+            s += r.left[i] * r.left[i];
+        return std::sqrt (s / static_cast<double> (i1 - i0));
+    };
+    // bar 2 starts at 2 s (120 BPM) plus the 20 ms lead
+    INFO ("before " << rms (.5, 1.9) << ", during " << rms (2.2, 2.8) << ", after " << rms (3.3, 3.9));
+    CHECK (rms (.5, 1.9) < 1e-4);
+    CHECK (rms (2.2, 2.8) > .02);
+    CHECK (rms (3.3, 3.9) < .01);
+    store.setFolder ({});
+    dir.deleteRecursively();
+}

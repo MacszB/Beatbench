@@ -2,6 +2,7 @@
 
 #include "dsp/Biquad.h"
 #include "dsp/Compressor.h"
+#include "engine/VocalChain.h"
 #include "dsp/Convolver.h"
 #include "dsp/JsRandom.h"
 #include "dsp/Primitives.h"
@@ -112,6 +113,9 @@ public:
     // the automatic sidechain (audio.js ascSync / ascHit)
     void ascHit (double t, double v, bool fixed);
     void setAscBypass (bool on); // held bypass: hear the mix without it
+    // a vocal track's live chain (audio.js vchain), made in sync; null for other channels
+    VocalChain* vocalChain (const juce::String& channelId) noexcept;
+    bool vocalBypass = false; // Hold for original
 
     // Renders numSamples into out[0], out[1] (replacing). Whole quanta keep the reverb
     // latency-free; process in multiples of 128.
@@ -153,6 +157,7 @@ private:
     std::vector<AscHit> ascHits;
     float ascCtl[quantum] {}, ascScratch[quantum] {};
     std::map<juce::String, std::vector<float>> ascMods;
+    std::map<juce::String, std::unique_ptr<VocalChain>> vchains;
 };
 
 // The curves audio.js builds (driveCurve, clipCurve).

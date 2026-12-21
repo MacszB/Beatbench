@@ -449,7 +449,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     (a) DONE (vocals/TakeStore, test; not yet wired into the app, .bbz or bundles): take audio (raw float, `pre` = room noise from the count-in) by take id, as
         16-bit WAVs in %APPDATA%\BeatbenchNative\takes; .bbz audio/takes/<id>.wav; bundles carry
         takes [{id, sr, raw: base64 i16, pre}] (vocals.js b64/unb64, vocBundle/loadBundle).
-    (b) the engine: audio clips of takes (Scheduler::audioClip -> VoiceMixer, audio.js ~1200
+    (b) DONE (engine/VocalChain = vchain/vset; VoiceMixer::audioClip/stopClips/markFresh with 4 ms
+        fades, takeAudio hook for processed takes; test) - was: the engine: audio clips of takes (Scheduler::audioClip -> VoiceMixer, audio.js ~1200
         playClips/srcs with offset/len/fades) into the vocal channel's chain: audio.js vchain/vset
         (lines 91-160: the live vocal chain on the strip, from ch.vox), and processed takes.
     (c) dsp/VocalDsp: port vdsp.js: rng, fft, biq/filtfilt, findHum, noiseProfile, denoise, clean,

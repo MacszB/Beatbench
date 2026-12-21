@@ -145,6 +145,8 @@ add_library(bb_engine STATIC
     src/engine/SongRender.h
     src/engine/LivePlayer.cpp
     src/engine/LivePlayer.h
+    src/engine/VocalChain.cpp
+    src/engine/VocalChain.h
     src/sampler/SampleStore.cpp
     src/sampler/SampleStore.h
     src/sampler/SamplerVoice.cpp

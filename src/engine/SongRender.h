@@ -4,6 +4,7 @@
 #include "engine/Scheduler.h"
 #include "engine/Voices.h"
 #include "sampler/SamplerVoice.h"
+#include "vocals/TakeStore.h"
 
 #include <functional>
 #include <vector>
@@ -52,6 +53,12 @@ public:
     void setDrive (const juce::String& id, double d) override { mixer.setDrive (id, d); }
     void duck (const juce::String& id, double t, double amount, double release) override { mixer.duck (id, t, amount, release); }
     void ascHit (double t, double v, bool fixed) override { mixer.ascHit (t, v, fixed); }
+    // audio.js audioClip / clipSrc: a stretch of a vocal take, with 4 ms fades, into its track's chain
+    void audioClip (const juce::var& clip, double pos, double nextT, double stepSeconds) override;
+    void markFresh() noexcept { fresh = true; freshPos = -1; } // after starting or seeking: clips under way start partway in
+    // where a take's audio comes from (the processed take when there is one); by default the take store
+    std::function<std::shared_ptr<const vocals::TakeAudio> (const juce::String& takeId)> takeAudio;
+    void stopClips (double at);
 
     // One quantum (n <= 128): buildVoices() makes the voices that start before its end (it
     // allocates: in the app it runs off the audio thread), playQuantum() plays every voice into
@@ -105,6 +112,15 @@ private:
         int engain = -1;    // (unused)
     };
     std::vector<SamplerActive> samplers;
+    struct ClipSrc
+    {
+        std::shared_ptr<const vocals::TakeAudio> take;
+        juce::String channelId;
+        double when, off, dur, stopAt = 1e300;
+    };
+    std::vector<ClipSrc> clips;
+    bool fresh = true;
+    double freshPos = -1;
     int played = 0;
 };
 } // namespace bb::engine

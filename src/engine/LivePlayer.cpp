@@ -138,6 +138,7 @@ void LivePlayer::renderOne()
                 for (auto& c : *channels)
                     if (auto* s = mixer->findStrip (js::get (c, "id").toString()))
                         s->dk.setTargetAtTime (static_cast<float> (s->base()), now, .02);
+            voices->markFresh();
             transport.start (*scheduler, now);
         }
         if (stopRequested)
@@ -146,6 +147,7 @@ void LivePlayer::renderOne()
             transport.stop();
             voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
             voices->stopSamplers (mixer->time()); // long samples stop (audio.js stopSmp)
+            voices->stopClips (mixer->time());
         }
     }
 
