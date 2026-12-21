@@ -137,3 +137,33 @@ TEST_CASE ("WindowLayout: windows snap to the playlist's track list", "[ui][wind
     L.end();
     CHECK (rack.x == 113);
 }
+
+TEST_CASE ("WindowLayout: windows hidden behind another give no snap stops", "[ui][windows]")
+{
+    WindowLayout L;
+    L.setWorkspaceSize (1400, 800);
+    L.innerEdges["list"] = 113;
+    auto& list = L.win ("list");
+    list = { 0, 0, 1400, 800 };
+    list.open = true;
+    list.z = 6;
+    auto& sc = L.win ("sc"); // open, but behind the playlist: out of sight
+    sc = { 82, 300, 900, 400 };
+    sc.open = true;
+    sc.z = 3;
+    auto& rack = L.win ("rack");
+    rack = { 400, 300, 600, 400 };
+    rack.open = true;
+    rack.z = 7;
+    L.close ("mix");
+    L.close ("roll");
+    L.beginDrag ("rack", 410, 310);
+    L.moveTo (410 - 400 + 86, 310, false); // left side to 86: near the hidden window's 82, no stop there
+    L.end();
+    CHECK (rack.x == 86);
+    sc.z = 8; // in front: its edge counts
+    L.beginDrag ("rack", 96, 310);
+    L.moveTo (96 - 1, 310, false); // 85: snaps to 82
+    L.end();
+    CHECK (rack.x == 82);
+}

@@ -288,9 +288,19 @@ juce::String WindowLayout::windowAt (double x, double y) const
 WindowLayout::Lines WindowLayout::snapLines (const juce::String& id) const
 {
     Lines l { { 0, W }, { 0, H } };
+    // a window covered completely by one in front of it (the playlist filling the workspace) is out of
+    // sight: its edges would be stops you can't see
+    const auto rect = [this] (const WinState& o) { return o.max ? juce::Rectangle<double> (0, 0, W, H) : juce::Rectangle<double> (o.x, o.y, o.w, o.h); };
+    const auto hidden = [&] (const juce::String& k, const WinState& o)
+    {
+        for (const auto& [j, q] : wins)
+            if (j != k && j != id && q.open && q.z > o.z && rect (q).expanded (.5).contains (rect (o).getIntersection ({ 0, 0, W, H })))
+                return true;
+        return false;
+    };
     for (const auto& [k, o] : wins)
     {
-        if (k == id || ! o.open)
+        if (k == id || ! o.open || hidden (k, o))
             continue;
         if (! o.max)
         {
