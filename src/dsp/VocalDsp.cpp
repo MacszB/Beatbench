@@ -455,4 +455,245 @@ std::vector<float> clean (const std::vector<float>& x, double sr, const std::vec
         return y;
     return denoise (y, sr, *prof, o);
 }
+
+Curve shiftCurve (const std::vector<float>& f0, double hop, const Tune& tune, const std::array<bool, 12>& mask, const ShiftFx& fx, const std::vector<Edit>& edits)
+{
+    const int n = static_cast<int> (f0.size());
+    const double NaN = std::numeric_limits<double>::quiet_NaN();
+    Curve C;
+    C.shift.assign (static_cast<size_t> (n), 0.0f);
+    C.target.assign (static_cast<size_t> (n), 0.0f);
+    C.note.assign (static_cast<size_t> (n), 0.0f);
+    C.center.assign (static_cast<size_t> (n), static_cast<float> (NaN));
+    const auto ok = [&mask] (double m) { return mask[static_cast<size_t> (((static_cast<long> (std::lround (m)) % 12) + 12) % 12)]; };
+    const auto near = [&] (double x)
+    {
+        const double r = std::round (x);
+        for (int k = 0; k <= 6; ++k)
+        {
+            if (ok (r + k) && ok (r - k))
+                return std::abs (r + k - x) < std::abs (r - k - x) ? r + k : r - k;
+            if (ok (r + k))
+                return r + k;
+            if (ok (r - k))
+                return r - k;
+        }
+        return r;
+    };
+    const bool tOn = tune.on;
+    const double amt = tOn ? tune.amt : 0, nv = tOn ? tune.natvib : 1, flex = tOn ? tune.flex : 0, z = .55 - .45 * flex;
+    // the sung pitch, and its centre (a +-90 ms average over the same note's frames)
+    std::vector<double> m (static_cast<size_t> (n), NaN), c (static_cast<size_t> (n), NaN);
+    for (int i = 0; i < n; ++i)
+        if (f0[static_cast<size_t> (i)] > 0)
+            m[static_cast<size_t> (i)] = 69 + 12 * std::log2 (f0[static_cast<size_t> (i)] / 440.0);
+    for (int i = 0; i < n; ++i)
+    {
+        if (std::isnan (m[static_cast<size_t> (i)]))
+            continue;
+        double s = 0;
+        int k = 0;
+        for (int j = std::max (0, i - 9); j <= std::min (n - 1, i + 9); ++j)
+            if (const double v = m[static_cast<size_t> (j)]; ! std::isnan (v) && std::abs (v - m[static_cast<size_t> (i)]) < 1.5)
+            {
+                s += v;
+                ++k;
+            }
+        c[static_cast<size_t> (i)] = s / k;
+    }
+    std::vector<double> ed (static_cast<size_t> (n), 0.0);
+    for (auto& e : edits)
+        for (int i = std::max (0, e.a); i <= std::min (n - 1, e.b); ++i)
+            ed[static_cast<size_t> (i)] += e.d;
+    // the robot sings one note: the allowed note nearest the middle of the take
+    std::vector<double> cs0;
+    for (auto v : c)
+        if (! std::isnan (v))
+            cs0.push_back (v);
+    std::sort (cs0.begin(), cs0.end());
+    const double robotNote = cs0.empty() ? 60 : near (cs0[cs0.size() >> 1]);
+    std::optional<double> prev;
+    double stable = 0, cs = 0, vibT = 0, edS = 0;
+    bool wasVoiced = false;
+    for (int i = 0; i < n; ++i)
+    {
+        const auto I = static_cast<size_t> (i);
+        if (std::isnan (m[I]))
+        {
+            cs *= .7;
+            prev.reset();
+            stable = 0;
+            wasVoiced = false;
+            vibT = 0;
+            C.target[I] = static_cast<float> (NaN);
+            C.note[I] = static_cast<float> (NaN);
+            C.shift[I] = static_cast<float> (fx.pitch + ed[I]);
+            continue;
+        }
+        const double mi = m[I], ci = c[I], d = mi - ci;
+        double sh = 0, tg;
+        if (tOn)
+        {
+            tg = near (ci);
+            if (prev && ok (*prev) && std::abs (ci - *prev) < .72)
+                tg = *prev; // a little stickiness so wobbles don't flip notes
+            stable = prev && tg == *prev ? stable + hop : 0;
+            prev = tg;
+            const double w = flex > 0 ? std::clamp (1 - (std::abs (tg - ci) - z) / .15, 0.0, 1.0) : 1;
+            const double tau = std::max (0.0, tune.speed) + tune.human * .3 * std::min (1.0, stable / .25);
+            const double corr = (tg - ci) * w, k = tau <= .001 ? 1 : 1 - std::exp (-hop / tau);
+            cs = wasVoiced ? cs + (corr - cs) * k : (tau <= .001 ? corr : corr * .35);
+            sh = (cs + (nv - 1) * d) * amt;
+            C.target[I] = static_cast<float> (tg + ed[I]);
+        }
+        else
+        {
+            tg = std::round (ci);
+            stable = prev && std::abs (ci - *prev) < .5 ? stable + hop : 0;
+            prev = tg;
+            C.target[I] = static_cast<float> (NaN);
+        }
+        edS = wasVoiced ? edS + (ed[I] - edS) * .6 : ed[I];
+        sh += edS;
+        C.note[I] = static_cast<float> ((fx.robot > .5 ? robotNote : tg) + ed[I]);
+        if (fx.robot != 0)
+            sh = sh * (1 - fx.robot) + (robotNote + ed[I] - mi) * fx.robot;
+        if (fx.vib != 0)
+        {
+            vibT += hop;
+            const double ramp = std::clamp ((stable - .12) / .2, 0.0, 1.0);
+            sh += std::sin (2 * pi * fx.vibRate * vibT) * .55 * fx.vib * ramp;
+        }
+        C.shift[I] = static_cast<float> (sh + fx.pitch);
+        wasVoiced = true;
+    }
+    for (int i = 0; i < n; ++i)
+        C.center[static_cast<size_t> (i)] = static_cast<float> (c[static_cast<size_t> (i)]);
+    return C;
+}
+
+std::vector<Segment> segments (const Curve& cv)
+{
+    std::vector<Segment> segs;
+    const auto& N = cv.note;
+    const int n = static_cast<int> (N.size());
+    int i = 0;
+    while (i < n)
+    {
+        const float v = N[static_cast<size_t> (i)];
+        if (std::isnan (v))
+        {
+            ++i;
+            continue;
+        }
+        int j = i;
+        while (j + 1 < n && N[static_cast<size_t> (j + 1)] == v)
+            ++j;
+        if (j - i >= 4)
+            segs.push_back ({ i, j, v });
+        i = j + 1;
+    }
+    return segs;
+}
+
+std::vector<float> psola (const std::vector<float>& x, double sr, const std::vector<float>& f0, double hop, const std::vector<float>& shift, double formant)
+{
+    const long N = static_cast<long> (x.size());
+    const double hopS = hop * sr;
+    const long nF = static_cast<long> (f0.size());
+    const double uvP = std::round (sr * .005);
+    if (nF == 0 || N == 0)
+        return x;
+    const auto f0At = [&] (double i) { return f0[static_cast<size_t> (std::clamp (static_cast<long> (std::floor (i / hopS)), 0L, nF - 1))]; };
+    const auto shAt = [&] (double i)
+    {
+        const double p = i / hopS;
+        const long f = std::clamp (static_cast<long> (std::floor (p)), 0L, nF - 1), g = std::min (nF - 1, f + 1);
+        const double u = p - static_cast<double> (f);
+        return shift[static_cast<size_t> (f)] * (1 - u) + shift[static_cast<size_t> (g)] * u;
+    };
+    // analysis marks: one per period where voiced (nudged onto waveform peaks), every 5 ms elsewhere
+    std::vector<long> marks;
+    std::vector<double> per;
+    std::vector<bool> voi;
+    double t = 0, lastV = -1e9;
+    while (t < N)
+    {
+        const double f = f0At (t);
+        if (f > 0)
+        {
+            const double P = sr / f;
+            long m = std::lround (t);
+            if (t - lastV > P * 1.5)
+            {
+                long best = m;
+                double bv = -1;
+                for (long j = m; j < std::min (N, static_cast<long> (m + P)); ++j)
+                    if (std::abs (x[static_cast<size_t> (j)]) > bv)
+                    {
+                        bv = std::abs (x[static_cast<size_t> (j)]);
+                        best = j;
+                    }
+                m = best;
+            }
+            else
+            {
+                long best = m;
+                double bv = -1;
+                const long r = std::lround (P * .2);
+                for (long j = std::max (0L, m - r); j <= std::min (N - 1, m + r); ++j)
+                    if (std::abs (x[static_cast<size_t> (j)]) > bv)
+                    {
+                        bv = std::abs (x[static_cast<size_t> (j)]);
+                        best = j;
+                    }
+                m = best;
+            }
+            marks.push_back (m);
+            per.push_back (P);
+            voi.push_back (true);
+            lastV = static_cast<double> (m);
+            t = static_cast<double> (m) + P;
+        }
+        else
+        {
+            marks.push_back (std::lround (t));
+            per.push_back (uvP);
+            voi.push_back (false);
+            t += uvP;
+        }
+    }
+    std::vector<float> y (x.size(), 0.0f), ws (x.size(), 0.0f);
+    double to = static_cast<double> (marks[0]);
+    size_t k = 0;
+    while (to < N)
+    {
+        while (k + 1 < marks.size() && std::abs (static_cast<double> (marks[k + 1]) - to) <= std::abs (static_cast<double> (marks[k]) - to))
+            ++k;
+        const long m = marks[k];
+        const double P = per[k];
+        const double ratio = voi[k] ? std::pow (2.0, shAt (to) / 12) : 1, Pout = P / ratio;
+        // a grain of two periods around the mark, read faster or slower to move the formants
+        const double H = std::max (P, Pout) / formant;
+        const long h = std::max (2L, std::lround (H));
+        for (long j = -h; j <= h; ++j)
+        {
+            const long o = std::lround (to) + j;
+            if (o < 0 || o >= N)
+                continue;
+            const double src = static_cast<double> (m) + static_cast<double> (j) * formant;
+            const auto a = static_cast<long> (std::floor (src));
+            if (a < 0 || a + 1 >= N)
+                continue;
+            const double w = .5 + .5 * std::cos (pi * static_cast<double> (j) / static_cast<double> (h + 1));
+            const double s = x[static_cast<size_t> (a)] + (x[static_cast<size_t> (a + 1)] - x[static_cast<size_t> (a)]) * (src - static_cast<double> (a));
+            y[static_cast<size_t> (o)] += static_cast<float> (s * w);
+            ws[static_cast<size_t> (o)] += static_cast<float> (w);
+        }
+        to += std::max (1.0, Pout);
+    }
+    for (size_t i = 0; i < y.size(); ++i)
+        y[i] = ws[i] > .05f ? y[i] / std::max (ws[i], .55f) : 0.0f;
+    return y;
+}
 } // namespace bb::dsp::vdsp

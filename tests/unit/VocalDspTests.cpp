@@ -50,3 +50,39 @@ TEST_CASE ("the FFT goes there and back", "[vdsp]")
         worst = std::max (worst, std::abs (re[i] - keep[i]));
     CHECK (worst < 1e-12);
 }
+
+#include "dsp/PitchTrack.h"
+
+TEST_CASE ("auto-tune pulls a flat note onto the scale and PSOLA moves the pitch", "[vdsp]")
+{
+    const double sr = 44100;
+    // A3 sung 40 cents flat for 1 s
+    const double f = 220 * std::pow (2.0, -40 / 1200.0);
+    std::vector<float> x (44100);
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const double ph = 2 * 3.14159265358979 * f * static_cast<double> (i) / sr;
+        x[i] = static_cast<float> (.4 * std::sin (ph) + .15 * std::sin (2 * ph) + .08 * std::sin (3 * ph));
+    }
+    const auto an = analyzePitch (x, sr);
+    std::array<bool, 12> chromatic;
+    chromatic.fill (true);
+    vdsp::Tune tune;
+    tune.speed = 0; // straight onto the note
+    const auto curve = vdsp::shiftCurve (an.f0, an.hop, tune, chromatic, {}, {});
+    // in the middle of the note the shift is about +40 cents, and the note is A3
+    const auto mid = curve.shift.size() / 2;
+    CHECK (std::abs (curve.shift[mid] - .4) < .08);
+    CHECK (std::lround (curve.note[mid]) == 57);
+    CHECK (vdsp::segments (curve).size() >= 1);
+    // PSOLA by that curve: the result is in tune
+    const auto y = vdsp::psola (x, sr, an.f0, an.hop, curve.shift);
+    const auto an2 = analyzePitch (y, sr);
+    std::vector<double> m;
+    for (auto v : an2.f0)
+        if (v > 0)
+            m.push_back (hzToMidi (v));
+    REQUIRE (m.size() > 20);
+    std::sort (m.begin(), m.end());
+    CHECK (std::abs (m[m.size() / 2] - 57) < .1);
+}

@@ -32,4 +32,16 @@ std::vector<float> denoise (const std::vector<float>& x, double sr, const NoiseP
 struct CleanInfo { double db = -120; juce::String src = "none"; double hum = 0; };
 // V.clean: DC, low cut, hum notches, then noise reduction with the take's own noise print
 std::vector<float> clean (const std::vector<float>& x, double sr, const std::vector<float>* pre, const CleanOptions& o, CleanInfo& info);
+
+// V.shiftCurve: semitones to shift each 10 ms frame (auto-tune, note edits, robot, vibrato, global pitch)
+struct Tune { bool on = true; double speed = .045, amt = 1, human = .3, flex = 0, natvib = .6; };
+struct ShiftFx { double pitch = 0, robot = 0, vib = 0, vibRate = 5.5; };
+struct Edit { int a = 0, b = 0; double d = 0; };
+struct Curve { std::vector<float> shift, target, note, center; };
+// f0: Hz per frame (0 unvoiced), hop seconds; mask: the 12 pitch classes allowed
+Curve shiftCurve (const std::vector<float>& f0, double hop, const Tune& tune, const std::array<bool, 12>& mask, const ShiftFx& fx, const std::vector<Edit>& edits);
+struct Segment { int a, b; double n; };
+std::vector<Segment> segments (const Curve& c); // V.segments
+// V.psola: pitch (a curve of semitones per frame) and formants (a ratio) shifted, TD-PSOLA
+std::vector<float> psola (const std::vector<float>& x, double sr, const std::vector<float>& f0, double hop, const std::vector<float>& shift, double formant = 1);
 } // namespace bb::dsp::vdsp
