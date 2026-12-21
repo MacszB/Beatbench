@@ -45,6 +45,8 @@ public:
 private:
     juce::Colour accentColour { 0xff5fd6bd };
 };
+// the rounded panel a group of controls sits on (Settings' cards), drawn around area
+void drawCard (juce::Graphics& g, juce::Rectangle<int> area);
 // an empty view's hint: a quiet pill near the top of area, saying how to start (it never takes clicks)
 void drawEmptyHint (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& text);
 } // namespace bb::ui

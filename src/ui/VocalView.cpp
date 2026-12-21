@@ -913,6 +913,11 @@ void VocalView::timerCallback()
 void VocalView::paint (juce::Graphics& g)
 {
     g.fillAll (colours::bg1);
+    // the tab's settings and the takes on cards, as in Settings
+    if (! panelView.getBounds().isEmpty())
+        drawCard (g, panelView.getBounds().expanded (8, 6));
+    if (! takesView.getBounds().isEmpty())
+        drawCard (g, takesView.getBounds().expanded (6, 6));
     const auto ch = track();
     g.setColour (colours::dim);
     g.setFont (font (Face::interRegular, 12));

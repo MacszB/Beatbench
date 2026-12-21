@@ -237,9 +237,10 @@ public:
                 y += 28;
             }
             buttons[i]->setBounds (x, y, widths[i], 24);
-            x += widths[i] + 6;
+            x += widths[i] + gap;
         }
     }
+    int gap = 6; // between buttons (1: one group of options, joined)
     int neededHeight (int width) const
     {
         int x = 0, rows = 1;
@@ -250,7 +251,7 @@ public:
                 x = 0;
                 ++rows;
             }
-            x += w + 6;
+            x += w + gap;
         }
         return rows * 28 + 4;
     }
@@ -335,6 +336,7 @@ public:
     void setSeg (std::vector<ButtonsRow::B> bs)
     {
         seg = std::make_unique<ButtonsRow> (std::move (bs), 28);
+        seg->gap = 1; // (options: one joined control, as in Settings)
         addAndMakeVisible (*seg);
     }
     int heightFor (int w) const
@@ -365,8 +367,8 @@ public:
         {
             int w = 0;
             for (auto x : seg->widths)
-                w += x + 6;
-            seg->setBounds (getWidth() - 11 - w + 6, 8, w, 28);
+                w += x + seg->gap;
+            seg->setBounds (getWidth() - 11 - w + seg->gap, 8, w, 28);
         }
         int y = 38;
         for (auto& r : rows)

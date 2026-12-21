@@ -80,29 +80,65 @@ juce::Typeface::Ptr BeatbenchLookAndFeel::getTypefaceForFont (const juce::Font& 
 
 void BeatbenchLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool highlighted, bool down)
 {
-    // gradient #3a414e -> #323844, border #485060, radius 6 (style.css buttons)
+    // buttons side by side (same row, at most 2 px apart) read as one group, as the settings' option
+    // controls: the sides they share are square, the group's ends round
+    bool joinL = false, joinR = false;
+    if (auto* parent = b.getParentComponent(); parent != nullptr && dynamic_cast<juce::TextButton*> (&b) != nullptr)
+    {
+        const auto m = b.getBounds();
+        for (auto* c : parent->getChildren())
+            if (c != &b && c->isVisible() && dynamic_cast<juce::TextButton*> (c) != nullptr)
+            {
+                const auto o = c->getBounds();
+                if (o.getY() != m.getY() || o.getHeight() != m.getHeight())
+                    continue;
+                joinL = joinL || (o.getRight() <= m.getX() && m.getX() - o.getRight() <= 2);
+                joinR = joinR || (o.getX() >= m.getRight() && o.getX() - m.getRight() <= 2);
+            }
+    }
     const auto r = b.getLocalBounds().toFloat().reduced (0.5f);
-    auto top = colours::buttonTop, bottom = colours::buttonBottom;
-    if (b.getToggleState())
+    const float cr = 7.0f;
+    juce::Path shape;
+    shape.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), r.getHeight(), cr, cr, ! joinL, ! joinR, ! joinL, ! joinR);
+    const bool on = b.getToggleState();
+    if (on)
     {
-        top = mix (accentColour, 30, top);
-        bottom = mix (accentColour, 30, bottom);
+        // chosen: the accent's tint and outline (the settings' look)
+        g.setColour (mix (accentColour, 24, colours::bg1));
+        g.fillPath (shape);
+        if (highlighted && ! down)
+        {
+            g.setColour (juce::Colours::white.withAlpha (.05f));
+            g.fillPath (shape);
+        }
+        g.setColour (accentColour.withAlpha (.65f));
+        g.strokePath (shape, juce::PathStrokeType (1.0f));
     }
-    if (highlighted && ! down)
+    else
     {
-        top = top.brighter (0.08f);
-        bottom = bottom.brighter (0.08f);
+        // a soft raised face: a light top edge, a flat fill, a quiet border
+        auto top = colours::buttonTop, bottom = colours::buttonBottom;
+        if (highlighted && ! down)
+        {
+            top = top.brighter (0.1f);
+            bottom = bottom.brighter (0.1f);
+        }
+        if (down)
+            std::swap (top, bottom);
+        g.setGradientFill (juce::ColourGradient (top, 0, r.getY(), bottom, 0, r.getBottom(), false));
+        g.fillPath (shape);
+        g.setColour (colours::buttonBorder.withAlpha (highlighted ? 1.0f : .8f));
+        g.strokePath (shape, juce::PathStrokeType (1.0f));
+        if (! down)
+        {
+            g.setColour (juce::Colours::white.withAlpha (.05f));
+            g.drawHorizontalLine (static_cast<int> (r.getY()) + 1, r.getX() + (joinL ? 0.0f : cr), r.getRight() - (joinR ? 0.0f : cr));
+        }
     }
-    if (down)
-        std::swap (top, bottom);
-    g.setGradientFill (juce::ColourGradient (top, 0, r.getY(), bottom, 0, r.getBottom(), false));
-    g.fillRoundedRectangle (r, 6.0f);
-    g.setColour (b.getToggleState() ? mix (accentColour, 60, colours::buttonBorder) : colours::buttonBorder);
-    g.drawRoundedRectangle (r, 6.0f, 1.0f);
     if (! b.isEnabled())
     {
         g.setColour (colours::bg0.withAlpha (0.45f));
-        g.fillRoundedRectangle (r, 6.0f);
+        g.fillPath (shape);
     }
 }
 
@@ -228,5 +264,13 @@ void drawEmptyHint (juce::Graphics& g, juce::Rectangle<int> area, const juce::St
     g.setColour (juce::Colour (0xffb8c0cc));
     g.setFont (f);
     g.drawFittedText (text, pill.toNearestInt().reduced (14, 0), juce::Justification::centred, 1, 1.0f);
+}
+void drawCard (juce::Graphics& g, juce::Rectangle<int> area)
+{
+    const auto r = area.toFloat();
+    g.setColour (colours::bg2.withAlpha (.55f));
+    g.fillRoundedRectangle (r, 10);
+    g.setColour (colours::line.withAlpha (.7f));
+    g.drawRoundedRectangle (r.reduced (.5f), 10, 1);
 }
 } // namespace bb::ui

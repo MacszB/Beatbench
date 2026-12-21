@@ -597,7 +597,7 @@ void SidechainView::rebuildSide()
             b->onClick = f;
             side.addAndMakeVisible (*b);
             sideItems.push_back (std::move (b));
-            x += w + 4;
+            x += w + 1; // (one group: the buttons join)
         }
         y += h + 6;
     };
@@ -837,6 +837,8 @@ void SidechainView::rebuildSide()
 void SidechainView::paint (juce::Graphics& g)
 {
     g.fillAll (colours::bg1);
+    if (! sideView.getBounds().isEmpty())
+        drawCard (g, sideView.getBounds().expanded (8, 6)); // the side panel on a card, as in Settings
     g.setColour (colours::dim);
     g.setFont (font (Face::interRegular, 12));
     const auto a = asc();
