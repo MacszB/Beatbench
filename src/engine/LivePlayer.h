@@ -70,6 +70,9 @@ public:
     // The sidechain's Preview (a kick and a held chord through the current settings), while stopped;
     // playing stops it. Any thread.
     void setAscPreview (bool on) noexcept { previewWant = on; }
+    // VST3 instruments (Phase 9): the channels' plug-ins, made and prepared by the app. Message thread;
+    // the app keeps them alive (and destroys them on the message thread) after replacing the map.
+    void setPlugins (std::shared_ptr<const PluginVoices> p);
     bool ascPreviewing() const noexcept { return previewOn.load(); }
     // Where the sidechain's dip is as heard now (the preview's or the song's), for the curve's playhead
     // and the gain-reduction bars: phase 0..1 of the latest dip and its level; step: the preview's
@@ -105,6 +108,9 @@ private:
     std::unique_ptr<VoiceMixer> voices;
     Transport transport;
     AscPreview preview;
+    std::mutex pluginLock;
+    std::shared_ptr<const PluginVoices> pendingPlugins;
+    bool pluginsChanged = false;
 
     // the ring buffer (render thread writes, audio thread reads)
     juce::AbstractFifo fifo { 1 };

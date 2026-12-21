@@ -215,6 +215,17 @@ private:
     juce::String pluginScanStatus;
     void scanPlugins (bool full);
     juce::StringArray pluginFolders() const;
+    // the channels' VST3 instruments: made on the message thread, kept in step with the project
+    juce::VST3PluginFormat vst3;
+    engine::PluginVoices pluginVoices;                      // channel id -> its instance
+    std::map<juce::String, juce::String> pluginKeyOf;       // channel id -> what it was made from
+    std::vector<std::pair<double, std::shared_ptr<engine::PluginVoice>>> retiredPlugins; // freed here later
+    double pluginRate = 0;
+    void syncPlugins();
+    void syncPluginStates();                                // each plug-in's state into the project (before saving)
+    void addPluginChannel (const juce::String& pluginId);
+    void showPluginWindow (const juce::String& channelId);
+    std::map<juce::String, std::unique_ptr<juce::DocumentWindow>> pluginWindows;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;
     std::atomic<int> partListen { 0 }; // the import window's Listen: which render is current

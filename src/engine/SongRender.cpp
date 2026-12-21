@@ -39,6 +39,15 @@ void VoiceMixer::buildVoices (int n)
         const auto ch = model::chan (S, note.channelId);
         if (! js::truthy (ch))
             continue;
+        if (js::get (ch, "type").toString() == "vst3")
+        {
+            if (auto* pv = pluginOf (note.channelId))
+            {
+                pv->note (note.time, note.pitch ? juce::roundToInt (*note.pitch) : 60, note.duration, note.velocity, note.bend);
+                ++played;
+            }
+            continue;
+        }
         if (js::get (ch, "type").toString() == "sampler")
         {
             auto sn = sampler::makeNote (ch, note.time, note.pitch, note.duration, note.velocity, note.bend, note.tone, now, cx.sampleRate, cx.bpm);
@@ -134,6 +143,11 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
             a.strip->input.r[i] += mono[i];
         }
     }
+    // VST3 instruments: each plays its MIDI for this quantum into its strip
+    if (plugins != nullptr)
+        for (auto& [id, pv] : *plugins)
+            if (auto* st = mixer.findStrip (id))
+                pv->process (t0, mixer.sampleRate(), st->input.l, st->input.r, n);
     // sampler notes: one graph feeds both sides, or two feed one side each
     for (auto& s : samplers)
     {
@@ -240,6 +254,15 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
     const auto id = js::get (ch, "id").toString();
     if (type == "vocal" || id.isEmpty())
         return;
+    if (type == "vst3")
+    {
+        if (auto* pv = pluginOf (id))
+        {
+            pv->liveNoteOn (now, note, vel, key);
+            ++played;
+        }
+        return;
+    }
     if (type == "sampler")
     {
         const auto smp = js::get (ch, "smp");
@@ -288,6 +311,10 @@ void VoiceMixer::liveBend (juce::uint32 key, double cents)
 {
     if (key == 0)
         return;
+    if (plugins != nullptr)
+        for (auto& [id, pv] : *plugins)
+            if (pv->holds (key))
+                pv->liveBend (mixer.time(), cents);
     for (auto& a : active)
         if (a.bendKey == key)
             a.voice->setLiveBend (cents);
@@ -301,6 +328,9 @@ void VoiceMixer::liveOff (juce::uint32 key, double at)
 {
     if (key == 0)
         return;
+    if (plugins != nullptr)
+        for (auto& [id, pv] : *plugins)
+            pv->liveNoteOff (at, key);
     for (auto& a : active)
         if (a.liveKey == key && a.releaseAt > at)
         {
@@ -330,8 +360,24 @@ void VoiceMixer::liveOff (juce::uint32 key, double at)
         }
 }
 
+PluginVoice* VoiceMixer::pluginOf (const juce::String& id) const
+{
+    if (plugins == nullptr)
+        return nullptr;
+    auto it = plugins->find (id);
+    return it != plugins->end() ? it->second.get() : nullptr;
+}
+
+void VoiceMixer::stopPlugins (double at)
+{
+    if (plugins != nullptr)
+        for (auto& [id, pv] : *plugins)
+            pv->allNotesOff (at);
+}
+
 void VoiceMixer::livePanic (double at)
 {
+    stopPlugins (at);
     for (auto& a : active)
         if (a.liveKey != 0)
             liveOff (a.liveKey, at);

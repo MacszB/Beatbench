@@ -113,6 +113,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     state.onChange = [this]
     {
+        syncPlugins();
         if (vocalRecording)
             updateMonitorFx(); // the track's voice may have changed
         // the samples this project plays, loaded here so the render thread never reads the disk
@@ -283,6 +284,22 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     samplerView.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
     samplerView.onDropSound = [this] (const juce::String& snd, const juce::String& chId) { bounceSoundInto (snd, chId); };
     rack.onDropLib = [this] (const juce::StringArray& ids, const juce::String& chId) { dropLibItems (ids, chId); };
+    rack.onShowPlugin = [this] (const juce::String& chId) { showPluginWindow (chId); };
+    rack.extendAddMenu = [this] (juce::PopupMenu& m)
+    {
+        // the VST3 instruments found (Settings > Plug-ins scans for them)
+        juce::PopupMenu sub;
+        auto ins = pluginCatalog->instruments();
+        std::sort (ins.begin(), ins.end(), [] (const auto& a, const auto& b) { return a.name.compareIgnoreCase (b.name) < 0; });
+        for (auto& d : ins)
+            sub.addItem (d.name + (d.manufacturerName.isNotEmpty() ? "  (" + d.manufacturerName + ")" : juce::String()),
+                         [this, id = d.createIdentifierString()] { addPluginChannel (id); });
+        if (! ins.empty())
+            sub.addSeparator();
+        sub.addItem (ins.empty() ? "Scan for plug-ins..." : "Plug-in settings...", [this] { settingsPanel.showSection ("plug"); settingsPanel.setVisible (true); settingsPanel.toFront (true); });
+        m.addSeparator();
+        m.addSubMenu ("Plug-ins", sub);
+    };
     samplerView.onToast = [this] (const juce::String& m, std::function<void()> undoIt) { toast.show (m, undoIt != nullptr ? std::move (undoIt) : std::function<void()> ([this] { undo (false); })); };
     samplerView.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     samplerView.onOpenRoll = [this] { if (! workspace.layout().win ("roll").open) workspace.toggle ("roll"); };
@@ -1100,6 +1117,80 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --vst3-selftest <folder>: the test synth from the folder (scanned into the self-test's
+    // own catalogue) added as a channel, notes put in the current pattern and played; its window opened
+    // and pictured; its state saved into the project. Report: %TEMP%\beatbench-vst3-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--vst3-selftest"))
+    {
+        const auto cmd = juce::JUCEApplicationBase::getCommandLineParameterArray();
+        const auto folder = cmd[cmd.indexOf ("--vst3-selftest") + 1];
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self, folder]
+        {
+            if (self == nullptr)
+                return;
+            const auto helper = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("bb-plugin-scan.exe");
+            self->pluginCatalog->rescan (helper, juce::StringArray (folder), true);
+            auto rep = std::make_shared<juce::String>();
+            juce::String synthId;
+            for (auto& d : self->pluginCatalog->instruments())
+                if (d.name == "BB Test Synth")
+                    synthId = d.createIdentifierString();
+            *rep << "catalogue: " << self->pluginCatalog->list().getNumTypes() << " plug-ins; the synth " << (synthId.isNotEmpty() ? "found" : "MISSING") << "\n";
+            // only the plug-in is heard
+            self->edit ([] (juce::var& S)
+            {
+                for (auto& c : *js::get (S, "channels").getArray())
+                    js::set (c, "mute", true);
+                js::set (S, "mode", "pattern");
+            });
+            self->addPluginChannel (synthId);
+            const auto chId = js::get (self->state.project(), "sel").toString();
+            *rep << "channel: " << js::get (model::chan (self->state.project(), chId), "type").toString() << " " << js::get (model::chan (self->state.project(), chId), "name").toString()
+                 << ", instance " << (self->pluginVoices.count (chId) != 0 ? "made" : "MISSING") << "\n";
+            self->edit ([chId] (juce::var& S)
+            {
+                auto cell = model::cell (model::curPat (S), chId);
+                juce::Array<juce::var> notes;
+                for (int i = 0; i < 4; ++i)
+                    notes.add (js::obj ({ { "p", 60 + i * 4 }, { "s", i * 4.0 }, { "l", 3.0 }, { "v", .8 } }));
+                js::set (cell, "notes", notes);
+            });
+            self->selfTestPeak = 0;
+            if (! self->live.isPlaying())
+                self->togglePlay();
+            juce::Timer::callAfterDelay (1500, [self, rep, chId]
+            {
+                if (self == nullptr)
+                    return;
+                *rep << "peak while playing: " << juce::String (self->selfTestPeak, 3) << "\n";
+                self->togglePlay();
+                // its window, and its state into the project
+                self->showPluginWindow (chId);
+                if (auto w = self->pluginWindows.find (chId); w != self->pluginWindows.end())
+                {
+                    juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-window.png"));
+                    out.setPosition (0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream (w->second->createComponentSnapshot (w->second->getLocalBounds()), out);
+                    *rep << "window: " << w->second->getWidth() << " x " << w->second->getHeight() << "\n";
+                }
+                if (auto pv = self->pluginVoices.find (chId); pv != self->pluginVoices.end())
+                    if (auto* p = pv->second->instance().getParameters()[0])
+                        p->setValueNotifyingHost (.75f); // Level 1.5 of 0..2
+                self->syncPluginStates();
+                *rep << "state in the project: " << js::get (js::get (model::chan (self->state.project(), chId), "plug"), "state").toString().length() << " characters\n";
+                // made again from the project (as when it is opened): the state comes back
+                self->pluginKeyOf.clear(); // (the old instance is retired and freed here later, as when a channel goes)
+                self->syncPlugins();
+                if (auto pv = self->pluginVoices.find (chId); pv != self->pluginVoices.end())
+                    *rep << "made again, Level: " << pv->second->instance().getParameters()[0]->getCurrentValueAsText() << " (set to 1.5)\n";
+                self->pluginWindows.clear();
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-selftest.txt").replaceWithText (*rep);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     // Beatbench.exe --plugins-selftest <folder>: the VST3 plug-ins in the folder scanned into the self-test's own
     // catalogue (your settings and catalogue are untouched); Settings > Plug-ins pictured to
     // %TEMP%\beatbench-plugins-selftest.png, the report in beatbench-plugins-selftest.txt
@@ -1789,6 +1880,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    pluginWindows.clear(); // plug-in editors go before their plug-ins
     partListenAlive->store (-1); // a part preview still rendering stops
     juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);
     closeMic();
@@ -2031,6 +2123,13 @@ void MainComponent::updateMic()
 void MainComponent::timerCallback()
 {
     updateMic();
+    {
+        // plug-ins the renderer has let go of are freed here, on the message thread
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        retiredPlugins.erase (std::remove_if (retiredPlugins.begin(), retiredPlugins.end(), [nowMs] (const auto& r) { return r.first < nowMs; }), retiredPlugins.end());
+        if (! pluginVoices.empty() && engine.getSampleRate() > 0 && engine.getSampleRate() != pluginRate)
+            syncPlugins(); // a new sample rate: the plug-ins are made again for it
+    }
     // the recording: emptied often, so takes can be as long as you like
     if (vocalRecording)
         engine.takeRecorded (vrec.counting ? vrec.pre : vrec.raw, vrec.counting ? vrec.pre2 : vrec.raw2);
@@ -3127,6 +3226,7 @@ juce::StringArray projectSids (const juce::var& S)
 
 void MainComponent::autosaveNow()
 {
+    syncPluginStates();
     autosaveDue = 0;
     platform::getAppDataFile ("autosave.json").replaceWithText (model::projectToJson (state.project()));
 }
@@ -3187,6 +3287,7 @@ void MainComponent::openProject (const juce::File& f)
 
 void MainComponent::saveProject (bool askForFile)
 {
+    syncPluginStates();
     const auto write = [this] (juce::File f)
     {
         f = f.withFileExtension ("bbz");
@@ -3817,6 +3918,143 @@ void MainComponent::updateMonitorFx()
     engine.setMonitorFx (std::make_shared<AudioEngine::MonitorFx> (std::max (8000.0, engine.getSampleRate()), js::get (js::get (ch, "vox"), "fx"),
                                                                    js::isNullish (js::get (ch, "vol")) ? .85 : js::toNumber (js::get (ch, "vol")),
                                                                    js::toNumber (js::get (ch, "pan"))));
+}
+
+void MainComponent::syncPlugins()
+{
+    // every vst3 channel gets its instance (made from the catalogue entry, its saved state restored);
+    // instances of channels that went away are retired (freed here, a little later)
+    const double sr = engine.getSampleRate() > 0 ? engine.getSampleRate() : 48000;
+    const bool rateChanged = sr != pluginRate;
+    pluginRate = sr;
+    engine::PluginVoices next;
+    std::map<juce::String, juce::String> keys;
+    bool changed = rateChanged;
+    if (auto* chans = js::get (state.project(), "channels").getArray())
+        for (auto& c : *chans)
+        {
+            if (js::get (c, "type").toString() != "vst3")
+                continue;
+            const auto id = js::get (c, "id").toString();
+            const auto plug = js::get (c, "plug");
+            const auto key = js::get (plug, "id").toString();
+            keys[id] = key;
+            if (! rateChanged && pluginKeyOf.count (id) != 0 && pluginKeyOf[id] == key && pluginVoices.count (id) != 0)
+            {
+                next[id] = pluginVoices[id];
+                continue;
+            }
+            changed = true;
+            const auto desc = pluginCatalog->find (key);
+            if (! desc)
+                continue; // not on this computer: the channel keeps its state and stays silent
+            juce::String err;
+            auto inst = vst3.createInstanceFromDescription (*desc, sr, 128, err);
+            if (inst == nullptr)
+            {
+                toast.show (js::get (c, "name").toString() + ": the plug-in could not be loaded (" + err + ")");
+                continue;
+            }
+            juce::MemoryBlock mb;
+            if (const auto st = js::get (plug, "state").toString(); st.isNotEmpty() && mb.fromBase64Encoding (st))
+                inst->setStateInformation (mb.getData(), static_cast<int> (mb.getSize()));
+            inst->enableAllBuses();
+            inst->setRateAndBufferSizeDetails (sr, 128);
+            inst->prepareToPlay (sr, 128);
+            next[id] = std::make_shared<engine::PluginVoice> (std::move (inst));
+        }
+    for (auto& [id, pv] : pluginVoices)
+        if (next.count (id) == 0 || next[id] != pv)
+        {
+            changed = true;
+            pluginWindows.erase (id);
+            retiredPlugins.emplace_back (juce::Time::getMillisecondCounterHiRes() + 2000, pv);
+        }
+    if (! changed)
+        return;
+    pluginVoices = next;
+    pluginKeyOf = keys;
+    live.setPlugins (std::make_shared<const engine::PluginVoices> (pluginVoices));
+}
+
+void MainComponent::syncPluginStates()
+{
+    for (auto& [id, pv] : pluginVoices)
+    {
+        auto plug = js::get (model::chan (state.project(), id), "plug");
+        if (! plug.isObject())
+            continue;
+        juce::MemoryBlock mb;
+        pv->instance().getStateInformation (mb);
+        js::set (plug, "state", mb.toBase64Encoding());
+    }
+}
+
+void MainComponent::addPluginChannel (const juce::String& pluginId)
+{
+    const auto desc = pluginCatalog->find (pluginId);
+    if (! desc)
+        return;
+    juce::String id;
+    edit ([&] (juce::var& S)
+    {
+        auto c = model::mkSampler ({}, desc->name.substring (0, 40));
+        if (auto* o = c.getDynamicObject())
+            o->removeProperty ("smp");
+        js::set (c, "type", "vst3");
+        js::set (c, "color", sampler::sampleColour (desc->name));
+        js::set (c, "plug", js::obj ({ { "id", pluginId }, { "name", desc->name }, { "vendor", desc->manufacturerName }, { "state", "" } }));
+        js::get (S, "channels").getArray()->add (c);
+        id = js::get (c, "id").toString();
+        js::set (S, "sel", id);
+    });
+    if (! workspace.layout().win ("rack").open)
+        workspace.toggle ("rack");
+    toast.show (desc->name + " added" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "play it from the piano roll or a MIDI keyboard", [this] { undo (false); });
+}
+
+void MainComponent::showPluginWindow (const juce::String& chId)
+{
+    // the plug-in's own editor, in a window of its own (closing it keeps its state in the project)
+    auto it = pluginVoices.find (chId);
+    if (it == pluginVoices.end())
+    {
+        toast.show ("That plug-in isn't on this computer (or couldn't be loaded): scan for plug-ins in Settings > Plug-ins.");
+        return;
+    }
+    if (auto w = pluginWindows.find (chId); w != pluginWindows.end())
+    {
+        w->second->toFront (true);
+        return;
+    }
+    auto* ed = it->second->instance().createEditorAndMakeActive();
+    if (ed == nullptr)
+    {
+        toast.show ("This plug-in has no window of its own");
+        return;
+    }
+    struct Win final : juce::DocumentWindow
+    {
+        Win (const juce::String& name, std::function<void()> closed)
+            : DocumentWindow (name, juce::Colour (0xff1b1f26), DocumentWindow::closeButton), onClosed (std::move (closed)) {}
+        void closeButtonPressed() override { onClosed(); }
+        std::function<void()> onClosed;
+    };
+    auto w = std::make_unique<Win> (js::get (model::chan (state.project(), chId), "name").toString(), [this, chId]
+    {
+        juce::MessageManager::callAsync ([this, chId]
+        {
+            syncPluginStates();
+            pluginWindows.erase (chId);
+        });
+    });
+    w->setUsingNativeTitleBar (true);
+    w->setContentOwned (ed, true);
+    w->setResizable (ed->isResizable(), false);
+    w->setAlwaysOnTop (true);
+    w->centreWithSize (w->getWidth(), w->getHeight());
+    w->setVisible (true);
+    pluginWindows[chId] = std::move (w);
 }
 
 juce::StringArray MainComponent::pluginFolders() const

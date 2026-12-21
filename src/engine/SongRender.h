@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/PluginVoice.h"
 #include "engine/Mixer.h"
 #include "engine/Scheduler.h"
 #include "engine/Voices.h"
@@ -52,6 +53,8 @@ public:
     VoiceMixer (Mixer& mixer, VoiceContext& context, const model::SoundCatalog& sounds);
 
     void setProject (const juce::var& project) { S = project; }
+    // VST3 instruments on channels (Phase 9): their notes go to them as MIDI, and they play into their strips
+    void setPlugins (std::shared_ptr<const PluginVoices> p) { plugins = std::move (p); }
 
     // ScheduleTarget: params, drives and ducks go to the mixer; notes are kept in time order.
     void trigger (const NoteTrigger& note) override;
@@ -93,6 +96,7 @@ public:
     void liveOn (const juce::var& channel, int note, double velocity, juce::uint32 key, double now);
     void liveOff (juce::uint32 key, double at);
     void livePanic (double at); // every live note off at once
+    void stopPlugins (double at); // Stop: plug-in instruments let go of their notes
     void liveBend (juce::uint32 key, double cents); // pitch bend on a live note (also while it releases)
     int liveNotes() const noexcept;
 
@@ -109,6 +113,8 @@ private:
     VoiceContext& cx;
     const model::SoundCatalog& sounds;
     juce::var S;
+    std::shared_ptr<const PluginVoices> plugins;
+    PluginVoice* pluginOf (const juce::String& channelId) const;
     std::vector<NoteTrigger> pending; // sorted by time once scheduling is done
     size_t next = 0;
     bool sorted = false;

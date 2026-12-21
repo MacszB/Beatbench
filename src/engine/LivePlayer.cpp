@@ -35,6 +35,10 @@ void LivePlayer::prepare (double sampleRate)
     preview = AscPreview();
     preview.prepare (sr);
     {
+        const std::scoped_lock g (pluginLock);
+        pluginsChanged = true; // the new voices get the plug-ins too
+    }
+    {
         const std::scoped_lock guard (lock);
         projectChanged = ! js::isNullish (project) && project.isObject();
         pendingProject = project;
@@ -56,6 +60,13 @@ void LivePlayer::setProject (const juce::var& p)
     project = p;
     pendingProject = js::deepCopy (p); // the render thread gets its own copy
     projectChanged = true;
+}
+
+void LivePlayer::setPlugins (std::shared_ptr<const PluginVoices> p)
+{
+    const std::scoped_lock g (pluginLock);
+    pendingPlugins = std::move (p);
+    pluginsChanged = true;
 }
 
 void LivePlayer::play()
@@ -155,6 +166,7 @@ void LivePlayer::renderOne()
             transport.stop();
             voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
             voices->stopSamplers (mixer->time()); // long samples stop (audio.js stopSmp)
+            voices->stopPlugins (mixer->time());  // plug-in instruments let go
             voices->stopClips (mixer->time());
         }
     }
@@ -199,6 +211,15 @@ void LivePlayer::renderOne()
         transport.tick (*scheduler, now, qEnd - now + 0.005, *voices);
     }
 
+    {
+        // the channels' plug-ins, when the app made new ones
+        const std::scoped_lock g (pluginLock);
+        if (pluginsChanged)
+        {
+            voices->setPlugins (pendingPlugins);
+            pluginsChanged = false;
+        }
+    }
     // the sidechain preview: while stopped and asked for, into the master bus
     {
         const bool want = previewWant.load() && ! transport.isPlaying();

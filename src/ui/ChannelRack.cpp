@@ -554,6 +554,8 @@ void ChannelRack::channelMenu (int r)
     const auto type = js::get (ch, "type").toString();
     if (type == "sampler")
         m.addItem ("Open in the sampler", [this, id] { if (onOpenSampler) onOpenSampler (id); });
+    else if (type == "vst3")
+        m.addItem ("Show the plug-in's window", [this, id] { if (onShowPlugin) onShowPlugin (id); });
     else if (type != "vocal")
         m.addItem ("Sample this sound", [this, id] { if (onSampleChannel) onSampleChannel (id); });
     const auto& cat = model::SoundCatalog::builtIn();
@@ -805,6 +807,8 @@ void ChannelRack::addChannelMenu()
             });
         menu.addSubMenu (c.name, sub);
     }
+    if (extendAddMenu)
+        extendAddMenu (menu);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addChannel));
 }
 } // namespace bb::ui

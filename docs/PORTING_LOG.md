@@ -588,8 +588,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     BB Test Gain with 64 samples latency, BB Test Crash without a manifest). Settings > Plug-ins
     (ui/PluginsPanel): folders, Scan / Full rescan, found and broken. Scans only when asked (loading a
     plug-in can open its windows). PluginScanTests; --plugins-selftest <folder>.
-  - NEXT (2) instrument channels: a channel type "vst3" ({plug: {id, name, state}}) whose voice is the
-    plug-in instance in the channel's strip on the render thread; notes as MIDI (steps, roll, live, bend).
+  - DONE (2) instrument channels: type "vst3" with plug {id (PluginDescription identifier), name, vendor,
+    state (base64)}. engine/PluginVoice: one instance per channel, notes queued as timed MIDI (per-note bend as
+    the pitch wheel at the usual 2-semitone range, clamped), live notes / bend / panic; VoiceMixer plays each
+    into its strip every quantum; Stop sends all-notes-off. The app (syncPlugins on every project change)
+    makes instances on the message thread from the catalogue, restores state, prepares them at the device
+    rate in blocks of 128, hands LivePlayer a snapshot map; retired instances are freed on the message
+    thread 2 s later; a new device rate makes them again. syncPluginStates before save / autosave.
+    + Add channel > Plug-ins; the channel menu's Show the plug-in's window (native editor window; JUCE
+    snapshots can't picture it). PluginVoiceTests; --vst3-selftest <folder>.
+  - NEXT (3) effect slots on strips and the master, with latency compensation.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
