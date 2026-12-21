@@ -120,3 +120,19 @@ TEST_CASE ("process: tuned, with a harmony a third up on both sides", "[vdsp]")
     CHECK (vdsp::vocoder (x, sr, an.f0, an.hop, std::vector<float> (an.f0.size(), 0.0f)).size() == x.size());
     CHECK (vdsp::whisper (x).size() == x.size());
 }
+
+TEST_CASE ("the key of a melody", "[vdsp]")
+{
+    // a G major scale up and down, 10 frames a note
+    std::vector<float> f0, conf;
+    for (int m : { 67, 69, 71, 72, 74, 76, 78, 79, 78, 76, 74, 72, 71, 69, 67, 71, 74, 67 })
+        for (int k = 0; k < 10; ++k)
+        {
+            f0.push_back (static_cast<float> (440 * std::pow (2.0, (m - 69) / 12.0)));
+            conf.push_back (.9f);
+        }
+    const auto k = vdsp::detectKey ({ { f0, conf } }, std::nullopt);
+    REQUIRE (k.has_value());
+    CHECK (k->key == 7);
+    CHECK (! k->minor);
+}

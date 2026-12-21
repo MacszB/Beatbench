@@ -1030,4 +1030,60 @@ bool neutral (const Tune& tune, const Fx& fx, const Harm& h, bool cleanOn, doubl
     return ! tune.on && fx.pitch == 0 && fx.formant == 0 && fx.robot == 0 && fx.whisper == 0 && fx.vocoder == 0 && fx.octave == 0 && fx.octup == 0 && fx.vib == 0
         && ! harmOn (h.a) && ! harmOn (h.b) && ! (cleanOn && breath > 0) && ! hasEdits;
 }
+
+std::optional<Key> detectKey (const std::vector<std::pair<std::vector<float>, std::vector<float>>>& tracks, std::optional<Key> prefer)
+{
+    static const double major[] = { 6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88 };
+    static const double minor[] = { 6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17 };
+    double h[12] {};
+    int n = 0;
+    for (auto& [f0, conf] : tracks)
+        for (size_t i = 0; i < f0.size(); ++i)
+            if (f0[i] > 0)
+            {
+                const double m = 69 + 12 * std::log2 (f0[i] / 440.0), r = std::round (m);
+                h[((static_cast<int> (r) % 12) + 12) % 12] += (i < conf.size() && conf[i] > 0 ? conf[i] : .8) * std::max (0.0, 1 - std::abs (m - r) * 1.6);
+                ++n;
+            }
+    if (n < 30)
+        return std::nullopt;
+    const auto corr = [] (const double* a, const double* b)
+    {
+        double ma = 0, mb = 0;
+        for (int i = 0; i < 12; ++i)
+        {
+            ma += a[i] / 12;
+            mb += b[i] / 12;
+        }
+        double num = 0, da = 0, db = 0;
+        for (int i = 0; i < 12; ++i)
+        {
+            num += (a[i] - ma) * (b[i] - mb);
+            da += (a[i] - ma) * (a[i] - ma);
+            db += (b[i] - mb) * (b[i] - mb);
+        }
+        return da > 0 && db > 0 ? num / std::sqrt (da * db) : 0.0;
+    };
+    std::vector<Key> res;
+    for (const bool mi : { false, true })
+        for (int key = 0; key < 12; ++key)
+        {
+            double prof[12];
+            for (int pc = 0; pc < 12; ++pc)
+                prof[pc] = (mi ? minor : major)[((pc - key) % 12 + 12) % 12];
+            res.push_back ({ key, mi, corr (h, prof) });
+        }
+    std::stable_sort (res.begin(), res.end(), [] (const Key& a, const Key& b) { return a.r > b.r; });
+    // a melody often fits two keys with the same notes: if the song's key is a close second, go with the song
+    if (prefer)
+        for (size_t i = 1; i < res.size(); ++i)
+            if (res[i].key == prefer->key && res[i].minor == prefer->minor)
+            {
+                if (res[0].r - res[i].r < .08)
+                    std::rotate (res.begin(), res.begin() + static_cast<long> (i), res.begin() + static_cast<long> (i) + 1);
+                break;
+            }
+    res[0].r = std::round (res[0].r * 1000) / 1000;
+    return res[0];
+}
 } // namespace bb::dsp::vdsp

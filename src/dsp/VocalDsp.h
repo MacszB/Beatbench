@@ -62,4 +62,8 @@ struct Processed { std::vector<float> y, y2; Curve curve; }; // y2: the right si
 Processed process (std::vector<float> x, double sr, const std::vector<float>& f0, const std::vector<float>& rms, double hop, const Tune& tune, const Fx& fx,
                    const Harm& harm, bool cleanOn, double breath, const std::array<bool, 12>& mask, const std::vector<Edit>& edits);
 bool neutral (const Tune& tune, const Fx& fx, const Harm& harm, bool cleanOn, double breath, bool hasEdits); // V.neutral
+// V.detectKey: the key a vocal is in, from the notes it spends its time on (major and minor profiles);
+// prefer: the song's key, chosen when it is a close second
+struct Key { int key = 0; bool minor = false; double r = 0; };
+std::optional<Key> detectKey (const std::vector<std::pair<std::vector<float>, std::vector<float>>>& tracks, std::optional<Key> prefer); // (f0, conf) per take
 } // namespace bb::dsp::vdsp
