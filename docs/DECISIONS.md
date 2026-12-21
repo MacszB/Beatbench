@@ -27,3 +27,9 @@ recommended option until the user decides otherwise.
 - Installer and code signing: ask in Phase 8.
 - ASIO licence for released builds: Steinberg ASIO License (needs Steinberg's signed agreement
   before publishing) or GPLv3 (fits the AGPL route). Decide with the licence route.
+
+## Installer and signing (Phase 8, 2026-12-21)
+
+- Installer: **Inno Setup** (the user's choice, the plan's recommendation): setup.exe with Start-menu
+  shortcut, uninstaller, the app's licence page, licenses\ and THIRD_PARTY_NOTICES.txt next to the exe.
+- Code signing: **unsigned** (the user's choice): private use; SmartScreen warns once per download.
