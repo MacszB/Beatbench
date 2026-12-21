@@ -161,3 +161,43 @@ TEST_CASE ("a song with a sampler channel renders through the shared store", "[s
     store.setFolder (before);
     dir.deleteRecursively();
 }
+
+#include "sampler/Stretch.h"
+
+TEST_CASE ("a stretch keeps the pitch and changes the length", "[sampler]")
+{
+    const double sr = 44100;
+    const auto x = tone (44100, 440, sr);
+    const auto y = sampler::StretchCache::stretch ({ &x }, 2, sr);
+    REQUIRE (y.size() == 1);
+    CHECK (y[0].size() == 88200);
+    // count upward zero crossings over the middle second: about 440
+    int crossings = 0;
+    for (size_t i = 22051; i < 66150; ++i)
+        crossings += (y[0][i - 1] <= 0 && y[0][i] > 0) ? 1 : 0;
+    CHECK (std::abs (crossings - 440) <= 6);
+}
+
+TEST_CASE ("a sample fitted to the tempo is stretched to the beats", "[sampler]")
+{
+    TempStore t;
+    // 1.5 s fitted to 4 beats at 120 BPM: 2 s
+    const auto sid = t.store.store ({ tone (66150, 441, 44100) }, 44100, "Loop");
+    auto ch = model::mkSampler (sid, "Loop");
+    auto smp = js::get (ch, "smp");
+    js::set (js::get (smp, "fit"), "beats", 4);
+    auto first = sampler::smpPlay (ch, 120, t.store);
+    REQUIRE (first.has_value());
+    // while the stretch is made, the sample stands in, sped down to fit
+    CHECK (std::abs (first->D - 1.5) < 1e-6);
+    CHECK (std::abs (first->rate0 - 1.5 / 2) < 1e-3);
+    sampler::StretchCache::shared().waitForAll();
+    auto ready = sampler::smpPlay (ch, 120, t.store);
+    REQUIRE (ready.has_value());
+    CHECK (std::abs (ready->D - 2) < .01);
+    CHECK (std::abs (ready->rate0 - 1) < 1e-9);
+    // resample mode needs no stretch: the speed fits it
+    js::set (js::get (smp, "fit"), "mode", "resample");
+    auto rs = sampler::smpPlay (ch, 120, t.store);
+    CHECK (std::abs (rs->rate0 - .75) < 1e-9);
+}

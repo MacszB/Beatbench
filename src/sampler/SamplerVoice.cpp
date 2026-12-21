@@ -1,6 +1,7 @@
 #include "sampler/SamplerVoice.h"
 
 #include "model/JsValue.h"
+#include "sampler/Stretch.h"
 
 #include <cmath>
 #include <map>
@@ -22,23 +23,24 @@ double dbLin (double d) { return std::pow (10.0, d / 20); }
 
 // samples.js bufFor with a smoothed loop: the end of the loop fades into what comes just before its
 // start, so jumping back joins up without a click. Made once per setting and kept (the newest 24).
-std::vector<std::shared_ptr<const dsp::AudioData>> crossfaded (const Sample& e, bool rev, double la, double lb, double xf)
+std::vector<std::shared_ptr<const dsp::AudioData>> crossfaded (const std::vector<std::shared_ptr<const dsp::AudioData>>& chans, const juce::String& id, double sr,
+                                                               double la, double lb, double xf)
 {
     static std::mutex m;
     static std::map<juce::String, std::pair<std::vector<std::shared_ptr<const dsp::AudioData>>, juce::uint32>> cache;
-    const auto key = e.sid + (rev ? "|1|" : "|0|") + juce::String (la, 5) + "|" + juce::String (lb, 5) + "|" + juce::String (xf, 3);
+    const auto key = id + "|" + juce::String (la, 5) + "|" + juce::String (lb, 5) + "|" + juce::String (xf, 3);
     std::lock_guard<std::mutex> g (m);
     if (auto it = cache.find (key); it != cache.end())
     {
         it->second.second = juce::Time::getMillisecondCounter();
         return it->second.first;
     }
-    const int len = e.length, ia = static_cast<int> (std::lround (la * len)), ib = static_cast<int> (std::lround (lb * len));
-    const int n = std::min ({ static_cast<int> (std::lround (xf * e.sampleRate)), ia, ib - ia });
+    const int len = chans[0]->length(), ia = static_cast<int> (std::lround (la * len)), ib = static_cast<int> (std::lround (lb * len));
+    const int n = std::min ({ static_cast<int> (std::lround (xf * sr)), ia, ib - ia });
     if (n < 8)
-        return e.channels;
+        return chans;
     std::vector<std::shared_ptr<const dsp::AudioData>> out;
-    for (const auto& c : e.channels)
+    for (const auto& c : chans)
     {
         auto d = std::make_shared<dsp::AudioData> (*c);
         const auto& x = c->channels[0];
@@ -118,17 +120,38 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
     const auto sl = js::get (m, "sl");
     const bool sliced = js::truthy (js::get (sl, "on"));
     Play P;
-    // stretching keeps the pitch (Phase 5, time-stretch); until then the part is resampled to fit,
-    // as the web app plays it while its stretch is being made
+    // stretched to fit (it keeps the pitch); while that is being made, a stretch for a nearby tempo
+    // sped up or slowed down a little, or the sample itself resampled to fit (samples.js smpPlay)
+    auto chans = e->channels;
+    double D = e->seconds();
+    juce::String variant = e->sid + (rev ? "|1" : "|0");
     if (std::abs (k - 1) >= 1e-4)
     {
-        rate0 = 1 / k;
-        k = 1;
+        auto& sc = StretchCache::shared();
+        auto st = sc.get (*e, rev, k);
+        if (st == nullptr)
+            if (auto near = sc.nearest (e->sid, rev, k))
+            {
+                st = near;
+                rate0 = near->k / k;
+                k = near->k;
+            }
+        if (st != nullptr)
+        {
+            chans = st->channels;
+            D = st->seconds;
+            variant << "|" << juce::String (k, 4);
+        }
+        else
+        {
+            rate0 = 1 / k;
+            k = 1;
+        }
     }
     const double xf = num (m, "xf", 0);
     const bool lp = js::truthy (js::get (m, "loop")) && xf > 0 && ! sliced;
-    P.channels = lp ? crossfaded (*e, rev, la, lb, xf * k) : e->channels;
-    P.D = e->seconds();
+    P.channels = lp ? crossfaded (chans, variant, e->sampleRate, la, lb, xf * k) : chans;
+    P.D = D;
     double amp = dbLin (num (m, "gain", 0));
     if (js::truthy (js::get (m, "norm")))
         if (const double pk = peakIn (*e, s, en); pk > 1e-4)

@@ -150,7 +150,9 @@ add_library(bb_engine STATIC
     src/sampler/SamplerVoice.cpp
     src/sampler/SamplerVoice.h
     src/sampler/SamplerTools.cpp
-    src/sampler/SamplerTools.h)
+    src/sampler/SamplerTools.h
+    src/sampler/Stretch.cpp
+    src/sampler/Stretch.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
@@ -289,6 +291,24 @@ juce_add_console_app(bb-cli
     VERSION "${PROJECT_VERSION}")
 target_sources(bb-cli PRIVATE tools/bb-cli/main.cpp)
 target_link_libraries(bb-cli PRIVATE bb_engine bb_io bb_warnings)
+
+# ---------------------------------------------------------------------------
+# Signalsmith Stretch (the sampler's fit to tempo: time-stretch that keeps the pitch), header-only, MIT,
+# with Signalsmith Linear (its FFT), MIT. Pinned to the versions that go together.
+# ---------------------------------------------------------------------------
+FetchContent_Declare(signalsmith-linear
+    GIT_REPOSITORY https://github.com/Signalsmith-Audio/linear.git
+    GIT_TAG 0.6.4
+    GIT_SHALLOW TRUE
+    SYSTEM)
+FetchContent_Declare(signalsmith-stretch
+    GIT_REPOSITORY https://github.com/Signalsmith-Audio/signalsmith-stretch.git
+    GIT_TAG 1.4.0
+    GIT_SHALLOW TRUE
+    SYSTEM)
+FetchContent_MakeAvailable(signalsmith-linear signalsmith-stretch)
+target_link_libraries(bb_engine PRIVATE signalsmith-stretch)
+set_source_files_properties(src/sampler/Stretch.cpp PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>")
 
 # ---------------------------------------------------------------------------
 # LAME (MP3 export): built from the unmodified 3.100 source as its own DLL, which

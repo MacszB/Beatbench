@@ -7,6 +7,7 @@
 #include "sampler/SampleStore.h"
 #include "sampler/SamplerVoice.h"
 #include "sampler/SamplerTools.h"
+#include "sampler/Stretch.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -102,6 +103,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     const auto smp = js::get (c, "smp");
                     sampler::SampleStore::shared().find (js::get (smp, "sid").toString(), js::truthy (js::get (smp, "rev")));
                 }
+        sampler::prepareStretches (state.project(), false); // fits to the tempo, made before they are needed
         browser.setProject (state.project());
         live.setProject (state.project());
         rack.refresh();
@@ -1323,6 +1325,7 @@ void MainComponent::exportAudio (const juce::String& what, const juce::String& f
 
 juce::String MainComponent::renderToFile (const juce::var& project, const juce::String& what, const juce::String& format, double sampleRate, bool tail, int kbps, const juce::File& file, double* seconds)
 {
+    sampler::prepareStretches (project, true); // samples.js smpWait: every stretch made, so the file never gets a stand-in
     engine::SongRenderOptions o;
     o.what = what;
     o.sampleRate = sampleRate;

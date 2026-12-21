@@ -221,6 +221,37 @@
       ],
       "shipped": true,
       "attribution": "MP3 encoding by LAME, LGPL licensed"
+    },
+    {
+      "name": "Signalsmith Stretch",
+      "version": "1.4.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "SignalsmithStretch-MIT.txt"
+      ],
+      "source": "https://github.com/Signalsmith-Audio/signalsmith-stretch/tree/1.4.0",
+      "fetchContent": "signalsmith-stretch",
+      "usedIn": [
+        "app",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Time-stretching by Signalsmith Stretch (Signalsmith Audio)"
+    },
+    {
+      "name": "Signalsmith Linear",
+      "version": "0.6.4",
+      "license": "MIT",
+      "licenseFiles": [
+        "SignalsmithLinear-MIT.txt"
+      ],
+      "source": "https://github.com/Signalsmith-Audio/linear/tree/0.6.4",
+      "fetchContent": "signalsmith-linear",
+      "usedIn": [
+        "app",
+        "tests"
+      ],
+      "shipped": true
     }
   ]
 }

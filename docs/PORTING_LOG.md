@@ -397,7 +397,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     keyboard (root, slices, Alt-click root); cards Sample/Pitch/Playback/Filter/Loop/Chop with Detect
     (dsp/PitchTrack YIN), Trim, Whole, Save as new sound / Save slices, Make a pattern, Re-chop.
     Rack menu: Open in the sampler / Sample this sound. Crash handler writes %TEMP%\beatbench-crash.txt.
-  - **Next step:** (3e) time-stretch (Signalsmith Stretch per the plan), (3f) samples in .bbz audio/ and web
+  - **Done:** (3e) sampler/Stretch: Signalsmith Stretch 1.4.0 + Linear 0.6.4 (FetchContent, MIT,
+    licences in licenses/), stretches made in the background and kept (8), the nearest or a resample
+    stands in; exports wait for them (smpWait); prepared on every project change.
+  - **Next step:** (3f) samples in .bbz audio/ and web
     bundles, 'Sample this sound', smpRoot pitch detection.
 
 ## Function table
