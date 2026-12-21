@@ -203,8 +203,11 @@ private:
     MicCallback micCallback { engine };
     juce::String micError;
     static std::vector<float> pickInput (const std::vector<float>& in1, const std::vector<float>& in2, int& chosen); // chosen: 1, 2, or 0 = both
-    juce::String addTake (std::vector<float> raw, double sr, const juce::String& channelId, std::vector<float> pre, const juce::String& name);
-    struct VocalRec { juce::String channel; std::vector<float> pre, pre2, raw, raw2; bool counting = false; double startMs = 0, countMs = 0; } vrec;
+    juce::String addTake (std::vector<float> raw, double sr, const juce::String& channelId, std::vector<float> pre, const juce::String& name, std::vector<float> right = {});
+    // input: an audio track's ("1", "2", "stereo"); empty for a vocal track (the input with the voice is picked)
+    struct VocalRec { juce::String channel, input; std::vector<float> pre, pre2, raw, raw2; bool counting = false; double startMs = 0, countMs = 0; } vrec;
+    juce::String armedTrack() const; // the armed audio track, or ""
+    void syncArm();                  // its input to the live player (heard through its strip)
     bool vocalRecording = false;
     void runAutopilot();
     juce::String autopilotSig;

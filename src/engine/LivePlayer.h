@@ -3,6 +3,7 @@
 #include <map>
 
 #include "engine/AscPreview.h"
+#include "engine/InputFeed.h"
 #include "engine/SongRender.h"
 
 #include <array>
@@ -74,6 +75,8 @@ public:
     // the app keeps them alive (and destroys them on the message thread) after replacing the map.
     void setPlugins (std::shared_ptr<const PluginVoices> p);
     void setFx (std::shared_ptr<const FxChains> fx); // the strips' and master's effects (the same way)
+    // an armed audio track: its input (from the feed) played through its strip; empty id: none
+    void setInputStrip (InputFeed* feed, const juce::String& channelId);
     bool ascPreviewing() const noexcept { return previewOn.load(); }
     // Where the sidechain's dip is as heard now (the preview's or the song's), for the curve's playhead
     // and the gain-reduction bars: phase 0..1 of the latest dip and its level; step: the preview's
@@ -112,6 +115,9 @@ private:
     std::mutex pluginLock;
     std::shared_ptr<const PluginVoices> pendingPlugins;
     std::shared_ptr<const FxChains> pendingFx;
+    InputFeed* inFeed = nullptr;
+    juce::String inStrip;
+    bool inPrimed = false;
     bool fxChanged = false;
     bool pluginsChanged = false;
 

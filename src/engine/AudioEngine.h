@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "engine/InputFeed.h"
 #include "engine/VocalChain.h"
 #include <juce_audio_devices/juce_audio_devices.h>
 
@@ -65,6 +66,8 @@ public:
         float gainL = 1, gainR = 1;
     };
     void setMonitorFx (std::shared_ptr<MonitorFx> fx);
+    // an armed audio track's input for the live player (it plays it through the track's strip)
+    engine::InputFeed& inputFeed() noexcept { return feed; }
     // A microphone on another device (a headset on the PC while playback is on an ASIO interface): its
     // callback hands its input to pushInput instead of the device's own inputs being used. Monitoring
     // passes it through a short ring when both run at the same rate. Change it only while not recording.
@@ -108,6 +111,7 @@ private:
     std::atomic<const Clip*> nextClip { nullptr }; // published by the message thread
     std::deque<std::shared_ptr<const Clip>> keepAlive; // message thread only
     std::atomic<MonitorFx*> monFx { nullptr };
+    engine::InputFeed feed;
     std::deque<std::shared_ptr<MonitorFx>> monFxAlive; // message thread only
     std::vector<float> monBuf = std::vector<float> (8192, 0.0f);
     void addMonitor (float* const* out, int numOut, const float* mono, int n) noexcept;

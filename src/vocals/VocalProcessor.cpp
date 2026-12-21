@@ -48,8 +48,8 @@ std::array<bool, 12> maskOf (const juce::var& S, const juce::var& ch)
 juce::String processKey (const juce::var& S, const juce::var& take)
 {
     const auto ch = model::chan (S, js::get (take, "ch"));
-    if (! js::truthy (ch))
-        return {};
+    if (! js::truthy (ch) || js::get (ch, "type").toString() != "vocal")
+        return {}; // an audio track's takes play as they were recorded
     const auto vox = js::get (ch, "vox");
     juce::String m;
     for (auto b : maskOf (S, ch))

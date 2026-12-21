@@ -22,6 +22,7 @@ public:
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
     std::function<void (juce::PopupMenu&)> extendAddMenu;                // + Add channel: the plug-ins
+    std::function<void()> onArmChanged;                                  // an audio track armed or not (monitoring follows)
     std::function<void (juce::PopupMenu&, const juce::String& channelId)> extendChannelMenu; // a VST3 channel's extras
     // sounds from My sounds dropped: onto a channel (its id), or on empty space ("")
     std::function<void (const juce::StringArray& libItemIds, const juce::String& channelId)> onDropLib;
@@ -67,6 +68,11 @@ private:
     int hitRow (juce::Point<int>) const;
     juce::Rectangle<int> ledBounds (int row) const;
     juce::Rectangle<int> nameBounds (int row) const;
+    // an audio track's lane (instead of steps): its arm button and the input it records
+    juce::Rectangle<int> laneBounds (int row) const;
+    juce::Rectangle<int> armBounds (int row) const { return laneBounds (row).withWidth (laneBounds (row).getHeight()).reduced (5); }
+    bool isAudio (int row) const;
+    void inputMenu (int row);
     void setStep (int row, int step, double value);
     void addChannelMenu();
     void changePattern (int delta);

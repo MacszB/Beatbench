@@ -280,6 +280,26 @@ void ChannelRack::paint (juce::Graphics& g)
         g.setFont (font (Face::interMedium, 14));
         g.drawText (js::get (c, "name").toString(), name.toNearestInt().withTrimmedLeft (12).withTrimmedRight (6), juce::Justification::centredLeft, true);
 
+        if (js::get (c, "type").toString() == "audio")
+        {
+            // an audio track: its arm button and what it records, where the steps would be
+            const auto lane = laneBounds (i).toFloat();
+            g.setColour (juce::Colour (0xff1a1e25));
+            g.fillRoundedRectangle (lane, 5);
+            const bool armed = js::truthy (js::get (c, "arm"));
+            const auto arm = armBounds (i).toFloat();
+            g.setColour (armed ? juce::Colour (0xffe5484d) : juce::Colour (0xff3b424f));
+            g.fillEllipse (arm);
+            g.setColour (armed ? juce::Colours::white.withAlpha (.9f) : juce::Colour (0xff8b93a3));
+            g.drawEllipse (arm.reduced (.5f), 1.2f);
+            const auto in = js::get (c, "input").toString();
+            g.setColour (colours::ink.withMultipliedAlpha (alpha));
+            g.setFont (font (Face::interMedium, 13));
+            g.drawText ((armed ? juce::String ("Armed: Record records ") : juce::String ("Records ")) + (in == "stereo" ? "Inputs 1 + 2 (stereo)" : "Input " + (in.isEmpty() ? juce::String ("1") : in))
+                            + (armed ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "you hear it through this track" : juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "click the circle to arm"),
+                        lane.toNearestInt().withTrimmedLeft (lane.getHeight() > 0 ? static_cast<int> (lane.getHeight()) + 4 : 0).withTrimmedRight (8), juce::Justification::centredLeft, true);
+            continue;
+        }
         // the step cells (.st i): darker every other group of four, lit in the channel colour
         const auto data = js::get (js::get (p, "data"), id);
         const auto* steps = js::get (data, "steps").getArray();
@@ -356,11 +376,43 @@ int ChannelRack::hitRow (juce::Point<int> p) const
     return -1;
 }
 
+bool ChannelRack::isAudio (int row) const
+{
+    return row >= 0 && row < static_cast<int> (rows.size()) && js::get (model::chan (state.project(), rows[static_cast<size_t> (row)].id), "type").toString() == "audio";
+}
+
+juce::Rectangle<int> ChannelRack::laneBounds (int row) const
+{
+    const int len = static_cast<int> (js::toNumber (pattern(), "len"));
+    return rowBounds (row).withX (stepX (0)).withRight (stepX (std::max (1, len) - 1) + 24).withSizeKeepingCentre (stepX (std::max (1, len) - 1) + 24 - stepX (0), 30);
+}
+
+void ChannelRack::inputMenu (int row)
+{
+    const auto id = rows[static_cast<size_t> (row)].id;
+    const auto cur = js::get (model::chan (state.project(), id), "input").toString();
+    juce::PopupMenu m;
+    m.addSectionHeader ("Record from");
+    for (auto [v, l] : { std::pair<const char*, const char*> { "1", "Input 1 (mono)" }, { "2", "Input 2 (mono)" }, { "stereo", "Inputs 1 + 2 (stereo)" } })
+        m.addItem (l, true, cur == v || (cur.isEmpty() && juce::String (v) == "1"), [this, id, v = juce::String (v)]
+        {
+            state.commit();
+            js::set (model::chan (state.project(), id), "input", v);
+            state.changed();
+            repaint();
+            if (onArmChanged)
+                onArmChanged();
+        });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
 std::pair<int, int> ChannelRack::hitStep (juce::Point<int> p) const
 {
     const int r = hitRow (p);
     if (r < 0)
         return { -1, -1 };
+    if (isAudio (r))
+        return { r, -1 }; // an audio track has no steps
     const int len = static_cast<int> (js::toNumber (pattern(), "len"));
     for (int s = 0; s < len; ++s)
         if (stepBounds (r, s).expanded (1, 0).contains (p))
@@ -397,6 +449,26 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
         return;
     const auto id = rows[static_cast<size_t> (r)].id;
     auto ch = model::chan (state.project(), id);
+    if (isAudio (r) && laneBounds (r).contains (p) && ! e.mods.isPopupMenu())
+    {
+        if (armBounds (r).expanded (3).contains (p))
+        {
+            // armed: Record records it (one track at a time, so arming one disarms the others)
+            const bool arm = ! js::truthy (js::get (ch, "arm"));
+            for (auto& c : *js::get (state.project(), "channels").getArray())
+                if (js::get (c, "type").toString() == "audio")
+                    js::set (c, "arm", false);
+            js::set (ch, "arm", arm);
+            js::set (state.project(), "sel", id);
+            state.changed();
+            repaint();
+            if (onArmChanged)
+                onArmChanged();
+        }
+        else
+            inputMenu (r);
+        return;
+    }
     if (s >= 0)
     {
         const auto* steps = js::get (model::cell (pattern(), id), "steps").getArray();
@@ -858,6 +930,20 @@ void ChannelRack::addChannelMenu()
             });
         menu.addSubMenu (c.name, sub);
     }
+    menu.addSeparator();
+    menu.addItem ("Audio track (a guitar, keys or a line in)", [this]
+    {
+        state.commit();
+        int n = 1;
+        for (auto& c : *js::get (state.project(), "channels").getArray())
+            n += js::get (c, "type").toString() == "audio" ? 1 : 0;
+        auto ch = model::mkAudio (n == 1 ? juce::String ("Audio") : "Audio " + juce::String (n));
+        js::get (state.project(), "channels").getArray()->add (ch);
+        js::set (state.project(), "sel", js::get (ch, "id"));
+        state.changed();
+        if (onToast)
+            onToast (js::get (ch, "name").toString() + " added: click its circle to arm it, then press Record");
+    });
     if (extendAddMenu)
         extendAddMenu (menu);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addChannel));

@@ -54,11 +54,12 @@ juce::File TakeStore::fileFor (const juce::String& id, bool pre) const
     return dir.getChildFile (id + (pre ? ".pre.wav" : ".wav"));
 }
 
-bool TakeStore::put (const juce::String& id, std::vector<float> raw, double sr, std::vector<float> pre)
+bool TakeStore::put (const juce::String& id, std::vector<float> raw, double sr, std::vector<float> pre, std::vector<float> right)
 {
     auto t = std::make_shared<TakeAudio>();
     t->raw = std::move (raw);
     t->pre = std::move (pre);
+    t->right = std::move (right);
     t->sampleRate = sr;
     std::lock_guard<std::recursive_mutex> g (lock);
     memory[id] = t;
@@ -67,8 +68,12 @@ bool TakeStore::put (const juce::String& id, std::vector<float> raw, double sr, 
     bool ok = writeFloatWav (fileFor (id), t->raw, sr);
     if (! t->pre.empty())
         ok = writeFloatWav (fileFor (id, true), t->pre, sr) && ok;
+    if (! t->right.empty())
+        ok = writeFloatWav (rightFileFor (id), t->right, sr) && ok;
     return ok;
 }
+
+juce::File TakeStore::rightFileFor (const juce::String& id) const { return dir.getChildFile (id + ".right.wav"); }
 
 std::shared_ptr<const TakeAudio> TakeStore::find (const juce::String& id)
 {
@@ -81,6 +86,8 @@ std::shared_ptr<const TakeAudio> TakeStore::find (const juce::String& id)
         return nullptr;
     t->sampleRate = sr;
     readWav (fileFor (id, true), t->pre, sr2);
+    if (rightFileFor (id).existsAsFile())
+        readWav (rightFileFor (id), t->right, sr2);
     memory[id] = t;
     return t;
 }
@@ -91,6 +98,7 @@ void TakeStore::remove (const juce::String& id)
     memory.erase (id);
     fileFor (id).deleteFile();
     fileFor (id, true).deleteFile();
+    rightFileFor (id).deleteFile();
 }
 
 juce::String TakeStore::toBase64 (const std::vector<float>& f)

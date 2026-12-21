@@ -226,6 +226,7 @@ void AudioEngine::pushInput (const float* const* inputs, int numInputs, int numS
         return;
     const float* a = inputs[0];
     const float* b = numInputs > 1 && inputs[1] != nullptr ? inputs[1] : nullptr;
+    feed.write (a, b, numSamples); // an armed audio track hears its input through its strip
     {
         // which input is stronger, over about half a second (for monitoring)
         double e[2] = { 0, 0 };

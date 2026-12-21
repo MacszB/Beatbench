@@ -28,10 +28,12 @@ public:
     explicit TakeStore (juce::File folder) { setFolder (std::move (folder)); }
     void setFolder (juce::File folder);
 
-    bool put (const juce::String& id, std::vector<float> raw, double sampleRate, std::vector<float> pre = {});
+    // right: a stereo recording's right side (an audio track's), kept beside it as <id>.right.wav
+    bool put (const juce::String& id, std::vector<float> raw, double sampleRate, std::vector<float> pre = {}, std::vector<float> right = {});
     std::shared_ptr<const TakeAudio> find (const juce::String& id); // loads from disk; null when missing
     void remove (const juce::String& id);
     juce::File fileFor (const juce::String& id, bool pre = false) const;
+    juce::File rightFileFor (const juce::String& id) const;
 
     // vocals.js vocBundle / loadBundle: [{id, sr, raw: base64 of 16-bit, pre}]
     juce::var pack (const juce::StringArray& ids);

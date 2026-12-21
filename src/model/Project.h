@@ -38,6 +38,10 @@ juce::var mkVocal (const juce::String& name = "Vocals");
 juce::var smp0();
 juce::var smpFill (const juce::var& v = juce::var::undefined());
 juce::var mkSampler (const juce::var& sid = {}, const juce::String& name = "Sampler", const juce::var& overrides = {});
+// An audio track (native): records an input of the audio interface (a guitar, keys, a line) as takes in
+// the playlist, raw; input "1", "2" or "stereo"; arm: Record records it and you hear the input through
+// its strip
+juce::var mkAudio (const juce::String& name = "Audio");
 
 // B.rootOf: the note a channel plays at its own pitch.
 int rootOf (const juce::var& channel, const SoundCatalog& sounds = SoundCatalog::builtIn());

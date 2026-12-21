@@ -268,6 +268,14 @@ juce::var mkSampler (const juce::var& sid, const juce::String& name, const juce:
     return c;
 }
 
+juce::var mkAudio (const juce::String& name)
+{
+    return obj ({ { "id", nid() }, { "type", "audio" }, { "name", name.substring (0, 40) }, { "color", "#f29b5a" }, { "vol", .8 }, { "pan", 0.0 },
+                  { "rev", .06 }, { "dly", 0.0 }, { "tone", .6 }, { "drv", 0.0 }, { "wid", 0.0 }, { "tune", 0.0 }, { "att", 0.0 },
+                  { "rel", 1.0 / 3.0 }, { "duck", juce::var() }, { "mute", false }, { "solo", false }, { "eq", eq0() },
+                  { "input", "1" }, { "arm", false } });
+}
+
 int rootOf (const juce::var& ch, const SoundCatalog& sounds)
 {
     if (! truthy (ch))

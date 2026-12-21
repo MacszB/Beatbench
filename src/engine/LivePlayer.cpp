@@ -77,6 +77,14 @@ void LivePlayer::setFx (std::shared_ptr<const FxChains> fx)
     fxChanged = true;
 }
 
+void LivePlayer::setInputStrip (InputFeed* feed, const juce::String& id)
+{
+    const std::scoped_lock g (pluginLock);
+    inFeed = id.isNotEmpty() ? feed : nullptr;
+    inStrip = id;
+    inPrimed = false;
+}
+
 void LivePlayer::play()
 {
     const std::scoped_lock guard (lock);
@@ -232,6 +240,51 @@ void LivePlayer::renderOne()
             voices->dropParamChanges();
             mixer->setFx (pendingFx);
             fxChanged = false;
+        }
+    }
+    {
+        // an armed audio track: the input that came in, through its strip. About 512 samples are kept in
+        // hand, so device blocks that don't line up with quanta never leave a gap; when it runs dry it
+        // waits for them again.
+        const std::scoped_lock g (pluginLock);
+        if (inFeed != nullptr)
+        {
+            auto& f = inFeed->fifo;
+            if (f.getNumReady() > 4096)
+            {
+                int s1, n1, s2, n2; // far behind (the device stopped a while): catch up
+                f.prepareToRead (f.getNumReady() - 512, s1, n1, s2, n2);
+                f.finishedRead (n1 + n2);
+            }
+            if (! inPrimed && f.getNumReady() >= 512)
+                inPrimed = true;
+            if (inPrimed)
+            {
+                if (f.getNumReady() < dsp::quantum)
+                    inPrimed = false;
+                else if (auto* st = mixer->findStrip (inStrip))
+                {
+                    int s1, n1, s2, n2;
+                    f.prepareToRead (dsp::quantum, s1, n1, s2, n2);
+                    for (int i = 0; i < n1; ++i)
+                    {
+                        st->input.l[i] += inFeed->l[static_cast<size_t> (s1 + i)];
+                        st->input.r[i] += inFeed->r[static_cast<size_t> (s1 + i)];
+                    }
+                    for (int i = 0; i < n2; ++i)
+                    {
+                        st->input.l[n1 + i] += inFeed->l[static_cast<size_t> (s2 + i)];
+                        st->input.r[n1 + i] += inFeed->r[static_cast<size_t> (s2 + i)];
+                    }
+                    f.finishedRead (n1 + n2);
+                }
+                else
+                {
+                    int s1, n1, s2, n2;
+                    f.prepareToRead (dsp::quantum, s1, n1, s2, n2);
+                    f.finishedRead (n1 + n2);
+                }
+            }
         }
     }
     // the sidechain preview: while stopped and asked for, into the master bus

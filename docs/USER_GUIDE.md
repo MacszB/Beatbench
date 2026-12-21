@@ -102,6 +102,13 @@ loop into slices that play from the piano roll.
   cancels). Knobs take over softly (nothing jumps); endless encoders, toggle and momentary buttons are
   set per mapping in the MIDI panel, which lists every mapping. **Forget MIDI** removes one.
 
+## Audio tracks (a guitar, keys or a line in)
+
++ Add channel > Audio track. Click the circle on its row to arm it (one at a time) and the rest of the row
+to pick its input: Input 1, Input 2, or both as stereo. While armed you hear the input through the
+track's strip and its plug-in effects (an amp simulator, say). The toolbar's Record then counts in and
+records it while the song plays; the take lands in the playlist as it was played.
+
 ## VST3 plug-ins
 
 - **Finding them:** Settings > Plug-ins scans the usual VST3 folders and any you add. Each plug-in is loaded
