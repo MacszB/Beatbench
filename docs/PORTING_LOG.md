@@ -486,7 +486,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         assistant.js by tools/make-assistant-prompt.mjs (browser-only sentences rewritten there).
         Checked: unit tests (fake HTTP server for each provider's format and errors), --assist-selftest
         with the built-in helper and with --assist-local=<url> against tools/fake-llm-server.py.
-        WAITING: the Phase 7 gate with the user's own Gemini and Claude keys (and Ollama if wanted).
+        PHASE 7 GATE PASSED 2026-12-21 with the user's Gemini key ("It was working") and the built-in
+        helper; Claude and Ollama not tried by the user (Claude checked against the fake server only).
+        After the gate: a crash deleting a take (fixed, a5ea897) and static that came from the FL Studio
+        ASIO driver (Windows Audio fixed it; Beatbench had 0 short blocks).
         Gaps: metronome (not ported; the action says so), a pin-button guide id (win-pin), finer
         guide ids inside rack/roll/list/mix/sc/smp (tours point at the window there), your own
         vocal presets for the vocal action.
