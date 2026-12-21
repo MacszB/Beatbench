@@ -677,6 +677,16 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     * Feel: hover on steps, clips, notes and mixer strips; empty-view hints; title shows name and *.
     * Fixes: clips without "off" (NaN offsets when slicing); Ctrl+X with no selection cut every note;
       the sidechain's help text over the curve; Undo offered on refusals.
+  - Evening fixes (2026-12-21, 319444a .. 92b1a5a): feedback-howl warning while recording (vocals/Feedback;
+    the user's screech was acoustic feedback outside Beatbench); take Play/Stop and stop on delete (engine
+    fade now names its clip); middle-drag smooth (the playlist saved settings on every drag event) and in
+    every scrolling panel (ui/ViewportPan, browser); snapping to the playlist's track list (innerEdges) and
+    no stops at hidden windows; smooth rack paint/erase strokes (155 -> 1.5 us per event); settings window
+    redesigned (sidebar with icons, section header, cards, segmented pills, confirm reset); window shadows
+    (cached ring) and front-window mark. Self-tests no longer write settings.json.
+  - NEXT (design pass, the user's request): carry the settings look to the other panels (the vocal studio,
+    sampler, sidechain, MIDI and plug-in windows: section cards, segmented pills instead of loose button
+    rows); --frame-selftest / --settings-selftest pictures to check.
   - Left for later: the web holds playback while the roll's playhead is held (here it carries on until
     let go); sampler channels' arrows through My sounds (stepSample); bypassing flat EQ filters while
     playing (would need the golden-sound tests rechecked).
