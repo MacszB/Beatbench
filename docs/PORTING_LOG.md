@@ -631,6 +631,19 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     BB Test Crash (the user's plug-ins scanned cleanly). Found on the way: the channel rack's knobs drew
     over the inspector (fixed, 0481de1).
   - Still to do: rerun the [perf] test on a quiet PC.
+
+- **Bug fixes and polish (the user's list, 2026-12-21; no questions while they are away):**
+  - DONE: right-drag erase in the rack (filled in between points, across rows), middle-drag panning (rack,
+    roll, playlist, mixer), rack knobs over the inspector + last row scroll, Voice changer on switch,
+    text never squashed (LookAndFeel drawLabel / drawButtonText, drawFittedText min scale 1), window
+    dragging measured from the screen (jitter and the snap gap), the double-encoded toasts, audio tracks
+    (type "audio": input 1/2/stereo, arm, Record via the vocal recorder path, takes raw incl. a right
+    channel <id>.right.wav also in .bbz, monitoring through the strip via engine/InputFeed with ~512
+    samples in hand). Self-tests: --rackerase-selftest, --rackscroll-selftest, --audiotrack-selftest.
+  - NEXT: (7) web quality-of-life features missing natively: compare shell.js / rack.js / roll.js /
+    list.js keyboard shortcuts, menus and helpers with the native UI and port what is missing;
+    (8) design quality and feel (spacing, hover states, consistency), checked with pictures. Rebuild the
+    installer at the end.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
