@@ -391,8 +391,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     preview, double-click adds a sampler, menus, My sounds backups), Explorer drops (browser folder /
     rack = new samplers / elsewhere = My sounds), sampler audition, pattern click selects, groove click
     adds (model::applyGroove). Self-tests use %TEMP%\beatbench-selftest-data and never save the layout.
-  - **Next step:** (3d) the sampler window (waveform, start/end, loop, fades, envelope, filter, fit,
-    chop), (3e) time-stretch (Signalsmith Stretch per the plan), (3f) samples in .bbz audio/ and web
+  - **Done:** (3d) ui/SamplerView (sampler.js): header (channel, + Sampler, prev/next sound, name =
+    pick from My sounds, Load file, Save to My sounds, Play), waveform with Start/End tabs, fade dots,
+    loop handles, slice lines, drag-select, click to hear, right-click menu, wheel zoom; overview;
+    keyboard (root, slices, Alt-click root); cards Sample/Pitch/Playback/Filter/Loop/Chop with Detect
+    (dsp/PitchTrack YIN), Trim, Whole, Save as new sound / Save slices, Make a pattern, Re-chop.
+    Rack menu: Open in the sampler / Sample this sound. Crash handler writes %TEMP%\beatbench-crash.txt.
+  - **Next step:** (3e) time-stretch (Signalsmith Stretch per the plan), (3f) samples in .bbz audio/ and web
     bundles, 'Sample this sound', smpRoot pitch detection.
 
 ## Function table

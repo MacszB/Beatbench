@@ -303,11 +303,13 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
 }
 
 std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& ch, std::optional<double> pitch, double dur, double vel, double sr, double bpm,
-                                                              const NoteOptions& o, SampleStore& store)
+                                                              const NoteOptions& o, SampleStore& store, NoteInfo* info)
 {
     auto n = makeNote (ch, .005, pitch, dur, vel, 0, std::nullopt, 0, sr, bpm, o, store);
     if (! n)
         return {};
+    if (info != nullptr)
+        *info = { n->t, n->end, n->rate, n->a, n->b, n->la, n->lb, n->D, n->loop };
     const auto len = static_cast<size_t> (std::ceil ((n->end + .03) * sr));
     std::vector<float> l (len, 0.0f), r (len, 0.0f);
     for (size_t g = 0; g < n->graphs.size(); ++g)

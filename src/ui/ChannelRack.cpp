@@ -551,6 +551,11 @@ void ChannelRack::channelMenu (int r)
     juce::PopupMenu m, steps, sounds;
     m.addSectionHeader (name);
     m.addItem ("Rename...", [this, id] { renameChannel (id); });
+    const auto type = js::get (ch, "type").toString();
+    if (type == "sampler")
+        m.addItem ("Open in the sampler", [this, id] { if (onOpenSampler) onOpenSampler (id); });
+    else if (type != "vocal")
+        m.addItem ("Sample this sound", [this, id] { if (onSampleChannel) onSampleChannel (id); });
     const auto& cat = model::SoundCatalog::builtIn();
     for (auto& c : cat.categories())
     {

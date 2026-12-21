@@ -14,6 +14,12 @@ public:
 
     void initialise (const juce::String&) override
     {
+        // a crash leaves its stack in %TEMP%\beatbench-crash.txt (function names where symbols are there)
+        juce::SystemStats::setApplicationCrashHandler ([] (void*)
+        {
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-crash.txt")
+                .replaceWithText (juce::Time::getCurrentTime().toString (true, true) + "\n" + juce::SystemStats::getStackBacktrace());
+        });
         juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
         mainWindow = std::make_unique<MainWindow> (getApplicationName());
     }

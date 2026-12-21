@@ -13,6 +13,7 @@
 #include "ui/PianoRoll.h"
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
+#include "ui/SamplerView.h"
 #include "model/ProjectStore.h"
 #include "model/SoundLibrary.h"
 #include "ui/SettingsPanel.h"
@@ -74,13 +75,17 @@ private:
     void previewSample (const juce::String& sid);
     void auditionSampler (const juce::var& channel, std::optional<double> pitch = {});
     void addSampler (const juce::String& sid, const juce::String& name);
-    void importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels);
+    void importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels, const juce::String& intoChannel = {});
     void chooseImport (const juce::String& folder);
     void backUpLibrary();
     void restoreLibrary();
     bool isInterestedInFileDrag (const juce::StringArray& files) override;
     void filesDropped (const juce::StringArray& files, int x, int y) override;
-    model::SoundLibrary library;
+    // samples.js bounceSound: one of Beatbench's own sounds rendered into a sample (in My sounds,
+    // Sampled from Beatbench); returns its sid and root
+    std::optional<std::pair<juce::String, int>> bounceSound (const juce::String& type, double tone, const juce::String& name);
+    void bounceInto (const juce::String& channelId);   // the sampler window's "Sample a Beatbench sound"
+    void sampleChannel (const juce::String& channelId); // the rack's "Sample this sound"
     void showSettings();
     void undo (bool redo);
     void togglePlay();
@@ -146,6 +151,8 @@ private:
     ui::PianoRoll roll { state };
     ui::Playlist playlist { state };
     ui::MixerView mixerView { state };
+    model::SoundLibrary library;
+    ui::SamplerView samplerView { state, library };
     std::unique_ptr<juce::TooltipWindow> tooltips;
     DebugView debugView { engine };
     std::unique_ptr<juce::DocumentWindow> debugWindow;

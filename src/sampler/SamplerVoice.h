@@ -55,9 +55,27 @@ std::optional<SamplerNote> makeNote (const juce::var& channel, double t, std::op
                                      std::optional<double> tone, double now, double sampleRate, double bpm, const NoteOptions& o = {},
                                      SampleStore& store = SampleStore::shared());
 
+// Where a rendered note is in its sample (for the sampler window's playheads).
+struct NoteInfo
+{
+    double t = 0, end = 0, rate = 1, a = 0, b = 0, la = 0, lb = 0, D = 1;
+    bool loop = false;
+    // the position (0..1 of the buffer) `seconds` after the note starts, or -1 when it is not sounding
+    double positionAt (double seconds) const
+    {
+        if (seconds < 0 || seconds > end - t)
+            return -1;
+        double x = a + seconds * rate;
+        if (loop && x > lb)
+            x = la + std::fmod (x - la, std::max (1e-3, lb - la));
+        return x <= b ? x / D : -1;
+    }
+};
+
 // One note rendered on its own (no mixer), for auditions and previews: stereo at `sampleRate`.
 std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& channel, std::optional<double> pitch, double duration, double velocity,
-                                                              double sampleRate, double bpm, const NoteOptions& o = {}, SampleStore& store = SampleStore::shared());
+                                                              double sampleRate, double bpm, const NoteOptions& o = {}, SampleStore& store = SampleStore::shared(),
+                                                              NoteInfo* info = nullptr);
 
 // "cut itself" and Stop: fade a sounding note out quickly from `at` (audio.js fadeOut / the cut ramp).
 void cutNote (SamplerNote& note, double at, bool stopFade);

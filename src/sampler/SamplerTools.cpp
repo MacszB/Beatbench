@@ -193,6 +193,58 @@ std::vector<double> autoSlice (juce::var& m, double bpm, SampleStore& store)
     return pts;
 }
 
+juce::String sampleColour (const juce::String& name)
+{
+    static const char* c[] = { "#f2b84b", "#f08a5d", "#e7cf73", "#9fd36b", "#6fc7d9", "#8fa2ff", "#c58df0", "#f28fb7" };
+    uint32_t h = 0;
+    for (auto p = name.getCharPointer(); ! p.isEmpty(); ++p)
+        h = h * 31 + static_cast<uint32_t> (*p);
+    return c[h % 8];
+}
+
+void setSample (juce::var& ch, const juce::String& sid, const juce::String& name, bool keep, std::optional<int> root, bool colour, double bpm, SampleStore& store)
+{
+    const auto old = js::get (ch, "smp");
+    const bool keeping = keep && js::truthy (old);
+    const auto oldName = js::get (old, "name").toString(), chName = js::get (ch, "name").toString();
+    const bool autoName = chName.isEmpty() || chName == oldName || chName == "Sampler"
+                       || (chName.startsWith ("Sampler ") && chName.substring (8).containsOnly ("0123456789") && chName.length() > 8);
+    js::set (ch, "type", "sampler");
+    juce::var m;
+    if (keeping)
+    {
+        m = js::deepCopy (old);
+        js::set (m, "sid", sid);
+        js::set (m, "name", name);
+        for (auto [k, v] : { std::pair<const char*, double> { "s", 0 }, { "e", 1 }, { "la", 0 }, { "lb", 1 }, { "fi", 0 }, { "fo", 0 } })
+            js::set (m, k, v);
+        auto sl = js::get (m, "sl");
+        js::set (sl, "pts", juce::Array<juce::var>());
+        js::set (sl, "man", false);
+        if (root)
+        {
+            js::set (m, "root", *root);
+            js::set (m, "fine", 0);
+        }
+    }
+    else
+    {
+        m = js::object();
+        js::set (m, "sid", sid);
+        js::set (m, "name", name);
+        js::set (m, "root", root.value_or (60));
+        js::set (m, "cut", false);
+    }
+    m = model::smpFill (m);
+    js::set (ch, "smp", m);
+    if (keeping && js::truthy (js::get (js::get (m, "sl"), "on")))
+        autoSlice (m, bpm, store);
+    if (autoName)
+        js::set (ch, "name", name.substring (0, 40));
+    if (colour)
+        js::set (ch, "color", sampleColour (name));
+}
+
 int slicePattern (juce::var& S, const juce::var& ch, SampleStore& store)
 {
     const auto m = js::get (ch, "smp");

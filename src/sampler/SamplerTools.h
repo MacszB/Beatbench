@@ -20,6 +20,12 @@ std::optional<Root> detectRoot (const Sample& v, double s, double e);           
 std::vector<double> onsets (const Sample& v, double s, double e, double sens = .5);     // B.smpOnsets
 // B.smpAutoSlice: cut points for the chop settings (sets smp.sl.pts and returns them)
 std::vector<double> autoSlice (juce::var& smp, double bpm, SampleStore& store = SampleStore::shared());
+// samples.js colorOf: a sample's colour from its name
+juce::String sampleColour (const juce::String& name);
+// B.setSample: a sample on a channel (it becomes a sampler). keep: a sampler keeps its settings (the
+// part, loop, fades and slices start over); root: the sample's note when known.
+void setSample (juce::var& channel, const juce::String& sid, const juce::String& name, bool keep, std::optional<int> root = {}, bool colour = true,
+                double bpm = 120, SampleStore& store = SampleStore::shared());
 // B.smpSlicePattern: the slices into the current pattern's notes for this channel; returns how many
 int slicePattern (juce::var& project, const juce::var& channel, SampleStore& store = SampleStore::shared());
 } // namespace bb::sampler

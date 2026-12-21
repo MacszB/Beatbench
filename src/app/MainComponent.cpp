@@ -6,6 +6,7 @@
 #include "io/Mp3Writer.h"
 #include "sampler/SampleStore.h"
 #include "sampler/SamplerVoice.h"
+#include "sampler/SamplerTools.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -107,6 +108,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         roll.refresh();
         playlist.refresh();
         mixerView.refresh();
+        samplerView.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
@@ -117,6 +119,54 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("roll").setContent (&roll);
     workspace.window ("list").setContent (&playlist);
     workspace.window ("mix").setContent (&mixerView);
+    workspace.window ("smp").setContent (&samplerView);
+    samplerView.onPlay = [this] (const juce::var& ch, std::optional<double> pitch, double dur, const sampler::NoteOptions& o) -> std::optional<sampler::NoteInfo>
+    {
+        sampler::NoteInfo info;
+        auto [l, r] = sampler::renderNote (ch, pitch, dur, .85, engine.getSampleRate(), static_cast<double> (js::get (state.project(), "bpm")), o,
+                                           sampler::SampleStore::shared(), &info);
+        if (l.empty())
+            return std::nullopt;
+        auto clip = std::make_shared<AudioEngine::Clip>();
+        const float vol = static_cast<float> (js::toNumber (ch, "vol"));
+        clip->left = std::move (l);
+        clip->right = std::move (r);
+        for (auto* x : { &clip->left, &clip->right })
+            for (auto& v : *x)
+                v *= vol;
+        engine.playClip (std::move (clip));
+        return info;
+    };
+    samplerView.onStop = [this] { engine.fadeClip(); };
+    samplerView.playedSeconds = [this] { return engine.clipPlayed() / std::max (1.0, engine.getSampleRate()); };
+    samplerView.isNotePlaying = [this] { return engine.isClipPlaying(); };
+    samplerView.onNewSampler = [this]
+    {
+        addSampler ({}, {});
+        samplerView.showChannel (js::get (state.project(), "sel").toString());
+    };
+    samplerView.onLoadFile = [this] (const juce::String& chId)
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Load a sound into the sampler", juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+                                                       "*.wav;*.mp3;*.m4a;*.mp4;*.aac;*.ogg;*.oga;*.opus;*.flac;*.aif;*.aiff;*.caf;*.wma;*.webm");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                              [this, chId] (const juce::FileChooser& fc)
+        {
+            if (! fc.getResults().isEmpty())
+                importFiles (fc.getResults(), {}, true, chId);
+        });
+    };
+    samplerView.onBounce = [this] (const juce::String& chId) { bounceInto (chId); };
+    samplerView.onToast = [this] (const juce::String& m, std::function<void()> undoIt) { toast.show (m, undoIt != nullptr ? std::move (undoIt) : std::function<void()> ([this] { undo (false); })); };
+    samplerView.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    samplerView.onOpenRoll = [this] { if (! workspace.layout().win ("roll").open) workspace.toggle ("roll"); };
+    rack.onOpenSampler = [this] (const juce::String& id)
+    {
+        samplerView.showChannel (id);
+        if (! workspace.layout().win ("smp").open)
+            workspace.toggle ("smp");
+    };
+    rack.onSampleChannel = [this] (const juce::String& id) { sampleChannel (id); };
     mixerView.masterLevel = [this] { return meterLevel; };
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
@@ -496,13 +546,35 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     peakR = std::max (peakR, std::abs (r.right[i]));
                 }
                 report << "pattern with only the sampler: peak L " << juce::String (peakL, 3) << ", R " << juce::String (peakR, 3) << ", voices " << r.voicesPlayed << "\n";
-                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-selftest.txt").replaceWithText (report);
                 juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-selftest.png"));
                 out.setPosition (0);
                 out.truncate();
                 juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
                 out.flush();
-                juce::JUCEApplicationBase::quit();
+                // the sampler window: chop the sound into 4, then click the wave a third of the way in
+                self->rack.onOpenSampler (js::get (sel, "id").toString());
+                self->state.commit();
+                auto smp = js::get (model::chan (self->state.project(), js::get (sel, "id")), "smp");
+                js::set (js::get (smp, "sl"), "on", true);
+                js::set (js::get (smp, "sl"), "n", 4);
+                sampler::autoSlice (smp, 120);
+                self->state.changed();
+                self->samplerView.listenAt (.3);
+                report << "sampler window: channel " << self->samplerView.channelId() << ", slices " << js::get (js::get (smp, "sl"), "pts").size() + 1 << "\n";
+                juce::Timer::callAfterDelay (150, [self, report]
+                {
+                    if (self == nullptr)
+                        return;
+                    auto rep = report;
+                    rep << "after a click on the wave: note playing " << (self->engine.isClipPlaying() ? "yes" : "no") << ", " << juce::String (self->engine.clipPlayed() / self->engine.getSampleRate(), 3) << " s in\n";
+                    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-selftest.txt").replaceWithText (rep);
+                    juce::FileOutputStream w (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sampler-window.png"));
+                    w.setPosition (0);
+                    w.truncate();
+                    juce::PNGImageFormat().writeImageToStream (self->samplerView.createComponentSnapshot (self->samplerView.getLocalBounds()), w);
+                    w.flush();
+                    juce::JUCEApplicationBase::quit();
+                });
             });
         });
     }
@@ -861,7 +933,101 @@ void MainComponent::addSampler (const juce::String& sid, const juce::String& nam
     toast.show (js::get (c, "name").toString() + (sid.isNotEmpty() ? " added as a sampler channel" : " added"), [this] { undo (false); });
 }
 
-void MainComponent::importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels)
+std::optional<std::pair<juce::String, int>> MainComponent::bounceSound (const juce::String& type, double tone, const juce::String& name)
+{
+    // samples.js bounceSound: the sound at its root, held a while for synths, trimmed and faded
+    const auto* S = model::SoundCatalog::builtIn().find (type);
+    if (S == nullptr)
+        return std::nullopt;
+    const bool synth = S->kind == "synth";
+    const double a = js::toNumber (js::get (S->params, "a"));
+    const double hold = synth ? std::min (2.4, std::max (.9, (std::isfinite (a) ? a : 0.0) + .8)) : .5, sec = synth ? hold + 2.6 : 2.5;
+    constexpr double sr = 44100;
+    engine::RenderOneOptions o;
+    o.pitch = S->root;
+    o.duration = hold;
+    o.seconds = sec;
+    o.sampleRate = sr;
+    o.step = ! synth;
+    o.tone = tone;
+    auto y = engine::renderOne (type, o);
+    float pk = 0;
+    for (auto v : y)
+        pk = std::max (pk, std::abs (v));
+    long end = static_cast<long> (y.size()) - 1;
+    const float th = pk * std::pow (10.0f, -3.0f);
+    while (end > sr * .05 && std::abs (y[static_cast<size_t> (end)]) < th)
+        --end;
+    end = std::min (static_cast<long> (y.size()), end + static_cast<long> (std::lround (sr * .01)));
+    y.resize (static_cast<size_t> (end));
+    const auto f = std::min (y.size(), static_cast<size_t> (std::lround (sr * .006)));
+    for (size_t i = 0; i < f; ++i)
+        y[y.size() - 1 - i] *= static_cast<float> (i) / static_cast<float> (f);
+    const auto nm = name.isNotEmpty() ? name : S->name;
+    const auto sid = sampler::SampleStore::shared().store ({ y }, sr, nm);
+    juce::String folder;
+    for (auto& fo : library.allFolders())
+        if (fo.parent.isEmpty() && fo.name == "Sampled from Beatbench")
+            folder = fo.id;
+    if (folder.isEmpty())
+        folder = library.newFolder ({}, "Sampled from Beatbench");
+    library.addItem (sid, nm, folder, y.size() / sr, 1);
+    return std::make_pair (sid, S->root);
+}
+
+void MainComponent::bounceInto (const juce::String& chId)
+{
+    // a menu of Beatbench's sounds; the one picked is sampled onto the channel
+    juce::PopupMenu m;
+    const auto& cat = model::SoundCatalog::builtIn();
+    for (auto& c : cat.categories())
+    {
+        juce::PopupMenu sub;
+        for (auto* s : cat.inCategory (c.name))
+            sub.addItem (s->name, [this, chId, type = s->id, name = s->name]
+            {
+                const auto r = bounceSound (type, .6, {});
+                if (! r)
+                    return;
+                auto ch = model::chan (state.project(), chId);
+                if (! js::truthy (ch))
+                    return;
+                state.commit();
+                sampler::setSample (ch, r->first, name, true, r->second, true, static_cast<double> (js::get (state.project(), "bpm")));
+                state.changed();
+                toast.show (name + " sampled into " + js::get (ch, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "it's in My sounds, Sampled from Beatbench",
+                            [this] { undo (false); });
+            });
+        m.addSubMenu (c.name, sub);
+    }
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
+void MainComponent::sampleChannel (const juce::String& chId)
+{
+    // B.sampleChannel: the channel becomes a sampler playing its own sound; its notes and mix stay
+    auto ch = model::chan (state.project(), chId);
+    if (! js::truthy (ch))
+        return;
+    const auto type = js::get (ch, "type").toString();
+    const auto* S = model::SoundCatalog::builtIn().find (type);
+    if (S == nullptr || type == "sampler" || type == "vocal")
+        return;
+    const auto r = bounceSound (type, js::toNumber (ch, "tone"), S->name + " (sampled)");
+    if (! r)
+        return;
+    state.commit();
+    const auto tune = js::get (ch, "tune"), name = js::get (ch, "name");
+    sampler::setSample (ch, r->first, S->name + " (sampled)", false, r->second, false);
+    js::set (ch, "name", name);
+    js::set (ch, "tune", tune);
+    js::set (ch, "tone", .6);
+    state.changed();
+    toast.show (js::get (ch, "name").toString() + " is a sampler now" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "its sound is in My sounds, Sampled from Beatbench",
+                [this] { undo (false); });
+}
+
+void MainComponent::importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels, const juce::String& intoChannel)
 {
     // B.importSamples: decoded and stored off the message thread, then put in My sounds
     juce::Array<juce::File> audio;
@@ -877,7 +1043,7 @@ void MainComponent::importFiles (const juce::Array<juce::File>& files, const juc
         toast.show ("Importing " + juce::String (audio.size()) + " sounds...");
     const double maxSeconds = static_cast<double> (settings.get ("smpMax"));
     juce::Component::SafePointer<MainComponent> self (this);
-    juce::Thread::launch ([self, audio, folder, addChannels, maxSeconds]
+    juce::Thread::launch ([self, audio, folder, addChannels, maxSeconds, intoChannel]
     {
         struct Done { juce::String sid, name; double dur; int chs; };
         std::vector<Done> done;
@@ -894,13 +1060,28 @@ void MainComponent::importFiles (const juce::Array<juce::File>& files, const juc
             const auto sid = sampler::SampleStore::shared().store (d.channels, d.sampleRate, name);
             done.push_back ({ sid, name, d.seconds(), static_cast<int> (std::min<size_t> (2, d.channels.size())) });
         }
-        juce::MessageManager::callAsync ([self, done, bad, longOnes, folder, addChannels, maxSeconds]
+        juce::MessageManager::callAsync ([self, done, bad, longOnes, folder, addChannels, maxSeconds, intoChannel]
         {
             if (self == nullptr)
                 return;
             auto f = self->library.folder (folder) != nullptr ? folder : juce::String();
             for (auto& d : done)
                 self->library.addItem (d.sid, d.name, f, d.dur, d.chs);
+            if (addChannels && intoChannel.isNotEmpty() && ! done.empty() && js::truthy (model::chan (self->state.project(), intoChannel)))
+            {
+                // the sampler window's Load file: the first onto its channel, any more as new samplers
+                auto ch = model::chan (self->state.project(), intoChannel);
+                self->state.commit();
+                sampler::setSample (ch, done[0].sid, done[0].name, js::get (ch, "type").toString() == "sampler", {}, true,
+                                    static_cast<double> (js::get (self->state.project(), "bpm")));
+                self->state.changed();
+                for (size_t i = 1; i < done.size(); ++i)
+                    self->addSampler (done[i].sid, done[i].name);
+                self->toast.show (done.size() == 1 ? done[0].name + " loaded" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "it's in My sounds too"
+                                                   : juce::String (done.size()) + " sounds loaded" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "they're in My sounds too",
+                                  [self] { if (self != nullptr) self->undo (false); });
+                return;
+            }
             if (addChannels)
                 for (auto& d : done)
                     self->addSampler (d.sid, d.name);
@@ -1047,6 +1228,8 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
     if (workspace.layout().front() == "roll" && workspace.layout().win ("roll").open && roll.handleKey (key, letter))
         return true;
     if (workspace.layout().front() == "list" && workspace.layout().win ("list").open && playlist.handleKey (key, letter))
+        return true;
+    if (workspace.layout().front() == "smp" && workspace.layout().win ("smp").open && samplerView.handleKey (key, letter))
         return true;
     // the keyboard map (settings.js KEYS, "Everywhere")
     if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))

@@ -19,6 +19,7 @@ public:
     std::function<void (const juce::var& channel)> onAudition; // hear a channel once
     std::function<void (const juce::String& hint)> onHint;
     std::function<void (const juce::String& text)> onToast;
+    std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     void refresh(); // after any change to the project
 
     void paint (juce::Graphics&) override;
