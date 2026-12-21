@@ -1598,6 +1598,27 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 self->undo (false);
             }
             rep << "Ctrl+A picked " << pickedN << " of " << before << "; Delete left " << after << "; one Undo brings back " << js::get (self->state.project(), "channels").size() << "\n";
+ // a pattern clip with no off, sliced: both halves keep real numbers (list.js (k.off || 0))
+            {
+                auto* cl = js::get (self->state.project(), "clips").getArray();
+                juce::var k;
+                for (auto& c : *cl)
+                    if (! js::truthy (js::get (c, "a")) && js::isNullish (js::get (c, "off")) && model::clipLen (self->state.project(), c) >= 2)
+                        k = c;
+                if (js::truthy (k))
+                {
+                    const double s0 = js::toNumber (k, "s");
+                    self->playlist.sliceForTest (k, s0 + 1);
+                    bool finite = true;
+                    for (auto& c : *cl)
+                        if (js::has (c, "off"))
+                            finite = finite && std::isfinite (js::toNumber (c, "off"));
+                    rep << "slice a clip without off at its 2nd step: every clip's off a real number: " << (finite ? "yes" : "NO") << "; json " << (model::projectToJson (self->state.project()).contains ("NaN") ? "has NaN" : "clean") << "\n";
+                    self->undo (false);
+                }
+                else
+                    rep << "slice test: no clip without off found\n";
+            }
             self->updateTitle();
             rep << "window title after the edits: " << self->getTopLevelComponent()->getName() << "\n";
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rackerase.txt").replaceWithText (rep);
@@ -1824,6 +1845,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     parts << "  " << name << " " << comp->getWidth() << "x" << comp->getHeight() << ": " << juce::String (tot / 20, 2) << " ms\n";
                 }
+                parts << "rack step now " << self->rack.nowStep << " at song step " << juce::String (self->live.currentStep(), 2) << ", mode " << js::get (self->state.project(), "mode").toString() << "\n";
                 const auto r2 = r + parts;
                 juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r2);
                 {
@@ -2684,8 +2706,10 @@ void MainComponent::timerCallback()
         lastBackup = now;
         model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
     }
+    if (workspace.layout().win ("rack").open)
+        rack.setPlayStep (live.isPlaying(), live.currentStep());
     // while playing, the strips follow their automation (stopped, the mixer's own meters repaint what moves)
-    if (workspace.layout().win ("mix").open && live.isPlaying())
+    if (workspace.layout().win ("mix").open && live.isPlaying() && js::get (state.project(), "autos").size() > 0)
         mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);
 }
 

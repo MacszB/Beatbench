@@ -62,6 +62,8 @@ public:
 
     static constexpr int RU = 26, TLW = 112, AH = 46; // ruler height, track name column, automation lane height
 
+    bool sliceForTest (const juce::var& clip, double step) { return sliceAt (clip, step); }
+
 private:
     void timerCallback() override;
     double barWidth() const { return 64 * zoom; }

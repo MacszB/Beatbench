@@ -9,6 +9,16 @@ namespace bb::ui
 {
 namespace
 {
+// list.js (k.off || 0): a clip that plays from its start keeps no off (a missing number is NaN here, as in JS)
+double offOf (const juce::var& k)
+{
+    const double v = js::toNumber (k, "off");
+    return std::isnan (v) ? 0.0 : v;
+}
+} // namespace
+
+namespace
+{
 const juce::Colour pcol[] = { juce::Colour (0xfff0717d), juce::Colour (0xff5fd6bd), juce::Colour (0xff8193f5), juce::Colour (0xfff3a65f),
                               juce::Colour (0xffcf86ec), juce::Colour (0xffe9cf6a), juce::Colour (0xff6fd3e2), juce::Colour (0xfff08fb5) }; // B.PCOL
 juce::Colour hex (const juce::String& s) { return juce::Colour::fromString ("ff" + s.trimCharactersAtStart ("#")); }
@@ -131,7 +141,7 @@ void Playlist::tidy (juce::var& k)
     if (js::truthy (js::get (k, "a")))
     {
         const auto t = model::take (S, js::get (k, "a"));
-        if (js::truthy (t) && ! (js::toNumber (k, "off") > 1e-4) && (js::isNullish (js::get (k, "len")) || std::abs (js::toNumber (k, "len") - js::toNumber (t, "dur")) < 1e-4))
+        if (js::truthy (t) && ! (offOf (k) > 1e-4) && (js::isNullish (js::get (k, "len")) || std::abs (js::toNumber (k, "len") - js::toNumber (t, "dur")) < 1e-4))
         {
             js::remove (k, "len");
             js::remove (k, "off");
@@ -139,7 +149,7 @@ void Playlist::tidy (juce::var& k)
         return;
     }
     const auto p = model::pat (S, js::get (k, "p"));
-    if (js::truthy (p) && js::toNumber (k, "off") == 0 && js::toNumber (k, "len") == js::toNumber (p, "len"))
+    if (js::truthy (p) && offOf (k) == 0 && js::toNumber (k, "len") == js::toNumber (p, "len"))
     {
         js::remove (k, "len");
         js::remove (k, "off");
@@ -159,13 +169,13 @@ bool Playlist::sliceAt (const juce::var& k, double s)
     if (js::truthy (js::get (k, "a")))
     {
         const double sec = (s - ks) * model::stepSec (S), tot = model::clipSec (S, k);
-        clips->add (js::obj ({ { "t", js::get (k, "t") }, { "s", s }, { "a", js::get (k, "a") }, { "off", js::toNumber (k, "off") + sec }, { "len", tot - sec } }));
+        clips->add (js::obj ({ { "t", js::get (k, "t") }, { "s", s }, { "a", js::get (k, "a") }, { "off", offOf (k) + sec }, { "len", tot - sec } }));
         js::set (kk, "len", sec);
         return true;
     }
     const auto p = model::pat (S, js::get (k, "p"));
     const double first = s - ks, plen = std::max (1.0, js::toNumber (p, "len"));
-    auto nk = js::obj ({ { "t", js::get (k, "t") }, { "s", s }, { "p", js::get (k, "p") }, { "off", std::fmod (js::toNumber (k, "off") + first, plen) }, { "len", L - first } });
+    auto nk = js::obj ({ { "t", js::get (k, "t") }, { "s", s }, { "p", js::get (k, "p") }, { "off", std::fmod (offOf (k) + first, plen) }, { "len", L - first } });
     js::set (kk, "len", first);
     tidy (kk);
     tidy (nk);
@@ -274,7 +284,7 @@ void Playlist::drawAudioClip (juce::Graphics& g, const juce::var& k, bool trackM
     const float top = r.getY() + 19, hh = r.getHeight() - 21, mid = top + hh / 2;
     if (const auto* pk = peaksOf (js::get (take, "id").toString()); pk != nullptr && hh > 2)
     {
-        const double off = js::toNumber (k, "off"), sps = model::stepSec (S), sw = stepWidth();
+        const double off = offOf (k), sps = model::stepSec (S), sw = stepWidth();
         g.setColour (col.withAlpha (a));
         const int px0 = static_cast<int> (std::max (r.getX(), static_cast<float> (TLW))), px1 = static_cast<int> (std::min (r.getRight(), static_cast<float> (getWidth())));
         for (int px = px0; px < px1; ++px)
@@ -403,7 +413,7 @@ void Playlist::paint (juce::Graphics& g)
             g.fillRect (r.withTrimmedTop (9).withHeight (8));
             g.saveState();
             g.reduceClipRegion (r.toNearestInt());
-            const double plen = js::toNumber (p, "len"), L = model::clipLen (S, k), off = js::toNumber (k, "off") > 0 ? js::toNumber (k, "off") : 0;
+            const double plen = js::toNumber (p, "len"), L = model::clipLen (S, k), off = offOf (k) > 0 ? offOf (k) : 0;
             g.setColour (juce::Colour (0xff10131a).withAlpha (a));
             g.setFont (font (Face::interSemiBold, 13));
             g.drawText (js::get (p, "name").toString() + (L != plen || off != 0 ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7")) : juce::String()),
@@ -988,7 +998,7 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
             drag.edge = edge;
             drag.prime = hk;
             for (auto& k : selection)
-                drag.group.push_back ({ k, js::toNumber (k, "s"), model::clipLen (S, k), js::toNumber (k, "off"), js::truthy (js::get (k, "a")) ? model::clipSec (S, k) : 0.0,
+                drag.group.push_back ({ k, js::toNumber (k, "s"), model::clipLen (S, k), offOf (k), js::truthy (js::get (k, "a")) ? model::clipSec (S, k) : 0.0,
                                         static_cast<int> (js::toNumber (k, "t")) });
         }
         else
@@ -1153,7 +1163,7 @@ void Playlist::mouseDrag (const juce::MouseEvent& e)
             {
                 // a vocal clip can't run past the end of its take
                 const auto t = model::take (S, js::get (k, "a"));
-                js::set (k, "len", juce::jlimit (.05, std::max (.05, (js::truthy (t) ? js::toNumber (t, "dur") : o.sec0) - js::toNumber (k, "off")), (o.len0 + d) * sps));
+                js::set (k, "len", juce::jlimit (.05, std::max (.05, (js::truthy (t) ? js::toNumber (t, "dur") : o.sec0) - offOf (k)), (o.len0 + d) * sps));
             }
             else
                 js::set (k, "len", std::max (sn == 1 ? 1.0 : std::min (sn, o.len0), o.len0 + d));

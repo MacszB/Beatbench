@@ -360,6 +360,16 @@ void ChannelRack::paint (juce::Graphics& g)
                 g.setColour ((group ? juce::Colour (0xff424958) : juce::Colour (0xff373e4a)).withMultipliedAlpha (alpha));
             }
             g.fillRoundedRectangle (cell, 5);
+            if (s == nowStep)
+            {
+                if (const float k = 1.0f - static_cast<float> ((juce::Time::getMillisecondCounterHiRes() - hitMs) / 240.0); v > 0 && k > 0)
+                {
+                    g.setColour (juce::Colours::white.withAlpha (.4f * k));
+                    g.fillRoundedRectangle (cell, 5);
+                }
+                g.setColour (juce::Colour (0xb0ffffff));
+                g.drawRoundedRectangle (cell.reduced (1), 4, 2);
+            }
             if (i == hoverRow && s == hoverStep)
             {
                 g.setColour (juce::Colours::white.withAlpha (v > 0 ? .22f : .10f));
@@ -605,6 +615,45 @@ void ChannelRack::mouseUp (const juce::MouseEvent&)
         panFromY = -1;
         setMouseCursor (juce::MouseCursor::NormalCursor);
     }
+}
+
+void ChannelRack::repaintColumn (int step)
+{
+    if (step >= 0)
+        repaint (stepX (step) - 2, barHeight, 28, std::max (0, getHeight() - barHeight - inspHeight));
+}
+
+void ChannelRack::setPlayStep (bool playing, double songStep)
+{
+    int l = -1;
+    if (playing)
+    {
+        const auto& S = state.project();
+        const auto p = pattern();
+        const int len = static_cast<int> (js::toNumber (p, "len"));
+        const int st = static_cast<int> (std::floor (songStep));
+        if (len > 0 && js::get (S, "mode").toString() != "song")
+            l = ((st % len) + len) % len;
+        else if (len > 0)
+            if (auto* clips = js::get (S, "clips").getArray())
+                for (auto& k : *clips)
+                    if (js::looseEquals (js::get (k, "p"), js::get (p, "id")) && st >= js::toNumber (k, "s") && st < js::toNumber (k, "s") + model::clipLen (S, k))
+                    {
+                        const double off = js::isNullish (js::get (k, "off")) ? 0.0 : js::toNumber (k, "off"); // (k.off || 0)
+                        l = static_cast<int> (off + st - js::toNumber (k, "s")) % len;
+                        break;
+                    }
+    }
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (l != nowStep)
+    {
+        repaintColumn (nowStep);
+        nowStep = l;
+        hitMs = now;
+        repaintColumn (nowStep);
+    }
+    else if (nowStep >= 0 && now - hitMs < 280)
+        repaintColumn (nowStep); // the flash fading
 }
 
 void ChannelRack::mouseDoubleClick (const juce::MouseEvent& e)

@@ -56,6 +56,12 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    // rack.js 'step': the step playing now is outlined and a lit one flashes as it plays (song steps: the
+    // current pattern's clip under the playhead; stopped or elsewhere in the song: none). Called ~30 times a second.
+    void setPlayStep (bool playing, double songStep);
+    int nowStep = -1;
+    double hitMs = 0;
+    void repaintColumn (int step);
     int hoverRow = -1, hoverStep = -1; // the step under the mouse (lit a little: you see where a click lands)
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
