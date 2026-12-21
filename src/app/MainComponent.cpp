@@ -1692,6 +1692,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         ++shown;
                     }
             }
+            {
+                // a window dragged by its title bar follows the mouse exactly, and snaps to the workspace's
+                // left edge with no gap (the user saw it jump and stop short)
+                self->workspace.show ("rack");
+                const double worst = self->workspace.dragTitleForTest ("rack", 300, 40, true); // Alt: no snapping on the way
+                const double worst2 = self->workspace.dragTitleForTest ("rack", 5, 40); // within snapping distance of the edge
+                rep << "drag the rack by its title: furthest from the mouse " << worst << " px, then " << worst2 << " px; let go near the left edge: x = "
+                    << self->workspace.layout().win ("rack").x << "\n";
+            }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();
             self->rack.handleKey (juce::KeyPress ('A', juce::ModifierKeys::commandModifier, 'a'));

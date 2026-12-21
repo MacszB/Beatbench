@@ -156,6 +156,32 @@ void Workspace::toggle (const juce::String& id)
         onToast (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
 }
 
+double Workspace::dragTitleForTest (const juce::String& id, int toX, int steps, bool alt)
+{
+    auto& f = *frames.at (id);
+    const juce::Point<int> grab (80, 10); // on the title bar
+    const auto screen0 = f.localPointToGlobal (grab);
+    const int x0 = f.getX();
+    const auto ev = [&f, alt] (juce::Point<int> screen)
+    {
+        const auto p = f.getLocalPoint (nullptr, screen).toFloat();
+        return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p,
+                                 juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier | (alt ? juce::ModifierKeys::altModifier : 0)), 0, 0, 0, 0, 0, &f, &f,
+                                 juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false);
+    };
+    onDown (ev (screen0));
+    double worst = 0;
+    for (int i = 1; i <= steps; ++i)
+    {
+        const int dx = (toX - x0) * i / steps;
+        onDrag (ev (screen0 + juce::Point<int> (dx, 0)));
+        if (i < steps) // (away from where it may snap)
+            worst = std::max (worst, std::abs (static_cast<double> (f.getX() - (x0 + dx))));
+    }
+    onUp (ev (screen0 + juce::Point<int> (toX - x0, 0)));
+    return worst;
+}
+
 void Workspace::show (const juce::String& id)
 {
     windows.open (id);

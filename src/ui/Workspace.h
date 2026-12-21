@@ -50,6 +50,9 @@ public:
 
     void toggle (const juce::String& id);
     void show (const juce::String& id); // opened if closed, and brought to the front (never closed)
+    // the self-tests: drag a window by its title bar to workspace x, in steps, as the OS sends the events
+    // (each measured from where the window is then); returns the largest gap between mouse and window
+    double dragTitleForTest (const juce::String& id, int toX, int steps, bool alt = false);
     void pin (const juce::String& id);
     std::function<void()> onLayoutChanged;       // pinned dots, active buttons
     std::function<void (const juce::String&)> onHint;  // e.g. "Resizing Playlist ..."
