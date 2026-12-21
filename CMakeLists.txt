@@ -227,6 +227,8 @@ add_library(bb_model STATIC
     src/model/ProjectStore.h
     src/model/SoundLibrary.cpp
     src/model/SoundLibrary.h
+    src/midi/MidiFile.cpp
+    src/midi/MidiFile.h
     src/model/ProjectState.h)
 target_include_directories(bb_model PUBLIC src)
 target_link_libraries(bb_model PUBLIC bb_juce PRIVATE bb_data bb_warnings)
@@ -357,6 +359,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SamplerTests.cpp
         tests/unit/SoundLibraryTests.cpp
         tests/unit/SamplerToolsTests.cpp
+        tests/unit/MidiTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp
