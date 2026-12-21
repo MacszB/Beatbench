@@ -403,7 +403,11 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
   - **Done:** (3f) .bbz carries audio/<sid>.wav + audio/samples.json; opening restores missing samples;
     web bundles (beatbench:2) import samples and My sounds, 'Export for the web app' writes one with
     the project's samples. Plan boxes .34990, .35079, .35199 ticked.
-  - **Next step:** (4) MIDI file import with its dialog (midi.js), then (5) live MIDI input with
+  - **Done:** sound search ported exactly (54 queries match the web, tools/make-search-fixtures.mjs);
+    (4a) midi/MidiFile: parse, partsOf, guess, import (tools/make-midi-fixtures.mjs: song.mid and
+    long.mid import identically to the web's midi.js).
+  - **Next step:** (4b) the MIDI import dialog (ui/MidiImportDialog: parts with use/destination,
+    options, the "what" line; Project menu + .mid drops: roll = channel mode, playlist = at), then (5) live MIDI input with
     per-device, per-channel routing, key splits, layers and multi-channel recording. Not done yet in
     the sampler: the smpRoot setting (detect the note when a sound is added), dragging My sounds items
     onto rack channels (double-click / menu work).
