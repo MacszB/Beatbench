@@ -51,3 +51,16 @@ what is heard.
   marked broken); added plugins run inside Beatbench, as in most DAWs.
 - The VST3 SDK bundled with JUCE is MIT-licensed (Steinberg, 2025): no licence acceptance is needed, and
   THIRD_PARTY.json already lists it.
+
+## Audio tracks for instruments (2026-12-21, the user's choice on the card)
+
+Audio tracks live in the channel rack (+ Add channel > Audio track): each picks its input (Input 1,
+Input 2, or both as stereo) and has an arm switch; the toolbar's Record records the armed track while
+the song plays, with the count-in. Takes land in the playlist like vocal takes but raw (no vocal
+processing); the track's strip and its VST3 effects (amp simulators) shape the sound, and monitoring
+goes through them (at the render-ahead's delay, since effects run on the render thread).
+
+## Working without questions (2026-12-21)
+
+The user asked for no more questions while they are away: open choices are made here, checked with
+self-tests and pictures, and written down in this file.

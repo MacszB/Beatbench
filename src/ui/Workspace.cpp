@@ -164,7 +164,12 @@ void Workspace::pin (const juce::String& id)
         onToast (WindowLayout::title (id) + (windows.win (id).top ? " stays on top" : " no longer stays on top"));
 }
 
-juce::Point<double> Workspace::local (const juce::MouseEvent& e) { return e.getEventRelativeTo (this).position.toDouble(); }
+juce::Point<double> Workspace::local (const juce::MouseEvent& e)
+{
+    // from the screen position: the window being dragged moves under the mouse with every event, so a
+    // position measured from it lags a step behind (the window jittered and settled a few pixels off)
+    return getLocalPoint (nullptr, e.getScreenPosition()).toDouble();
+}
 
 void Workspace::onMove (const juce::MouseEvent& e)
 {
