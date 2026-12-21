@@ -373,6 +373,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     mixerView.onToast = [this] (const juce::String& t) { toast.show (t); };
     mixerView.onLearn = [this] (const juce::String& t) { midiLearnMenu (t); };
     mixerView.onOpenSidechain = [this] { if (! workspace.layout().win ("sc").open) workspace.toggle ("sc"); };
+    mixerView.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     mixerView.onOpenVocal = [this] (const juce::String& id)
     {
         if (! workspace.layout().win ("voc").open)
@@ -1634,6 +1635,17 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     rep << ", a sampler's name: sampler " << (self->workspace.layout().win ("smp").open ? "open" : "closed");
                 }
                 rep << " (synth row " << synthRow << ", sampler row " << smpRow << ")\n";
+            }
+            {
+                // Shift-click a name: the range from the selected channel
+                const auto chans = js::get (self->state.project(), "channels");
+                js::set (self->state.project(), "sel", js::get (chans[0], "id"));
+                const auto c = self->rack.nameCentreForTest (3);
+                self->rack.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), c.toFloat(),
+                                                        juce::ModifierKeys (juce::ModifierKeys::shiftModifier | juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
+                                                        &self->rack, &self->rack, juce::Time::getCurrentTime(), c.toFloat(), juce::Time::getCurrentTime(), 1, false));
+                rep << "Shift-click the 4th name with the 1st selected: picked " << static_cast<int> (self->rack.picked.size()) << "\n";
+                self->rack.picked.clear();
             }
             // several channels: Ctrl A picks them all, Delete removes them in one undo step
             const int before = js::get (self->state.project(), "channels").size();

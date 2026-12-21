@@ -704,4 +704,29 @@ void MixerView::mouseDown (const juce::MouseEvent& e)
         return;
     }
 }
+void MixerView::mouseMove (const juce::MouseEvent& e)
+{
+    if (! onHint)
+        return;
+    const auto p = e.getPosition();
+    for (size_t i = 0; i < strips.size(); ++i)
+    {
+        const int idx = static_cast<int> (i);
+        if (! stripBounds (idx).contains (p))
+            continue;
+        const bool master = strips[i].id == "master";
+        if (! master && ledBounds (idx, false).expanded (4).contains (p))
+            onHint ("On or off (mute). Right-click to control it from a MIDI controller.");
+        else if (! master && ledBounds (idx, true).expanded (4).contains (p))
+            onHint ("Solo: hear only soloed channels. Right-click to control it from a MIDI controller.");
+        else
+            onHint (master ? juce::String ("The master: everything you hear. Click to see its width and clipper below.")
+                           : "Mixer insert " + juce::String (idx) + ". Click to see its EQ and effects below; drag the fader for its volume, the knob for its pan.");
+        return;
+    }
+    if (eqBox.contains (p))
+        onHint ("Live spectrum of this insert, with the EQ curve on top");
+    else if (scopeBox.contains (p))
+        onHint ("Master waveform. Red means the clipper is cutting peaks.");
+}
 } // namespace bb::ui

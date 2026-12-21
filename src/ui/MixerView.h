@@ -23,6 +23,7 @@ public:
     std::function<void()> onOpenSidechain;
     std::function<void (const juce::String& channelId)> onOpenVocal;
     std::function<void (const juce::String& message)> onToast;
+    std::function<void (const juce::String& hint)> onHint; // what is under the mouse (rack.js data-h)
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
     std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
@@ -32,6 +33,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
 
     static constexpr int stripW = 78, stripH = 300;
 

@@ -575,6 +575,20 @@ void ChannelRack::mouseDown (const juce::MouseEvent& e)
             channelMenu (r);
         return;
     }
+    if (nameBounds (r).contains (p) && e.mods.isShiftDown())
+    {
+        // rack.js: Shift-click picks the range from the selected channel to this one
+        const auto sel = js::get (state.project(), "sel").toString();
+        int from = r;
+        for (size_t k = 0; k < rows.size(); ++k)
+            if (rows[k].id == sel)
+                from = static_cast<int> (k);
+        picked.clear();
+        for (int k = std::min (from, r); k <= std::max (from, r); ++k)
+            picked.insert (rows[static_cast<size_t> (k)].id);
+        repaint();
+        return;
+    }
     if (nameBounds (r).contains (p) && e.mods.isCommandDown())
     {
         // rack.js: Ctrl-click adds a channel to the ones picked (or takes it out)
@@ -707,7 +721,7 @@ void ChannelRack::mouseMove (const juce::MouseEvent& e)
     else if (r >= 0 && ledBounds (r).expanded (4).contains (e.getPosition()))
         onHint ("Channel on or off. Right-click to solo it.");
     else if (r >= 0 && nameBounds (r).contains (e.getPosition()))
-        onHint ("Click to select and hear it. Double-click opens its sound (piano roll, sampler or plugin); right-click for its menu; Ctrl-click picks several; Alt+Up/Down moves it.");
+        onHint ("Click to select and hear it. Ctrl-click to pick several, Shift-click for a range. Double-click opens its sound (piano roll, sampler or plug-in); right-click for more.");
 }
 
 void ChannelRack::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
