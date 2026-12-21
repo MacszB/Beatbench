@@ -10,6 +10,7 @@
 #include "sampler/Stretch.h"
 #include "midi/MidiFile.h"
 #include "model/Sidechain.h"
+#include "sidechain/Autopilot.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -129,6 +130,16 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("sc").setContent (&sidechainView);
     sidechainView.onBypass = [this] (bool on) { live.setSidechainBypass (on); };
     sidechainView.onToast = [this] (const juce::String& t) { toast.show (t); };
+    sidechainView.onListen = [this] { runAutopilot(); };
+    sidechainView.onSongDepth = [this]
+    {
+        auto copy = js::deepCopy (state.project());
+        bool ok = false;
+        const auto msg = sidechain::songDepth (copy, ok);
+        if (ok)
+            state.restore (model::projectToJson (copy));
+        toast.show (msg, ok ? std::function<void()> ([this] { undo (false); }) : std::function<void()>());
+    };
     samplerView.onPlay = [this] (const juce::var& ch, std::optional<double> pitch, double dur, const sampler::NoteOptions& o) -> std::optional<sampler::NoteInfo>
     {
         sampler::NoteInfo info;
@@ -1061,6 +1072,21 @@ void MainComponent::timerCallback()
         state.endGesture(); // a knob drag or tempo drag is one undo step
     debugView.setMeter (meterLevel);
     drainMidi();
+    // the sidechain's autopilot keeps up with the beat (a moment after it changes)
+    if (++autopilotTick >= 30)
+    {
+        autopilotTick = 0;
+        const auto sig = sidechain::signature (state.project());
+        if (sig.isEmpty())
+            autopilotSig = {};
+        else if (sig != autopilotSig)
+        {
+            autopilotWait = autopilotSig.isEmpty() ? 1 : 21; // the first at once, then after the edits settle
+            autopilotSig = sig;
+        }
+    }
+    if (autopilotWait > 0 && --autopilotWait == 0 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        runAutopilot();
     const auto now = juce::Time::getMillisecondCounterHiRes();
     if (persist && autosaveDue > 0 && now >= autosaveDue && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         autosaveNow();
@@ -1873,6 +1899,31 @@ void MainComponent::showProjectMenu()
     });
     m.addSubMenu ("Backups", bk);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
+}
+
+void MainComponent::runAutopilot()
+{
+    // autopilot's settings are not an undo step of their own (as in the web app): they go in with the
+    // project's last step
+    auto& S = state.project();
+    const auto r = sidechain::run (S);
+    if (! r.ran)
+        return;
+    autopilotSig = sidechain::signature (S);
+    const auto ms = [] (double v) { return juce::String (juce::roundToInt (v * 1000)) + " ms"; };
+    juce::StringArray set;
+    if (r.curve)
+        set.add ("the curve to match it");
+    if (r.len > 0)
+        set.add ("length " + juce::String (r.len) + (r.len == 1 ? " step" : " steps"));
+    if (r.split > 0)
+        set.add ("the split at " + juce::String (r.split) + " Hz");
+    if (r.depths > 0)
+        set.add (juce::String (r.depths) + (r.depths == 1 ? " depth" : " depths") + " from how much each sound overlaps the kick");
+    sidechainView.autopilotText = (r.kickName.isNotEmpty() ? r.kickName + ": " + ms (r.punch) + " punch, " + ms (r.tail) + " tail, body around " + juce::String (juce::roundToInt (r.f0)) + " Hz. "
+                                                           : juce::String ("No kick to listen to, so depths come from each sound on its own. "))
+                                + (set.isEmpty() ? juce::String() : "Set " + set.joinIntoString (", ") + ".");
+    state.changed();
 }
 
 void MainComponent::applyAhead()

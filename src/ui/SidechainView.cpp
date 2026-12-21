@@ -425,8 +425,33 @@ void SidechainView::change (const std::function<void (juce::var&)>& f, bool gest
     auto a = js::get (S, "asc");
     f (a);
     if (custom)
+    {
         js::set (a, "preset", "Custom");
+        own (a, "shape");
+    }
     state.changed();
+}
+
+void SidechainView::own (juce::var& a, const juce::String& kind, const juce::String& id)
+{
+    auto ap = js::get (a, "ap");
+    if (! js::truthy (js::get (ap, "on")))
+        return;
+    auto locks = js::get (ap, "locks");
+    if (! locks.isObject())
+    {
+        locks = js::object();
+        js::set (ap, "locks", locks);
+    }
+    if (kind == "chan")
+    {
+        if (! js::get (locks, "chans").isObject())
+            js::set (locks, "chans", js::object());
+        js::set (js::get (locks, "chans"), id, true);
+        js::remove (js::get (js::get (a, "chans"), id), "ap");
+    }
+    else
+        js::set (locks, kind, true);
 }
 
 juce::Array<juce::var> SidechainView::allPresets() const
@@ -547,7 +572,8 @@ void SidechainView::refresh()
         timing->setValue (js::isNullish (js::get (a, "off")) ? 0.0 : js::toNumber (a, "off"), juce::dontSendNotification);
     // the side panel is rebuilt when what it lists changes (not while a depth slider is dragged)
     juce::String key = js::get (a, "src").toString() + "|" + js::get (a, "band").toString() + "|" + juce::JSON::toString (js::get (a, "steps"), true) + "|"
-                     + juce::JSON::toString (js::get (a, "trig"), true) + "|" + juce::JSON::toString (js::get (a, "chans"), true) + "|" + juce::String (js::toNumber (a, "xover"));
+                     + juce::JSON::toString (js::get (a, "trig"), true) + "|" + juce::JSON::toString (js::get (a, "chans"), true) + "|" + juce::String (js::toNumber (a, "xover"))
+                     + "|" + juce::JSON::toString (js::get (a, "ap"), true) + js::get (a, "on").toString() + autopilotText;
     if (auto* chans = js::get (state.project(), "channels").getArray())
         for (auto& c : *chans)
             key << js::get (c, "id").toString() << js::get (c, "name").toString() << js::get (c, "type").toString();
@@ -602,6 +628,46 @@ void SidechainView::rebuildSide()
         }
         y += h + 6;
     };
+    // Autopilot
+    const auto ap = js::get (a, "ap");
+    const bool apOn = js::truthy (js::get (ap, "on"));
+    label ("Autopilot", true);
+    buttons ({ { "Off", ! apOn, [this] { change ([] (juce::var& x) { js::set (js::get (x, "ap"), "on", false); }); } },
+               { "On", apOn, [this] { change ([] (juce::var& x) { js::set (js::get (x, "ap"), "on", true); }); if (onListen) onListen(); } } });
+    if (apOn)
+    {
+        const auto feel = js::get (ap, "feel").toString().isEmpty() ? juce::String ("groove") : js::get (ap, "feel").toString();
+        buttons ({ { "Clean", feel == "clean", [this] { change ([] (juce::var& x) { js::set (js::get (x, "ap"), "feel", "clean"); }); if (onListen) onListen(); } },
+                   { "Groove", feel == "groove", [this] { change ([] (juce::var& x) { js::set (js::get (x, "ap"), "feel", "groove"); }); if (onListen) onListen(); } },
+                   { "Pump", feel == "pump", [this] { change ([] (juce::var& x) { js::set (js::get (x, "ap"), "feel", "pump"); }); if (onListen) onListen(); } } },
+                 24);
+    }
+    label (! apOn ? juce::String ("Let it listen to your kick and channels and set the curve, length, split and every depth for you. It keeps them up to date as your beat changes.")
+                  : ! js::truthy (js::get (a, "on")) ? juce::String ("Switch the sidechain on and autopilot sets it up.")
+                  : autopilotText.isNotEmpty() ? autopilotText : juce::String ("About to listen..."),
+           false, 64);
+    {
+        std::vector<std::tuple<juce::String, bool, std::function<void()>>> b;
+        if (apOn)
+            b.emplace_back ("Listen again", false, [this] { if (onListen) onListen(); });
+        b.emplace_back ("Follow the song", false, [this] { if (onSongDepth) onSongDepth(); });
+        const auto lk = js::get (ap, "locks");
+        const auto* lc = js::get (lk, "chans").getDynamicObject();
+        if (apOn && (js::truthy (js::get (lk, "shape")) || js::truthy (js::get (lk, "xover")) || (lc != nullptr && ! lc->getProperties().isEmpty())))
+            b.emplace_back ("Hand back", false, [this]
+            {
+                change ([] (juce::var& x)
+                {
+                    auto locks = js::object();
+                    js::set (locks, "chans", js::object());
+                    js::set (js::get (x, "ap"), "locks", locks);
+                });
+                if (onListen)
+                    onListen();
+            });
+        buttons (b, 24);
+    }
+    y += 6;
     // Trigger
     const auto src = js::get (a, "src").toString();
     label ("Trigger", true);
@@ -717,23 +783,24 @@ void SidechainView::rebuildSide()
     for (auto& c : cand)
     {
         const auto id = js::get (c, "id").toString();
-        const bool own = js::truthy (js::get (js::get (c, "duck"), "src"));
-        const bool in = model::ascIn (a, c) && ! own;
+        const bool ownDuck = js::truthy (js::get (js::get (c, "duck"), "src"));
+        const bool in = model::ascIn (a, c) && ! ownDuck;
         auto chip = std::make_unique<juce::TextButton> (js::get (c, "name").toString());
         chip->setBounds (0, y, 110, 24);
         chip->setToggleState (in, juce::dontSendNotification);
         chip->setColour (juce::TextButton::buttonOnColourId, hex (js::get (c, "color").toString()).withAlpha (.45f));
-        chip->setTooltip (own ? "Has its own sidechain in the mixer, which it keeps" : in ? "Ducks: click to leave it out" : "Left out: click to duck it too");
-        chip->setEnabled (! own);
+        chip->setTooltip (ownDuck ? "Has its own sidechain in the mixer, which it keeps" : in ? "Ducks: click to leave it out" : "Left out: click to duck it too");
+        chip->setEnabled (! ownDuck);
         chip->onClick = [this, id, in]
         {
-            change ([id, in] (juce::var& x)
+            change ([this, id, in] (juce::var& x)
             {
                 auto o = js::get (js::get (x, "chans"), id);
                 if (! o.isObject())
                     o = js::object();
                 js::set (o, "on", ! in);
                 js::set (js::get (x, "chans"), id, o);
+                own (x, "chan", id);
             });
         };
         side.addAndMakeVisible (*chip);
@@ -746,16 +813,17 @@ void SidechainView::rebuildSide()
         sl->onValueChange = [this, id, s = sl.get()]
         {
             const double v = s->getValue() / 100;
-            change ([id, v] (juce::var& x)
+            change ([this, id, v] (juce::var& x)
             {
                 auto o = js::get (js::get (x, "chans"), id);
                 if (! o.isObject())
                     o = js::object();
                 js::set (o, "depth", v);
                 js::set (js::get (x, "chans"), id, o);
+                own (x, "chan", id);
             }, true);
         };
-        auto val = std::make_unique<juce::Label> (juce::String(), in ? juce::String (juce::roundToInt (model::ascDepth (a, c) * 100)) + "%" : own ? juce::String ("own") : juce::String ("off"));
+        auto val = std::make_unique<juce::Label> (juce::String(), in ? juce::String (juce::roundToInt (model::ascDepth (a, c) * 100)) + "%" : ownDuck ? juce::String ("own") : juce::String ("off"));
         val->setFont (font (Face::interMedium, 12));
         val->setColour (juce::Label::textColourId, colours::ink);
         val->setBounds (250, y, 50, 24);
@@ -788,7 +856,7 @@ void SidechainView::rebuildSide()
         {
             const double hz = std::round (40 * std::pow (4000.0 / 40, s->getValue() / 1000));
             v->setText (juce::String (juce::roundToInt (hz)) + " Hz", juce::dontSendNotification);
-            change ([hz] (juce::var& x) { js::set (x, "xover", hz); }, true);
+            change ([this, hz] (juce::var& x) { js::set (x, "xover", hz); own (x, "xover"); }, true);
         };
         side.addAndMakeVisible (*sl);
         side.addAndMakeVisible (*val);

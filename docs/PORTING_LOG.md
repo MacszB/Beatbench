@@ -440,8 +440,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     ascPresets), shapes + Reverse + Snap, the curve editor (drag points, double-click adds, right-click
     removes, Shift-drag bends), depth/length/Fit to hits/timing/velocity, trigger (kick / channels /
     rhythm grid), ducks with depths (Smart, All), band + split; held Bypass. --sc-selftest.
-  - **Next step:** autopilot (sidechain.js 80-230: spectra of the kick and channels, depths, curve,
-    length, split) and Preview (audio.js ascPreview), then (3) vocals.
+  - **Done:** sidechain/Autopilot (listenKick, depths from third-octave overlap, kickCurve, feel,
+    locks for hand edits, Hand back, Follow the song = ascamt lane); the app re-runs it when its
+    signature changes. Plan box .35419 ticked. Not done: Preview (audio.js ascPreview), the curve's live
+    playhead and the channels' gain-reduction bars.
+  - **Next step:** (3) vocals: read vocals.js (885 lines) and vdsp.js; takes storage, recorder with
+    count-in and monitoring, the vocal studio window.
 
 ## Function table
 

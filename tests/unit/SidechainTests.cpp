@@ -101,3 +101,49 @@ TEST_CASE ("the automatic sidechain ducks the pad under the kick", "[sidechain]"
     CHECK (restOn > restOff * .85); // and back up before the next one
 }
 
+
+#include "sidechain/Autopilot.h"
+
+TEST_CASE ("autopilot listens to the demo's kick and sets the depths", "[sidechain]")
+{
+    auto S = model::demo();
+    auto a = js::get (model::ascEnsure (S), "asc");
+    js::set (a, "on", true);
+    const auto sig0 = sidechain::signature (S);
+    CHECK (sig0.isNotEmpty());
+    const auto r = sidechain::run (S);
+    REQUIRE (r.ran);
+    CHECK (r.kickName.isNotEmpty());
+    CHECK (r.f0 > 30);
+    CHECK (r.f0 < 200);
+    CHECK (r.curve);
+    CHECK (js::get (a, "shape").toString() == "auto");
+    CHECK (r.split >= 70);
+    CHECK (r.depths >= 2);
+    // drums left out, melodic channels ducked with a depth
+    for (auto& c : *js::get (S, "channels").getArray())
+    {
+        const auto o = js::get (js::get (a, "chans"), js::get (c, "id").toString());
+        if (model::isKick (c))
+            continue;
+        if (model::isDrum (c))
+            CHECK (! js::truthy (js::get (o, "on")));
+        else
+        {
+            CHECK (js::truthy (js::get (o, "on")));
+            CHECK (js::toNumber (js::get (o, "depth")) >= .15);
+        }
+    }
+    // a hand-set depth is left alone the next time
+    juce::var pad;
+    for (auto& c : *js::get (S, "channels").getArray())
+        if (js::get (c, "name").toString() == "Pad")
+            pad = c;
+    REQUIRE (js::truthy (pad));
+    const auto id = js::get (pad, "id").toString();
+    auto o = js::get (js::get (a, "chans"), id);
+    js::set (o, "depth", .2);
+    js::set (js::get (js::get (js::get (a, "ap"), "locks"), "chans"), id, true);
+    sidechain::run (S);
+    CHECK (js::toNumber (js::get (js::get (js::get (a, "chans"), id), "depth")) == .2);
+}

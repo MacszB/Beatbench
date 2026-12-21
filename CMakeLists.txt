@@ -154,7 +154,9 @@ add_library(bb_engine STATIC
     src/sampler/Stretch.cpp
     src/sampler/Stretch.h
     src/midi/LiveMidiInput.cpp
-    src/midi/LiveMidiInput.h)
+    src/midi/LiveMidiInput.h
+    src/sidechain/Autopilot.cpp
+    src/sidechain/Autopilot.h)
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 

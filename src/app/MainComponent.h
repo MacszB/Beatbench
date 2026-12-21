@@ -156,6 +156,9 @@ private:
     ui::Playlist playlist { state };
     ui::MixerView mixerView { state };
     ui::SidechainView sidechainView { state, settings };
+    void runAutopilot();
+    juce::String autopilotSig;
+    int autopilotWait = -1, autopilotTick = 0;
     model::SoundLibrary library;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;

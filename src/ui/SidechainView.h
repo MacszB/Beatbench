@@ -21,6 +21,8 @@ public:
     void refresh();
     std::function<void (bool)> onBypass; // the held Bypass button
     std::function<void (const juce::String&)> onToast;
+    std::function<void()> onListen, onSongDepth; // autopilot: listen again; Follow the song
+    juce::String autopilotText;                  // what autopilot last did
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -34,6 +36,7 @@ private:
     void applyPreset (const juce::var& p);
     juce::Array<juce::var> allPresets() const;
     void rebuildSide();
+    void own (juce::var& a, const juce::String& kind, const juce::String& id = {}); // B.ascOwn
     juce::String summary() const;
 
     model::ProjectState& state;
