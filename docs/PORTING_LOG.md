@@ -444,8 +444,24 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     locks for hand edits, Hand back, Follow the song = ascamt lane); the app re-runs it when its
     signature changes. Plan box .35419 ticked. Not done: Preview (audio.js ascPreview), the curve's live
     playhead and the channels' gain-reduction bars.
-  - **Next step:** (3) vocals: read vocals.js (885 lines) and vdsp.js; takes storage, recorder with
-    count-in and monitoring, the vocal studio window.
+  - **Next step: vocals** (gate: a UR22mkII vocal cleaned, tuned and harmonized like the web app's).
+    Pieces, in order:
+    (a) vocals/TakeStore: take audio (raw float, `pre` = room noise from the count-in) by take id, as
+        16-bit WAVs in %APPDATA%\BeatbenchNative\takes; .bbz audio/takes/<id>.wav; bundles carry
+        takes [{id, sr, raw: base64 i16, pre}] (vocals.js b64/unb64, vocBundle/loadBundle).
+    (b) the engine: audio clips of takes (Scheduler::audioClip -> VoiceMixer, audio.js ~1200
+        playClips/srcs with offset/len/fades) into the vocal channel's chain: audio.js vchain/vset
+        (lines 91-160: the live vocal chain on the strip, from ch.vox), and processed takes.
+    (c) dsp/VocalDsp: port vdsp.js: rng, fft, biq/filtfilt, findHum, noiseProfile, denoise, clean,
+        analyze (done: dsp/PitchTrack), detectKey, shiftCurve, segments, psola, breaths, whisper,
+        vocoder, harmInterval, process, neutral. Fixture idea: run vdsp.js in Node (no DOM) on a
+        synthetic vocal and compare.
+    (d) vocals.js: VOX0/voxFill (core.js 167), the processing queue (pump: clean -> analyze -> process),
+        addTake/newTrack/laneFor, importAudio, demoVocal, presets (363-423), settings (424-485),
+        detectKey.
+    (e) the recorder (JUCE audio input from the device: count-in from the countIn setting, recOffset,
+        monitoring through the chain or dry, `pre` = the count-in's room sound) and the vocal studio
+        window (vocals.js 501-860: takes, the pitch graph with draggable notes, tabs, presets).
 
 ## Function table
 
