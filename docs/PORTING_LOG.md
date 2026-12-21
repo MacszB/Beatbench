@@ -624,8 +624,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     learn target "plug:<strip>:<slot>:<index>:<name>": from the channel menu or an effect slot's menu
     (MIDI learn a parameter); the knob drives the parameter (soft takeover) and the plug-in's state keeps it.
     PluginExportTests (lanes raise the Level 6x+, take the effect down); --vst3-selftest learns CC 21.
-  - NEXT (6) tests are in; the gate needs the user: a real VST3 instrument and effect (play, save, reopen,
-    export, a crashing plug-in marked broken).
+  - DONE (6) tests: the test plug-ins and PluginScan / PluginVoice / PluginFx / PluginExport tests.
+  - **Phase 9 gate passed** (2026-12-21): with Surge XT installed, the scan found it, it played as a
+    channel, an effect on its strip worked, the project saved and reopened with its sound, and the export
+    worked ("The effect, save and export all worked"). A plug-in crashing during the scan is covered by
+    BB Test Crash (the user's plug-ins scanned cleanly). Found on the way: the channel rack's knobs drew
+    over the inspector (fixed, 0481de1).
+  - Still to do: rerun the [perf] test on a quiet PC.
           then the Phase 8 gate report: the user installs build\installer\Beatbench-0.1.0-setup.exe on a second
           PC; it must play the demo, record, export and reopen a project.
     PHASE 7 BUILT (plan boxes .35772, .35850, .35891 ticked): bb_assistant (Prompt, Actions: all 32
