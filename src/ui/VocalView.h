@@ -21,6 +21,7 @@ public:
     void setStatus (const juce::String& s) { status = graph.status = s; repaint(); }
     void detectKey(); // the Detect button
     void showTabFor (const juce::String& guideId); // a tour's target: the tab it is on
+    void showTake (const juce::String& channelId, const juce::String& takeId); // a vocal clip picked in the playlist
 
     std::function<void (const juce::String& channelId)> onRecord;  // start or stop (the app owns the recorder)
     std::function<bool()> isRecording;

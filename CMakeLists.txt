@@ -320,6 +320,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/AssistantSettings.h
     src/ui/Guide.cpp
     src/ui/Guide.h
+    src/ui/PlaylistWindow.cpp
+    src/ui/PlaylistWindow.h
     src/ui/PitchGraph.cpp
     src/ui/PitchGraph.h
     src/ui/VocalView.cpp

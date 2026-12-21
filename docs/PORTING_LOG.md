@@ -482,7 +482,9 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     PHASE 8 (started 2026-12-21). Decisions: Inno Setup, unsigned (docs/DECISIONS.md). Order:
         1. DONE: metronome (toolbar button, metroVol/metroSound/metroAccent, test clicks; count-in for MIDI recording still to do) - the assistant's
            metronome action then works
-        2. playlist: loop range, slice tool, automation lanes, track menu, overview strip
+        2. DONE: playlist window (toolbar: pattern, Snap + size, Draw/Slice/Select, loop chip, zoom/Fit, Follow,
+           + Automation, + 8 bars; overview strip; ruler loop drag; slice; left-edge trim; Shift-drag copy;
+           automation lanes; track lights + rename; vocal clips with waveforms; P/C/E/F keys)
         3. mixer: per-channel meters, EQ curve and spectrum, the sidechain box
         4. MIDI learn with soft takeover, Settings > MIDI mappings (plan box .58791)
         5. smaller gaps: sidechain Preview / playhead / GR bars, pitch bend + mod wheel, MIDI import

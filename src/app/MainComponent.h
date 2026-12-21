@@ -8,6 +8,7 @@
 #include "ui/AssistantDock.h"
 #include "ui/AssistantSettings.h"
 #include "ui/Guide.h"
+#include "ui/PlaylistWindow.h"
 #include "model/ProjectState.h"
 #include "model/Settings.h"
 #include "ui/Browser.h"
@@ -159,6 +160,7 @@ private:
     ui::ChannelRack rack { state };
     ui::PianoRoll roll { state };
     ui::Playlist playlist { state };
+    ui::PlaylistWindow playlistWindow { state, playlist, settings };
     ui::MixerView mixerView { state };
     ui::SidechainView sidechainView { state, settings };
     ui::VocalView vocalView { state };

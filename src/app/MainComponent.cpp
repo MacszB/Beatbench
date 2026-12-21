@@ -123,7 +123,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         live.setProject (state.project());
         rack.refresh();
         roll.refresh();
-        playlist.refresh();
+        playlistWindow.refresh();
         mixerView.refresh();
         sidechainView.refresh();
         vocalView.refresh();
@@ -136,7 +136,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     engine.setLivePlayer (&live);
     workspace.window ("rack").setContent (&rack);
     workspace.window ("roll").setContent (&roll);
-    workspace.window ("list").setContent (&playlist);
+    workspace.window ("list").setContent (&playlistWindow);
     workspace.window ("mix").setContent (&mixerView);
     workspace.window ("smp").setContent (&samplerView);
     workspace.window ("sc").setContent (&sidechainView);
@@ -264,6 +264,17 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     mixerView.masterLevel = [this] { return meterLevel; };
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
+    playlist.onToast = [this] (const juce::String& t) { toast.show (t); };
+    playlist.onPickTake = [this] (const juce::String& takeId)
+    {
+        // a vocal clip's take becomes the one the vocal studio shows (list.js pickClip)
+        const auto t = model::take (state.project(), takeId);
+        if (js::truthy (t))
+            vocalView.showTake (js::get (t, "ch").toString(), takeId);
+    };
+    playlistWindow.onToast = [this] (const juce::String& t) { toast.show (t); };
+    playlistWindow.onNewPattern = [this] { rack.newPatternFromOutside(); };
+    playlistWindow.onEditPattern = [this] { rack.renamePatternFromOutside(); };
     roll.onAudition = [this] (const juce::var& ch, int pitch)
     {
         const auto type = js::get (ch, "type").toString();
@@ -582,9 +593,53 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             const bool sa = pl.handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0), 'a');
             const bool dup = pl.handleKey (juce::KeyPress ('b', juce::ModifierKeys::commandModifier, 0), 'b');
             const int count1 = js::get (self->state.project(), "clips").size();
-            const auto report = "before: " + before + "\nplaced: " + placed + "\nmoved: " + moved + "\ndeleted: " + deleted + "\nCtrl+A " + juce::String (sa ? "yes" : "no") + ", Ctrl+B " + juce::String (dup ? "yes" : "no") + ": clips " + juce::String (count0) + " -> " + juce::String (count1) + "\n";
+            auto report = "before: " + before + "\nplaced: " + placed + "\nmoved: " + moved + "\ndeleted: " + deleted + "\nCtrl+A " + juce::String (sa ? "yes" : "no") + ", Ctrl+B " + juce::String (dup ? "yes" : "no") + ": clips " + juce::String (count0) + " -> " + juce::String (count1) + "\n";
+            auto& S = self->state.project();
+            // a loop: drag across the ruler from bar 3 to bar 5
+            const juce::Point<float> r0 (ui::Playlist::TLW + 32 * sw + 2, 10), r1 (ui::Playlist::TLW + 64 * sw + 2, 10);
+            pl.mouseDown (ev (r0, left, r0));
+            pl.mouseDrag (ev (r1, left, r0));
+            pl.mouseUp (ev (r1, {}, r0));
+            report << "loop: " << (js::truthy (js::get (S, "loop")) ? juce::String (js::toNumber (js::get (S, "loop"), "a")) + ".." + juce::String (js::toNumber (js::get (S, "loop"), "b")) : juce::String ("none")) << "\n";
+            // slice the first clip on track 1 in the middle (with the Slice tool, snapped to the beat)
+            pl.snap = 4;
+            pl.setTool ("slice");
+            const int n0 = js::get (S, "clips").size();
+            const juce::Point<float> c0 (ui::Playlist::TLW + 8 * sw + 1, ui::Playlist::RU + 25);
+            pl.mouseDown (ev (c0, left, c0));
+            pl.mouseUp (ev (c0, {}, c0));
+            report << "slice: clips " << n0 << " -> " << js::get (S, "clips").size() << "\n";
+            pl.setTool ("draw");
+            pl.snap = 16;
+            // an automation lane for the master, then a point in the middle of it
+            js::get (S, "autos").getArray()->add (js::obj ({ { "id", model::nid() }, { "ch", "g" }, { "k", "master" },
+                                                              { "pts", juce::Array<juce::var> { js::obj ({ { "s", 0.0 }, { "v", .5 } }), js::obj ({ { "s", 128.0 }, { "v", .5 } }) } } }));
+            self->state.changed();
+            const auto tracks = js::get (S, "tracks").getArray()->size();
+            const juce::Point<float> l0 (ui::Playlist::TLW + 64 * sw, static_cast<float> (ui::Playlist::RU + tracks * 50 + 10));
+            pl.mouseDown (ev (l0, left, l0));
+            pl.mouseUp (ev (l0, {}, l0));
+            const auto pts = js::get (js::get (S, "autos")[js::get (S, "autos").size() - 1], "pts");
+            report << "lane points: " << pts.size() << ", the new one at step " << js::toNumber (pts[1], "s") << " value " << js::toNumber (pts[1], "v") << "\n";
+            // track 2 off with its light
+            const juce::Point<float> led (15, ui::Playlist::RU + 50 + 25);
+            pl.mouseDown (ev (led, left, led));
+            report << "track 2 off: " << (js::truthy (js::get (js::get (S, "tracks")[1], "mute")) ? "yes" : "no") << "\n";
+            if (! self->workspace.layout().win ("list").open)
+                self->workspace.toggle ("list");
+            self->playlistWindow.refresh();
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.txt").replaceWithText (report);
-            juce::JUCEApplicationBase::quit();
+            juce::Timer::callAfterDelay (300, [self]
+            {
+                if (self == nullptr)
+                    return;
+                juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-list-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->playlistWindow.createComponentSnapshot (self->playlistWindow.getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
+            });
         });
     }
     // Beatbench.exe --mix-selftest: open the mixer, select the first channel's strip with a made-up click,
@@ -1710,7 +1765,6 @@ void MainComponent::wireAssistant()
     ui::guide (assistant, "assist");
     ui::guide (rack, "rack-steps rack-pattern rack-length rack-swing rack-add rack-midi rack-groove rack-inspector");
     ui::guide (roll, "roll-grid roll-channel roll-snap roll-scale roll-tools roll-fx roll-velocity roll-pitch roll-zoom roll-nav");
-    ui::guide (playlist, "list-grid list-pattern list-snap list-tools list-follow list-auto list-bars list-nav list-zoom");
     ui::guide (mixerView, "mix-strips mix-fx mix-sidechain mix-clipper mix-autosc");
     ui::guide (sidechainView, "sc-on sc-curve sc-trigger sc-targets sc-band sc-preview");
     ui::guide (samplerView, "smp-ch smp-sample smp-wave smp-chop");

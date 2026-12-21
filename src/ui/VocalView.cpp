@@ -251,6 +251,14 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     refresh();
 }
 
+void VocalView::showTake (const juce::String& ch, const juce::String& take)
+{
+    shown = ch;
+    selTake = take;
+    builtFor = {};
+    refresh();
+}
+
 void VocalView::showTabFor (const juce::String& g)
 {
     const auto t = g == "voc-tune" || g == "voc-detect" || g == "voc-notes" ? "tune" : g == "voc-fx" || g == "voc-pad" ? "voice" : g == "voc-harm" ? "harm"
