@@ -1732,7 +1732,27 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 const auto r = "window " + juce::String (self->getWidth()) + " x " + juce::String (self->getHeight()) + ", whole-window paint: average "
                              + juce::String (sum / ms.size(), 2) + " ms, median " + juce::String (ms[ms.size() / 2], 2) + " ms, worst " + juce::String (ms.back(), 2)
                              + " ms (60 frames a second allow 16.7 ms)\n";
-                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r);
+                // each part on its own (where the time goes)
+                juce::String parts;
+                for (auto [name, comp] : std::vector<std::pair<const char*, juce::Component*>> { { "toolbar", &self->toolbar }, { "browser", &self->browser },
+                                                                                               { "assistant", &self->assistant }, { "playlist", &self->playlist },
+                                                                                               { "rack", &self->rack }, { "mixer", &self->mixerView } })
+                {
+                    if (comp->getWidth() <= 0 || ! comp->isShowing())
+                        continue;
+                    juce::Image pi (juce::Image::ARGB, comp->getWidth(), comp->getHeight(), true);
+                    double tot = 0;
+                    for (int i = 0; i < 20; ++i)
+                    {
+                        const auto t0 = juce::Time::getHighResolutionTicks();
+                        juce::Graphics pg (pi);
+                        comp->paintEntireComponent (pg, false);
+                        tot += juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000;
+                    }
+                    parts << "  " << name << " " << comp->getWidth() << "x" << comp->getHeight() << ": " << juce::String (tot / 20, 2) << " ms\n";
+                }
+                const auto r2 = r + parts;
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt").replaceWithText (r2);
                 {
                     // and the picture it painted (the whole window: for design checks)
                     juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame.png"));
@@ -2557,7 +2577,8 @@ void MainComponent::timerCallback()
         lastBackup = now;
         model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
     }
-    if (workspace.layout().win ("mix").open)
+    // while playing, the strips follow their automation (stopped, the mixer's own meters repaint what moves)
+    if (workspace.layout().win ("mix").open && live.isPlaying())
         mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);
 }
 

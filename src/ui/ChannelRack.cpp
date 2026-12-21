@@ -340,9 +340,9 @@ void ChannelRack::paint (juce::Graphics& g)
             }
             else
             {
+                // unlit: a flat fill (the old top-to-bottom gradient was a few shades and cost the most time to draw)
                 const bool group = (s >> 2) % 2 != 0;
-                const auto top = group ? juce::Colour (0xff464e5d) : juce::Colour (0xff3b424f), bottom = group ? juce::Colour (0xff3e4553) : juce::Colour (0xff343a46);
-                g.setGradientFill (juce::ColourGradient (top.withMultipliedAlpha (alpha), 0, cell.getY(), bottom.withMultipliedAlpha (alpha), 0, cell.getBottom(), false));
+                g.setColour ((group ? juce::Colour (0xff424958) : juce::Colour (0xff373e4a)).withMultipliedAlpha (alpha));
             }
             g.fillRoundedRectangle (cell, 5);
         }
