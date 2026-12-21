@@ -34,6 +34,8 @@ public:
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    int hoverStrip = -1; // the strip under the mouse (a lighter edge: it can be clicked)
 
     static constexpr int stripW = 78, stripH = 300;
 

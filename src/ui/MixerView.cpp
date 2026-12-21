@@ -434,7 +434,7 @@ void MixerView::paint (juce::Graphics& g)
         const bool off = ! master && (js::truthy (js::get (obj, "mute")) || (solo && ! js::truthy (js::get (obj, "solo"))));
         g.setColour (colours::bg2.withAlpha (off ? .6f : 1.0f));
         g.fillRoundedRectangle (r, 8);
-        g.setColour (strips[i].id == selected ? colour : colours::line);
+        g.setColour (strips[i].id == selected ? colour : static_cast<int> (i) == hoverStrip ? colours::line.brighter (.6f) : colours::line);
         g.drawRoundedRectangle (r.reduced (.5f), 8, strips[i].id == selected ? 1.5f : 1.0f);
         g.setColour (colour);
         g.fillRoundedRectangle (r.withHeight (3).reduced (8, 0), 1.5f);
@@ -710,11 +710,33 @@ void MixerView::mouseDown (const juce::MouseEvent& e)
         return;
     }
 }
+void MixerView::mouseExit (const juce::MouseEvent&)
+{
+    // (onto the strip's own fader or knob: still on the strip)
+    if (hoverStrip >= 0 && stripBounds (hoverStrip).contains (getMouseXYRelative()))
+        return;
+    if (hoverStrip >= 0)
+        repaint (stripBounds (hoverStrip).expanded (2));
+    hoverStrip = -1;
+}
+
 void MixerView::mouseMove (const juce::MouseEvent& e)
 {
+    const auto p = e.getPosition();
+    int over = -1;
+    for (size_t i = 0; i < strips.size(); ++i)
+        if (stripBounds (static_cast<int> (i)).contains (p))
+            over = static_cast<int> (i);
+    if (over != hoverStrip)
+    {
+        if (hoverStrip >= 0)
+            repaint (stripBounds (hoverStrip).expanded (2));
+        hoverStrip = over;
+        if (hoverStrip >= 0)
+            repaint (stripBounds (hoverStrip).expanded (2));
+    }
     if (! onHint)
         return;
-    const auto p = e.getPosition();
     for (size_t i = 0; i < strips.size(); ++i)
     {
         const int idx = static_cast<int> (i);
