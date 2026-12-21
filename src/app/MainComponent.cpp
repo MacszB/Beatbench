@@ -9,6 +9,7 @@
 #include "sampler/SamplerTools.h"
 #include "sampler/Stretch.h"
 #include "midi/MidiFile.h"
+#include "model/Sidechain.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -112,6 +113,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         roll.refresh();
         playlist.refresh();
         mixerView.refresh();
+        sidechainView.refresh();
         samplerView.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
@@ -124,6 +126,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("list").setContent (&playlist);
     workspace.window ("mix").setContent (&mixerView);
     workspace.window ("smp").setContent (&samplerView);
+    workspace.window ("sc").setContent (&sidechainView);
+    sidechainView.onBypass = [this] (bool on) { live.setSidechainBypass (on); };
+    sidechainView.onToast = [this] (const juce::String& t) { toast.show (t); };
     samplerView.onPlay = [this] (const juce::var& ch, std::optional<double> pitch, double dur, const sampler::NoteOptions& o) -> std::optional<sampler::NoteInfo>
     {
         sampler::NoteInfo info;
@@ -806,6 +811,39 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     juce::JUCEApplicationBase::quit();
                 });
+            });
+        });
+    }
+    // Beatbench.exe --sc-selftest: the sidechain on with the Clean low end preset, its window open; a
+    // picture to %TEMP%\beatbench-sc-selftest.png
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--sc-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->workspace.layout().win ("sc").open)
+                self->workspace.toggle ("sc");
+            self->edit ([] (juce::var& S)
+            {
+                model::ascEnsure (S);
+                auto a = js::get (S, "asc");
+                js::set (a, "on", true);
+                js::set (a, "band", "low");
+                js::set (a, "xover", 160);
+                js::set (a, "amt", 1.0);
+            });
+            juce::Timer::callAfterDelay (400, [self]
+            {
+                if (self == nullptr)
+                    return;
+                juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-sc-selftest.png"));
+                out.setPosition (0);
+                out.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->sidechainView.createComponentSnapshot (self->sidechainView.getLocalBounds()), out);
+                out.flush();
+                juce::JUCEApplicationBase::quit();
             });
         });
     }
@@ -2083,7 +2121,7 @@ void MainComponent::applySetting (const juce::String& key)
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "engine", "smpPreview", "smpMax" };
+    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "engine", "smpPreview", "smpMax" };
     if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
 }

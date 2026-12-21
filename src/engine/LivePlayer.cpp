@@ -149,6 +149,11 @@ void LivePlayer::renderOne()
         }
     }
 
+    if (const int b = ascBypass.load(); b != ascBypassWas)
+    {
+        ascBypassWas = b;
+        mixer->setAscBypass (b != 0);
+    }
     // live notes that came in since the last quantum
     {
         std::array<LiveEvent, 256> got;

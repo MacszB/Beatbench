@@ -13,6 +13,7 @@
 #include "ui/PianoRoll.h"
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
+#include "ui/SidechainView.h"
 #include "ui/SamplerView.h"
 #include "ui/MidiImportDialog.h"
 #include "ui/MidiPanel.h"
@@ -154,6 +155,7 @@ private:
     ui::PianoRoll roll { state };
     ui::Playlist playlist { state };
     ui::MixerView mixerView { state };
+    ui::SidechainView sidechainView { state, settings };
     model::SoundLibrary library;
     ui::SamplerView samplerView { state, library };
     ui::MidiImportDialog midiDialog;

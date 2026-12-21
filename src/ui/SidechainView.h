@@ -1,0 +1,53 @@
+#pragma once
+
+#include "model/ProjectState.h"
+#include "model/Settings.h"
+#include "ui/Widgets.h"
+
+#include <functional>
+
+// The Sidechain window (sidechain.js): the automatic sidechain switched on or off; presets (built in
+// and your own); the dip's curve (shapes, or drag its points; double-click adds one, right-click
+// removes it, Shift-drag a segment bends it); depth, length, timing and velocity; what triggers it
+// (the kick, chosen channels, or a rhythm grid of its own); which channels duck and how deep; and
+// whether the whole sound, only its lows or only its highs dip. Every change is undoable.
+namespace bb::ui
+{
+class SidechainView final : public juce::Component
+{
+public:
+    SidechainView (model::ProjectState& state, model::Settings& settings);
+    ~SidechainView() override;
+    void refresh();
+    std::function<void (bool)> onBypass; // the held Bypass button
+    std::function<void (const juce::String&)> onToast;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+    class Curve;
+
+private:
+    friend class Curve;
+    juce::var asc() const;                                   // S.asc, filled
+    void change (const std::function<void (juce::var& a)>& f, bool gesture = false, bool custom = false);
+    void applyPreset (const juce::var& p);
+    juce::Array<juce::var> allPresets() const;
+    void rebuildSide();
+    juce::String summary() const;
+
+    model::ProjectState& state;
+    model::Settings& settings;
+    std::unique_ptr<Curve> curve;
+    juce::TextButton onBtn { "On" }, offBtn { "Off" }, savePreset { "Save..." }, delPreset { "Delete" }, bypass { "Hold to bypass" }, fit { "Fit to hits" },
+        velBtn { "Follow velocity" }, flip { "Reverse" }, snapBtn { "Snap" };
+    juce::OwnedArray<juce::TextButton> shapeBtns;
+    juce::ComboBox preset, lenBox;
+    std::unique_ptr<Knob> depth, timing;
+    juce::Component side;
+    juce::Viewport sideView;
+    std::vector<std::unique_ptr<juce::Component>> sideItems;
+    juce::String builtFor;
+    bool snap = true;
+};
+} // namespace bb::ui

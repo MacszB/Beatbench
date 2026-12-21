@@ -52,6 +52,7 @@ public:
     void live (const LiveEvent& e) noexcept;
     // Audio thread, once per block: the renderer may need to make more
     void wake() noexcept { notify(); }
+    void setSidechainBypass (bool on) noexcept { ascBypass = on ? 1 : 0; } // the held Bypass button
     // blocks the device asked for that were not all rendered yet (a crackle each)
     int underruns() const noexcept { return shortReads.load(); }
 
@@ -78,6 +79,8 @@ private:
     std::atomic<bool> playing { false };
     std::atomic<double> ahead { .04 };
     std::atomic<int> shortReads { 0 };
+    std::atomic<int> ascBypass { 0 };
+    int ascBypassWas = 0;
     juce::SpinLock liveLock;           // the MIDI threads push, the renderer takes
     std::array<LiveEvent, 256> liveQueue;
     int liveCount = 0;

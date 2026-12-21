@@ -436,8 +436,12 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
     Mixer ascSync/ascHit/ascControl (8 kHz curve, 3 ms in, crossfades, depth per target, LR band
     split for low/high), Scheduler hits from kicks/channels/rhythm, 'ascamt' automation, bypass hook.
     Test: a pad ducks under silent kicks (the master section delays all output ~10 ms).
-  - **Next step:** (2) the sidechain window (sidechain.js 231-611: render, curve editor, controls,
-    presets, rhythm grid, targets with depths, preview, autopilot 80-230).
+  - **Done:** (2) ui/SidechainView in the sc window: on/off, presets (built in + yours in settings
+    ascPresets), shapes + Reverse + Snap, the curve editor (drag points, double-click adds, right-click
+    removes, Shift-drag bends), depth/length/Fit to hits/timing/velocity, trigger (kick / channels /
+    rhythm grid), ducks with depths (Smart, All), band + split; held Bypass. --sc-selftest.
+  - **Next step:** autopilot (sidechain.js 80-230: spectra of the kick and channels, depths, curve,
+    length, split) and Preview (audio.js ascPreview), then (3) vocals.
 
 ## Function table
 
