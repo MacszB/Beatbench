@@ -53,6 +53,19 @@ public:
     };
     std::vector<Seen> takeSeen();
 
+    // MIDI learn: controller moves (and notes while learning, or notes that are mapped) for the message
+    // thread, instead of being played
+    struct Control
+    {
+        juce::String deviceName;
+        int channel = 1;
+        bool note = false;
+        int number = 0, value = 0; // value: 0..127 (a note: its velocity, 0 when let go)
+    };
+    std::vector<Control> takeControls();
+    void setLearning (bool on) noexcept { learning = on; }
+    void setMappedNotes (std::vector<std::pair<juce::String, int>> deviceAndNote); // ("" = any device)
+
 private:
     void handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& m) override;
     void off (const juce::String& dev, int ch, int note, double timeMs);
@@ -73,5 +86,9 @@ private:
     std::map<juce::String, std::vector<juce::String>> pedalHeld;            // "dev|ch" -> notes let go while the pedal was down
     std::map<juce::String, bool> pedal;
     std::vector<Seen> seen;
+    std::vector<Control> controls;
+    std::vector<std::pair<juce::String, int>> mappedNotes;
+    std::atomic<bool> learning { false };
+    bool isMapped (const juce::String& deviceName, int note) const;
 };
 } // namespace bb::midi

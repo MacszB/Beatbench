@@ -487,7 +487,10 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
            automation lanes; track lights + rename; vocal clips with waveforms; P/C/E/F keys)
         3. DONE: mixer meters per strip (L/R), live spectrum + EQ curve, channel sidechain box, auto-sidechain
            box on the master, clipper scope, tone/pan/master knobs, scrolls when the window is small
-        4. MIDI learn with soft takeover, Settings > MIDI mappings (plan box .58791)
+        4. DONE: MIDI learn (midi/MidiLearn; right-click a fader, knob, on/off or solo light, tempo, master,
+           Play/Stop/Record: MIDI learn / Forget MIDI; soft takeover; relative encoders; toggle/momentary;
+           mappings by insert number in settings midiMaps, listed in the MIDI panel). Deviation: applied on
+           the message thread at 30 Hz through the project (not a parameter FIFO); no automation writing.
         5. smaller gaps: sidechain Preview / playhead / GR bars, pitch bend + mod wheel, MIDI import
            Listen, sampler root + drag from My sounds, your own vocal presets, demo vocal, win-pin
         6. performance pass (64-sample buffers, UI frame times), memory, AddressSanitizer (.36072)

@@ -8,6 +8,7 @@
 #include "ui/AssistantDock.h"
 #include "ui/AssistantSettings.h"
 #include "ui/Guide.h"
+#include "midi/MidiLearn.h"
 #include "ui/PlaylistWindow.h"
 #include "model/ProjectState.h"
 #include "model/Settings.h"
@@ -215,6 +216,20 @@ private:
     std::vector<RecNote> take;
     juce::StringArray lastMidiDevices;
     void drainMidi();
+    // MIDI learn (plan: Live MIDI input and routing > MIDI learn)
+    std::vector<midi::Mapping> midiMaps;
+    juce::String learnTarget;
+    double lastMidiMove = 0;
+    void loadMidiMaps();
+    void saveMidiMaps();
+    void handleControls (const std::vector<midi::LiveMidiInput::Control>& controls);
+    void midiLearnMenu (const juce::String& target);
+    struct LearnClicks final : juce::MouseListener
+    {
+        MainComponent& owner;
+        explicit LearnClicks (MainComponent& m) : owner (m) {}
+        void mouseDown (const juce::MouseEvent& e) override;
+    } learnClicks { *this };
     void toggleRecord();
     void commitTake();
     void applyAhead();

@@ -266,6 +266,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     mixerView.setTap = [this] (const juce::String& id) { live.setTap (id); };
     mixerView.readTap = [this] (float* d, int n) { return live.readTap (d, n); };
     mixerView.onToast = [this] (const juce::String& t) { toast.show (t); };
+    mixerView.onLearn = [this] (const juce::String& t) { midiLearnMenu (t); };
     mixerView.onOpenSidechain = [this] { if (! workspace.layout().win ("sc").open) workspace.toggle ("sc"); };
     mixerView.onOpenVocal = [this] (const juce::String& id)
     {
@@ -994,6 +995,59 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --learn-selftest: MIDI learn through the MIDI input's own handler (made-up messages from a
+    // "Selftest" device): learn a CC for the first channel's volume, soft takeover, a note for its on/off
+    // light, a note for Play; the settings' mappings are put back afterwards. Report: beatbench-learn-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--learn-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            const auto saved = js::deepCopy (self->settings.get ("midiMaps"));
+            auto& S = self->state.project();
+            auto ch1 = js::get (S, "channels")[0];
+            juce::String r;
+            const auto send = [self] (const juce::MidiMessage& m)
+            {
+                self->liveMidi.handle ("selftest", "Selftest", m, juce::Time::getMillisecondCounterHiRes());
+                self->drainMidi();
+            };
+            js::set (ch1, "vol", .8);
+            self->state.changed();
+            self->learnTarget = "ch1.vol";
+            self->liveMidi.setLearning (true);
+            send (juce::MidiMessage::controllerEvent (1, 21, 30));
+            r << "learned: " << (self->midiMaps.empty() ? juce::String ("nothing") : midi::sourceText (self->midiMaps.back()) + " -> " + self->midiMaps.back().target) << "\n";
+            send (juce::MidiMessage::controllerEvent (1, 21, 40));
+            r << "knob low, volume stays: " << js::toNumber (ch1, "vol") << "\n";
+            send (juce::MidiMessage::controllerEvent (1, 21, 110));
+            r << "knob past it, caught: " << juce::String (js::toNumber (ch1, "vol"), 3) << " (" << juce::String (110 / 127.0, 3) << ")\n";
+            send (juce::MidiMessage::controllerEvent (1, 21, 64));
+            r << "follows: " << juce::String (js::toNumber (ch1, "vol"), 3) << "\n";
+            self->learnTarget = "ch1.mute";
+            self->liveMidi.setLearning (true);
+            send (juce::MidiMessage::noteOn (1, 40, (juce::uint8) 100));
+            send (juce::MidiMessage::noteOff (1, 40));
+            const bool m0 = js::truthy (js::get (ch1, "mute"));
+            send (juce::MidiMessage::noteOn (1, 40, (juce::uint8) 100));
+            send (juce::MidiMessage::noteOff (1, 40));
+            r << "pad toggles on/off: " << (m0 ? "on" : "off") << " -> " << (js::truthy (js::get (ch1, "mute")) ? "muted" : "on") << "\n";
+            self->learnTarget = "play";
+            self->liveMidi.setLearning (true);
+            send (juce::MidiMessage::noteOn (1, 36, (juce::uint8) 100));
+            send (juce::MidiMessage::noteOff (1, 36));
+            send (juce::MidiMessage::noteOn (1, 36, (juce::uint8) 100));
+            r << "pad starts playback: " << (self->live.isPlaying() ? "yes" : "no") << ", mappings " << static_cast<int> (self->midiMaps.size()) << "\n";
+            if (self->live.isPlaying())
+                self->togglePlay();
+            self->settings.set ("midiMaps", saved);
+            self->loadMidiMaps();
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-learn-selftest.txt").replaceWithText (r);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --assist-selftest: the built-in helper (whatever provider is set up) answers "make a trap beat"
     // and "where is the mixer?"; the report goes to %TEMP%\beatbench-assist-selftest.txt with a picture
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--assist-selftest"))
@@ -1399,6 +1453,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 
 MainComponent::~MainComponent()
 {
+    juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);
     closeMic();
     if (persist)
     {
@@ -1686,8 +1741,180 @@ void MainComponent::timerCallback()
 
 void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }
 
+void MainComponent::loadMidiMaps()
+{
+    midiMaps = midi::fromVar (settings.get ("midiMaps"));
+    std::vector<std::pair<juce::String, int>> notes;
+    for (auto& m : midiMaps)
+        if (m.note)
+            notes.push_back ({ m.device, m.number });
+    liveMidi.setMappedNotes (notes);
+    std::vector<ui::MidiPanel::MappingRow> rows;
+    for (auto& m : midiMaps)
+        rows.push_back ({ midi::label (state.project(), m.target) + juce::String (juce::CharPointer_UTF8 (" \xe2\x86\x90 ")) + midi::sourceText (m), m.mode, midi::isButton (m.target) });
+    midiPanel.setMappings (rows);
+}
+
+void MainComponent::saveMidiMaps()
+{
+    settings.set ("midiMaps", midi::toVar (midiMaps));
+    loadMidiMaps();
+}
+
+void MainComponent::midiLearnMenu (const juce::String& target)
+{
+    // right-click a control: MIDI learn, or Forget MIDI when it has a mapping
+    juce::PopupMenu m;
+    const auto name = midi::label (state.project(), target);
+    m.addSectionHeader (name);
+    m.addItem ("MIDI learn", [this, target, name]
+    {
+        learnTarget = target;
+        liveMidi.setLearning (true);
+        toast.show ("MIDI learn: move a knob or press a button on your controller for " + name + " (Escape cancels)");
+    });
+    juce::StringArray sources;
+    for (auto& x : midiMaps)
+        if (x.target == target)
+            sources.add (midi::sourceText (x));
+    if (! sources.isEmpty())
+        m.addItem ("Forget MIDI (" + sources.joinIntoString (", ") + ")", [this, target, name]
+        {
+            midiMaps.erase (std::remove_if (midiMaps.begin(), midiMaps.end(), [&target] (const midi::Mapping& x) { return x.target == target; }), midiMaps.end());
+            saveMidiMaps();
+            toast.show (name + ": MIDI mapping removed");
+        });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
+
+void MainComponent::LearnClicks::mouseDown (const juce::MouseEvent& e)
+{
+    // a right-click on a control that carries a MIDI target (or inside one)
+    if (! e.mods.isPopupMenu())
+        return;
+    for (auto* c = e.originalComponent; c != nullptr; c = c->getParentComponent())
+        if (const auto t = c->getProperties()["midiTarget"].toString(); t.isNotEmpty())
+        {
+            juce::Component::SafePointer<MainComponent> self (&owner);
+            juce::MessageManager::callAsync ([self, t] { if (self != nullptr) self->midiLearnMenu (t); });
+            return;
+        }
+}
+
+void MainComponent::handleControls (const std::vector<midi::LiveMidiInput::Control>& ctrls)
+{
+    auto& S = state.project();
+    bool dirty = false;
+    for (auto& c : ctrls)
+    {
+        if (learnTarget.isNotEmpty())
+        {
+            if (c.note && c.value == 0)
+                continue; // a key let go: learn from the press
+            midi::Mapping m;
+            m.device = c.deviceName;
+            m.channel = c.channel;
+            m.note = c.note;
+            m.number = c.number;
+            m.target = learnTarget;
+            m.mode = midi::isButton (learnTarget) ? juce::String ("toggle") : c.note ? juce::String ("momentary") : juce::String ("abs");
+            // one control drives one thing: an older mapping of the same control goes
+            midiMaps.erase (std::remove_if (midiMaps.begin(), midiMaps.end(), [&m] (const midi::Mapping& x)
+                                            { return x.device == m.device && x.note == m.note && x.number == m.number && (x.channel == 0 || x.channel == m.channel); }),
+                            midiMaps.end());
+            midiMaps.push_back (m);
+            toast.show ("MIDI learn: " + midi::sourceText (m) + " now drives " + midi::label (S, learnTarget));
+            learnTarget.clear();
+            liveMidi.setLearning (false);
+            saveMidiMaps();
+            continue;
+        }
+        for (auto& m : midiMaps)
+        {
+            if (m.note != c.note || m.number != c.number || (m.channel != 0 && m.channel != c.channel) || (m.device.isNotEmpty() && m.device != c.deviceName))
+                continue;
+            const double v = c.note ? (c.value > 0 ? 1.0 : 0.0) : c.value / 127.0;
+            const bool pressed = v >= .5 && m.last < .5, released = v < .5 && m.last >= .5;
+            if (midi::isButton (m.target) || m.mode == "toggle" || m.mode == "momentary")
+            {
+                const double was = m.last;
+                m.last = v;
+                juce::ignoreUnused (was);
+                if (midi::isTransport (m.target))
+                {
+                    if (! pressed)
+                        continue;
+                    if (m.target == "play")
+                        togglePlay();
+                    else if (m.target == "stop")
+                    {
+                        if (live.isPlaying())
+                            togglePlay();
+                    }
+                    else
+                        toggleRecord();
+                    continue;
+                }
+                const auto cur = midi::get (S, m.target);
+                if (! cur)
+                    continue;
+                double nv = *cur;
+                if (m.mode == "momentary")
+                {
+                    if (! pressed && ! released)
+                        continue;
+                    nv = pressed ? 1.0 : 0.0;
+                }
+                else
+                {
+                    if (! pressed)
+                        continue;
+                    nv = *cur >= .5 ? 0.0 : 1.0;
+                }
+                state.commit();
+                midi::set (S, m.target, nv);
+                dirty = true;
+                continue;
+            }
+            // a knob or fader: soft takeover, or steps for an endless encoder
+            const auto cur = midi::get (S, m.target);
+            if (! cur)
+                continue;
+            if (const auto nv = midi::move (m, *cur, c.value))
+            {
+                const double now = juce::Time::getMillisecondCounterHiRes();
+                if (now - lastMidiMove > 600)
+                    state.commit(); // a burst of moves is one undo step
+                lastMidiMove = now;
+                midi::set (S, m.target, *nv);
+                dirty = true;
+            }
+        }
+    }
+    if (dirty)
+        state.changed();
+}
+
 void MainComponent::wireAssistant()
 {
+    juce::Desktop::getInstance().addGlobalMouseListener (&learnClicks);
+    midiPanel.onForgetMapping = [this] (int i)
+    {
+        if (i >= 0 && i < static_cast<int> (midiMaps.size()))
+        {
+            midiMaps.erase (midiMaps.begin() + i);
+            saveMidiMaps();
+        }
+    };
+    midiPanel.onMappingMode = [this] (int i, const juce::String& mode)
+    {
+        if (i >= 0 && i < static_cast<int> (midiMaps.size()))
+        {
+            midiMaps[static_cast<size_t> (i)].mode = mode;
+            saveMidiMaps();
+        }
+    };
+    loadMidiMaps();
     // the dock: who answers, what it knows of the app, and what its actions do here
     assistant.makeProvider = [this] { return ui::providerFromSettings (settings); };
     assistant.providerName = [this] { return ui::providerNameFromSettings (settings); };
@@ -2253,6 +2480,13 @@ void MainComponent::parentHierarchyChanged()
 
 bool MainComponent::handleKey (const juce::KeyPress& key)
 {
+    if (key == juce::KeyPress::escapeKey && learnTarget.isNotEmpty())
+    {
+        learnTarget.clear();
+        liveMidi.setLearning (false);
+        toast.show ("MIDI learn cancelled");
+        return true;
+    }
     // Ctrl+letter can arrive as its control character (Ctrl+Z as code 26): use the letter
     const int keyCode = key.getKeyCode();
     const juce::juce_wchar letter = key.getModifiers().isCtrlDown() && keyCode >= 1 && keyCode <= 26 ? static_cast<juce::juce_wchar> ('a' + keyCode - 1)
@@ -2866,6 +3100,8 @@ void MainComponent::showMidiPanel()
 
 void MainComponent::drainMidi()
 {
+    if (const auto ctrls = liveMidi.takeControls(); ! ctrls.empty())
+        handleControls (ctrls);
     const auto seen = liveMidi.takeSeen();
     if (seen.empty())
         return;

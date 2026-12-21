@@ -24,6 +24,7 @@ public:
     std::function<void (const juce::String& channelId)> onOpenVocal;
     std::function<void (const juce::String& message)> onToast;
     std::function<juce::Array<juce::var>()> userAscPresets;
+    std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
     void refresh();
 
     void paint (juce::Graphics&) override;

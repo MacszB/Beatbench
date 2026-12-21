@@ -202,6 +202,11 @@ void MixerView::rebuild()
             s.pan->setValue (js::toNumber (obj, "pan"), juce::dontSendNotification);
             s.pan->setTooltip (js::get (obj, "name").toString() + " pan");
         }
+        // MIDI learn targets: channels by insert number
+        const auto insert = juce::String (static_cast<int> (next.size()));
+        s.fader->getProperties().set ("midiTarget", id == "master" ? juce::String ("master.vol") : "ch" + insert + ".vol");
+        if (s.pan != nullptr)
+            s.pan->getProperties().set ("midiTarget", "ch" + insert + ".pan");
         next.push_back (std::move (s));
     }
     for (auto& old : strips)
@@ -272,6 +277,13 @@ void MixerView::rebuildFx()
                 if (js::get (c, "id").toString() != selected)
                     duckSrc.addItem ("When " + js::get (c, "name").toString() + " plays", id++);
     }
+    int insertNo = 0;
+    if (auto* chans = js::get (S, "channels").getArray())
+        insertNo = chans->indexOf (obj) + 1;
+    for (auto& f : fx)
+        f.knob->getProperties().set ("midiTarget", master ? (f.key == "master" ? juce::String ("master.vol") : f.key == "mwid" ? juce::String ("master.wid") : juce::String())
+                                                          : "ch" + juce::String (insertNo) + "." + f.key);
+    ascDepth->getProperties().set ("midiTarget", "asc.amt");
     for (auto& f : fx)
     {
         double v;
@@ -654,6 +666,12 @@ void MixerView::mouseDown (const juce::MouseEvent& e)
         if (id != "master" && (ledBounds (idx, false).expanded (4).contains (e.getPosition()) || ledBounds (idx, true).expanded (4).contains (e.getPosition())))
         {
             const bool soloLed = ledBounds (idx, true).expanded (4).contains (e.getPosition());
+            if (e.mods.isPopupMenu())
+            {
+                if (onLearn)
+                    onLearn ("ch" + juce::String (idx) + (soloLed ? ".solo" : ".mute"));
+                return;
+            }
             state.commit();
             auto ch = model::chan (state.project(), id);
             js::set (ch, soloLed ? "solo" : "mute", ! js::truthy (js::get (ch, soloLed ? "solo" : "mute")));

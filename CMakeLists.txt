@@ -262,6 +262,8 @@ add_library(bb_model STATIC
     src/model/Sidechain.h
     src/midi/MidiFile.cpp
     src/midi/MidiFile.h
+    src/midi/MidiLearn.cpp
+    src/midi/MidiLearn.h
     src/midi/MidiRoutes.cpp
     src/midi/MidiRoutes.h
     src/model/ProjectState.h)
@@ -420,6 +422,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/AssistantTests.cpp
         tests/unit/ProviderTests.cpp
         tests/unit/MetronomeTests.cpp
+        tests/unit/MidiLearnTests.cpp
         tests/unit/AutomatedParamTests.cpp
         tests/unit/BiquadTests.cpp
         tests/unit/PrimitivesTests.cpp

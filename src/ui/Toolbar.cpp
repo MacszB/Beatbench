@@ -229,5 +229,11 @@ void Toolbar::tagGuides()
     ui::guide (tempo, "tempo");
     ui::guide (mode, "mode");
     ui::guide (master, "master");
+    // MIDI learn targets (right-click: MIDI learn)
+    for (auto [k, t] : { std::pair<const char*, const char*> { "play", "play" }, { "stop", "stop" }, { "rec", "record" } })
+        if (const auto it = buttons.find (k); it != buttons.end())
+            it->second->getProperties().set ("midiTarget", t);
+    tempo.getProperties().set ("midiTarget", "tempo");
+    master.getProperties().set ("midiTarget", "master.vol");
 }
 } // namespace bb::ui

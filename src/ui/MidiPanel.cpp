@@ -201,6 +201,12 @@ MidiPanel::MidiPanel()
     for (auto t : { "Input", "MIDI channel", "Keys (lowest, highest)", "Transpose", "Velocity", "Target" })
         head (*cols.add (new juce::Label()), t, true);
     head (recHead, "Recording", false);
+    head (mapsHead, "Controller mappings", false);
+    noMaps.setText ("None yet. Right-click a knob, fader, on/off light, the tempo or Play / Stop / Record and choose MIDI learn, then move a control on your controller.",
+                    juce::dontSendNotification);
+    noMaps.setColour (juce::Label::textColourId, colours::dim);
+    noMaps.setFont (font (Face::interRegular, 13));
+    content.addAndMakeVisible (noMaps);
     head (noInputs, "No MIDI inputs found. Connect a keyboard or interface; it shows up here.", true);
 }
 
@@ -229,6 +235,51 @@ void MidiPanel::changed()
 {
     if (onRoutes)
         onRoutes (routes);
+}
+
+void MidiPanel::setMappings (std::vector<MappingRow> newMaps)
+{
+    maps = std::move (newMaps);
+    mapRows.clear();
+    for (int i = 0; i < static_cast<int> (maps.size()); ++i)
+    {
+        struct Row final : juce::Component
+        {
+            juce::Label text;
+            juce::ComboBox mode;
+            juce::TextButton forget { juce::CharPointer_UTF8 ("\xc3\x97") };
+            void resized() override
+            {
+                auto r = getLocalBounds().reduced (4, 2);
+                forget.setBounds (r.removeFromRight (28));
+                r.removeFromRight (6);
+                mode.setBounds (r.removeFromRight (130));
+                text.setBounds (r);
+            }
+        };
+        auto row = std::make_unique<Row>();
+        row->text.setText (maps[static_cast<size_t> (i)].text, juce::dontSendNotification);
+        row->text.setColour (juce::Label::textColourId, colours::ink);
+        row->text.setFont (font (Face::interRegular, 13));
+        const bool button = maps[static_cast<size_t> (i)].button;
+        row->mode.addItem (button ? "Toggle" : "Absolute", 1);
+        row->mode.addItem (button ? "Momentary" : "Relative (endless)", 2);
+        const auto m = maps[static_cast<size_t> (i)].mode;
+        row->mode.setSelectedId (m == "rel" || m == "momentary" ? 2 : 1, juce::dontSendNotification);
+        row->mode.onChange = [this, i, button, cb = &row->mode]
+        {
+            if (onMappingMode)
+                onMappingMode (i, button ? (cb->getSelectedId() == 2 ? "momentary" : "toggle") : (cb->getSelectedId() == 2 ? "rel" : "abs"));
+        };
+        row->forget.setTooltip ("Forget this mapping");
+        row->forget.onClick = [this, i] { if (onForgetMapping) onForgetMapping (i); };
+        for (auto* c : std::initializer_list<juce::Component*> { &row->text, &row->mode, &row->forget })
+            row->addAndMakeVisible (c);
+        content.addAndMakeVisible (*row);
+        mapRows.push_back (std::move (row));
+    }
+    noMaps.setVisible (maps.empty());
+    resized();
 }
 
 void MidiPanel::rebuild()
@@ -326,6 +377,20 @@ void MidiPanel::resized()
         }
     addRoute.setBounds (4, y + 6, 130, 28);
     y += 46;
+    // MIDI learn's mappings
+    mapsHead.setBounds (0, y, W, 26);
+    y += 30;
+    if (mapRows.empty())
+    {
+        noMaps.setBounds (4, y, W - 8, 40);
+        y += 46;
+    }
+    for (auto& r : mapRows)
+    {
+        r->setBounds (0, y, W, 32);
+        y += 34;
+    }
+    y += 10;
     // recording and panic
     recHead.setBounds (0, y, W, 26);
     y += 30;

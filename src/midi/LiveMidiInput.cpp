@@ -127,6 +127,17 @@ void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName
     const int ch = m.getChannel();
     const auto padKey = dev + "|" + juce::String (ch);
     const std::scoped_lock g (lock);
+    // MIDI learn: CCs (other than the pedal) are controls; notes are too while learning or when mapped
+    if (m.isController() && ! m.isSustainPedalOn() && ! m.isSustainPedalOff() && ! m.isAllNotesOff() && ! m.isAllSoundOff())
+    {
+        controls.push_back ({ devName, ch, false, m.getControllerNumber(), m.getControllerValue() });
+        return;
+    }
+    if ((m.isNoteOn() || m.isNoteOff()) && (learning.load() || isMapped (devName, m.getNoteNumber())))
+    {
+        controls.push_back ({ devName, ch, true, m.getNoteNumber(), m.isNoteOn() ? m.getVelocity() : 0 });
+        return;
+    }
     if (m.isNoteOn())
     {
         const auto t = table.load();
@@ -182,6 +193,28 @@ void LiveMidiInput::handle (const juce::String& dev, const juce::String& devName
             off (dev, ch, n, timeMs);
         pedalHeld.erase (padKey);
     }
+}
+
+bool LiveMidiInput::isMapped (const juce::String& devName, int note) const
+{
+    for (auto& [d, n] : mappedNotes)
+        if (n == note && (d.isEmpty() || d == devName))
+            return true;
+    return false;
+}
+
+void LiveMidiInput::setMappedNotes (std::vector<std::pair<juce::String, int>> v)
+{
+    const std::scoped_lock g (lock);
+    mappedNotes = std::move (v);
+}
+
+std::vector<LiveMidiInput::Control> LiveMidiInput::takeControls()
+{
+    const std::scoped_lock g (lock);
+    std::vector<Control> out;
+    out.swap (controls);
+    return out;
 }
 
 void LiveMidiInput::panic()

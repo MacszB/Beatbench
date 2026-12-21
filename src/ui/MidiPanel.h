@@ -25,6 +25,15 @@ public:
     std::function<void (const juce::StringArray& disabled)> onDevices;  // the switches
     std::function<void (double steps)> onQuantize;
     std::function<void()> onPanic, onClose;
+    // MIDI learn's mappings (right-click a control and choose MIDI learn to add one)
+    struct MappingRow
+    {
+        juce::String text, mode;
+        bool button = false;
+    };
+    void setMappings (std::vector<MappingRow> newMaps);
+    std::function<void (int index)> onForgetMapping;
+    std::function<void (int index, const juce::String& mode)> onMappingMode;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -50,7 +59,9 @@ private:
     std::vector<std::unique_ptr<juce::Component>> rows;
     juce::TextButton addRoute { "+ Add a route" }, panic { "Panic: all notes off" }, close { "Done" };
     juce::ComboBox quant;
-    juce::Label inputsHead, routesHead, recHead, noInputs;
+    juce::Label inputsHead, routesHead, recHead, noInputs, mapsHead, noMaps;
+    std::vector<MappingRow> maps;
+    std::vector<std::unique_ptr<juce::Component>> mapRows;
     juce::OwnedArray<juce::Label> cols;
 };
 } // namespace bb::ui
