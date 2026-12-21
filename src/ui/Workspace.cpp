@@ -201,11 +201,34 @@ double Workspace::dragTitleForTest (const juce::String& id, int toX, int steps, 
     {
         const int dx = (toX - x0) * i / steps;
         onDrag (ev (screen0 + juce::Point<int> (dx, 0)));
+        applyDrag();
         if (i < steps) // (away from where it may snap)
             worst = std::max (worst, std::abs (static_cast<double> (f.getX() - (x0 + dx))));
     }
     onUp (ev (screen0 + juce::Point<int> (toX - x0, 0)));
     return worst;
+}
+
+double Workspace::resizeForTest (const juce::String& id, int byX, int steps)
+{
+    auto& f = *frames.at (id);
+    const auto grab = f.localPointToGlobal (juce::Point<int> (f.getWidth() - 2, f.getHeight() / 2));
+    const auto ev = [this] (juce::Point<int> screen)
+    {
+        const auto p = getLocalPoint (nullptr, screen).toFloat();
+        return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0, this, this,
+                                 juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false);
+    };
+    onDown (ev (grab));
+    const auto t0 = juce::Time::getHighResolutionTicks();
+    for (int i = 1; i <= steps; ++i)
+    {
+        onDrag (ev (grab + juce::Point<int> (byX * i / steps, 0)));
+        applyDrag();
+    }
+    const double ms = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000 / steps;
+    onUp (ev (grab));
+    return ms;
 }
 
 void Workspace::show (const juce::String& id)
@@ -266,8 +289,18 @@ void Workspace::onDrag (const juce::MouseEvent& e)
 {
     if (! windows.interacting())
         return;
-    const auto p = local (e);
-    windows.moveTo (p.x, p.y, e.mods.isAltDown());
+    pendingDrag = local (e);
+    pendingAlt = e.mods.isAltDown();
+    triggerAsyncUpdate();
+}
+
+void Workspace::applyDrag()
+{
+    cancelPendingUpdate();
+    if (! pendingDrag || ! windows.interacting())
+        return;
+    windows.moveTo (pendingDrag->x, pendingDrag->y, pendingAlt);
+    pendingDrag.reset();
     for (const auto& id : WindowLayout::ids())
         frames.at (id)->setBounds (windows.boundsOf (id));
     placeShadows (false);
@@ -275,6 +308,7 @@ void Workspace::onDrag (const juce::MouseEvent& e)
 
 void Workspace::onUp (const juce::MouseEvent&)
 {
+    applyDrag(); // (where the mouse was let go)
     if (! windows.interacting())
         return;
     windows.end();

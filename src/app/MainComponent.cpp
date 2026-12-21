@@ -2255,6 +2255,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     row << (js::toNumber (v) > 0 ? "x" : "-");
                 rep << "rack strokes over 16 steps: erase " << juce::String (erase, 1) << " us per event, paint " << juce::String (paint, 1) << " us per event; the row after painting: " << row << "\n";
             }
+            {
+                // resizing a window by its right edge: the work each mouse step does (a frame allows 16.7 ms)
+                self->workspace.show ("rack");
+                const double grow = self->workspace.resizeForTest ("rack", 120, 60), shrink = self->workspace.resizeForTest ("rack", -120, 60);
+                rep << "resize the rack by its right edge: " << juce::String (grow, 2) << " ms per step growing, " << juce::String (shrink, 2) << " ms shrinking\n";
+            }
             // a scrolling panel moved by the app-wide pan: the sidechain window's side list
             std::function<juce::Viewport* (juce::Component&)> findView = [&findView] (juce::Component& c) -> juce::Viewport*
             {

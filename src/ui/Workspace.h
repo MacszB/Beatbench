@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "ui/Theme.h"
 #include "ui/Widgets.h"
 #include "ui/WindowLayout.h"
@@ -50,27 +52,38 @@ public:
     {
         setVisible (w.isVisible());
         setBounds (w.getBounds().expanded (spread).translated (0, drop));
-        if (img.getWidth() != getWidth() || img.getHeight() != getHeight())
-        {
-            img = juce::Image (juce::Image::ARGB, std::max (1, getWidth()), std::max (1, getHeight()), true);
-            juce::Graphics g (img);
-            juce::Path p;
-            p.addRoundedRectangle (getLocalBounds().reduced (spread).toFloat(), 8);
-            juce::DropShadow (juce::Colours::black.withAlpha (.42f), spread, {}).drawForPath (g, p);
-        }
     }
     void paint (juce::Graphics& g) override
     {
-        // only the ring around the window: the window covers the rest
+        // one small blurred box, its corners kept and its edges stretched (nine slices): any window size,
+        // no blur while resizing; only the ring around the window is drawn (the window covers the rest)
+        static const juce::Image box = []
+        {
+            constexpr int inner = 48, size = inner + 2 * spread;
+            juce::Image im (juce::Image::ARGB, size, size, true);
+            juce::Graphics gg (im);
+            juce::Path p;
+            p.addRoundedRectangle (juce::Rectangle<float> (static_cast<float> (spread), static_cast<float> (spread), inner, inner), 8);
+            juce::DropShadow (juce::Colours::black.withAlpha (.42f), spread, {}).drawForPath (gg, p);
+            return im;
+        }();
         g.excludeClipRegion (getLocalBounds().reduced (spread).translated (0, -drop).reduced (4));
-        g.drawImageAt (img, 0, 0);
+        const int c = spread + 16, bw = box.getWidth(), bh = box.getHeight(), w = getWidth(), h = getHeight();
+        if (w < 2 * c || h < 2 * c)
+            return;
+        const auto part = [&] (int dx, int dy, int dw, int dh, int sx, int sy, int sw, int sh) { g.drawImage (box, dx, dy, dw, dh, sx, sy, sw, sh); };
+        part (0, 0, c, c, 0, 0, c, c);                                  // corners
+        part (w - c, 0, c, c, bw - c, 0, c, c);
+        part (0, h - c, c, c, 0, bh - c, c, c);
+        part (w - c, h - c, c, c, bw - c, bh - c, c, c);
+        part (c, 0, w - 2 * c, c, c, 0, bw - 2 * c, c);                  // edges
+        part (c, h - c, w - 2 * c, c, c, bh - c, bw - 2 * c, c);
+        part (0, c, c, h - 2 * c, 0, c, c, bh - 2 * c);
+        part (w - c, c, c, h - 2 * c, bw - c, c, c, bh - 2 * c);
     }
-
-private:
-    juce::Image img;
 };
 
-class Workspace final : public juce::Component
+class Workspace final : public juce::Component, private juce::AsyncUpdater
 {
 public:
     bool persist = true; // false: start from the default layout and never save it (the self-tests)
@@ -85,6 +98,7 @@ public:
     // the self-tests: drag a window by its title bar to workspace x, in steps, as the OS sends the events
     // (each measured from where the window is then); returns the largest gap between mouse and window
     double dragTitleForTest (const juce::String& id, int toX, int steps, bool alt = false);
+    double resizeForTest (const juce::String& id, int byX, int steps); // its right edge dragged: ms per step
     void pin (const juce::String& id);
     std::function<void()> onLayoutChanged;       // pinned dots, active buttons
     std::function<void (const juce::String&)> onHint;  // e.g. "Resizing Playlist ..."
@@ -98,6 +112,12 @@ private:
     void onMove (const juce::MouseEvent&);
     void onDown (const juce::MouseEvent&);
     void onDrag (const juce::MouseEvent&);
+    // a drag (move or resize) is applied once per screen update with the newest mouse position, not once per
+    // mouse event (a fast mouse sends hundreds a second: the window fell behind and stuttered)
+    std::optional<juce::Point<double>> pendingDrag;
+    bool pendingAlt = false;
+    void applyDrag();
+    void handleAsyncUpdate() override { applyDrag(); }
     void onUp (const juce::MouseEvent&);
     void onDoubleClick (const juce::MouseEvent&);
     struct Mouse final : juce::MouseListener
