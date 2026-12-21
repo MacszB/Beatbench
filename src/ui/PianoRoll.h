@@ -26,6 +26,13 @@ public:
     // roll.js ph: the playhead where this pattern is playing (-1: hidden); follow keeps it in view
     void setPlayPos (bool playing, double songPos, bool follow);
     double playPos = -1;
+    // roll.js rph: the playhead can be dragged while this pattern plays; playback carries on from where it is
+    // let go (in Song mode within the clip that is playing)
+    std::function<void (double songStep)> onSeek;
+    double songAtPlay = 0;  // the song step setPlayPos last saw (with playPos: where the pattern started)
+    double phHeld = -1;     // the dragged playhead's local step (-1: not dragging)
+    double stepWidthForTest() const { return stepWidth(); }
+    double scrollXForTest() const { return scrollX; }
     void refresh();
     // Keys while the roll is the front window; `letter` is the key's letter (Ctrl+letter normalised).
     bool handleKey (const juce::KeyPress& key, juce::juce_wchar letter);
@@ -39,7 +46,7 @@ public:
     }
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
-    void mouseUp (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent& e) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 

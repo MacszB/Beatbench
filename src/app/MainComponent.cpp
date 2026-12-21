@@ -418,6 +418,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     roll.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     roll.onToast = [this] (const juce::String& t) { toast.show (t); };
+    roll.onSeek = [this] (double step) { live.seek (step); };
     roll.onImportMidi = [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Import MIDI notes into this channel", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.mid;*.midi;*.kar;*.rmi;*.smf");
@@ -1993,9 +1994,37 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     out.truncate();
                     juce::PNGImageFormat().writeImageToStream (img, out);
                 }
-                if (self->live.isPlaying())
-                    self->togglePlay();
-                juce::JUCEApplicationBase::quit();
+                // the roll's playhead dragged to step 2 of its pattern: playback carries on from there
+                {
+                    auto& rl = self->roll;
+                    rl.setBounds (0, 0, 900, 500); // (its window may be closed: give it a size to click in)
+                    const auto ev = [&rl] (float x, int clicks) {
+                        const juce::Point<float> p (x, 60);
+                        return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
+                                                 &rl, &rl, juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), clicks, false);
+                    };
+                    const double before = self->live.currentStep();
+                    rl.setPlayPos (true, before, false);
+                    const float x0 = static_cast<float> (ui::PianoRoll::KW + rl.playPos * rl.stepWidthForTest() - rl.scrollXForTest());
+                    const float x2 = static_cast<float> (ui::PianoRoll::KW + 2.5 * rl.stepWidthForTest() - rl.scrollXForTest());
+                    rl.mouseDown (ev (x0, 1));
+                    const bool held = rl.phHeld >= 0;
+                    rl.mouseDrag (ev (x2, 1));
+                    rl.mouseUp (ev (x2, 1));
+                    juce::Timer::callAfterDelay (250, [self, before, held, r2]
+                    {
+                        if (self == nullptr)
+                            return;
+                        const double after = self->live.currentStep();
+                        juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-frame-selftest.txt")
+                            .replaceWithText (r2 + "roll playhead drag: held " + juce::String (held ? "yes" : "no") + ", song step " + juce::String (before, 2) + " -> "
+                                              + juce::String (after, 2) + " (pattern step " + juce::String (model::localPos (self->state.project(), after), 2) + ", aimed at 2.5 + 0.25 s)\n");
+                        if (self->live.isPlaying())
+                            self->togglePlay();
+                        juce::JUCEApplicationBase::quit();
+                    });
+                    return;
+                }
             });
         });
     }

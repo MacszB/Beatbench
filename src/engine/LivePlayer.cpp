@@ -94,6 +94,12 @@ void LivePlayer::play()
     previewWant = false; // playing stops the sidechain preview (A.start)
 }
 
+void LivePlayer::seek (double songStep)
+{
+    const std::scoped_lock guard (lock);
+    seekRequested = std::max (0.0, songStep);
+}
+
 void LivePlayer::stop()
 {
     const std::scoped_lock guard (lock);
@@ -176,6 +182,12 @@ void LivePlayer::renderOne()
             voices->markFresh();
             transport.start (*scheduler, now);
         }
+        if (seekRequested >= 0 && ! stopRequested)
+        {
+            transport.seek (*scheduler, seekRequested, now);
+            voices->dropPending(); // what was scheduled ahead from the old place
+        }
+        seekRequested = -1;
         if (stopRequested)
         {
             stopRequested = false;

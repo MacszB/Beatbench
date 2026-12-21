@@ -222,7 +222,10 @@ int PianoRoll::noteAt (juce::Point<int> p) const
 
 void PianoRoll::setPlayPos (bool playing, double songPos, bool follow)
 {
+    if (phHeld >= 0)
+        return; // (held: it shows where the mouse is)
     const double l = playing ? model::localPos (state.project(), songPos) : -1;
+    songAtPlay = songPos;
     if (l == playPos)
         return;
     const auto area = gridArea();
@@ -398,6 +401,12 @@ void PianoRoll::paint (juce::Graphics& g)
 
 void PianoRoll::mouseDown (const juce::MouseEvent& e)
 {
+    if (playPos >= 0 && onSeek && e.mods.isLeftButtonDown() && gridArea().contains (e.getPosition())
+        && std::abs (e.x - (KW + playPos * stepWidth() - scrollX)) <= 5)
+    {
+        phHeld = playPos;
+        return;
+    }
     if (e.mods.isMiddleButtonDown())
     {
         panFrom = e.position.toDouble();
@@ -508,6 +517,13 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
 
 void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 {
+    if (phHeld >= 0)
+    {
+        const double len = js::toNumber (model::curPat (state.project()), "len");
+        playPos = phHeld = juce::jlimit (0.0, std::max (0.0, len - .001), stepAt (e.x));
+        repaint();
+        return;
+    }
     if (panFrom.x >= 0)
     {
         const auto d = e.position.toDouble() - panFrom;
@@ -584,8 +600,20 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
     repaint();
 }
 
-void PianoRoll::mouseUp (const juce::MouseEvent&)
+void PianoRoll::mouseUp (const juce::MouseEvent& e)
 {
+    if (phHeld >= 0)
+    {
+        // where the pattern started in the song (the step heard minus where it was in the pattern), plus
+        // the new place: Song mode stays in this clip, Pattern mode wraps anyway
+        const double base = std::floor (songAtPlay) - std::floor (model::localPos (state.project(), songAtPlay));
+        const double to = (model::localPos (state.project(), songAtPlay) >= 0 ? base : 0) + phHeld;
+        phHeld = -1;
+        if (onSeek)
+            onSeek (to);
+        juce::ignoreUnused (e);
+        return;
+    }
     if (panFrom.x >= 0)
     {
         panFrom = { -1, -1 };
@@ -634,8 +662,13 @@ void PianoRoll::mouseMove (const juce::MouseEvent& e)
             const double endX = KW + (js::toNumber (n, "s") + js::toNumber (n, "l")) * stepWidth() - scrollX;
             pointer = e.x > endX - std::min (8.0, js::toNumber (n, "l") * stepWidth() / 3) ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor;
         }
+    const bool onPlayhead = playPos >= 0 && onSeek && gridArea().contains (e.getPosition()) && std::abs (e.x - (KW + playPos * stepWidth() - scrollX)) <= 5;
+    if (onPlayhead)
+        pointer = juce::MouseCursor::LeftRightResizeCursor;
     setMouseCursor (pointer);
-    if (onHint && ! gridArea().contains (e.getPosition()))
+    if (onHint && onPlayhead)
+        onHint ("The playhead: drag it to play from somewhere else in this pattern");
+    else if (onHint && ! gridArea().contains (e.getPosition()))
         onHint ({});
     else if (onHint && gridArea().contains (e.getPosition()))
         onHint ("Click to add a note, drag to move it, drag its end to change its length, right-click to erase. Alt places it off the grid.");
