@@ -479,8 +479,8 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
         which has no mic; Windows lists its mic only over Bluetooth. --rec-selftest on the device:
         ASIO inputs 1+2 open (noise only, -84 dB: nothing plugged in); Windows mics open beside ASIO
         and record (UR22 Line 48 kHz, Steam mic 44.1 kHz). voc/play/export/sc self-tests pass.
-    PHASE 6 BUILT (plan boxes .35419, .35465, .35518 ticked, doc rev 61). WAITING: the Phase 6 gate,
-        the user records on the UR22mkII and compares with the web app. After the gate: Phase 7 (Assistant).
+    PHASE 6 GATE PASSED 2026-12-21: the user recorded with a headset mic (in the PC's own jack, picked
+        under Mic) and it "sounds the same as the web app". Next: Phase 7 (Assistant).
     (e) RECORDER ENGINE DONE (AudioEngine::startRecording/stopRecording/takeRecorded/getInputPeak).
         PITCH GRAPH DONE (ui/PitchGraph: sung, tuned, notes dragged by semitones as take edits, double-click puts back,
         harmony outlines, pointer readout; no preview playhead yet). DETECT KEY, key/scale/notes, harmony quick picks DONE.
