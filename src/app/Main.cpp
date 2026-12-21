@@ -1,6 +1,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "app/MainWindow.h"
+#include "app/StartupMarks.h"
 #include "platform/CrashDump.h"
 #include "ui/Theme.h"
 
@@ -22,6 +23,7 @@ public:
 
     void initialise (const juce::String&) override
     {
+        bb::app::startupMark ("initialise");
         // a crash leaves its stack in %TEMP%\beatbench-crash.txt (function names where symbols are there)
         // and a minidump beside it (beatbench-crash.dmp) for reading with the build's symbols
         juce::SystemStats::setApplicationCrashHandler ([] (void* exceptionPointers)
@@ -32,7 +34,9 @@ public:
             platform::writeCrashDump (exceptionPointers, dir.getChildFile ("beatbench-crash.dmp"));
         });
         juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
+        bb::app::startupMark ("window");
         mainWindow = std::make_unique<MainWindow> (getApplicationName());
+        bb::app::startupMark ("window made");
     }
 
     void shutdown() override

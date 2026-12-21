@@ -1,4 +1,5 @@
 #include "app/MainComponent.h"
+#include "app/StartupMarks.h"
 
 #include "engine/DemoVocal.h"
 #include "engine/PartPreview.h"
@@ -90,6 +91,7 @@ void DebugView::resized()
 // ---------------------------------------------------------------------------
 MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.json"))
 {
+    app::startupMark ("main component (members made)");
     // the self-tests never read or write your projects, samples or My sounds
     for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
         if (arg.endsWith ("-selftest"))
@@ -469,9 +471,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onUndo = [this] { undo (false); };
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
+    app::startupMark ("before library");
     library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
     pluginCatalog = std::make_shared<plugins::Catalog> (persist ? platform::getAppDataFile ("plugins.xml") : selfTestData.getChildFile ("plugins.xml"));
     pluginCatalog->load();
+    app::startupMark ("library and plug-in list");
     library.onChange = [this] { browser.refresh(); };
     browser.setLibrary (&library);
     browser.onLibPreview = [this] (const juce::String& sid)
@@ -2028,6 +2032,20 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --startup-selftest: the time the window is up and the message loop runs (Unix ms), for the
+    // caller to compare with the process's start; %TEMP%\beatbench-startup.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--startup-selftest"))
+    {
+        juce::Timer::callAfterDelay (1000, []
+        {
+            app::startupMark ("a second later");
+            juce::String t;
+            for (auto& [name, ms] : app::startupMarks())
+                t << ms << " " << name << "\n";
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-startup.txt").replaceWithText (t);
+            juce::Timer::callAfterDelay (300, [] { juce::JUCEApplicationBase::quit(); });
+        });
+    }
     // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
         juce::Timer::callAfterDelay (1000, []
@@ -2514,8 +2532,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
-    initialiseAudio();
-    applyAhead();
+    // the audio device opens once the window is on screen (opening it takes about half a second, and the
+    // window waited for it): after the first paint, or in 300 ms whichever comes first
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (300, [self] { if (self != nullptr) self->startAudio(); });
+    }
     if (persist)
     {
         // the MIDI inputs (the self-tests leave your devices alone)
@@ -2882,7 +2904,28 @@ void MainComponent::timerCallback()
         mixerView.repaint (0, 0, mixerView.getWidth(), ui::MixerView::stripH + 10);
 }
 
-void MainComponent::paint (juce::Graphics& g) { g.fillAll (bg0); }
+void MainComponent::paint (juce::Graphics& g)
+{
+    g.fillAll (bg0);
+    if (! audioStarted)
+    {
+        if (app::startupMarks().empty() || app::startupMarks().back().first != "first paint")
+            app::startupMark ("first paint");
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::MessageManager::callAsync ([self] { if (self != nullptr) self->startAudio(); });
+    }
+}
+
+void MainComponent::startAudio()
+{
+    if (audioStarted)
+        return;
+    audioStarted = true;
+    app::startupMark ("before audio");
+    initialiseAudio();
+    app::startupMark ("audio");
+    applyAhead();
+}
 
 void MainComponent::loadMidiMaps()
 {

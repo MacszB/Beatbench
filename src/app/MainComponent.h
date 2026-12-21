@@ -113,6 +113,8 @@ private:
     void autosaveNow();
     // autosave (core.js B.save) and automatic backups (shell.js B.backup); off in the self-tests
     bool persist = true;
+    bool audioStarted = false;
+    void startAudio(); // the device, once the window is up
     juce::File projectFile; // the .bbz this project was opened from or saved to
     // the window's title: the project's name, and * while it differs from what was last saved to its file
     bool modified = false;
