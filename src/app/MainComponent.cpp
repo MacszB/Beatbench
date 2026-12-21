@@ -2265,6 +2265,33 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --settings-selftest: pictures of the settings window (sections and a search) for design
+    // checks: %TEMP%\beatbench-settings-<name>.png
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--settings-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            self->showSettings();
+            const auto shot = [self] (const juce::String& name)
+            {
+                juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-settings-" + name + ".png"));
+                o.setPosition (0);
+                o.truncate();
+                juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), o);
+            };
+            for (auto id : { "ui", "audio", "rec", "edit", "store" })
+            {
+                self->settingsPanel.showSection (id);
+                shot (id);
+            }
+            self->settingsPanel.searchForTest ("midi");
+            shot ("search");
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --crash-selftest: crashes on purpose, to check the crash log and dump (%TEMP%\beatbench-crash.*)
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--crash-selftest"))
         juce::Timer::callAfterDelay (1000, []

@@ -20,6 +20,7 @@ public:
     PluginsPanel::Host pluginHost; // Settings > Plug-ins: the app's catalogue and scanning
     void showSection (const juce::String& id);
     void refresh(); // after a change made elsewhere
+    void searchForTest (const juce::String& q) { search.setText (q, false); rebuild(); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -34,11 +35,12 @@ private:
     model::Settings& settings;
     juce::String section = "ui";
     juce::TextEditor search;
-    juce::OwnedArray<juce::TextButton> sectionButtons;
+    juce::OwnedArray<juce::Component> sectionButtons; // the sidebar's entries (icon, name; the open one marked)
     juce::TextButton closeButton { juce::CharPointer_UTF8 ("\xc3\x97") };
     juce::Viewport viewport;
     juce::Component content;
-    juce::OwnedArray<juce::Component> rows;
+    juce::OwnedArray<juce::Component> rows, cards;
+    static constexpr int sideW = 230, headH = 96; // the sidebar's width; the section header's height
 };
 
 // A short notice at the bottom of the workspace (shell.js B.toast), with an optional Undo, that
