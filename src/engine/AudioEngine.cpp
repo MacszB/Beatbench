@@ -124,6 +124,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
                                                     int numSamples,
                                                     const juce::AudioIODeviceCallbackContext&)
 {
+    const juce::ScopedNoDenormals noDenormals; // (see LivePlayer::run)
     renderBlock (outputChannelData, numOutputChannels, numSamples);
     const bool mon = monitor.load (std::memory_order_relaxed) && recording.load (std::memory_order_relaxed);
     if (! externalInput.load (std::memory_order_acquire))

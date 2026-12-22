@@ -633,7 +633,7 @@ void MixerView::paintSpectrum (juce::Graphics& g, juce::Rectangle<float> box)
 
 void MixerView::timerCallback()
 {
-    if (! isShowing())
+    if (! isShowing() || (light && (++lightTick & 1) != 0))
         return;
     // the meters: a new peak shows at once, then falls
     for (size_t i = 0; i < strips.size(); ++i)

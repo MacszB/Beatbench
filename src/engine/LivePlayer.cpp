@@ -159,11 +159,23 @@ void LivePlayer::read (float* const* out, int numOutputs, int numSamples) noexce
 
 void LivePlayer::run()
 {
+    // tiny numbers near zero (the tails of reverbs, filters and releases as they fade) are many times slower
+    // on many CPUs, laptops' especially: flushed to zero (inaudible), so a fading note can't spike the renderer
+    juce::FloatVectorOperations::disableDenormalisedNumberSupport (true);
    #if JUCE_WINDOWS
     // Windows' "Pro Audio" scheduling class (MMCSS): the renderer is treated as a real-time audio thread,
     // so a laptop's power saving or slow cores don't hold it up (a held-up renderer is heard as gaps)
     DWORD taskIndex = 0;
     const HANDLE mmcss = AvSetMmThreadCharacteristicsW (L"Pro Audio", &taskIndex);
+    {
+        // never slowed down to save power (Windows' "efficiency mode" / EcoQoS on laptops): a throttled
+        // renderer can't keep up and the sound turns crunchy
+        THREAD_POWER_THROTTLING_STATE power {};
+        power.Version = THREAD_POWER_THROTTLING_CURRENT_VERSION;
+        power.ControlMask = THREAD_POWER_THROTTLING_EXECUTION_SPEED;
+        power.StateMask = 0;
+        SetThreadInformation (GetCurrentThread(), ThreadPowerThrottling, &power, sizeof (power));
+    }
    #endif
     while (! threadShouldExit())
     {

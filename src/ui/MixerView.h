@@ -54,6 +54,10 @@ private:
     void rebuild();
     void rebuildFx();
     void timerCallback() override;
+public:
+    bool light = false; // Settings, Meters and spectrum: Light redraws them half as often
+private:
+    int lightTick = 0;
     void paintSpectrum (juce::Graphics&, juce::Rectangle<float> box);
     void setAsc (const std::function<void (juce::var& a)>& f);
     std::map<juce::String, std::pair<float, float>> shown; // meter levels on screen (falling slowly)

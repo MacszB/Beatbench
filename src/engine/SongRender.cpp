@@ -477,6 +477,7 @@ void VoiceMixer::stopSamplers (double at)
 
 SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, const model::SoundCatalog& sounds)
 {
+    const juce::ScopedNoDenormals noDenormals; // as live playback: fading tails stay fast
     SongRenderResult r;
     const double sr = o.sampleRate, sd = model::stepSec (S);
 

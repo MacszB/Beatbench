@@ -3233,7 +3233,8 @@ void MainComponent::timerCallback()
     const auto peak = engine.getOutputPeak();
     selfTestPeak = std::max (selfTestPeak, peak);
     meterLevel = std::max (peak, meterLevel * 0.85f);
-    toolbar.setMeter (meterLevel, meterLevel);
+    if (! mixerView.light || (debugTick & 1) == 0)
+        toolbar.setMeter (meterLevel, meterLevel);
     if (live.isPlaying())
     {
         // bar : beat : step of what is being heard
@@ -3275,17 +3276,27 @@ void MainComponent::timerCallback()
         if (nowMs - gapsCheckMs > 2000)
         {
             const int gaps = live.underruns();
-            if (live.isPlaying() && gaps - gapsSeen >= 3 && settings.get ("engine").toString() != "stable")
+            if (live.isPlaying() && gaps - gapsSeen >= 3)
             {
-                settings.set ("engine", "stable");
-                applyAhead();
-                toast.show ("Playback was stuttering, so the audio engine is now on Stable (more room for slower computers). Settings, Audio changes it.");
+                // the renderer falls behind: first more room (Stable), then less drawing (Light meters), so
+                // the interface takes less of the CPU from the audio
+                if (settings.get ("engine").toString() != "stable")
+                {
+                    settings.set ("engine", "stable");
+                    applyAhead();
+                    toast.show ("Playback was stuttering, so the audio engine is now on Stable (more room for slower computers). Settings, Audio changes it.");
+                }
+                else if (settings.get ("meters").toString() != "light")
+                {
+                    settings.set ("meters", "light");
+                    toast.show ("Playback still stuttered, so meters and the spectrum now redraw less (Light), leaving more of the computer for the sound. Settings, Interface changes it.");
+                }
             }
             gapsSeen = gaps;
             gapsCheckMs = nowMs;
         }
     }
-    if (debugWindow && debugWindow->isVisible() && ++debugTick % 15 == 0)
+    if (++debugTick % 15 == 0 && debugWindow && debugWindow->isVisible())
         updateDeviceLabel(); // (the engine's live load in the Debug window)
     if (workspace.layout().win ("rack").open)
         rack.setPlayStep (live.isPlaying(), live.currentStep());
@@ -5646,6 +5657,8 @@ void MainComponent::scanPlugins (bool full)
 void MainComponent::applySetting (const juce::String& key)
 {
     const bool all = key == "*";
+    if (all || key == "meters")
+        mixerView.light = settings.get ("meters").toString() == "light";
     if (key == "vocMon" && vocalRecording)
         engine.setMonitoring (static_cast<bool> (settings.get ("vocMon"))); // the Monitor button, also while recording
     if (key == "monitorFx")
