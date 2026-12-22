@@ -3258,6 +3258,23 @@ void MainComponent::timerCallback()
         lastBackup = now;
         model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
     }
+    {
+        // playback gaps (the renderer fell behind: a slow laptop): after a few within two seconds, more margin
+        // (the Stable engine) and a note; the user can switch back in Settings, Audio
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        if (nowMs - gapsCheckMs > 2000)
+        {
+            const int gaps = live.underruns();
+            if (live.isPlaying() && gaps - gapsSeen >= 3 && settings.get ("engine").toString() != "stable")
+            {
+                settings.set ("engine", "stable");
+                applyAhead();
+                toast.show ("Playback was stuttering, so the audio engine is now on Stable (more room for slower computers). Settings, Audio changes it.");
+            }
+            gapsSeen = gaps;
+            gapsCheckMs = nowMs;
+        }
+    }
     if (workspace.layout().win ("rack").open)
         rack.setPlayStep (live.isPlaying(), live.currentStep());
     if (workspace.layout().win ("roll").open)

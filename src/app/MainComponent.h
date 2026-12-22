@@ -221,6 +221,8 @@ private:
     juce::String armedTrack() const; // the armed audio track, or ""
     void syncArm();                  // its input to the live player (heard through its strip)
     bool vocalRecording = false;
+    int gapsSeen = 0;       // short blocks counted at the last check (playback gaps)
+    double gapsCheckMs = 0;
     juce::String playingTake;                    // the take its play button started
     const AudioEngine::Clip* playingTakeClip = nullptr;
     ui::ViewportPan viewportPan; // middle-drag pans any scrolling panel

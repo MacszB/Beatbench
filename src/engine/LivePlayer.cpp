@@ -3,6 +3,14 @@
 
 #include "model/JsValue.h"
 #include "model/Project.h"
+#if JUCE_WINDOWS
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #include <windows.h>
+ #include <avrt.h>
+ #pragma comment (lib, "avrt.lib")
+#endif
 
 namespace bb::engine
 {
@@ -144,10 +152,19 @@ void LivePlayer::read (float* const* out, int numOutputs, int numSamples) noexce
         shortReads.fetch_add (1);
     fifo.finishedRead (size1 + size2);
     heardTime = heardTime.load() + (size1 + size2) / sr;
+    // room in the ring now: the renderer refills it at once instead of when its 2 ms wait ends (on a PC
+    // with Windows' default 15.6 ms timer that wait can last 15 ms, longer than the margin: gaps)
+    notify();
 }
 
 void LivePlayer::run()
 {
+   #if JUCE_WINDOWS
+    // Windows' "Pro Audio" scheduling class (MMCSS): the renderer is treated as a real-time audio thread,
+    // so a laptop's power saving or slow cores don't hold it up (a held-up renderer is heard as gaps)
+    DWORD taskIndex = 0;
+    const HANDLE mmcss = AvSetMmThreadCharacteristicsW (L"Pro Audio", &taskIndex);
+   #endif
     while (! threadShouldExit())
     {
         const double buffered = fifo.getNumReady() / sr;
@@ -156,6 +173,10 @@ void LivePlayer::run()
         else
             wait (2);
     }
+   #if JUCE_WINDOWS
+    if (mmcss != nullptr)
+        AvRevertMmThreadCharacteristics (mmcss);
+   #endif
 }
 
 void LivePlayer::renderOne()

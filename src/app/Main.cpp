@@ -1,5 +1,11 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#if JUCE_WINDOWS
+ #include <windows.h>
+ #include <timeapi.h>
+ #pragma comment (lib, "winmm.lib")
+#endif
+
 #include "app/MainWindow.h"
 #include "app/StartupMarks.h"
 #include "platform/CrashDump.h"
@@ -24,6 +30,9 @@ public:
     void initialise (const juce::String&) override
     {
         bb::app::startupMark ("initialise");
+       #if JUCE_WINDOWS
+        timeBeginPeriod (1); // 1 ms timer precision while Beatbench runs (Windows' default 15.6 ms makes audio waits late)
+       #endif
         // a crash leaves its stack in %TEMP%\beatbench-crash.txt (function names where symbols are there)
         // and a minidump beside it (beatbench-crash.dmp) for reading with the build's symbols
         juce::SystemStats::setApplicationCrashHandler ([] (void* exceptionPointers)
@@ -41,6 +50,9 @@ public:
 
     void shutdown() override
     {
+       #if JUCE_WINDOWS
+        timeEndPeriod (1);
+       #endif
         mainWindow.reset();
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
