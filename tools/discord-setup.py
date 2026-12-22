@@ -8,6 +8,7 @@ bot to your server, shows what it will do and asks before it changes anything.
 
 Safe to run again: what is already there (by name) is kept, and its own texts are brought up to date.
 Bug reports are tickets: a forum channel, one post per bug, with status tags only moderators can set.
+New members answer one question when they join (Discord's Onboarding), and every answer gives them the Tester role.
 Afterwards the bot can be removed from the server: nothing needs it. Python's standard library only.
 """
 import base64
@@ -27,7 +28,7 @@ TEXT, VOICE, CATEGORY, FORUM = 0, 2, 4, 15
 
 # permission bits (Discord's documentation, "Permissions")
 KICK, BAN, ADMIN = 1 << 1, 1 << 2, 1 << 3
-SEND, MANAGE_MESSAGES, MENTION_EVERYONE = 1 << 11, 1 << 13, 1 << 17
+VIEW, SEND, MANAGE_MESSAGES, MENTION_EVERYONE = 1 << 10, 1 << 11, 1 << 13, 1 << 17
 MANAGE_THREADS, PUBLIC_THREADS, PRIVATE_THREADS, SEND_IN_THREADS = 1 << 34, 1 << 35, 1 << 36, 1 << 38
 TIMEOUT = 1 << 40
 
@@ -84,6 +85,12 @@ TICKETS = {
 # what a new Discord server starts with: used instead of making a second one
 SAME_AS = {("Hangout", VOICE): "General"}
 STARTER_SECTIONS = ("Text Channels", "Voice Channels")
+
+# asked of everyone who joins, through any invite: whatever they answer, they get the role
+QUESTION = "What brings you here?"
+ANSWERS = [("Making beats", "🎹"), ("Testing new versions", "🧪"), ("Just looking around", "👀")]
+JOIN_ROLE = "Tester"
+NOTICES = "discord-notices"  # Discord wants a channel for its notices to moderators
 
 POSTS = {  # channel: text
     "welcome": f"""# Welcome to Beatbench
@@ -274,6 +281,50 @@ def build(api, guild_id, say=print):
         else:
             say(f"Text in {name}: nothing to do")
 
+    ask_new_members(api, guild_id, roles[JOIN_ROLE]["id"], roles["Moderator"]["id"], me, ids, channels, say)
+
+
+def ask_new_members(api, guild_id, role, moderator, me, ids, channels, say=print):
+    """Turns on Community (Onboarding needs it) and the question that gives new members their role."""
+    guild = api("GET", f"/guilds/{guild_id}")
+    if "COMMUNITY" not in guild["features"]:
+        notices = next((c for c in channels if c["name"] == NOTICES and c["type"] == TEXT), None)
+        if notices is None:
+            hidden = [{"id": guild_id, "type": 0, "deny": str(VIEW), "allow": "0"}, {"id": moderator, "type": 0, "allow": str(VIEW), "deny": "0"},
+                      {"id": me, "type": 1, "allow": str(VIEW), "deny": "0"}]
+            notices = api("POST", f"/guilds/{guild_id}/channels", {"name": NOTICES, "type": TEXT, "permission_overwrites": hidden,
+                                                                  "topic": "Discord's own notices to moderators. Only moderators see this"})
+            say(f"{NOTICES} (moderators only): made")
+        api("PATCH", f"/guilds/{guild_id}", {"features": guild["features"] + ["COMMUNITY"], "rules_channel_id": ids["rules"],
+                                             "public_updates_channel_id": notices["id"]})
+        say("Community: turned on")
+
+    now = api("GET", f"/guilds/{guild_id}/onboarding")
+    prompts = now["prompts"]
+    for option in (o for p in prompts for o in p["options"]):  # Discord gives an emoji object but takes these fields
+        emoji = option.pop("emoji", None) or {}
+        option.update(emoji_id=emoji.get("id"), emoji_name=emoji.get("name"), emoji_animated=bool(emoji.get("animated")))
+    mine = next((p for p in prompts if p["title"] == QUESTION), None)
+    if mine and now["enabled"] and mine["required"] and mine["in_onboarding"] and all(role in o["role_ids"] for o in mine["options"]):
+        say("Question for new members: already there")
+        return
+    first = (int(time.time() * 1000) - 1420070400000) << 22  # new ones need ids of their own, shaped like Discord's
+    if mine is None:
+        mine = {"id": str(first), "type": 0, "title": QUESTION, "single_select": True,
+                "options": [{"id": str(first + i), "title": title, "description": None, "emoji_name": emoji, "channel_ids": [], "role_ids": []}
+                            for i, (title, emoji) in enumerate(ANSWERS, 1)]}
+        prompts.append(mine)
+    mine.update(required=True, in_onboarding=True)
+    for option in mine["options"]:
+        option["role_ids"] = sorted({*option["role_ids"], role})
+    shown = [cid for name, cid in ids.items() if name in {c[0] for _, _, wanted in LAYOUT for c in wanted if c[1] != VOICE}]
+    api("PUT", f"/guilds/{guild_id}/onboarding", {"prompts": prompts, "enabled": True, "mode": 0,
+                                                  "default_channel_ids": list(dict.fromkeys(now["default_channel_ids"] + shown))})
+    after = api("GET", f"/guilds/{guild_id}/onboarding")
+    if not after["enabled"] or not any(p["title"] == QUESTION and all(role in o["role_ids"] for o in p["options"]) for p in after["prompts"]):
+        raise DiscordError("Discord took the question for new members but didn't turn it on. Look in Server Settings, Onboarding.")
+    say(f"Question for new members: on, every answer gives the {JOIN_ROLE} role")
+
 
 def choose_server(api):
     app = api("GET", "/applications/@me")
@@ -313,6 +364,8 @@ def main():
         print("  The icon, if there is none; texts in " + ", ".join(POSTS))
         print("  bug-reports becomes a ticket forum. A plain bug-reports channel is removed if only the bot wrote in it,\n"
               "  otherwise kept as old-bug-reports.")
+        print(f"  New members are asked \"{QUESTION}\" and get the {JOIN_ROLE} role. This turns on Discord's Community\n"
+              f"  features and adds {NOTICES}, a channel only moderators see.")
         if input("Go ahead? (y/n) ").strip().lower() not in ("y", "yes"):
             print("Nothing changed.")
             return 1
