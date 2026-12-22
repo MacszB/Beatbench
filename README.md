@@ -18,7 +18,7 @@ Privacy: no accounts, no tracking; your work stays on your PC (the optional onli
 
 ## Community
 
-[Join the Beatbench Discord](https://discord.gg/xctr997bUH) to get help, report bugs, suggest ideas and share your beats.
+[Join the Beatbench Discord](https://discord.gg/qKWFxNWgzs) to get help, report bugs, suggest ideas and share your beats.
 
 ## For developers
 
