@@ -64,3 +64,49 @@ TEST_CASE ("Convolver: odd block sizes run with one block of latency", "[dsp][co
     CHECK (y[128] == Catch::Approx (1.0f));
     CHECK (y[0] == 0.0f);
 }
+
+TEST_CASE ("Convolver: a long response (head and spread-out tail) matches direct convolution", "[dsp][conv]")
+{
+    // longer than the head (2 x 2048 frames) by several tail partitions and a partial one, stereo
+    for (const int irLength : { 4096, 4097, 9000, 13000 })
+    {
+        std::vector<std::vector<float>> ir (2, std::vector<float> (static_cast<size_t> (irLength)));
+        for (size_t c = 0; c < 2; ++c)
+            for (size_t i = 0; i < ir[c].size(); ++i)
+                ir[c][i] = static_cast<float> (std::sin ((0.05 + 0.01 * static_cast<double> (c)) * static_cast<double> (i)) * std::exp (-0.0003 * static_cast<double> (i)));
+        bb::dsp::Convolver conv;
+        conv.setImpulseResponse (ir, 48000, false);
+
+        const int n = 128 * 200; // 25600 frames: many tail blocks
+        std::vector<float> x0 (n), x1 (n), y0 (n), y1 (n);
+        for (int i = 0; i < n; ++i)
+        {
+            x0[static_cast<size_t> (i)] = static_cast<float> (((i * 7919) % 200) / 100.0 - 1.0);
+            x1[static_cast<size_t> (i)] = i % 3000 == 0 ? 1.0f : 0.0f; // impulses: the response itself
+        }
+        const float* in[] = { x0.data(), x1.data() };
+        float* out[] = { y0.data(), y1.data() };
+        for (int off = 0; off < n; off += 128)
+        {
+            const float* i2[] = { in[0] + off, in[1] + off };
+            float* o2[] = { out[0] + off, out[1] + off };
+            conv.process (i2, o2, 2, 128);
+        }
+
+        double worst = 0;
+        for (int c = 0; c < 2; ++c)
+        {
+            const auto& x = c == 0 ? x0 : x1;
+            const auto& y = c == 0 ? y0 : y1;
+            for (int i = 0; i < n; i += 7)
+            {
+                double expected = 0;
+                for (int k = 0; k <= i && k < irLength; ++k)
+                    expected += static_cast<double> (ir[static_cast<size_t> (c)][static_cast<size_t> (k)]) * x[static_cast<size_t> (i - k)];
+                worst = std::max (worst, std::abs (y[static_cast<size_t> (i)] - expected));
+            }
+        }
+        INFO ("IR length " << irLength);
+        CHECK (worst < 1e-3);
+    }
+}

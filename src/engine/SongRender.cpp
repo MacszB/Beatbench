@@ -1,4 +1,7 @@
 #include "engine/SongRender.h"
+#include "engine/Profile.h"
+
+#include <optional>
 #include "vocals/VocalProcessor.h"
 
 #include "model/JsValue.h"
@@ -130,6 +133,8 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     // Play the voices into their strips (mono voices feed both sides), then mix.
     float mono[dsp::quantum];
     const double t0 = mixer.time(), dt = 1 / mixer.sampleRate();
+    std::optional<prof::Scope> part;
+    part.emplace (prof::voices);
     for (auto& a : active)
     {
         std::fill (mono, mono + n, 0.0f);
@@ -153,11 +158,13 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
             paramChanges.erase (paramChanges.begin(), paramChanges.begin() + static_cast<std::ptrdiff_t> (k));
     }
     // VST3 instruments: each plays its MIDI for this quantum into its strip
+    part.emplace (prof::plugins);
     if (plugins != nullptr)
         for (auto& [id, pv] : *plugins)
             if (auto* st = mixer.findStrip (id))
                 pv->process (t0, mixer.sampleRate(), st->input.l, st->input.r, n);
     // sampler notes: one graph feeds both sides, or two feed one side each
+    part.emplace (prof::samplers);
     for (auto& s : samplers)
     {
         const bool stereo = s.note.graphs.size() > 1;
@@ -247,6 +254,7 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
         clicks.erase (std::remove_if (clicks.begin(), clicks.end(), [end] (const Click& c) { return c.t + .07 < end; }), clicks.end());
     }
     float* o[] = { out[0] + offset, out[1] + offset };
+    part.reset(); // (the mixer times its own parts)
     mixer.process (o, n);
 
     // Voices whose sources have all stopped are done. (Freeing them here is fine offline; the

@@ -1,4 +1,7 @@
 #include "engine/Mixer.h"
+#include "engine/Profile.h"
+
+#include <optional>
 #include "model/VocalPresets.h"
 #include "model/Sidechain.h"
 #include "model/Project.h"
@@ -580,8 +583,13 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
                 masterFx = &it->second;
         currentMasterFx = masterFx;
     }
-    for (auto& [id, s] : strips)
-        s->process (n, masterIn, revIn, dlyIn);
+    {
+        const prof::Scope part (prof::strips);
+        for (auto& [id, s] : strips)
+            s->process (n, masterIn, revIn, dlyIn);
+    }
+    std::optional<prof::Scope> part;
+    part.emplace (prof::reverb);
 
     // reverb: revIn -> highpass 220 -> lowpass 6500 -> convolver -> gain .9 -> masterIn
     revHp.process (revIn.channels(), revIn.channels(), 2, n);
@@ -589,6 +597,7 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     reverb.process (revIn.channels(), scratch.channels(), 2, n);
     masterIn.addFrom (scratch, n, .9f);
 
+    part.emplace (prof::delay);
     // delay: dlyIn -> delay -> lowpass 3200 -> (x .38 back into the delay) and x .7 -> masterIn.
     // The delay is at least one quantum, so reading this block before writing it keeps the
     // feedback sample-exact (Chromium adds a 128-frame block per pass: not reproduced).
@@ -602,6 +611,7 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     delayLine.write (scratch2.channels(), 2, n);
     masterIn.addFrom (scratch, n, .7f);
 
+    part.emplace (prof::master);
     // master: width matrix -> glue -> clip pre-gain -> clipper (4x) -> limiter -> master gain
     float ll[quantum], rl[quantum], lr[quantum], rr[quantum], g[quantum];
     LL.process (ll, n);

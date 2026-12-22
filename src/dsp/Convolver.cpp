@@ -88,7 +88,9 @@ void Convolver::setImpulseResponse (const std::vector<std::vector<float>>& chann
 {
     const float scale = normalize ? normalizationScale (channels, irSampleRate) : 1.0f;
     const size_t length = channels.empty() ? 0 : channels[0].size();
-    partitions = static_cast<int> ((length + blockSize - 1) / blockSize);
+    const size_t headLength = std::min (length, static_cast<size_t> (2 * tailBlock));
+    partitions = static_cast<int> ((headLength + blockSize - 1) / blockSize);
+    tailParts = static_cast<int> ((length - headLength + tailBlock - 1) / tailBlock);
     const int bins = 2 * blockSize;
 
     irSpectra.assign (channels.size(), {});
@@ -106,6 +108,34 @@ void Convolver::setImpulseResponse (const std::vector<std::vector<float>>& chann
             }
             fft.forward (spec.data());
         }
+    }
+
+    // the tail's partitions, from frame 2 * tailBlock on
+    tailIr.assign (channels.size(), {});
+    std::vector<std::complex<double>> full (static_cast<size_t> (2 * tailBlock));
+    for (size_t c = 0; c < channels.size(); ++c)
+    {
+        tailIr[c].assign (static_cast<size_t> (tailParts), std::vector<std::complex<double>> (static_cast<size_t> (tailBlock + 1)));
+        for (int p = 0; p < tailParts; ++p)
+        {
+            std::fill (full.begin(), full.end(), std::complex<double> {});
+            for (int i = 0; i < tailBlock; ++i)
+            {
+                const size_t k = static_cast<size_t> (2 * tailBlock + p * tailBlock + i);
+                full[static_cast<size_t> (i)] = k < channels[c].size() ? channels[c][k] * scale : 0.0f;
+            }
+            tailFft.forward (full.data());
+            std::copy (full.begin(), full.begin() + tailBlock + 1, tailIr[c][static_cast<size_t> (p)].begin());
+        }
+    }
+    tail.assign (2, {});
+    for (auto& t : tail)
+    {
+        t.history.assign (static_cast<size_t> (std::max (1, tailParts)), std::vector<std::complex<double>> (static_cast<size_t> (tailBlock + 1)));
+        for (auto* v : { &t.previous, &t.current, &t.out, &t.next })
+            v->assign (tailBlock, 0.0f);
+        t.work.assign (static_cast<size_t> (2 * tailBlock), {});
+        t.acc.assign (static_cast<size_t> (tailBlock + 1), {});
     }
 
     state.assign (2, {});
@@ -133,6 +163,61 @@ void Convolver::reset() noexcept
     }
     historyHead = 0;
     fill = 0;
+    for (auto& t : tail)
+    {
+        for (auto& h : t.history)
+            std::fill (h.begin(), h.end(), std::complex<double> {});
+        for (auto* v : { &t.previous, &t.current, &t.out, &t.next })
+            std::fill (v->begin(), v->end(), 0.0f);
+    }
+    tailHead = 0;
+    tailPos = 0;
+    tailSlice = -1;
+}
+
+// One step of the tail's job (1 of `slices`, one per 128-frame block): the input pair's spectrum first, a
+// share of the partitions each step, the inverse at the last. A tailBlock of input that has just come in
+// is made into output over the next tailBlock frames, and heard in the tailBlock after those: the tail
+// partitions start 2 * tailBlock into the response, so it is on time to the frame.
+void Convolver::tailStep (int numChannels) noexcept
+{
+    const int s = tailSlice;
+    const int lo = s * tailParts / slices, hi = (s + 1) * tailParts / slices;
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        auto& t = tail[static_cast<size_t> (ch)];
+        if (s == 0)
+        {
+            tailFft.forward (t.work.data());
+            std::copy (t.work.begin(), t.work.begin() + tailBlock + 1, t.history[static_cast<size_t> (tailHead)].begin());
+            std::fill (t.acc.begin(), t.acc.end(), std::complex<double> {});
+        }
+        const auto& ir = tailIr[std::min (static_cast<size_t> (ch), tailIr.size() - 1)];
+        auto* acc = reinterpret_cast<double*> (t.acc.data());
+        for (int p = lo; p < hi; ++p)
+        {
+            const auto* x = reinterpret_cast<const double*> (t.history[static_cast<size_t> ((tailHead + p) % tailParts)].data());
+            const auto* h = reinterpret_cast<const double*> (ir[static_cast<size_t> (p)].data());
+            for (int k = 0; k <= tailBlock; ++k)
+            {
+                const double xr = x[2 * k], xi = x[2 * k + 1], hr = h[2 * k], hi2 = h[2 * k + 1];
+                acc[2 * k] += xr * hr - xi * hi2;
+                acc[2 * k + 1] += xr * hi2 + xi * hr;
+            }
+        }
+        if (s == slices - 1)
+        {
+            const int n = 2 * tailBlock;
+            for (int k = 0; k <= tailBlock; ++k)
+                t.work[static_cast<size_t> (k)] = t.acc[static_cast<size_t> (k)];
+            for (int k = 1; k < tailBlock; ++k)
+                t.work[static_cast<size_t> (n - k)] = std::conj (t.acc[static_cast<size_t> (k)]);
+            tailFft.inverse (t.work.data());
+            for (int i = 0; i < tailBlock; ++i)
+                t.next[static_cast<size_t> (i)] = static_cast<float> (t.work[static_cast<size_t> (i + tailBlock)].real());
+        }
+    }
+    tailSlice = s == slices - 1 ? -1 : s + 1;
 }
 
 // Uniform partitioned overlap-save: FFT [previous block | this block], multiply with each
@@ -176,6 +261,41 @@ void Convolver::processBlock (int numChannels) noexcept
         fft.inverse (s.accumulator.data());
         for (int i = 0; i < blockSize; ++i)
             s.outputBlock[static_cast<size_t> (i)] = static_cast<float> (s.accumulator[static_cast<size_t> (i + blockSize)].real());
+    }
+
+    if (tailParts == 0)
+        return;
+    // the tail: what it made earlier is heard now; this block goes into the next tail input
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        auto& s = state[static_cast<size_t> (ch)];
+        auto& t = tail[static_cast<size_t> (ch)];
+        for (int i = 0; i < blockSize; ++i)
+        {
+            s.outputBlock[static_cast<size_t> (i)] += t.out[static_cast<size_t> (tailPos + i)];
+            t.current[static_cast<size_t> (tailPos + i)] = s.inputBlock[static_cast<size_t> (i)];
+        }
+    }
+    if (tailSlice >= 0)
+        tailStep (numChannels);
+    tailPos += blockSize;
+    if (tailPos == tailBlock)
+    {
+        // a whole tailBlock in: the job just finished is heard next, and a new one starts on this input
+        tailPos = 0;
+        tailHead = (tailHead + tailParts - 1) % tailParts;
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            auto& t = tail[static_cast<size_t> (ch)];
+            std::swap (t.out, t.next);
+            for (int i = 0; i < tailBlock; ++i)
+            {
+                t.work[static_cast<size_t> (i)] = t.previous[static_cast<size_t> (i)];
+                t.work[static_cast<size_t> (i + tailBlock)] = t.current[static_cast<size_t> (i)];
+            }
+            std::swap (t.previous, t.current);
+        }
+        tailSlice = 0;
     }
 }
 

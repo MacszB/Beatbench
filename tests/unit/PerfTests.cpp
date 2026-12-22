@@ -1,5 +1,6 @@
 #include "dsp/Oscillator.h"
 #include "engine/SongRender.h"
+#include "engine/Profile.h"
 #include "model/Project.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -22,7 +23,19 @@ TEST_CASE ("Performance: the demo renders each quantum well inside real time", "
     o.sampleRate = 48000;
     o.quantumMs = &ms;
     o.buildMs = &build;
+    engine::prof::on = true;
+    std::fill (std::begin (engine::prof::ms), std::end (engine::prof::ms), 0.0);
     const auto r = engine::renderSong (model::demo(), o);
+    engine::prof::on = false;
+    {
+        juce::String parts;
+        double total = 0;
+        for (double v : engine::prof::ms)
+            total += v;
+        for (int k = 0; k < engine::prof::count; ++k)
+            parts << engine::prof::names[k] << " " << juce::roundToInt (engine::prof::ms[k] / total * 100) << "%, ";
+        WARN ("where the time goes: " << parts << "(" << total << " ms in all)");
+    }
     REQUIRE (ms.size() > 1000);
     auto sorted = ms;
     std::sort (sorted.begin(), sorted.end());
