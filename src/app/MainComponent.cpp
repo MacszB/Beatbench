@@ -40,6 +40,15 @@ const juce::Colour mint { 0xff5fd6bd };
 const juce::Colour coral { 0xffff7a85 };
 
 constexpr auto deviceStateFile = "audio-device.xml";
+
+// --shot-scale 3: a self-test's picture of a window at three times its size (sharp enough for a video)
+juce::Image shotOf (juce::Component& c)
+{
+    const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+    const int i = args.indexOf ("--shot-scale");
+    const float scale = i >= 0 && i + 1 < args.size() ? juce::jlimit (1.0f, 4.0f, args[i + 1].getFloatValue()) : 1.0f;
+    return c.createComponentSnapshot (c.getLocalBounds(), true, scale);
+}
 } // namespace
 
 DebugView::DebugView (AudioEngine& e) : engine (e)
@@ -798,7 +807,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll.png"));
                 o.setPosition (0);
                 o.truncate();
-                juce::PNGImageFormat().writeImageToStream (frame != nullptr ? frame->createComponentSnapshot (frame->getLocalBounds()) : self->roll.createComponentSnapshot (self->roll.getLocalBounds()), o);
+                juce::PNGImageFormat().writeImageToStream (frame != nullptr ? shotOf (*frame) : shotOf (self->roll), o);
             }
             const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
             const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));
@@ -984,7 +993,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             {
                 if (self == nullptr)
                     return;
-                const auto img = self->mixerView.createComponentSnapshot (self->mixerView.getLocalBounds());
+                const auto img = shotOf (self->mixerView);
                 juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-mix-selftest.png"));
                 out.setPosition (0);
                 out.truncate();
@@ -994,7 +1003,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::FileOutputStream rackOut (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-rack-selftest.png"));
                 rackOut.setPosition (0);
                 rackOut.truncate();
-                juce::PNGImageFormat().writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), rackOut);
+                juce::PNGImageFormat().writeImageToStream (shotOf (self->rack), rackOut);
                 rackOut.flush();
                 // the master selected: its clipper scope and the automatic sidechain box
                 auto& mv2 = self->mixerView;
@@ -2648,7 +2657,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::FileOutputStream out (dir.getChildFile ("beatbench-voc-selftest.png"));
                 out.setPosition (0);
                 out.truncate();
-                juce::PNGImageFormat().writeImageToStream (self->vocalView.createComponentSnapshot (self->vocalView.getLocalBounds()), out);
+                juce::PNGImageFormat().writeImageToStream (shotOf (self->vocalView), out);
                 out.flush();
                 // the Voice tab too (the pitch/size pad)
                 self->vocalView.showTabFor ("voc-pad");
