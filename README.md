@@ -16,6 +16,10 @@ How to use it: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 Privacy: no accounts, no tracking; your work stays on your PC (the optional online assistant is the one exception). See [PRIVACY.md](PRIVACY.md).
 
+## Community
+
+[Join the Beatbench Discord](https://discord.gg/xctr997bUH) to get help, report bugs, suggest ideas and share your beats.
+
 ## For developers
 
 Beatbench is a C++20 / JUCE 8 port of the Beatbench web app (kept in `reference/beatbench-web/` as the
