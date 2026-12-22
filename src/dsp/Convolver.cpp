@@ -154,14 +154,25 @@ void Convolver::processBlock (int numChannels) noexcept
         s.previousBlock = s.inputBlock;
 
         const auto& ir = irSpectra[std::min (static_cast<size_t> (ch), irSpectra.size() - 1)];
+        // The input and the response are real, so their spectra are mirror images around the middle
+        // (X[N - k] = conj X[k]): only bins 0..N/2 are multiplied and summed, the rest mirrored after. Half
+        // the work of the full product, the same result; plain doubles so the loop vectorises.
         std::fill (s.accumulator.begin(), s.accumulator.end(), std::complex<double> {});
+        auto* acc = reinterpret_cast<double*> (s.accumulator.data());
+        const int half = blockSize; // bins 0..N/2 (N = 2 * blockSize)
         for (int p = 0; p < partitions; ++p)
         {
-            const auto& x = s.history[static_cast<size_t> ((historyHead + p) % partitions)];
-            const auto& h = ir[static_cast<size_t> (p)];
-            for (int k = 0; k < bins; ++k)
-                s.accumulator[static_cast<size_t> (k)] += x[static_cast<size_t> (k)] * h[static_cast<size_t> (k)];
+            const auto* x = reinterpret_cast<const double*> (s.history[static_cast<size_t> ((historyHead + p) % partitions)].data());
+            const auto* h = reinterpret_cast<const double*> (ir[static_cast<size_t> (p)].data());
+            for (int k = 0; k <= half; ++k)
+            {
+                const double xr = x[2 * k], xi = x[2 * k + 1], hr = h[2 * k], hi = h[2 * k + 1];
+                acc[2 * k] += xr * hr - xi * hi;
+                acc[2 * k + 1] += xr * hi + xi * hr;
+            }
         }
+        for (int k = 1; k < half; ++k)
+            s.accumulator[static_cast<size_t> (bins - k)] = std::conj (s.accumulator[static_cast<size_t> (k)]);
         fft.inverse (s.accumulator.data());
         for (int i = 0; i < blockSize; ++i)
             s.outputBlock[static_cast<size_t> (i)] = static_cast<float> (s.accumulator[static_cast<size_t> (i + blockSize)].real());
