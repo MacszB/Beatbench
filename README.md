@@ -12,6 +12,10 @@ code-signed, Windows may show "Windows protected your PC": click **More info**, 
 
 How to use it: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
+**Code signing:** free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (applied for: installers are signed once the project is accepted; until then they are unsigned).
+
+Privacy: no accounts, no tracking; your work stays on your PC (the optional online assistant is the one exception). See [PRIVACY.md](PRIVACY.md).
+
 ## For developers
 
 Beatbench is a C++20 / JUCE 8 port of the Beatbench web app (kept in `reference/beatbench-web/` as the
