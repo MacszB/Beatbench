@@ -6,7 +6,8 @@ You need an empty server of your own and a bot (https://discord.com/developers/a
 for the bot's token (typed hidden, kept only in memory, sent only to discord.com), opens the page that adds the
 bot to your server, shows what it will do and asks before it changes anything.
 
-Safe to run again: what is already there (by name) is kept, and texts are only posted in empty channels.
+Safe to run again: what is already there (by name) is kept, and its own texts are brought up to date.
+Bug reports are tickets: a forum channel, one post per bug, with status tags only moderators can set.
 Afterwards the bot can be removed from the server: nothing needs it. Python's standard library only.
 """
 import base64
@@ -22,7 +23,7 @@ import zlib
 
 API = "https://discord.com/api/v10"
 SITE = "https://github.com/MacszB/Beatbench"
-TEXT, VOICE, CATEGORY = 0, 2, 4
+TEXT, VOICE, CATEGORY, FORUM = 0, 2, 4, 15
 
 # permission bits (Discord's documentation, "Permissions")
 KICK, BAN, ADMIN = 1 << 1, 1 << 2, 1 << 3
@@ -45,44 +46,9 @@ LAYOUT = [  # section, read-only, [(channel, type, topic)]
     ("Beatbench", False, [
         ("general", TEXT, "Anything about Beatbench"),
         ("help", TEXT, "Stuck? Ask here"),
-        ("bug-reports", TEXT, "Something broken? The pinned message says what to include"),
-        ("ideas", TEXT, "What should Beatbench do next?"),
-    ]),
-    ("Music", False, [
-        ("share-your-beats", TEXT, "Post what you made"),
-        ("feedback", TEXT, "Ask for honest opinions on a track, and give some back"),
-    ]),
-    ("Voice", False, [("Hangout", VOICE, None)]),
-]
-# what a new Discord server starts with: used instead of making a second one
-SAME_AS = {("Hangout", VOICE): "General"}
-STARTER_SECTIONS = ("Text Channels", "Voice Channels")
+        ("bug-reports", FORUM, """**One post per bug.** Search first: if someone already reported it, add a 👍 or reply there instead.
 
-POSTS = {  # channel: (text, pinned)
-    "welcome": (f"""# Welcome to Beatbench
-Beatbench is a free, open source beat maker for Windows: a channel rack, piano roll, playlist, mixer and vocal studio.
-
-**Download:** <{SITE}/releases/latest>
-**User guide:** <{SITE}/blob/main/docs/USER_GUIDE.md>
-**Source code:** <{SITE}>
-
-**Where to go**
-- {{help}}: questions about using it
-- {{bug-reports}}: something is broken
-- {{ideas}}: what you would like to see
-- {{share-your-beats}}: show what you made
-
-The installer isn't code-signed yet, so Windows may say "Windows protected your PC". Only download Beatbench from the GitHub link above.""", False),
-    "rules": ("""# Rules
-1. **Be kind.** No harassment, hate speech or personal attacks.
-2. **No spam** or unasked-for advertising, in channels or in direct messages.
-3. **Share only what you may share.** Your own music is welcome; pirated software, sample packs and songs are not.
-4. **Keep it safe for everyone.** No sexual or shocking content.
-5. **Criticise the track, not the person.**
-6. **Don't share private information**, yours or anyone else's.
-
-Moderators can remove messages and members that break these rules. Discord's own rules apply too: <https://discord.com/guidelines>""", False),
-    "bug-reports": ("""**Reporting a bug?** Copy this and fill it in:
+Give it a short title, pick the tag that fits, then copy this and fill it in:
 ```
 Beatbench version:
 Windows version (10 or 11):
@@ -92,7 +58,57 @@ What I expected:
 ```
 **Crunchy or stuttering sound?** Press **F12** while a song plays and add a screenshot of the window that opens. "Engine load" above 100% means the computer can't keep up. Also say which other programs were running.
 
-Check that screenshots don't show anything private before you post them.""", True),
+Everyone can see these posts, so check that screenshots don't show anything private."""),
+        ("ideas", TEXT, "What should Beatbench do next?"),
+    ]),
+    ("Music", False, [
+        ("share-your-beats", TEXT, "Post what you made"),
+        ("feedback", TEXT, "Ask for honest opinions on a track, and give some back"),
+    ]),
+    ("Voice", False, [("Hangout", VOICE, None)]),
+]
+# the tickets: who reports picks what it is about (required); only moderators set the status (none yet: new)
+TAGS = [  # name, emoji, moderators only
+    ("Sound", "🔊", False), ("Crash", "💥", False), ("Interface", "🖥️", False), ("Recording", "🎤", False), ("Other", "❔", False),
+    ("Confirmed", "🔎", True), ("Need info", "💬", True), ("Fixed", "✅", True), ("Duplicate", "🔁", True), ("Won't fix", "🚫", True),
+]
+TICKETS = {
+    "available_tags": [{"name": n, "emoji_name": e, "moderated": m} for n, e, m in TAGS],
+    "flags": 1 << 4,  # a tag is required
+    "rate_limit_per_user": 600,  # one new post per person every 10 minutes
+    "default_thread_rate_limit_per_user": 10,  # one reply per person every 10 seconds
+    "default_reaction_emoji": {"emoji_name": "👍"},
+    "default_sort_order": 0,  # latest activity first
+    "default_forum_layout": 1,  # a list
+}
+# what a new Discord server starts with: used instead of making a second one
+SAME_AS = {("Hangout", VOICE): "General"}
+STARTER_SECTIONS = ("Text Channels", "Voice Channels")
+
+POSTS = {  # channel: text
+    "welcome": f"""# Welcome to Beatbench
+Beatbench is a free, open source beat maker for Windows: a channel rack, piano roll, playlist, mixer and vocal studio.
+
+**Download:** <{SITE}/releases/latest>
+**User guide:** <{SITE}/blob/main/docs/USER_GUIDE.md>
+**Source code:** <{SITE}>
+
+**Where to go**
+- {{help}}: questions about using it
+- {{bug-reports}}: something is broken (one post per bug)
+- {{ideas}}: what you would like to see
+- {{share-your-beats}}: show what you made
+
+The installer isn't code-signed yet, so Windows may say "Windows protected your PC". Only download Beatbench from the GitHub link above.""",
+    "rules": """# Rules
+1. **Be kind.** No harassment, hate speech or personal attacks.
+2. **No spam** or unasked-for advertising, in channels or in direct messages.
+3. **Share only what you may share.** Your own music is welcome; pirated software, sample packs and songs are not.
+4. **Keep it safe for everyone.** No sexual or shocking content.
+5. **Criticise the track, not the person.**
+6. **Don't share private information**, yours or anyone else's.
+
+Moderators can remove messages and members that break these rules. Discord's own rules apply too: <https://discord.com/guidelines>""",
 }
 
 
@@ -211,9 +227,29 @@ def build(api, guild_id, say=print):
             else:
                 if locked:
                     body["permission_overwrites"] = read_only
-                there = api("POST", f"/guilds/{guild_id}/channels", {**body, "type": kind})
+                old = find(name, TEXT) if kind == FORUM else None  # the plain channel it takes over from
+                if kind == FORUM:
+                    body.update(TICKETS)
+                    if old and "position" in old:
+                        body["position"] = old["position"]
+                try:
+                    there = api("POST", f"/guilds/{guild_id}/channels", {**body, "type": kind})
+                except DiscordError as e:
+                    if kind != FORUM:
+                        raise
+                    raise DiscordError(f"{e}\nThe tickets channel wasn't made. If Discord says the channel type isn't allowed, turn on "
+                                       "Server Settings, Enable Community, then run this again.") from None
                 channels.append(there)
                 say(f"{section} / {name}: made")
+                if old:
+                    # only this script's own text in it: not needed any more. Anything people wrote is kept
+                    if all(m["author"]["id"] == me for m in api("GET", f"/channels/{old['id']}/messages?limit=100")):
+                        api("DELETE", f"/channels/{old['id']}")
+                        channels.remove(old)
+                        say(f"The plain {name} channel (only the bot's text in it): removed")
+                    else:
+                        api("PATCH", f"/channels/{old['id']}", {"name": "old-" + name})
+                        say(f"The plain {name} channel has messages: kept as old-{name}")
             ids[name] = there["id"]
 
     # the sections a new server starts with, once nothing is left in them
@@ -223,16 +259,20 @@ def build(api, guild_id, say=print):
             api("DELETE", f"/channels/{old['id']}")
             say(f"Empty starter section \"{name}\": removed")
 
-    for name, (text, pinned) in POSTS.items():
+    for name, text in POSTS.items():
         for other, cid in ids.items():
             text = text.replace("{" + other + "}", f"<#{cid}>")
-        if api("GET", f"/channels/{ids[name]}/messages?limit=1"):
-            say(f"Text in {name}: the channel has messages already, nothing posted")
-            continue
-        message = api("POST", f"/channels/{ids[name]}/messages", {"content": text, "allowed_mentions": {"parse": []}})
-        if pinned:
-            api("PUT", f"/channels/{ids[name]}/messages/pins/{message['id']}")
-        say(f"Text in {name}: posted")
+        messages = api("GET", f"/channels/{ids[name]}/messages?limit=100")
+        mine = next((m for m in reversed(messages) if m["author"]["id"] == me), None)
+        body = {"content": text, "allowed_mentions": {"parse": []}}
+        if mine and mine["content"] != text:
+            api("PATCH", f"/channels/{ids[name]}/messages/{mine['id']}", body)
+            say(f"Text in {name}: updated")
+        elif not messages:
+            api("POST", f"/channels/{ids[name]}/messages", body)
+            say(f"Text in {name}: posted")
+        else:
+            say(f"Text in {name}: nothing to do")
 
 
 def choose_server(api):
@@ -266,11 +306,13 @@ def main():
     api = Discord(token)
     try:
         guild = choose_server(api)
-        print(f"\nServer: {guild['name']}\nThis will add:")
+        print(f"\nServer: {guild['name']}\nIt will have (what is there already stays):")
         for section, locked, wanted in LAYOUT:
             print(f"  {section}{' (read-only)' if locked else ''}: " + ", ".join(c[0] for c in wanted))
         print("  Roles: " + ", ".join(r[0] for r in ROLES))
         print("  The icon, if there is none; texts in " + ", ".join(POSTS))
+        print("  bug-reports becomes a ticket forum. A plain bug-reports channel is removed if only the bot wrote in it,\n"
+              "  otherwise kept as old-bug-reports.")
         if input("Go ahead? (y/n) ").strip().lower() not in ("y", "yes"):
             print("Nothing changed.")
             return 1
