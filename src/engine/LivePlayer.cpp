@@ -169,7 +169,17 @@ void LivePlayer::run()
     {
         const double buffered = fifo.getNumReady() / sr;
         if (buffered < ahead.load() && fifo.getFreeSpace() >= dsp::quantum)
+        {
+            const auto t0 = juce::Time::getHighResolutionTicks();
             renderOne();
+            if (! idle.load())
+            {
+                const float load = static_cast<float> (juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * sr / dsp::quantum);
+                loadAvg = loadAvg.load() * .98f + load * .02f;
+                if (load > loadPeak.load())
+                    loadPeak = load;
+            }
+        }
         else
             wait (2);
     }

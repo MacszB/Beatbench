@@ -752,7 +752,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     return;
                 const auto report = "playing: " + juce::String (self->live.isPlaying() ? "yes" : "no") + "\npeak: " + juce::String (self->selfTestPeak, 4)
                                   + "\nstep heard: " + juce::String (self->live.currentStep(), 2) + "\nrender-ahead: " + juce::String (self->live.aheadTime() * 1000, 1)
-                                  + " ms\nshort blocks: " + juce::String (self->live.underruns()) + "\n";
+                                  + " ms\nshort blocks: " + juce::String (self->live.underruns()) + "\n"
+                                  + [self] { const auto [avg, peak] = self->live.takeLoad(); return "engine load: " + juce::String (juce::roundToInt (avg * 100)) + "% average, " + juce::String (juce::roundToInt (peak * 100)) + "% peak\n"; }();
                 juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-play-selftest.txt").replaceWithText (report);
                 juce::JUCEApplicationBase::quit();
             });
@@ -3063,6 +3064,15 @@ void MainComponent::updateDeviceLabel()
         text << "No audio device open. Use Audio settings to pick one.";
     }
 
+    {
+        // the audio engine, live: how hard it works (above 100% it can't keep up: gaps), its gaps, its setting
+        const auto [avg, peak] = live.takeLoad();
+        text << "\n\nEngine load: " << juce::roundToInt (avg * 100) << "% average, " << juce::roundToInt (peak * 100)
+             << "% peak (of real time; above 100% it can't keep up)\nShort blocks (gaps): " << live.underruns()
+             << "   Engine setting: " << settings.get ("engine").toString() << "   Render-ahead: " << juce::String (live.aheadTime() * 1000, 1) << " ms"
+             << "\nCPU: " << juce::SystemStats::getCpuModel() << ", " << juce::SystemStats::getNumPhysicalCpus() << " cores, "
+             << juce::SystemStats::getCpuSpeedInMegahertz() << " MHz";
+    }
     text << "\n\nASIO in this build: "
          << (JUCE_ASIO ? "yes, headers " BB_ASIO_SOURCE : "no (BB_ASIO=OFF, WASAPI only)");
     debugView.setDeviceText (text);
@@ -3275,6 +3285,8 @@ void MainComponent::timerCallback()
             gapsCheckMs = nowMs;
         }
     }
+    if (debugWindow && debugWindow->isVisible() && ++debugTick % 15 == 0)
+        updateDeviceLabel(); // (the engine's live load in the Debug window)
     if (workspace.layout().win ("rack").open)
         rack.setPlayStep (live.isPlaying(), live.currentStep());
     if (workspace.layout().win ("roll").open)

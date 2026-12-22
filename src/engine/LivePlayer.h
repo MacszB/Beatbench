@@ -96,6 +96,9 @@ public:
     int readTap (float* dest, int n);                                   // the latest n samples (mono), oldest first
     // blocks the device asked for that were not all rendered yet (a crackle each)
     int underruns() const noexcept { return shortReads.load(); }
+    // how hard the renderer works: the time a quantum takes to make over the time it lasts (1 = all of it),
+    // the average and the peak since the last call (the Debug window shows them; above 1 it can't keep up)
+    std::pair<float, float> takeLoad() noexcept { return { loadAvg.load(), loadPeak.exchange (0.0f) }; }
 
 private:
     void run() override;
@@ -124,6 +127,7 @@ private:
     // (its reverb, delay and compressors cost about a fifth of a core on silence) and only the clock moves
     int silentQuanta = 0;
     std::atomic<bool> idle { false };
+    std::atomic<float> loadAvg { 0.0f }, loadPeak { 0.0f };
 public:
     bool isIdle() const noexcept { return idle.load(); }
 private:

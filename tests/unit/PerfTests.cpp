@@ -39,3 +39,29 @@ TEST_CASE ("Performance: the demo renders each quantum well inside real time", "
     CHECK (avg < budget * .5);
     CHECK (p99 < budget * .8);
 }
+
+#include "dsp/Convolver.h"
+
+// Where the engine's time goes: the master reverb alone (a 2.6 s stereo impulse response, as the mixer's)
+TEST_CASE ("Performance: the reverb's share of a quantum", "[perf][slow]")
+{
+    dsp::Convolver c;
+    juce::Random rng (7);
+    std::vector<std::vector<float>> ir (2, std::vector<float> (static_cast<size_t> (48000 * 2.6)));
+    for (auto& ch : ir)
+        for (size_t i = 0; i < ch.size(); ++i)
+            ch[i] = (rng.nextFloat() * 2 - 1) * static_cast<float> (std::exp (-3.0 * i / ch.size()));
+    c.setImpulseResponse (ir, 48000, true);
+    float l[128], r[128], ol[128], orr[128];
+    const float* in[] { l, r };
+    float* out[] { ol, orr };
+    for (int i = 0; i < 128; ++i)
+        l[i] = r[i] = rng.nextFloat() - .5f;
+    const int n = 3000;
+    const auto t0 = juce::Time::getHighResolutionTicks();
+    for (int k = 0; k < n; ++k)
+        c.process (in, out, 2, 128);
+    const double ms = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) * 1000 / n;
+    WARN ("reverb: " << ms << " ms per quantum of " << 128 * 1000.0 / 48000 << " ms (" << juce::roundToInt (ms / (128 * 1000.0 / 48000) * 100) << "% of real time)");
+    CHECK (ms > 0);
+}
