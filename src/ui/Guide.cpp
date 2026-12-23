@@ -152,6 +152,7 @@ void TourOverlay::showStep()
             self->find (t, true);
     });
     place();
+    repaint();
     grabKeyboardFocus();
 }
 
@@ -181,7 +182,6 @@ void TourOverlay::place()
         // nothing to point at: the bubble in the middle, a little up
         spot = {};
         bubble.setBounds ((getWidth() - bw) / 2, getHeight() * 3 / 10, bw, bh);
-        repaint();
         return;
     }
     const auto r = visiblePart (*target, area, *this); // (inside what clips it: a scrolled view)
@@ -190,14 +190,19 @@ void TourOverlay::place()
     if (top + bh > getHeight() - 8)
         top = std::max (8, r.getY() - bh - 14);
     bubble.setBounds (juce::jlimit (8, std::max (8, getWidth() - bw - 8), r.getCentreX() - bw / 2), top, bw, bh);
-    repaint();
 }
 
-void TourOverlay::timerCallback()
+void TourOverlay::timerCallback() { follow(); }
+
+void TourOverlay::follow()
 {
-    if (isRunning())
-        find (js::get (steps[index], "target").toString(), false); // (it moves when its window is resized or scrolled)
+    if (! isRunning())
+        return;
+    find (js::get (steps[index], "target").toString(), false); // (it moves when its window is moved, resized or scrolled)
+    const auto was = std::make_pair (spot, bubble.getBounds());
     place();
+    if (was != std::make_pair (spot, bubble.getBounds()))
+        repaint();
 }
 
 void TourOverlay::paint (juce::Graphics& g)
@@ -215,7 +220,11 @@ void TourOverlay::paint (juce::Graphics& g)
     g.drawRoundedRectangle (spot.toFloat(), 8, 2.0f);
 }
 
-void TourOverlay::resized() { place(); }
+void TourOverlay::resized()
+{
+    place();
+    repaint();
+}
 
 bool TourOverlay::keyPressed (const juce::KeyPress& k)
 {

@@ -68,5 +68,7 @@ private:
         void resized() override;
         int heightFor (int w) const;
     } bubble;
+    juce::VBlankAttachment frames { this, [this] { if (isRunning()) follow(); } }; // it moves together with a dragged window
+    void follow();
 };
 } // namespace bb::ui

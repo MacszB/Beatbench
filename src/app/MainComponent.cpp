@@ -2898,6 +2898,43 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::Timer::callAfterDelay (120, [next, tries] { (*next) (tries + 1); });
                 return;
             }
+            if (auto* w = self->roll.findParentComponentOfClass<ui::FloatingWindow>(); w != nullptr && L.pointsAt().startsWith ("roll-notes") && ! L.ring().isEmpty() && ! r->contains ("dragged about"))
+            {
+                // the piano roll's window dragged about: on every frame, are the outlines where the notes are?
+                struct Drag
+                {
+                    std::unique_ptr<juce::VBlankAttachment> frames;
+                    juce::Point<int> home, ring;
+                    int n = 0, off = 0, late = 0;
+                    double ms = 0;
+                };
+                auto d = std::make_shared<Drag>();
+                d->home = w->getPosition();
+                d->ring = L.ring().getPosition();
+                d->frames = std::make_unique<juce::VBlankAttachment> (self.getComponent(), [self, w, d, r, next, tries]
+                {
+                    // (attached after the card: it has had its turn, and the frame is drawn next)
+                    auto& P = self->lessonPanel;
+                    const auto miss = (P.ring().getPosition() - d->ring) - (w->getPosition() - d->home);
+                    const int px = std::max (std::abs (miss.x), std::abs (miss.y));
+                    d->off = std::max (d->off, px);
+                    d->late += px > 0 ? 1 : 0;
+                    if (++d->n <= 40)
+                    {
+                        w->setTopLeftPosition (d->home + juce::Point<int> (-(d->n % 20) * 2, (d->n % 20)));
+                        return;
+                    }
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    for (int i = 0; i < 100; ++i)
+                        P.tick();
+                    *r << "piano roll dragged about for 40 frames: outlines off on " << d->late << ", at most " << d->off << " px; finding them takes "
+                       << juce::String ((juce::Time::getMillisecondCounterHiRes() - t0) / 100, 3) << " ms\n";
+                    w->setTopLeftPosition (d->home);
+                    juce::MessageManager::callAsync ([d, next, tries] { d->frames.reset(); (*next) (tries); });
+                    d->n = -1000000;
+                });
+                return;
+            }
             if (part >= 0 && tries < 160)
             {
                 const bool points = ! L.ring().isEmpty();

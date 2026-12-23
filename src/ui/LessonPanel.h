@@ -45,6 +45,7 @@ public:
 private:
     void timerCallback() override;
     void place (bool force);
+    void follow (bool reveal = false); // the ring and outlines to where the controls are now
     int cardWidth() const;
     juce::String targetNow (bool& windowClosed) const;
 
@@ -71,9 +72,11 @@ private:
     bool picking = false, moved = false, wide = false;
     juce::String pointing, revealed, resumeGenre;
     int resumeStep = 0;
-    juce::Rectangle<int> spot;
+    juce::Rectangle<int> spot, placedFor;    // placedFor: where it was when the card was placed
     std::vector<juce::Rectangle<int>> cells; // suggested steps or notes
     juce::String shown;                      // what the card shows (it is laid out again when that changes)
     Card card { *this };
+    // every frame, just before it is drawn: they move together with a window that is dragged
+    juce::VBlankAttachment frames { this, [this] { if (isVisible() && ! picking) follow(); } };
 };
 } // namespace bb::ui

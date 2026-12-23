@@ -135,17 +135,8 @@ juce::String LessonPanel::targetNow (bool& windowClosed) const
     return t;
 }
 
-void LessonPanel::timerCallback()
+void LessonPanel::follow (bool reveal)
 {
-    if (! isVisible())
-        return;
-    if (! picking && ! lesson.steps.empty())
-        progress.update (lesson.steps[static_cast<size_t> (index)], state.project(), ui ? ui() : assistant::LessonUi {});
-    bool closed = false;
-    pointing = targetNow (closed);
-    // scrolled to once, when the ring first goes there
-    const bool reveal = pointing.isNotEmpty() && pointing != revealed;
-    revealed = pointing;
     juce::Rectangle<int> now;
     std::vector<juce::Rectangle<int>> small;
     if (root && pointing.isNotEmpty())
@@ -163,9 +154,35 @@ void LessonPanel::timerCallback()
             }
             now = all;
         }
-    const bool changed = now != spot || small != cells;
+    if (now == spot && small == cells)
+        return;
+    // (only what changes is drawn again: this can happen on every frame)
+    const auto redraw = [this]
+    {
+        for (auto& c : cells)
+            repaint (c.expanded (4));
+        if (cells.empty() && ! spot.isEmpty())
+            repaint (spot.expanded (14));
+    };
+    redraw();
     spot = now;
     cells = std::move (small);
+    redraw();
+}
+
+void LessonPanel::timerCallback()
+{
+    if (! isVisible())
+        return;
+    if (! picking && ! lesson.steps.empty())
+        progress.update (lesson.steps[static_cast<size_t> (index)], state.project(), ui ? ui() : assistant::LessonUi {});
+    bool closed = false;
+    pointing = targetNow (closed);
+    // scrolled to once, when the ring first goes there
+    const bool reveal = pointing.isNotEmpty() && pointing != revealed;
+    revealed = pointing;
+    follow (reveal);
+    const bool changed = spot != placedFor;
     juce::String key;
     if (picking)
         key = "pick";
@@ -180,8 +197,8 @@ void LessonPanel::timerCallback()
     shown = key;
     if (relayout || changed)
     {
+        placedFor = spot;
         place (relayout);
-        repaint();
         card.repaint();
     }
 }
