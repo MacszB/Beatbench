@@ -227,3 +227,60 @@ TEST_CASE ("Providers: Gemini and a local model stream their own formats", "[ass
     CHECK (js::get (lb, "model").toString() == "llama-test");
     CHECK_FALSE (lreq.headers.containsIgnoreCase ("authorization"));
 }
+
+TEST_CASE ("Providers: Gemini's free plan, busy times and older models", "[assistant][providers]")
+{
+    FakeServer server;
+    const auto ok = [&server] (const char* text) { server.answer (200, "text/event-stream", "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"" + juce::String (text) + "\"}]},\"finishReason\":\"STOP\"}]}\n\n"); };
+    const auto list = [&server] { server.answer (200, "application/json", R"({"models":[{"name":"models/gemini-3.6-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-3.5-flash-lite","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-3.9-flash-preview","supportedGenerationMethods":["generateContent"]}]})"); };
+    const auto make = [&server] (const char* key) { return assistant::makeProvider ({ "gemini", key, {}, server.url(), 5000 }); };
+    const auto none = [] (const juce::String&) {};
+    const auto body = [&server] (size_t i) { return juce::JSON::parse (server.requests().at (i).body); };
+
+    // web research isn't in the free plan: it answers without, and remembers
+    list();
+    server.answer (429, "application/json", R"({"error":{"code":429,"message":"You exceeded your current quota","status":"RESOURCE_EXHAUSTED"}})");
+    ok ("From memory.");
+    auto r = make ("free")->send (conv, { true, "default" }, none);
+    CHECK (r.text == "From memory.");
+    CHECK_FALSE (r.searched);
+    CHECK (server.requests().at (1).line.contains ("gemini-3.8-flash:"));
+    CHECK (js::has (body (1), "tools"));
+    CHECK_FALSE (js::has (body (2), "tools"));
+    CHECK (js::get (js::get (js::get (body (2), "generationConfig"), "thinkingConfig"), "thinkingLevel").toString() == "low");
+    ok ("Again.");
+    r = make ("free")->send (conv, { true, "default" }, none); // (no list of models, no search this time)
+    CHECK (server.requests().size() == 4);
+    CHECK_FALSE (js::has (body (3), "tools"));
+    CHECK_FALSE (r.searched);
+    // a question goes to the light model
+    ok ("There.");
+    make ("free")->send (conv, { false, "quick" }, none);
+    CHECK (server.requests().at (4).line.contains ("gemini-3.5-flash-lite:"));
+
+    // busy twice: the light model answers
+    server.answer (503, "application/json", R"({"error":{"code":503,"message":"The model is overloaded","status":"UNAVAILABLE"}})");
+    server.answer (503, "application/json", R"({"error":{"code":503,"message":"The model is overloaded","status":"UNAVAILABLE"}})");
+    ok ("Light.");
+    CHECK (make ("free")->send (conv, {}, none).text == "Light.");
+    CHECK (server.requests().at (7).line.contains ("gemini-3.5-flash-lite:"));
+
+    // a model that doesn't know the thinking setting
+    server.answer (400, "application/json", R"({"error":{"code":400,"message":"Thinking level is not supported for this model.","status":"INVALID_ARGUMENT"}})");
+    ok ("Plain.");
+    CHECK (assistant::makeProvider ({ "gemini", "old", "gemini-2.5-flash", server.url(), 5000 })->send (conv, {}, none).text == "Plain.");
+    CHECK_FALSE (js::has (js::get (body (9), "generationConfig"), "thinkingConfig"));
+
+    // out of everything: it says so
+    server.answer (429, "application/json", R"({"error":{"code":429,"message":"Quota","status":"RESOURCE_EXHAUSTED"}})");
+    server.answer (429, "application/json", R"({"error":{"code":429,"message":"Quota","status":"RESOURCE_EXHAUSTED"}})");
+    try
+    {
+        make ("free")->send (conv, {}, none);
+        FAIL ("no error");
+    }
+    catch (const assistant::ProviderError& e)
+    {
+        CHECK (e.code == "rate_limited");
+    }
+}

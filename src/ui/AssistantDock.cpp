@@ -473,6 +473,7 @@ void AssistantDock::send (const juce::String& raw)
             const auto sp = assistant::split (r.text);
             const auto acts = assistant::parseActs (sp.raw);
             const auto note = r.truncated ? juce::String ("The answer was cut short. Ask for a smaller piece at a time.")
+                            : withSearch && ! r.searched ? "Google's free plan has no web research, so this comes from " + name + "'s own knowledge."
                             : cue && ! canSearch ? "Web research isn't available with " + name + ", so this comes from its own knowledge." : juce::String();
             finish (b, sp.say, acts, note, withSearch ? r.sources : juce::Array<juce::var>());
             hist.push_back ({ "assistant", (sp.say.isEmpty() ? juce::String ("Done.") : sp.say) + (acts.isEmpty() ? juce::String() : juce::String ("\n(I made the changes described above.)")) });

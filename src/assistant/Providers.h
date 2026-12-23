@@ -24,6 +24,7 @@ struct ProviderReply
     juce::String text;
     bool truncated = false;          // the reply hit the length limit
     juce::Array<juce::var> sources;  // {url, title} from web research
+    bool searched = true;            // false: web research was asked for, but the provider's plan has none
 };
 
 struct ProviderError : std::exception

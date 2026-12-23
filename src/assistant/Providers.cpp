@@ -2,6 +2,8 @@
 
 #include "model/JsValue.h"
 
+#include <map>
+
 namespace bb::assistant
 {
 namespace
@@ -122,19 +124,98 @@ public:
 
     ProviderReply send (const std::vector<Message>& conv, const SendOptions& o, const std::function<void (const juce::String&)>& onText) override
     {
+        auto& k = known();
+        Models m;
+        if (cfg.model.isEmpty())
+            m = models();
+        // questions go to the light model, which answers at once
+        auto model = cfg.model.isNotEmpty() ? cfg.model.replace ("models/", "") : o.tier == "quick" && m.lite.isNotEmpty() ? m.lite : m.main;
+        bool search = o.webSearch && ! k.noSearch, waited = false, plain = false;
+        for (;;)
+        {
+            bool started = false;
+            try
+            {
+                auto r = once (conv, model, search, ! (plain || k.noThinking), [&] (const juce::String& t)
+                {
+                    started = started || t.isNotEmpty();
+                    onText (t);
+                });
+                k.noSearch = k.noSearch || (o.webSearch && ! search);
+                k.noThinking = k.noThinking || plain;
+                r.searched = search;
+                return r;
+            }
+            catch (const ProviderError& e)
+            {
+                if (started || cancelled || e.code == "cancelled" || e.code == "refused" || e.code == "network" || e.code == "too_large")
+                    throw;
+                // Google's free plan has no web search: it turns such a request down, so ask without
+                if (search && e.code != "overloaded")
+                    search = false;
+                // (older models don't know the setting)
+                else if (! plain && ! k.noThinking && e.code == "http" && e.detail.containsIgnoreCase ("thinking"))
+                    plain = true;
+                else if (e.code == "overloaded" && ! waited)
+                {
+                    waited = true;
+                    for (int i = 0; i < 12 && ! cancelled; ++i)
+                        juce::Thread::sleep (100);
+                    if (cancelled)
+                        throw ProviderError { "cancelled", {} };
+                }
+                // busy, or its limit is reached: the light model has a limit of its own
+                else if ((e.code == "overloaded" || e.code == "rate_limited" || e.code == "model" || e.code == "empty") && m.lite.isNotEmpty() && model != m.lite)
+                    model = m.lite;
+                else
+                    throw;
+            }
+        }
+    }
+
+private:
+    struct Models
+    {
+        juce::String main, lite;
+    };
+    // what was found out about a key; a provider is made for every message
+    struct Known
+    {
+        std::atomic<bool> noSearch { false }, noThinking { false };
+        Models models;
+    };
+    static juce::CriticalSection& knownLock()
+    {
+        static juce::CriticalSection l;
+        return l;
+    }
+    Known& known() const
+    {
+        static std::map<juce::int64, Known> all;
+        const juce::ScopedLock sl (knownLock());
+        return all[(base() + cfg.key + cfg.model).hashCode64()];
+    }
+    juce::String base() const { return cfg.baseUrl.isNotEmpty() ? cfg.baseUrl.trimCharactersAtEnd ("/") : juce::String ("https://generativelanguage.googleapis.com"); }
+
+    ProviderReply once (const std::vector<Message>& conv, const juce::String& model, bool search, bool brief, const std::function<void (const juce::String&)>& onText)
+    {
         auto body = js::object();
         set (body, "systemInstruction", obj ({ { "parts", juce::Array<juce::var> { obj ({ { "text", systemOf (conv) } }) } } }));
         juce::Array<juce::var> contents;
         for (auto& m : turnsOf (conv))
             contents.add (obj ({ { "role", m.role == "assistant" ? "model" : "user" }, { "parts", juce::Array<juce::var> { obj ({ { "text", m.content } }) } } }));
         set (body, "contents", contents);
-        set (body, "generationConfig", obj ({ { "maxOutputTokens", 16000 } }));
-        if (o.webSearch)
+        auto gen = obj ({ { "maxOutputTokens", 16000 } });
+        // a chat answer needs little thinking, and thinking is what takes the time
+        if (brief)
+            set (gen, "thinkingConfig", obj ({ { "thinkingLevel", "low" } }));
+        set (body, "generationConfig", gen);
+        if (search)
             set (body, "tools", juce::Array<juce::var> { obj ({ { "google_search", js::object() } }) });
         const auto headers = "Content-Type: application/json\r\nx-goog-api-key: " + cfg.key + "\r\n";
         ProviderReply r;
         juce::String finish;
-        const auto h = post (base() + "/v1beta/models/" + modelFor (o) + ":streamGenerateContent?alt=sse", headers, jsonOf (body), true, [&] (const juce::String& line)
+        const auto h = post (base() + "/v1beta/models/" + model + ":streamGenerateContent?alt=sse", headers, jsonOf (body), true, [&] (const juce::String& line)
         {
             const auto ev = juce::JSON::parse (line);
             const auto cand = get (ev, "candidates")[0];
@@ -163,54 +244,52 @@ public:
         return r;
     }
 
-private:
-    juce::String base() const { return cfg.baseUrl.isNotEmpty() ? cfg.baseUrl.trimCharactersAtEnd ("/") : juce::String ("https://generativelanguage.googleapis.com"); }
-    juce::String modelFor (const SendOptions&)
+    // the newest plain Flash model and the newest light one from the models list (asked for once), else Google's alias
+    Models models()
     {
-        if (cfg.model.isNotEmpty())
-            return cfg.model.fromFirstOccurrenceOf ("models/", false, false).isNotEmpty() ? cfg.model.fromFirstOccurrenceOf ("models/", false, false) : cfg.model;
-        // a current Flash model from the models list (once), else Google's alias for the newest one
-        if (picked.isEmpty())
+        auto& k = known();
         {
-            picked = defaultModel ("gemini", "default");
-            try
-            {
-                const auto list = fetchJson (base() + "/v1beta/models?pageSize=1000", "x-goog-api-key: " + cfg.key + "\r\n");
-                juce::String best;
-                double bestVer = -1;
-                if (auto* ms = js::get (list, "models").getArray())
-                    for (auto& m : *ms)
-                    {
-                        const auto id = js::get (m, "name").toString().fromFirstOccurrenceOf ("models/", false, false);
-                        bool gen = false;
-                        if (auto* ways = js::get (m, "supportedGenerationMethods").getArray())
-                            gen = ways->contains ("generateContent");
-                        // a plain, stable Flash model: no lite, image, audio, live, TTS or preview builds
-                        if (! gen || ! id.startsWith ("gemini-") || ! id.contains ("flash"))
-                            continue;
-                        bool skip = false;
-                        for (auto w : { "lite", "image", "audio", "live", "tts", "preview", "exp", "thinking", "8b" })
-                            skip = skip || id.containsIgnoreCase (w);
-                        if (skip)
-                            continue;
-                        const double ver = id.fromFirstOccurrenceOf ("gemini-", false, false).getDoubleValue();
-                        if (ver > bestVer)
-                        {
-                            bestVer = ver;
-                            best = id;
-                        }
-                    }
-                if (best.isNotEmpty())
-                    picked = best;
-            }
-            catch (const ProviderError&)
-            {
-            }
+            const juce::ScopedLock sl (knownLock());
+            if (k.models.main.isNotEmpty())
+                return k.models;
         }
-        return picked;
+        Models m { defaultModel ("gemini", "default"), {} };
+        try
+        {
+            const auto list = fetchJson (base() + "/v1beta/models?pageSize=1000", "x-goog-api-key: " + cfg.key + "\r\n");
+            double main = -1, lite = -1;
+            if (auto* ms = js::get (list, "models").getArray())
+                for (auto& x : *ms)
+                {
+                    const auto id = js::get (x, "name").toString().fromFirstOccurrenceOf ("models/", false, false);
+                    bool can = false;
+                    if (auto* ways = js::get (x, "supportedGenerationMethods").getArray())
+                        can = ways->contains ("generateContent");
+                    // stable models that write text: no image, audio, live, TTS or preview builds
+                    if (! can || ! id.startsWith ("gemini-") || ! id.contains ("flash"))
+                        continue;
+                    bool skip = false;
+                    for (auto w : { "image", "audio", "live", "tts", "preview", "exp", "thinking", "8b", "latest" })
+                        skip = skip || id.containsIgnoreCase (w);
+                    if (skip)
+                        continue;
+                    const double ver = id.fromFirstOccurrenceOf ("gemini-", false, false).getDoubleValue();
+                    const bool light = id.contains ("lite");
+                    if (ver > (light ? lite : main))
+                    {
+                        (light ? lite : main) = ver;
+                        (light ? m.lite : m.main) = id;
+                    }
+                }
+            const juce::ScopedLock sl (knownLock());
+            k.models = m;
+        }
+        catch (const ProviderError&)
+        {
+        }
+        return m;
     }
     ProviderConfig cfg;
-    juce::String picked;
 };
 
 // --------------------------------------------------------------------------------------------
@@ -364,7 +443,7 @@ void Provider::failFor (const Http& h) const
         code = "auth";
     else if (h.status == 429 || type.contains ("RESOURCE_EXHAUSTED"))
         code = "rate_limited";
-    else if (h.status == 529 || h.status == 503 || type.contains ("overloaded") || type.contains ("UNAVAILABLE"))
+    else if (h.status == 529 || (h.status >= 500 && h.status <= 504) || type.contains ("overloaded") || type.contains ("UNAVAILABLE"))
         code = "overloaded";
     else if (h.status == 413 || detail.containsIgnoreCase ("too long") || detail.containsIgnoreCase ("exceeds the maximum") || detail.containsIgnoreCase ("context length"))
         code = "too_large";
