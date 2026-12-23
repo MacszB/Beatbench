@@ -3,6 +3,20 @@
 Beatbench is a pattern-based music workstation: build beats and parts in patterns, arrange them into a
 song, mix, add vocals, and export. This guide follows the app's own help (the **?** button).
 
+## Learn to make a beat (the tutorial)
+
+Tell the assistant "teach me to make a beat" and pick a genre, or say it at once: "teach me to make drill".
+(Also in the **?** menu: **Learn to make a beat**.) There are 21 genres, from trap, drill and lo-fi to house,
+drum and bass and rock. A card then takes you from an empty pattern to a finished song: tempo, key, drums,
+bass, melody, layering, mixing and arranging.
+
+- Each step says what to do and why, and a ring shows where to click: the button that opens the piano roll,
+  a channel's row, a knob in the mixer. Steps and notes to try are drawn as dashed outlines.
+- You choose the sounds and place the notes yourself; the outlines are only ideas. A line ticks itself off
+  when it is done, whatever you chose.
+- **Show me** does the marked line for you (Undo takes it back), **Skip** goes on, **Back** goes back.
+  **-** folds the card up, and **x** closes it: say "continue the tutorial" to pick it up again.
+
 ## Make a beat in a minute
 
 - **Sounds:** nearly 600 built-in sounds in 20 categories (kicks, 808s, snares, claps, hats, cymbals,
@@ -24,6 +38,9 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
   right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides. While the pattern
   plays you can drag the playhead to carry on from somewhere else. With notes selected the arrows nudge
   them; with none they move the view. The Tools menu quantizes, humanizes, chops, strums and more.
+  The **Key** button picks a key and scale and lights up the rows that belong to it.
+- **Layering:** right-click a channel's name and pick **Layer with another sound** for a fuller part: a new
+  channel plays the same notes with a second sound, quieter and wider, an octave up or down if you like.
 - **Glide:** makes a lead cry, or an 808 slide. Turn the **Glide** knob under the channel rack (or press
   **Glide** in the piano roll) and the channel plays one note at a time, each sliding into the next when they
   touch or overlap; the roll draws the way the pitch goes. Lay a short note over a long one and the pitch goes
@@ -42,6 +59,8 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
 - **Clips:** drag either edge to trim; drag the right edge past the end to repeat the pattern.
 - **Loop:** drag across the ruler to loop that part in Song mode; the loop chip in the toolbar removes it.
   Click the ruler to move the start marker (where Play begins); double-click it to clear the loop.
+- **Playhead:** drag the line that shows where the song is, by its handle in the ruler or anywhere along it. The
+  song waits while you hold it and plays on from where you let go. It snaps to the grid (Alt: anywhere).
 - **Tracks:** the light beside a track's name turns it on or off; double-click the name to rename it.
 - **Clips:** double-click one to open its pattern in the channel rack (or its take in the vocal studio).
   Ctrl+C copies the selected clips and Ctrl+V pastes them at the start marker; paste again to keep
@@ -103,8 +122,21 @@ window. Built-in sounds drag the same way: onto empty rack space for a new chann
 its sound, or onto the Sampler to sample them. Drag a pattern from the browser onto the playlist to place
 it. With **Find the note of new samplers** on (Settings > Samples), a sound put on a sampler is listened
 to and its root note set, so melodic samples play in tune.
-The **Sampler** (the waveform button) trims, tunes, fits loops to the tempo, loops held notes and chops a
-loop into slices that play from the piano roll.
+Click a sound in the browser to hear it; click it again, press Escape or use the **Stop** bar under the list
+to stop it.
+
+The **Sampler** (the waveform button) edits a sample without touching the original: every change can be undone,
+and **Reset changes** undoes everything since you opened it. Its pages, each with a line on what it does:
+
+- **Trim:** the part that plays (drag Start and End on the wave, or drag across it), fades and reverse.
+- **Pitch & tempo:** the note the sample is (**Detect** finds it), tuning, and fitting a loop to the song's tempo.
+- **Volume, Filter, Loop:** loudness and how notes start and end, a filter, and a loop for held notes.
+- **Chop:** four steps. Cut the sample into equal parts, beats or at every hit; click slices to hear them and
+  drag the cuts; give each slice a pitch of its own (**pitch slice**: drag the number on a slice up or down); then **Make a pattern** to play the slices from the piano roll. **Keep length** keeps
+  a pitched slice in time.
+
+**Save to new channel** writes what you hear to a new sound in My sounds and puts it on a new channel in the
+rack. The channel you were editing and its file stay as they were.
 
 ## MIDI
 
@@ -144,7 +176,10 @@ records it while the song plays; the take lands in the playlist as it was played
 Ask where something is, or for ideas such as “make a house beat” or “chords in D minor”. Every change it
 makes can be undone with one click. Without an account the built-in helper answers; in **Settings >
 Assistant** you can connect Gemini (free key), Claude or a local model, which research artists and songs
-you name. Only your messages and a summary of the project go to the provider you pick; keys stay in
+you name. The built-in helper understands everyday requests: sounds and volumes ("make the kick louder", "swap the
+snare"), steps and notes, tempo and key, effects, patterns, the song, layering ("layer the melody"), "make it
+fuller", and "polish it", which cleans up the low end, balances the mix and adds a soft clipper, then lists what it
+changed. Say "help" for the list. Only your messages and a summary of the project go to the provider you pick; keys stay in
 Windows Credential Manager.
 
 ## Projects, export and settings

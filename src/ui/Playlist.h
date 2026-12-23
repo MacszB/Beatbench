@@ -21,6 +21,10 @@ class Playlist final : public juce::Component, public juce::DragAndDropTarget, p
 {
 public:
     explicit Playlist (model::ProjectState& state);
+    // the playhead dragged: playback waits, silent, while it moves, and plays on from where it is let go
+    std::function<void()> onHold;
+    std::function<void (double songStep)> onSeek;
+    std::function<bool()> isRecording; // (it can't be moved then)
     std::function<double()> playheadStep; // the song step heard now, or < 0 when stopped
     std::function<void (const juce::String& hint)> onHint;
     std::function<void (const juce::String& message)> onToast;
@@ -100,6 +104,18 @@ private:
     double zoom = 1, scrollX = 0, scrollY = 0;
     int trackH = 50;
     double lastPlayhead = -1, cutAt = -1;
+    // the playhead (while the song plays) or the start marker (its triangle in the ruler), being dragged
+    struct LineDrag
+    {
+        char kind = 0; // 'p' playhead, 's' start marker
+        int x0 = 0, x = 0;
+        bool moved = false, alt = false;
+        double s = 0;
+    } line;
+    double settleStep = -1; // just let go: shown until the sound gets there
+    juce::uint32 settleUntil = 0;
+    char lineAt (const juce::MouseEvent& e) const;
+    void lineMove();
     struct Item
     {
         juce::var k;

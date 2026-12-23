@@ -113,6 +113,8 @@ public:
     double position() const noexcept { return pos; }
     double nextStepTime() const noexcept { return nextT; }
     void seek (Scheduler& scheduler, double step, double now);
+    void hold() noexcept { nextT = heldT; } // nothing more is played until seek (or start)
+    bool isHeld() const noexcept { return nextT >= heldT; }
 
     // Schedules every step that starts before now + ahead (audio.js tick()).
     void tick (Scheduler& scheduler, double now, double ahead, ScheduleTarget& target);
@@ -124,6 +126,7 @@ public:
 
 private:
     bool playing = false;
+    static constexpr double heldT = 1e300;
     double pos = 0, nextT = 0;
 };
 } // namespace bb::engine

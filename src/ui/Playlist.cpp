@@ -50,7 +50,29 @@ int Playlist::tracks() const
 void Playlist::timerCallback()
 {
     // the playhead moves while playing in Song mode; Follow keeps it in view
-    const double ph = playheadStep ? playheadStep() : -1;
+    double ph = playheadStep ? playheadStep() : -1;
+    if (line.kind != 0 && line.moved)
+    {
+        // near an edge the view follows the drag
+        const int over = line.x > getWidth() - 24 ? line.x - (getWidth() - 24) : line.x < TLW + 10 ? line.x - (TLW + 10) : 0;
+        if (over != 0 && (over > 0 || scrollX > 0))
+        {
+            scrollX = std::max (0.0, scrollX + juce::jlimit (-24, 24, over / 2 + (over > 0 ? 2 : -2)));
+            lineMove();
+            repaint();
+            if (onViewChange)
+                onViewChange();
+        }
+        if (line.kind == 'p')
+            ph = ph >= 0 ? line.s : -1;
+    }
+    else if (settleStep >= 0)
+    {
+        if (ph < 0 || juce::Time::getMillisecondCounter() > settleUntil || (ph >= settleStep - 1 && ph < settleStep + 3))
+            settleStep = -1;
+        else
+            ph = settleStep;
+    }
     if (ph != lastPlayhead)
     {
         // only the playhead's old and new columns are drawn again (the whole view only when it scrolls)
@@ -58,7 +80,7 @@ void Playlist::timerCallback()
         const auto colAt = [this] (double step) { return juce::Rectangle<int> (static_cast<int> (TLW + step * stepWidth() - scrollX) - 6, 0, 12, getHeight()); };
         const auto oldCol = lastPlayhead >= 0 ? colAt (lastPlayhead) : juce::Rectangle<int>();
         lastPlayhead = ph;
-        if (follow && ph >= 0 && js::get (state.project(), "mode").toString() == "song" && drag.prime.isVoid() && ! ruler.on)
+        if (follow && ph >= 0 && js::get (state.project(), "mode").toString() == "song" && drag.prime.isVoid() && ! ruler.on && line.kind == 0)
         {
             const double x = TLW + ph * stepWidth() - scrollX;
             if (x > getWidth() - 30 || x < TLW)
@@ -489,12 +511,12 @@ void Playlist::paint (juce::Graphics& g)
             continue;
         const auto ch = js::get (a, "ch").toString();
         const auto col = ch == "g" ? juce::Colour (0xffdfe3ea) : js::truthy (model::chan (S, ch)) ? hex (js::get (model::chan (S, ch), "color").toString()) : juce::Colour (0xff888888);
-        juce::Path line;
-        line.startNewSubPath (static_cast<float> (TLW - scrollX), laneY (i, js::toNumber (pts->getReference (0), "v")));
+        juce::Path lanePath;
+        lanePath.startNewSubPath (static_cast<float> (TLW - scrollX), laneY (i, js::toNumber (pts->getReference (0), "v")));
         for (auto& p : *pts)
-            line.lineTo (static_cast<float> (TLW + js::toNumber (p, "s") * sw - scrollX), laneY (i, js::toNumber (p, "v")));
-        line.lineTo (static_cast<float> (TLW + bars * BW - scrollX), laneY (i, js::toNumber (pts->getReference (pts->size() - 1), "v")));
-        auto fill = line;
+            lanePath.lineTo (static_cast<float> (TLW + js::toNumber (p, "s") * sw - scrollX), laneY (i, js::toNumber (p, "v")));
+        lanePath.lineTo (static_cast<float> (TLW + bars * BW - scrollX), laneY (i, js::toNumber (pts->getReference (pts->size() - 1), "v")));
+        auto fill = lanePath;
         const float bottom = LY + i * AH + AH - 1;
         fill.lineTo (static_cast<float> (TLW + bars * BW - scrollX), bottom);
         fill.lineTo (static_cast<float> (TLW - scrollX), bottom);
@@ -502,7 +524,7 @@ void Playlist::paint (juce::Graphics& g)
         g.setColour (col.withAlpha (.12f));
         g.fillPath (fill);
         g.setColour (col);
-        g.strokePath (line, juce::PathStrokeType (2.0f));
+        g.strokePath (lanePath, juce::PathStrokeType (2.0f));
         for (auto& p : *pts)
         {
             const juce::Rectangle<float> dotR (static_cast<float> (TLW + js::toNumber (p, "s") * sw - scrollX) - 4.5f, laneY (i, js::toNumber (p, "v")) - 4.5f, 9, 9);
@@ -605,6 +627,16 @@ void Playlist::paint (juce::Graphics& g)
     tri.addTriangle (sxm, RU - 11.0f, sxm + 11, RU - 11.0f, sxm, static_cast<float> (RU));
     g.setColour (acc);
     g.fillPath (tri);
+    if (lastPlayhead >= 0 && js::get (S, "mode").toString() == "song")
+    {
+        // the playhead's handle
+        const float px = static_cast<float> (TLW + lastPlayhead * stepWidth() - scrollX);
+        juce::Path cap;
+        cap.addRoundedRectangle (px - 5, 3.0f, 11, 13, 3);
+        cap.addTriangle (px - 5, 15.0f, px + 6, 15.0f, px + .5f, RU - 1.0f);
+        g.setColour (line.kind == 'p' ? acc.brighter (.3f) : juce::Colours::white);
+        g.fillPath (cap);
+    }
     g.restoreState();
     g.setColour (juce::Colour (0xff111418));
     g.fillRect (0, RU - 1, getWidth(), 1);
@@ -1069,6 +1101,52 @@ void Playlist::laneMove (const juce::MouseEvent& e)
 }
 
 // ---------------------------------------------------------------------------------------------
+char Playlist::lineAt (const juce::MouseEvent& e) const
+{
+    // list.js phKind. A moving line is hard to hit: in the ruler a press a little behind it still catches it, as far
+    // as it travels in about a third of a second; on the clips only a little, so drawing while it plays isn't disturbed
+    if (e.x < TLW || e.mods.isCommandDown() || e.mods.isShiftDown() || e.mods.isRightButtonDown() || e.mods.isMiddleButtonDown())
+        return 0;
+    const auto& S = state.project();
+    const double sw = stepWidth(), x = e.x - TLW + scrollX;
+    const bool inRuler = e.y < RU;
+    if (lastPlayhead >= 0 && onSeek && js::get (S, "mode").toString() == "song")
+    {
+        const double lx = lastPlayhead * sw, lag = std::min (160.0, sw / model::stepSec (S) * .3);
+        if (inRuler ? x >= lx - lag - 8 && x <= lx + 8 : x >= lx - std::min (16.0, lag) - 5 && x <= lx + 5)
+            return 'p';
+    }
+    const double sx = js::toNumber (S, "start") * 16 * sw;
+    return inRuler && x >= sx - 5 && x <= sx + 13 ? 's' : 0;
+}
+
+void Playlist::lineMove()
+{
+    auto& S = state.project();
+    const double sn = line.alt || ! snapOn ? 1 : std::max (1, snap);
+    const double at = std::max (0.0, std::round (stepAt (line.x) / sn) * sn);
+    const auto place = [] (double s)
+    {
+        const int i = static_cast<int> (s);
+        return "bar " + juce::String (i / 16 + 1) + ", beat " + juce::String (i % 16 / 4 + 1) + (i % 4 != 0 ? ", step " + juce::String (i % 4 + 1) : juce::String());
+    };
+    const juce::String alt = snapOn && ! line.alt ? " (hold Alt to ignore the snap)" : "";
+    if (line.kind == 'p')
+    {
+        line.s = std::min (at, model::songLen (S) - 1.0);
+        if (onHint)
+            onHint ("Playhead at " + place (line.s) + ": let go to play from here" + alt);
+    }
+    else
+    {
+        line.s = std::min (at, (js::toNumber (S, "bars") - 1) * 16);
+        js::set (S, "start", line.s / 16);
+        if (onHint)
+            onHint ("Start marker at " + place (line.s) + ": Play starts here" + alt);
+    }
+    repaint();
+}
+
 void Playlist::mouseDown (const juce::MouseEvent& e)
 {
     if (e.mods.isMiddleButtonDown())
@@ -1085,6 +1163,13 @@ void Playlist::mouseDown (const juce::MouseEvent& e)
     const auto pos = e.getPosition();
     drag = {};
     laneDrag = {};
+    line = {};
+    if (const char k = lineAt (e); k != 0)
+    {
+        line.kind = k;
+        line.x0 = line.x = e.x;
+        return;
+    }
     if (pos.y < RU && pos.x >= TLW)
     {
         // the ruler: a click moves the start marker, a drag sets the loop range
@@ -1266,6 +1351,31 @@ void Playlist::mouseDrag (const juce::MouseEvent& e)
             onViewChange();
         return;
     }
+    if (line.kind != 0)
+    {
+        if (! line.moved && std::abs (e.x - line.x0) < 3)
+            return;
+        if (! line.moved)
+        {
+            if (line.kind == 'p' && isRecording && isRecording())
+            {
+                if (onToast)
+                    onToast ("Stop recording before moving the playhead");
+                line = {};
+                drag = {};
+                return;
+            }
+            line.moved = true;
+            if (line.kind == 's')
+                state.commit();
+            else if (onHold)
+                onHold();
+        }
+        line.x = e.x;
+        line.alt = e.mods.isAltDown();
+        lineMove();
+        return;
+    }
     auto& S = state.project();
     if (ruler.on)
     {
@@ -1426,6 +1536,24 @@ void Playlist::mouseUp (const juce::MouseEvent&)
         glide.release (juce::Time::getMillisecondCounterHiRes());
         return;
     }
+    if (line.kind != 0)
+    {
+        const auto l = line;
+        line = {};
+        if (l.moved && l.kind == 'p')
+        {
+            lastPlayhead = settleStep = l.s;
+            settleUntil = juce::Time::getMillisecondCounter() + 500;
+            if (onSeek)
+                onSeek (l.s);
+        }
+        else if (l.moved)
+            state.changed();
+        if (onHint)
+            onHint ({});
+        repaint();
+        return;
+    }
     auto& S = state.project();
     if (ruler.on)
     {
@@ -1487,7 +1615,13 @@ void Playlist::mouseMove (const juce::MouseEvent& e)
 {
     const bool lanesArea = e.y + scrollY >= lanesTop() && e.x >= TLW;
     double cut = -1;
-    if (e.y < RU)
+    if (const char k = lineAt (e); k != 0)
+    {
+        setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);
+        if (onHint)
+            onHint (k == 'p' ? "The playhead: drag it to play from somewhere else" : "The start marker: drag it to where Play should start");
+    }
+    else if (e.y < RU)
     {
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
         if (onHint)

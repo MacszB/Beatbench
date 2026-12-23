@@ -334,6 +334,12 @@ void ChoiceSwitch::paint (juce::Graphics& g)
         }
         g.setColour (i == chosen ? colours::ink : colours::ink.withAlpha (.72f));
         g.drawText (names[i], r, juce::Justification::centred, false);
+        if (static_cast<size_t> (i) < dots.size() && dots[static_cast<size_t> (i)])
+        {
+            const float t = juce::GlyphArrangement::getStringWidth (font (Face::interMedium, 12.5f), names[i]);
+            g.setColour (acc);
+            g.fillEllipse (juce::Rectangle<float> (5, 5).withCentre ({ std::min (r.getRight() - 5, r.getCentreX() + t / 2 + 6), r.getCentreY() - 4 }));
+        }
     }
 }
 

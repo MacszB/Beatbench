@@ -16,7 +16,8 @@
 namespace bb::model
 {
 // B.asc: S.asc filled with its defaults (and older projects' settings brought up to date), in place.
-juce::var& ascEnsure (juce::var& S);
+// Returns S.asc itself: what is set on it is set in the project.
+juce::var ascEnsure (juce::var& S);
 // the same, on a copy (for reading)
 juce::var ascOf (const juce::var& S);
 

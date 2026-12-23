@@ -1,8 +1,10 @@
 #include "ui/SamplerView.h"
 
+#include "model/Lookup.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "sampler/SamplerTools.h"
+#include "ui/Guide.h"
 
 #include <cmath>
 
@@ -76,6 +78,7 @@ struct SliderDef
     std::function<std::pair<std::function<double (double)>, std::function<double (double)>> (double reg, double loop)> map; // (to, from)
     double round = 0;
     std::function<juce::String (double)> fmt;
+    double def = 0; // double-click
 };
 auto sq (double max)
 {
@@ -101,19 +104,23 @@ const std::vector<SliderDef>& sliderDefs()
         { "fine", "Fine tune", "Small pitch corrections, in hundredths of a semitone. Detect sets it for you.", false, [] (double, double) { return lin (-100, 100); }, 1,
           [] (double v) { return signedText (v, 0, " cents"); } },
         { "env.a", "Attack", "How long each note takes to fade up", false, [] (double, double) { return sq (4); }, 0, fmtS },
-        { "env.d", "Decay", "How long it takes to fall from full volume to the sustain level", false, [] (double, double) { return sq (4); }, 0, fmtS },
-        { "env.s", "Sustain", "The level while you hold the note", false, [] (double, double) { return lin (0, 1); }, 0, pct },
-        { "env.r", "Release", "How long the sound fades after the note ends", false, [] (double, double) { return sq (4); }, 0, fmtS },
-        { "flt.cut", "Cutoff", "Where the filter starts working", false, [] (double, double) { return lin (0, 1); }, 0, [] (double v) { return hz (20 * std::pow (1000.0, v)); } },
-        { "flt.res", "Resonance", "A peak at the cutoff: more makes the filter sing", false, [] (double, double) { return lin (0, 1); }, 0, pct },
+        { "env.d", "Decay", "How long it takes to fall from full volume to the sustain level", false, [] (double, double) { return sq (4); }, 0, fmtS, .3 },
+        { "env.s", "Sustain", "The level while you hold the note", false, [] (double, double) { return lin (0, 1); }, 0, pct, 1 },
+        { "env.r", "Release", "How long the sound fades after the note ends", false, [] (double, double) { return sq (4); }, 0, fmtS, .15 },
+        { "flt.cut", "Cutoff", "Where the filter starts working", false, [] (double, double) { return lin (0, 1); }, 0, [] (double v) { return hz (20 * std::pow (1000.0, v)); }, 1 },
+        { "flt.res", "Resonance", "A peak at the cutoff: more makes the filter sing", false, [] (double, double) { return lin (0, 1); }, 0, pct, .15 },
         { "xf", "Loop crossfade", "Blends the end of the loop into what comes just before its start, so the jump back is smooth", false,
           [] (double, double loop) { return sq (std::max (.002, std::min (1.0, loop / 2))); }, 0, fmtS },
-        { "sl.sens", "Sensitivity", "Higher finds softer hits", false, [] (double, double) { return lin (0, 1); }, 0, pct },
+        { "sl.sens", "Sensitivity", "Higher finds softer hits", false, [] (double, double) { return lin (0, 1); }, 0, pct, .5 },
     };
     return d;
 }
 const SliderDef& defOf (const juce::String& k)
 {
+    static const SliderDef slicePitch { "slicePitch", "Pitch", "Moves only this slice up or down in semitones. You can also drag its number in the wave up or down.", false,
+                                        [] (double, double) { return lin (-24, 24); }, 1, [] (double v) { return signedText (v, 0, std::abs (v) == 1 ? " semitone" : " semitones"); } };
+    if (k == slicePitch.key)
+        return slicePitch;
     for (auto& d : sliderDefs())
         if (d.key == k)
             return d;
@@ -128,6 +135,7 @@ class SamplerView::Row : public juce::Component
 public:
     explicit Row (int h) : height (h) {}
     int height;
+    virtual int heightFor (int) const { return height; } // at a width
     virtual void update() {}
 };
 
@@ -144,15 +152,19 @@ public:
         slider.setSliderStyle (juce::Slider::LinearHorizontal);
         slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         slider.setRange (0, 1000, 1);
-        slider.setTooltip (defOf (k).help);
+        slider.setTooltip (defOf (k).help + (defOf (k).help.endsWith (".") ? "" : ".") + " Double-click to reset it.");
+        slider.setScrollWheelEnabled (false); // (the wheel scrolls the page, it never changes a setting by accident)
         slider.addListener (this);
         slider.setEnabled (! disabled);
         addAndMakeVisible (slider);
         setAlpha (disabled ? .45f : 1.0f);
         update();
     }
+    std::function<double()> own; // the value, when it isn't one of the sample's plain settings
     double value() const
     {
+        if (own)
+            return own();
         const auto& d = defOf (key);
         const auto ch = getChannel();
         return d.onChannel ? num (ch, key.toRawUTF8(), 0) : static_cast<double> (getK (js::get (ch, "smp"), key));
@@ -161,6 +173,7 @@ public:
     {
         const auto& d = defOf (key);
         const auto [reg, loop] = getSpans();
+        slider.setDoubleClickReturnValue (true, std::round (std::clamp (d.map (reg, loop).first (d.def), 0.0, 1.0) * 1000));
         if (! slider.isMouseButtonDown())
             slider.setValue (std::round (std::clamp (d.map (reg, loop).first (value()), 0.0, 1.0) * 1000), juce::dontSendNotification);
         repaint();
@@ -241,7 +254,7 @@ public:
         }
     }
     int gap = 6; // between buttons (1: one group of options, joined)
-    int neededHeight (int width) const
+    int heightFor (int width) const override
     {
         int x = 0, rows = 1;
         for (auto w : widths)
@@ -265,9 +278,19 @@ public:
     explicit TextRow (std::function<juce::String()> t, int h = 34) : Row (h), text (std::move (t)) {}
     void paint (juce::Graphics& g) override
     {
-        g.setColour (colours::dim);
-        g.setFont (font (Face::interRegular, 12));
-        g.drawFittedText (text(), getLocalBounds(), juce::Justification::topLeft, 3, 1.0f);
+        layoutFor (getWidth()).draw (g, getLocalBounds().toFloat().withTrimmedTop (2));
+    }
+    // as high as its words need at this width
+    int heightFor (int w) const override { return juce::roundToInt (std::ceil (layoutFor (w).getHeight())) + 8; }
+    juce::TextLayout layoutFor (int w) const
+    {
+        juce::AttributedString a (text());
+        a.setFont (font (Face::interRegular, 12));
+        a.setColour (colours::dim);
+        a.setLineSpacing (1.5f);
+        juce::TextLayout l;
+        l.createLayout (a, static_cast<float> (std::max (20, w)));
+        return l;
     }
     void update() override { repaint(); }
     std::function<juce::String()> text;
@@ -305,10 +328,10 @@ public:
     }
     void resized() override
     {
-        auto r = getLocalBounds().withTrimmedLeft (90);
-        box.setBounds (r.removeFromLeft (std::min (120, r.getWidth())).reduced (0, 3));
+        auto r = getLocalBounds().withTrimmedLeft (buttons != nullptr ? 66 : 90);
         if (buttons != nullptr)
-            buttons->setBounds (r.withTrimmedLeft (6));
+            buttons->setBounds (r.removeFromRight (buttons->widths.front()).withTrimmedTop (1));
+        box.setBounds (r.withTrimmedRight (buttons != nullptr ? 6 : 0).withWidth (std::min (120, r.getWidth() - (buttons != nullptr ? 6 : 0))).reduced (0, 3));
     }
     juce::String title;
     std::vector<std::pair<double, juce::String>> values;
@@ -343,12 +366,7 @@ public:
     {
         int h = 38;
         for (auto& r : rows)
-        {
-            if (auto* b = dynamic_cast<ButtonsRow*> (r.get()))
-                h += b->neededHeight (w - 22);
-            else
-                h += r->height;
-        }
+            h += r->heightFor (w - 22);
         return h + 10;
     }
     void paint (juce::Graphics& g) override
@@ -373,9 +391,7 @@ public:
         int y = 38;
         for (auto& r : rows)
         {
-            int h = r->height;
-            if (auto* b = dynamic_cast<ButtonsRow*> (r.get()))
-                h = b->neededHeight (getWidth() - 22);
+            const int h = r->heightFor (getWidth() - 22);
             r->setBounds (11, y, getWidth() - 22, h);
             y += h;
         }
@@ -406,7 +422,7 @@ public:
     std::optional<std::pair<double, double>> sel;
     int hover = -1;
     double playhead = -1;
-    struct Drag { juce::String k; int i = -1; double a = 0; bool moved = false; int x0 = 0; };
+    struct Drag { juce::String k; int i = -1; double a = 0; bool moved = false; int x0 = 0, y0 = 0; };
     std::optional<Drag> drag;
 
     float X (double f) const
@@ -551,8 +567,8 @@ public:
             const float a = X (num (m, "la", ms)), b = X (num (m, "lb", me));
             g.setColour (juce::Colour (0x2ef5a05b));
             g.fillRect (a, top, b - a, H - top);
-            g.setColour (juce::Colour (0xd9f5a05b));
-            g.fillRect (a, 2.0f, b - a, top - 4);
+            g.setColour (juce::Colour (0xffd88f55));
+            g.fillRect (a, 0.0f, b - a, top - 2);
             g.setColour (juce::Colour (0xff2a1706));
             g.setFont (font (Face::interSemiBold, 11));
             if (b - a > 40)
@@ -585,17 +601,34 @@ public:
                     g.fillRect (std::round (x), top, 1.0f, H - top);
                     hits.push_back ({ "sl", static_cast<int> (i) - 1, x, -1, top, H, 2, {} });
                 }
-                const auto lab = juce::String (static_cast<int> (i) + 1);
+                const double semis = sampler::slicePitch (m, static_cast<int> (i));
+                const bool picked = owner.tab == 5 && owner.slice == static_cast<int> (i);
+                const float x1 = i + 1 < cuts.size() ? X (cuts[i + 1]) : X (me);
+                auto lab = juce::String (static_cast<int> (i) + 1);
+                if (semis != 0 && x1 - x > 40)
+                    lab << "  " << signedText (semis, 0, "");
+                if (picked)
+                {
+                    g.setColour (acc.withAlpha (.12f));
+                    g.fillRect (x, top, x1 - x, H - top);
+                }
+                if (semis != 0)
+                {
+                    // where its pitch is: a line above or below the middle
+                    g.setColour (juce::Colour (0xfff5a05b));
+                    g.fillRect (x + 1, top + (H - top) * static_cast<float> (.5 - semis / 24 * .4) - 1, std::max (1.0f, x1 - x - 2), 2.0f);
+                }
                 const float tw = static_cast<float> (juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), lab) + 8);
-                g.setColour (i % 2 != 0 ? juce::Colour (0xff3b4252) : juce::Colour (0xff4a5263));
+                g.setColour (picked ? acc : i % 2 != 0 ? juce::Colour (0xff3b4252) : juce::Colour (0xff4a5263));
                 g.fillRect (x, top, tw, 14.0f);
-                g.setColour (juce::Colour (0xffe8ecf2));
+                hits.push_back ({ "sp", static_cast<int> (i), x, -1, -10, -10, 5, { x, top, tw, 14 } });
+                g.setColour (picked ? juce::Colour (0xff0d1a17) : juce::Colour (0xffe8ecf2));
                 g.drawText (lab, juce::Rectangle<float> (x, top, tw, 14), juce::Justification::centred, false);
             }
         }
         // start and end: lines with tabs at the bottom
         g.setFont (font (Face::interSemiBold, 11));
-        const auto tab = [&] (float x, const juce::String& label, bool left)
+        const auto flag = [&] (float x, const juce::String& label, bool left)
         {
             const float tw = static_cast<float> (juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), label) + 10), tx = left ? x - tw : x;
             g.setColour (acc);
@@ -605,7 +638,7 @@ public:
             g.drawText (label, juce::Rectangle<float> (tx, H - 16, tw, 16), juce::Justification::centred, false);
             return juce::Rectangle<float> (tx, H - 16, tw, 16);
         };
-        const auto sr = tab (X (ms), "Start", false), er = tab (X (me), "End", true);
+        const auto sr = flag (X (ms), "Start", false), er = flag (X (me), "End", true);
         hits.push_back ({ "s", -1, X (ms), -1, top, H, 1, sr });
         hits.push_back ({ "e", -1, X (me), -1, top, H, 1, er });
         for (float fx : { fix, fox })
@@ -658,7 +691,7 @@ public:
         if (v == nullptr)
             return;
         const auto* h = hitAt (e.position.x, e.position.y);
-        setMouseCursor (h != nullptr ? (h->y >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::LeftRightResizeCursor) : juce::MouseCursor::CrosshairCursor);
+        setMouseCursor (h != nullptr ? (h->k == "sp" ? juce::MouseCursor::UpDownResizeCursor : h->y >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::LeftRightResizeCursor) : juce::MouseCursor::CrosshairCursor);
         const int nh = h != nullptr && h->k == "sl" ? h->i + 1 : -1;
         if (nh != hover)
         {
@@ -666,7 +699,7 @@ public:
             repaint();
         }
         static const std::map<juce::String, juce::String> names { { "s", "Start" }, { "e", "End" }, { "la", "Loop start" }, { "lb", "Loop end" },
-                                                                    { "fi", "Fade in" }, { "fo", "Fade out" }, { "sl", "Slice" } };
+                                                                    { "fi", "Fade in" }, { "fo", "Fade out" }, { "sl", "Slice" }, { "sp", "Drag up or down to change this slice's pitch" } };
         if (owner.onHint)
             owner.onHint ((h != nullptr ? names.at (h->k) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) : juce::String())
                           + fmtS (std::clamp (F (e.position.x), 0.0, 1.0) * v->seconds())
@@ -687,6 +720,8 @@ public:
                 owner.commitThen ([i] (juce::var& smp, juce::var&)
                 {
                     auto sl = js::get (smp, "sl");
+                    if (auto* pitch = js::get (sl, "pitch").getArray(); pitch != nullptr && i + 1 < pitch->size())
+                        pitch->remove (i + 1); // (the slice it joins keeps its own)
                     js::get (sl, "pts").getArray()->remove (i);
                     js::set (sl, "man", true);
                 });
@@ -719,6 +754,12 @@ public:
         {
             drag->k = h->k;
             drag->i = h->i;
+            if (h->k == "sp")
+            {
+                drag->y0 = e.y;
+                drag->a = sampler::slicePitch (m, h->i);
+                owner.pickSlice (h->i);
+            }
         }
         else
         {
@@ -731,7 +772,7 @@ public:
     {
         if (! drag)
             return;
-        if (! drag->moved && std::abs (e.x - drag->x0) < 3)
+        if (! drag->moved && std::abs (drag->k == "sp" ? e.y - drag->y0 : e.x - drag->x0) < 3)
             return;
         drag->moved = true;
         const double f = std::clamp (F (e.position.x), 0.0, 1.0);
@@ -739,6 +780,11 @@ public:
         {
             sel = std::make_pair (drag->a, f);
             repaint();
+            return;
+        }
+        if (drag->k == "sp")
+        {
+            owner.pitchSlice (drag->i, std::round (drag->a + (drag->y0 - e.y) / 6.0));
             return;
         }
         if (drag->k == "sl")
@@ -765,6 +811,8 @@ public:
             return;
         const auto d = *drag;
         drag.reset();
+        if (d.k == "sp" && ! d.moved)
+            owner.listenAt ((F (static_cast<float> (d.x0)) + F (static_cast<float> (d.x0) + 1)) / 2);
         if (d.k == "sel")
         {
             const auto s = sel;
@@ -837,6 +885,11 @@ public:
         {
             auto sl = js::get (smp, "sl");
             auto* p = js::get (sl, "pts").getArray();
+            int at = 0; // the slice that is cut in two: both halves sound like it
+            for (auto& x : *p)
+                at += js::toNumber (x) < f ? 1 : 0;
+            if (auto* pitch = js::get (sl, "pitch").getArray(); pitch != nullptr && at < pitch->size())
+                pitch->insert (at, juce::var ((*pitch)[at]));
             p->add (f);
             std::sort (p->begin(), p->end(), [] (const juce::var& a, const juce::var& b) { return js::toNumber (a) < js::toNumber (b); });
             js::set (sl, "man", true);
@@ -848,11 +901,10 @@ public:
 
 // ---------------------------------------------------------------------------
 // The whole sample, small, with the zoomed part outlined (drag it to scroll).
-class SamplerView::Overview final : public juce::Component
+class SamplerView::Overview final : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit Overview (SamplerView& o) : owner (o) { setTooltip ("The whole sample: drag the box to scroll the zoomed view"); }
-    void setTooltip (const juce::String&) {}
     void paint (juce::Graphics& g) override
     {
         const float W = static_cast<float> (getWidth()), H = static_cast<float> (getHeight());
@@ -1014,25 +1066,60 @@ public:
                 owner.onToast ("Root note: " + noteName (p), {});
             return;
         }
+        press (p);
+    }
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        // slide over the keys to play them one after another
+        if (const int p = keyAt (e.position); held >= 0 && p >= 0 && p != held)
+        {
+            letGo();
+            press (p);
+        }
+    }
+    void mouseUp (const juce::MouseEvent&) override { letGo(); }
+    void press (int p)
+    {
+        const auto ch = owner.channel();
         const auto m = js::get (ch, "smp");
         gated = js::truthy (js::get (js::get (m, "env"), "on")) || js::truthy (js::get (m, "loop"));
+        if (js::truthy (js::get (js::get (m, "sl"), "on")))
+            if (const int i = p - static_cast<int> (num (m, "root", 60)); i >= 0 && i <= js::get (js::get (m, "sl"), "pts").size())
+                owner.pickSlice (i);
         held = p;
         sampler::NoteOptions o;
         o.hold = gated;
-        o.max = 30;
-        owner.playNote (p, gated ? 30 : .3, o);
+        live = owner.onKey && owner.onKey (owner.channelId(), p, true);
+        if (live)
+        {
+            owner.lastNote = owner.infoOf (p, gated ? 30 : .3, o);
+            owner.keyAt = juce::Time::getMillisecondCounterHiRes();
+            owner.keyEnd = -1;
+        }
+        else
+        {
+            o.max = 30;
+            owner.playNote (p, gated ? 30 : .3, o);
+        }
         repaint();
     }
-    void mouseUp (const juce::MouseEvent&) override
+    void letGo()
     {
-        if (held >= 0 && gated && owner.onStop)
+        if (held >= 0 && live)
+        {
+            owner.onKey (owner.channelId(), held, false);
+            const auto env = js::get (js::get (owner.channel(), "smp"), "env");
+            if (gated)
+                owner.keyEnd = juce::Time::getMillisecondCounterHiRes() + (js::truthy (js::get (env, "on")) ? num (env, "r", .15) * 1000 : 12);
+        }
+        else if (held >= 0 && gated && owner.onStop)
             owner.onStop();
         held = -1;
         repaint();
     }
     SamplerView& owner;
     int held = -1;
-    bool gated = false;
+    bool gated = false, live = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -1069,6 +1156,30 @@ SamplerView::SamplerView (model::ProjectState& st, model::SoundLibrary& lib) : s
     saveButton.onClick = [this] { act ("save"); };
     playButton.setTooltip ("Play the sample the way this channel plays it (Enter)");
     playButton.onClick = [this] { play(); };
+    hearButton.setClickingTogglesState (true);
+    hearButton.setToggleState (hear, juce::dontSendNotification);
+    hearButton.setTooltip ("On: the sample plays after every change, so you hear what it did (not while the song plays)");
+    hearButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff3a6b60));
+    hearButton.onClick = [this]
+    {
+        hear = hearButton.getToggleState();
+        if (onSetting)
+            onSetting ("smpHear", hear);
+    };
+    saveNewButton.setTooltip ("Saves the sound the way it is now as a new file in My sounds, on a new channel in the channel rack. The original file, and this channel, go back to how they were.");
+    saveNewButton.getProperties().set ("primary", true);
+    saveNewButton.onClick = [this] { saveToNewChannel(); };
+    resetButton.setTooltip ("Undo everything you changed on this sample since you opened it here");
+    resetButton.onClick = [this] { resetChanges(); };
+    tabs.setTooltip ("One job per tab. A dot marks the tabs that change the sound.");
+    tabs.onChange = [this] (int i) { showTab (i); };
+    zoomOut.setTooltip ("Zoom out (-)");
+    zoomIn.setTooltip ("Zoom in (+, or scroll on the wave)");
+    guide (channelBox, "smp-ch");
+    guide (nameButton, "smp-sample");
+    guide (*wave, "smp-wave");
+    guide (tabs, "smp-chop");
+    guide (saveNewButton, "smp-save");
     zoomOut.onClick = [this] { zoomAt ((view().v0 + view().v1) / 2, 1 / 1.6); };
     zoomIn.onClick = [this] { zoomAt ((view().v0 + view().v1) / 2, 1.6); };
     zoomPart.setTooltip ("Zoom to the part that plays");
@@ -1076,7 +1187,7 @@ SamplerView::SamplerView (model::ProjectState& st, model::SoundLibrary& lib) : s
     zoomAll.setTooltip ("Show the whole sample (F)");
     zoomAll.onClick = [this] { fitView(); };
     for (auto* c : std::initializer_list<juce::Component*> { &channelBox, &newButton, &prevButton, &nameButton, &nextButton, &loadButton, &saveButton, &playButton, &zoomOut,
-                                                             &zoomIn, &zoomPart, &zoomAll })
+                                                             &zoomIn, &zoomPart, &zoomAll, &hearButton, &resetButton, &saveNewButton, &tabs })
         addAndMakeVisible (c);
     addChildComponent (emptyA);
     addChildComponent (emptyB);
@@ -1214,6 +1325,7 @@ void SamplerView::commitThen (const std::function<void (juce::var&, juce::var&)>
     auto m = js::get (ch, "smp");
     change (m, ch);
     after (slices);
+    dirty = true;
     state.changed();
 }
 
@@ -1226,15 +1338,113 @@ void SamplerView::gestureThen (const std::function<void (juce::var&, juce::var&)
     auto m = js::get (ch, "smp");
     change (m, ch);
     after (slices);
+    dirty = true;
     state.changed();
 }
 
-void SamplerView::playNote (std::optional<double> pitch, double dur, const sampler::NoteOptions& o)
+void SamplerView::playNote (std::optional<double> pitch, double dur, const sampler::NoteOptions& o, double skip)
 {
+    dirty = false;
+    keyAt = -1;
     if (! onPlay)
         return;
-    lastNote = onPlay (channel(), pitch, dur, o);
-    lastNoteAt = juce::Time::getMillisecondCounterHiRes();
+    const double t0 = juce::Time::getMillisecondCounterHiRes();
+    lastNote = onPlay (channel(), pitch, dur, o, skip);
+    last = { pitch, dur, o, skip };
+    renderedAt = juce::Time::getMillisecondCounterHiRes();
+    renderMs = renderedAt - t0;
+}
+
+std::optional<sampler::NoteInfo> SamplerView::infoOf (std::optional<double> pitch, double dur, const sampler::NoteOptions& o) const
+{
+    return sampler::noteInfo (channel(), pitch, dur, 48000, num (state.project(), "bpm", 120), o);
+}
+
+double SamplerView::elapsed() const { return playedSeconds ? playedSeconds() + last.skip : 0; }
+
+double SamplerView::playSeconds() const
+{
+    if (js::truthy (js::get (js::get (channel(), "smp"), "loop")))
+        return 30;
+    sampler::NoteOptions o;
+    o.whole = true;
+    const auto n = infoOf (std::nullopt, .3, o);
+    return n ? (n->parts.empty() ? (n->b - n->a) / n->rate : n->end - n->t) + .05 : 1;
+}
+
+double SamplerView::dragSlicePitchForTest (int i, int up)
+{
+    // the mouse on the slice's number in the wave, dragged up and let go
+    wave->createComponentSnapshot (wave->getLocalBounds()); // (it finds where its numbers are when it draws)
+    for (auto& h : wave->hits)
+        if (h.k == "sp" && h.i == i)
+        {
+            const auto at = h.rect.getCentre();
+            const auto ev = [this, at] (float dy)
+            {
+                const auto now = juce::Time::getCurrentTime();
+                return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at.translated (0, dy), juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, wave.get(), wave.get(), now, at, now, 1, dy != 0);
+            };
+            wave->mouseDown (ev (0));
+            wave->mouseDrag (ev (static_cast<float> (-up)));
+            wave->mouseUp (ev (static_cast<float> (-up)));
+            break;
+        }
+    return sampler::slicePitch (js::get (channel(), "smp"), i);
+}
+
+void SamplerView::pickSlice (int i)
+{
+    slice = std::max (0, i);
+    updateValues();
+    wave->repaint();
+}
+
+void SamplerView::pitchSlice (int i, double semitones)
+{
+    if (juce::exactlyEqual (sampler::slicePitch (js::get (channel(), "smp"), i), semitones))
+        return;
+    gestureThen ([i, semitones] (juce::var& smp, juce::var&) { sampler::setSlicePitch (smp, i, semitones); });
+    playSlice = true; // (heard on that slice, when the mouse lets go)
+}
+
+void SamplerView::hearChange()
+{
+    if (playSlice)
+    {
+        playSlice = false;
+        const bool other = isNotePlaying && isNotePlaying() && last.o.whole;
+        if (! other && hear && ! (isSongPlaying && isSongPlaying()))
+        {
+            sampler::NoteOptions o;
+            o.solo = true;
+            playNote (num (js::get (channel(), "smp"), "root", 60) + slice, .3, o);
+            return;
+        }
+    }
+    const bool playing = ! juce::exactlyEqual (last.dur, 0.0) && keyAt < 0 && lastNote && isNotePlaying && isNotePlaying();
+    if (playing)
+    {
+        // it goes on from the same place in the sample, changed; from the start when another part plays now
+        const auto was = *lastNote;
+        const auto p = last;
+        const double dur = p.o.whole ? playSeconds() : p.dur;
+        const auto now = infoOf (p.pitch, dur, p.o);
+        if (! now)
+            return;
+        const bool samePart = std::abs (now->a / now->D - was.a / was.D) < 1e-6 && std::abs (now->b / now->D - was.b / was.D) < 1e-6 && now->loop == was.loop;
+        const double skip = samePart ? elapsed() * (was.rate / was.D) / (now->rate / now->D) + renderMs / 1000 : 0;
+        if (skip < now->end - .03)
+            playNote (p.pitch, dur, p.o, skip);
+        return;
+    }
+    if (! hear || (isSongPlaying && isSongPlaying()))
+        return;
+    sampler::NoteOptions o;
+    o.whole = true;
+    o.hold = js::truthy (js::get (js::get (channel(), "smp"), "loop")) || js::truthy (js::get (js::get (js::get (channel(), "smp"), "env"), "on"));
+    o.max = 4;
+    playNote (std::nullopt, std::min (4.0, playSeconds()), o);
 }
 
 void SamplerView::listenAt (double f)
@@ -1256,6 +1466,7 @@ void SamplerView::listenAt (double f)
         for (size_t j = 0; j + 1 < cuts.size(); ++j)
             if (f >= cuts[j] && f < cuts[j + 1])
                 i = static_cast<int> (j);
+        pickSlice (i);
         playNote (num (m, "root", 60) + i, .3, o);
         return;
     }
@@ -1278,11 +1489,11 @@ void SamplerView::play()
         return;
     }
     const auto m = js::get (ch, "smp");
-    const bool loop = js::truthy (js::get (m, "loop"));
     sampler::NoteOptions o;
-    o.hold = loop || js::truthy (js::get (js::get (m, "env"), "on"));
+    o.hold = js::truthy (js::get (m, "loop")) || js::truthy (js::get (js::get (m, "env"), "on"));
     o.max = 30;
-    playNote (std::nullopt, loop ? 30 : regSec() / std::max (.05, std::pow (2.0, (num (ch, "tune", 0) + num (m, "fine", 0) / 100) / 12)) + .05, o);
+    o.whole = true; // (chopped or not: the slices are on the keys)
+    playNote (std::nullopt, playSeconds(), o);
 }
 
 void SamplerView::stepSample (int d)
@@ -1448,7 +1659,7 @@ void SamplerView::act (const juce::String& a)
         if (onOpenRoll)
             onOpenRoll();
         if (onToast)
-            onToast (juce::String (n) + " slices written into " + js::get (model::curPat (state.project()), "name").toString()
+            onToast ((n < js::get (js::get (m, "sl"), "pts").size() + 1 ? "The first " : "") + juce::String (n) + " slices written into " + js::get (model::curPat (state.project()), "name").toString()
                          + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "move the notes to rearrange the loop",
                      [this] { if (state.undo()) state.changed(); });
     }
@@ -1482,48 +1693,187 @@ void SamplerView::act (const juce::String& a)
             onToast (js::get (m, "name").toString() + " is in My sounds", {});
         refresh();
     }
-    else if (a == "bake" || a == "bakeslices")
+    else if (a == "bake")
+        saveToNewChannel();
+    else if (a == "slreset")
+        commitThen ([] (juce::var& smp, juce::var&) { js::set (js::get (smp, "sl"), "pitch", juce::Array<juce::var>()); });
+    else if (a == "slshuffle")
     {
-        // B.smpBake: the part that plays (or each slice), as it sounds on the sampler, saved as new sounds
-        const bool slices = a == "bakeslices" && js::truthy (js::get (js::get (m, "sl"), "on"));
+        // steps of the song's scale up or down from where each slice is: whatever it plays, it stays related
+        const auto scale = js::get (state.project(), "scale").toString();
+        const auto* steps = model::scaleSteps (scale);
+        const auto& sc = steps != nullptr ? *steps : *model::scaleSteps ("minor pentatonic");
+        commitThen ([&sc] (juce::var& smp, juce::var&)
+        {
+            auto& rnd = juce::Random::getSystemRandom();
+            for (int i = 1; i <= js::get (js::get (smp, "sl"), "pts").size(); ++i)
+            {
+                const int up = sc[static_cast<size_t> (rnd.nextInt (static_cast<int> (sc.size())))];
+                sampler::setSlicePitch (smp, i, up > 7 ? up - 12 : up);
+            }
+        });
+    }
+    else if (a == "bakeslices")
+    {
+        // each slice, as it sounds on the sampler, saved as a sound of its own
         const auto* it = library.bySid (js::get (m, "sid").toString());
-        auto base = (it != nullptr ? it->name : (js::get (m, "name").toString().isNotEmpty() ? js::get (m, "name").toString() : js::get (ch, "name").toString()));
-        if (base.endsWith (" (edit)"))
-            base = base.dropLastCharacters (7);
-        const int n = slices ? js::get (js::get (m, "sl"), "pts").size() + 1 : 1;
-        juce::String folder = it != nullptr ? it->folder : juce::String();
-        if (slices)
-            folder = library.newFolder (folder, base + " slices");
+        const auto base = it != nullptr ? it->name : (js::get (m, "name").toString().isNotEmpty() ? js::get (m, "name").toString() : js::get (ch, "name").toString());
+        if (! js::truthy (js::get (js::get (m, "sl"), "on")))
+            return;
+        const auto folder = library.newFolder (it != nullptr ? it->folder : juce::String(), base + " slices");
+        const int n = js::get (js::get (m, "sl"), "pts").size() + 1;
         int made = 0;
-        juce::String firstName;
         for (int i = 0; i < n; ++i)
         {
-            const auto P = sampler::smpPlay (ch, bpm);
-            if (! P)
-                break;
-            const double rate = std::pow (2.0, ((slices ? 0 : 0) + num (ch, "tune", 0) + P->fine / 100) / 12) * P->rate0;
-            double a0 = P->a, b0 = P->b;
-            if (slices && static_cast<size_t> (i) < P->slices.size())
-                std::tie (a0, b0) = P->slices[static_cast<size_t> (i)];
-            const double span = (b0 - a0) / rate;
-            auto [l, r] = sampler::renderNote (ch, slices ? std::optional<double> (P->root + i) : std::nullopt, span, .9, s->sampleRate, bpm);
-            if (l.empty())
+            auto y = sampler::renderEdit (ch, bpm, i);
+            if (y.channels.empty())
                 continue;
-            const auto lead = static_cast<size_t> (std::lround (.005 * s->sampleRate)); // renderNote starts 5 ms in
-            l.erase (l.begin(), l.begin() + static_cast<std::ptrdiff_t> (std::min (lead, l.size())));
-            r.erase (r.begin(), r.begin() + static_cast<std::ptrdiff_t> (std::min (lead, r.size())));
-            std::vector<std::vector<float>> chs { l };
-            if (s->channels.size() > 1)
-                chs.push_back (r);
-            const auto name = slices ? base + " " + juce::String (i + 1).paddedLeft ('0', 2) : base + " (edit)";
-            const auto sid = sampler::SampleStore::shared().store (chs, s->sampleRate, name);
-            library.addItem (sid, name, folder, l.size() / s->sampleRate, static_cast<int> (chs.size()));
-            if (made++ == 0)
-                firstName = name;
+            if (y.peak > .999f)
+                for (auto& c : y.channels)
+                    for (auto& v : c)
+                        v *= .999f / y.peak;
+            const auto name = base + " " + juce::String (i + 1).paddedLeft ('0', 2);
+            const auto sid = sampler::SampleStore::shared().store (y.channels, y.sampleRate, name);
+            library.addItem (sid, name, folder, static_cast<double> (y.channels[0].size()) / y.sampleRate, static_cast<int> (y.channels.size()));
+            ++made;
         }
         if (onToast)
-            onToast (slices ? juce::String (made) + " slices saved in " + library.path (folder) : firstName + " saved in " + (folder.isNotEmpty() ? library.path (folder) : juce::String ("My sounds")), {});
+            onToast (juce::String (made) + " slices saved in " + library.path (folder), {});
     }
+}
+
+namespace
+{
+// the settings that change the sound, compared as they are filled in
+bool sameEdit (const juce::var& a, const juce::var& b) { return js::deepEqual (model::smpFill (js::deepCopy (a)), model::smpFill (js::deepCopy (b))); }
+} // namespace
+
+bool SamplerView::isEdited() const
+{
+    const auto it = opened.find (channelId());
+    const auto ch = channel();
+    return it != opened.end() && sample() != nullptr
+        && (! sameEdit (it->second.smp, js::get (ch, "smp")) || std::abs (js::toNumber (it->second.tune) - num (ch, "tune", 0)) > 1e-9);
+}
+
+void SamplerView::resetChanges()
+{
+    auto ch = channel();
+    const auto it = opened.find (channelId());
+    if (! isEdited())
+        return;
+    state.commit();
+    js::set (ch, "smp", js::deepCopy (it->second.smp));
+    js::set (ch, "tune", it->second.tune);
+    dirty = true;
+    state.changed();
+    if (onToast)
+        onToast (js::get (ch, "name").toString() + " is back to how it was when you opened it", {});
+}
+
+juce::String SamplerView::saveToNewChannel()
+{
+    auto ch = channel();
+    if (sample() == nullptr)
+        return {};
+    if (onStop)
+        onStop();
+    const auto m = js::get (ch, "smp");
+    const auto* it = library.bySid (js::get (m, "sid").toString());
+    const auto original = js::get (ch, "name").toString();
+    // "Kick edit", then "Kick edit 2", ...
+    auto base = it != nullptr ? it->name : (js::get (m, "name").toString().isNotEmpty() ? js::get (m, "name").toString() : original);
+    base = base.trimCharactersAtEnd ("0123456789").trimEnd().endsWith (" edit") ? base.upToLastOccurrenceOf (" edit", false, false) : base;
+    base = base.substring (0, 32).trimEnd() + " edit";
+    const auto taken = [&] (const juce::String& n)
+    {
+        for (auto& x : library.allItems())
+            if (x.name == n)
+                return true;
+        for (auto& c : *js::get (state.project(), "channels").getArray())
+            if (js::get (c, "name").toString() == n)
+                return true;
+        return false;
+    };
+    auto name = base;
+    for (int i = 2; taken (name); ++i)
+        name = base + " " + juce::String (i);
+    const auto folder = it != nullptr ? it->folder : juce::String();
+
+    juce::MouseCursor::showWaitCursor();
+    const auto saved = sampler::saveEdit (ch, num (state.project(), "bpm", 120), name);
+    juce::MouseCursor::hideWaitCursor();
+    if (! saved)
+    {
+        if (onToast)
+            onToast ("There is nothing to save here", {});
+        return {};
+    }
+    library.addItem (saved->sid, name, folder, saved->seconds, saved->channels);
+
+    const bool edited = isEdited();
+    state.commit(); // the new channel and the old one going back: one undo step
+    ch = channel();
+    auto c = js::deepCopy (ch); // (its level, pan and effects too, so it sounds the same)
+    const auto id = model::nid();
+    js::set (c, "id", id);
+    js::set (c, "name", name);
+    js::set (c, "color", sampler::sampleColour (name));
+    js::set (c, "smp", saved->smp);
+    js::set (c, "tune", 0.0);
+    js::set (c, "mute", false);
+    js::set (c, "solo", false);
+    if (const auto o = opened.find (channelId()); edited && o != opened.end())
+    {
+        js::set (ch, "smp", js::deepCopy (o->second.smp));
+        js::set (ch, "tune", o->second.tune);
+    }
+    auto* list = js::get (state.project(), "channels").getArray();
+    int at = list->size();
+    for (int i = 0; i < list->size(); ++i)
+        if (js::get (list->getReference (i), "id") == js::get (ch, "id"))
+            at = i + 1;
+    list->insert (at, c);
+    js::set (state.project(), "sel", id);
+    shown = id;
+    state.changed();
+    refresh();
+    if (onSaved)
+        onSaved (id);
+    if (onToast)
+        onToast (name + " is on its own channel now" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + original + (edited ? " is back to how it was" : " stays as it is"), {});
+    return id;
+}
+
+void SamplerView::setOptions (bool snapMarkers, bool hearChanges)
+{
+    snap = snapMarkers;
+    hear = hearChanges;
+    hearButton.setToggleState (hear, juce::dontSendNotification);
+    refresh();
+}
+
+void SamplerView::showTab (int i)
+{
+    tab = std::clamp (i, 0, 5);
+    tabs.setChosen (tab);
+    cardsView.setViewPosition (0, 0);
+    refresh();
+}
+
+std::vector<bool> SamplerView::tabsInUse() const
+{
+    const auto ch = channel();
+    const auto m = js::get (ch, "smp");
+    if (sample() == nullptr)
+        return {};
+    const auto on = [&m] (const juce::String& k) { return js::truthy (getK (m, k)); };
+    return { num (m, "s", 0) > 0 || num (m, "e", 1) < 1 || num (m, "fi", 0) > 0 || num (m, "fo", 0) > 0 || on ("rev"),
+             std::abs (num (ch, "tune", 0)) > 0 || std::abs (num (m, "fine", 0)) > 0 || std::abs (num (js::get (m, "fit"), "beats", 0)) > 0,
+             std::abs (num (m, "gain", 0)) > 0 || on ("norm") || on ("env.on") || on ("cut"),
+             getK (m, "flt.type").toString() != "off",
+             on ("loop"),
+             on ("sl.on") };
 }
 
 juce::String SamplerView::structureKey() const
@@ -1533,10 +1883,10 @@ juce::String SamplerView::structureKey() const
         return "none";
     const auto m = js::get (ch, "smp");
     const auto sl = js::get (m, "sl");
-    return channelId() + "|" + js::get (m, "sid").toString() + "|" + (sample() != nullptr ? "1" : "0") + "|" + js::get (js::get (m, "env"), "on").toString() + "|"
+    return juce::String (tab) + "|" + channelId() + "|" + js::get (m, "sid").toString() + "|" + (sample() != nullptr ? "1" : "0") + "|" + js::get (js::get (m, "env"), "on").toString() + "|"
          + js::get (js::get (m, "flt"), "type").toString() + "|" + js::get (m, "loop").toString() + "|" + js::get (sl, "on").toString() + "|" + js::get (sl, "by").toString()
          + "|" + js::get (m, "rev").toString() + js::get (m, "norm").toString() + js::get (m, "cut").toString() + (snap ? "s" : "") + "|" + js::get (js::get (m, "fit"), "mode").toString()
-         + "|" + js::get (js::get (m, "fit"), "beats").toString() + "|" + js::get (m, "root").toString() + "|" + js::get (sl, "n").toString() + js::get (sl, "div").toString()
+         + "|" + js::get (js::get (m, "fit"), "beats").toString() + "|" + js::get (m, "root").toString() + "|" + js::get (sl, "n").toString() + js::get (sl, "div").toString() + juce::String (model::slicesKeepLength (sl) ? 1 : 0) + (js::get (sl, "pitch").size() > 0 ? "p" : "")
          + "|" + juce::String (library.bySid (js::get (m, "sid").toString()) != nullptr ? 1 : 0);
 }
 
@@ -1577,6 +1927,7 @@ void SamplerView::rebuildCards()
                                                     }
                                                 }
                                                 after();
+                                                dirty = true;
                                                 state.changed();
                                             },
                                             nullptr, spans);
@@ -1588,6 +1939,8 @@ void SamplerView::rebuildCards()
             if (k == "snap")
             {
                 snap = ! snap;
+                if (onSetting)
+                    onSetting ("smpSnap", snap);
                 refresh();
                 return;
             }
@@ -1608,13 +1961,17 @@ void SamplerView::rebuildCards()
                     if (auto* p = js::get (js::get (mm, "sl"), "pts").getArray())
                         for (int i = p->size(); --i >= 0;)
                             pts.add (fl (js::toNumber (p->getReference (i))));
+                    juce::Array<juce::var> pitch;
+                    for (int i = pts.size(); i >= 0; --i)
+                        pitch.add (sampler::slicePitch (mm, i));
                     js::set (js::get (mm, "sl"), "pts", pts);
+                    js::set (js::get (mm, "sl"), "pitch", pitch);
                     js::set (mm, "rev", ! js::truthy (js::get (mm, "rev")));
                     auto& V = view();
                     V = { fl (V.v1), fl (V.v0) };
                 }
                 else
-                    js::set (mm, k, ! js::truthy (js::get (mm, k)));
+                    setK (mm, k, ! js::truthy (getK (mm, k)));
             });
         }, on, true, true };
     };
@@ -1661,33 +2018,43 @@ void SamplerView::rebuildCards()
     };
     const auto dot = juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "));
 
-    // Sample
+    using Bs = std::vector<ButtonsRow::B>;
+    const auto page = [&] (int t, const juce::String& title, bool lit = false) { return tab == t ? std::make_unique<Card> (title, lit) : nullptr; };
+
+    // 0 Trim
+    if (auto c = page (0, "Part that plays"))
     {
-        auto c = std::make_unique<Card> ("Sample", false);
         c->add (note ([this, has]
         {
             if (! has)
                 return juce::String ("Plays - to -");
             const auto mm = js::get (channel(), "smp");
-            return "Plays " + fmtS (num (mm, "s", 0) * dur0()) + " to " + fmtS (num (mm, "e", 1) * dur0()) + "  (" + fmtS (regSec()) + ")";
-        }, 20));
-        c->add (slider ("fi"));
-        c->add (slider ("fo"));
-        c->add (std::make_unique<ButtonsRow> (std::vector<ButtonsRow::B> {
-            toggle ("rev", js::truthy (js::get (m, "rev")), "Reverse", "Play the sample backwards"),
-            toggle ("norm", js::truthy (js::get (m, "norm")), "Normalize", "Bring the part that plays up to full volume"),
-            toggle ("snap", snap, "Snap", "Markers you drag land on the nearest zero crossing, so cuts never click") }));
-        c->add (std::make_unique<ButtonsRow> (std::vector<ButtonsRow::B> {
-            { "Trim silence", "Move the start and end in to where the sound begins and ends, skipping silence", [this] { act ("trim"); } },
-            { "Whole sample", "Play the whole sample again: start and end back at the edges", [this] { act ("whole"); } },
-            { "Save as new sound", "Save the part that plays, the way it sounds here, as a new sound in My sounds", [this] { act ("bake"); } } }));
+            return fmtS (num (mm, "s", 0) * dur0()) + " to " + fmtS (num (mm, "e", 1) * dur0()) + "  (" + fmtS (regSec()) + " of " + fmtS (dur0()) + ")";
+        }, 22));
+        c->add (std::make_unique<ButtonsRow> (Bs {
+            { "Trim silence", "Move Start and End in to where the sound begins and ends", [this] { act ("trim"); } },
+            { "Whole sample", "Play all of it again: Start and End back at the edges", [this] { act ("whole"); } } }));
+        c->add (std::make_unique<ButtonsRow> (Bs {
+            toggle ("snap", snap, "Snap to clean cuts", "Markers you drag land where the wave crosses zero, so cuts never click") }));
         addCard (std::move (c));
     }
-    // Pitch
+    if (auto c = page (0, "Fades"))
     {
-        auto c = std::make_unique<Card> ("Pitch", false);
+        c->add (slider ("fi"));
+        c->add (slider ("fo"));
+        addCard (std::move (c));
+    }
+    if (auto c = page (0, "Direction"))
+    {
+        c->add (std::make_unique<ButtonsRow> (Bs { toggle ("rev", js::truthy (js::get (m, "rev")), "Reverse", "Play the sample backwards") }));
+        c->add (note ([] { return juce::String ("Plays it backwards. The same part of the sound stays picked."); }));
+        addCard (std::move (c));
+    }
+    // 1 Pitch & tempo
+    if (auto c = page (1, "Which note it is"))
+    {
         std::vector<std::pair<double, juce::String>> roots;
-        for (int n = 12; n <= 108; ++n)
+        for (int n = 0; n <= 127; ++n)
             roots.emplace_back (n, noteName (n));
         c->add (std::make_unique<ComboRow> ("Root note", "The note at which the sample plays at its own pitch. A step in the channel rack plays this note.", roots,
                                             num (m, "root", 60), [this] (double v)
@@ -1697,13 +2064,26 @@ void SamplerView::rebuildCards()
                                                 o.max = 1.5;
                                                 playNote (v, .3, o);
                                             },
-                                            std::vector<ButtonsRow::B> { { "Detect", "Listen for the sample's note and set the root note and fine tune", [this] { act ("detect"); } } }));
+                                            Bs { { "Detect", "Listen for the sample's note and set the root note and fine tune", [this] { act ("detect"); } } }));
+        c->add (note ([this]
+        {
+            const int root = static_cast<int> (num (js::get (channel(), "smp"), "root", 60));
+            return "Piano roll notes on " + noteName (root) + " play it as it is; higher notes play it higher and faster. Detect finds the note for you.";
+        }, 52));
+        addCard (std::move (c));
+    }
+    if (auto c = page (1, "Tuning"))
+    {
         c->add (slider ("tune"));
         c->add (slider ("fine"));
+        addCard (std::move (c));
+    }
+    if (auto c = page (1, "Fit to the tempo", num (fit, "beats", 0) != 0))
+    {
         const double beats = has ? sampler::fitBeats (m, regSec(), num (state.project(), "bpm", 120)) : 0;
         std::vector<std::pair<double, juce::String>> fits { { 0, "Off" }, { -1, beats > 0 ? "Auto (" + juce::String (beats) + (beats == 1 ? " beat)" : " beats)") : juce::String ("Auto") },
                                                              { 1, "1 beat" }, { 2, "2 beats" }, { 4, "1 bar" }, { 8, "2 bars" }, { 16, "4 bars" }, { 32, "8 bars" } };
-        c->add (std::make_unique<ComboRow> ("Fit to tempo", "Fit the part that plays to a number of beats at the song's tempo, so loops stay in time when the tempo changes.", fits,
+        c->add (std::make_unique<ComboRow> ("Length", "Make the part that plays exactly this long at the song's tempo, so loops stay in time when the tempo changes.", fits,
                                             num (fit, "beats", 0), [this] (double v)
                                             {
                                                 commitThen ([v] (juce::var& mm, juce::var&)
@@ -1712,8 +2092,9 @@ void SamplerView::rebuildCards()
                                                     js::set (js::get (mm, "sl"), "man", false);
                                                 }, true);
                                             }));
-        c->add (std::make_unique<ButtonsRow> (seg ("fit.mode", js::get (fit, "mode").toString(), { { "stretch", "Stretch" }, { "resample", "Resample" } },
-                                                   "Stretch keeps the pitch while changing the length. Resample speeds the sample up or slows it down, so the pitch follows.")));
+        if (num (fit, "beats", 0) != 0)
+            c->add (std::make_unique<ButtonsRow> (seg ("fit.mode", js::get (fit, "mode").toString(), { { "stretch", "Keep the pitch" }, { "resample", "Like a record" } },
+                                                       "Keep the pitch: only the length changes. Like a record: it is sped up or slowed down, and the pitch follows.")));
         c->add (note ([this, has, dot]
         {
             if (! has)
@@ -1721,103 +2102,190 @@ void SamplerView::rebuildCards()
             const auto mm = js::get (channel(), "smp");
             const double bpm = num (state.project(), "bpm", 120), b = sampler::fitBeats (mm, regSec(), bpm);
             if (b <= 0)
-                return fmtS (regSec()) + dot + "plays at its own speed";
+                return fmtS (regSec()) + " long, at its own speed. For a drum loop or a melody, pick how many bars it is.";
             const juce::String what = b >= 4 && std::fmod (b, 4) == 0 ? juce::String (b / 4) + (b > 4 ? " bars" : " bar") : juce::String (b) + (b == 1 ? " beat" : " beats");
-            return fmtS (regSec()) + " fits " + what + " at " + juce::String (bpm) + " BPM"
-                 + (js::get (js::get (mm, "fit"), "mode").toString() == "resample" ? " (pitch follows the speed)" : " (pitch stays; tune keeps the length)");
-        }));
-        addCard (std::move (c));
-    }
-    // Playback
-    {
-        const bool envOn = js::truthy (js::get (env, "on"));
-        auto c = std::make_unique<Card> ("Playback", envOn);
-        c->setSeg (seg ("env.on", envOn ? "1" : "0", { { "0", "One-shot" }, { "1", "Envelope" } },
-                        "One-shot plays the whole sample on every note. Envelope follows the note: attack, decay, sustain while held, release after."));
-        c->add (slider ("gain"));
-        for (auto k : { "env.a", "env.d", "env.s", "env.r" })
-            c->add (slider (k, ! envOn));
-        c->add (std::make_unique<ButtonsRow> (std::vector<ButtonsRow::B> {
-            toggle ("cut", js::truthy (js::get (m, "cut")), "Cut itself", "A new note stops the one still playing on this channel (open hats, vocal chops, 808s)") }));
-        addCard (std::move (c));
-    }
-    // Filter
-    {
-        const auto type = js::get (flt, "type").toString();
-        auto c = std::make_unique<Card> ("Filter", type != "off");
-        c->setSeg (seg ("flt.type", type, { { "off", "Off" }, { "lp", "Low" }, { "hp", "High" }, { "bp", "Band" } },
-                        "Low-pass keeps the lows (darker), high-pass keeps the highs (thinner), band keeps a slice in between (telephone)"));
-        c->add (slider ("flt.cut", type == "off"));
-        c->add (slider ("flt.res", type == "off"));
-        addCard (std::move (c));
-    }
-    // Loop
-    {
-        const bool loop = js::truthy (js::get (m, "loop"));
-        auto c = std::make_unique<Card> ("Loop", loop);
-        c->setSeg (seg ("loop", loop ? "1" : "0", { { "0", "Off" }, { "1", "On" } }, "Held notes keep playing the part between the loop markers"));
-        c->add (slider ("xf", ! loop));
-        c->add (std::make_unique<ButtonsRow> (std::vector<ButtonsRow::B> {
-            { "Loop the whole part", "Loop everything between the start and the end", [this] { act ("loopall"); }, false, loop } }));
-        c->add (note ([this]
-        {
-            const auto mm = js::get (channel(), "smp");
-            if (! js::truthy (js::get (mm, "loop")))
-                return juce::String ("Turn it on for pads, drones and sustained sounds.");
-            return "Loops " + fmtS ((num (mm, "lb", 1) - num (mm, "la", 0)) * dur0()) + ". Drag the orange handles at the top to move the loop; notes play for as long as you hold them.";
+            return fmtS (regSec()) + " becomes " + what + " (" + fmtS (b * 60 / bpm) + " at " + juce::String (bpm) + " BPM)";
         }, 48));
         addCard (std::move (c));
     }
-    // Chop
+    // 2 Volume
+    if (auto c = page (2, "Level"))
+    {
+        c->add (slider ("gain"));
+        c->add (std::make_unique<ButtonsRow> (Bs { toggle ("norm", js::truthy (js::get (m, "norm")), "Normalize", "Bring the part that plays up to full volume") }));
+        addCard (std::move (c));
+    }
+    if (auto c = page (2, "Notes"))
+    {
+        const bool envOn = js::truthy (js::get (env, "on"));
+        c->lit = envOn;
+        c->setSeg (seg ("env.on", envOn ? "1" : "0", { { "0", "One-shot" }, { "1", "Envelope" } },
+                        "One-shot plays the whole sample on every note. Envelope follows the note: attack, decay, sustain while held, release after."));
+        if (envOn)
+            for (auto k : { "env.a", "env.d", "env.s", "env.r" })
+                c->add (slider (k));
+        else
+            c->add (note ([] { return juce::String ("Every note plays the sample to its end, however short the note is. Best for drums. Envelope makes it stop when the note does, for melodies and pads."); }, 66));
+        addCard (std::move (c));
+    }
+    if (auto c = page (2, "Overlaps"))
+    {
+        c->add (std::make_unique<ButtonsRow> (Bs {
+            toggle ("cut", js::truthy (js::get (m, "cut")), "Cut itself", "A new note stops the one still playing on this channel (open hats, vocal chops, 808s)") }));
+        c->add (note ([] { return juce::String ("On: a new note stops the last one. Off: they ring over each other."); }));
+        addCard (std::move (c));
+    }
+    // 3 Filter
+    {
+        const auto type = js::get (flt, "type").toString();
+        const bool on = type != "off";
+        if (auto c = page (3, "Kind", on))
+        {
+            c->add (std::make_unique<ButtonsRow> (seg ("flt.type", type, { { "off", "Off" }, { "lp", "Darker" }, { "hp", "Thinner" }, { "bp", "Telephone" } },
+                                                       "Darker (low-pass) keeps the lows, Thinner (high-pass) keeps the highs, Telephone (band-pass) keeps a slice in between")));
+            c->add (note ([type]
+            {
+                return juce::String (type == "lp" ? "Low-pass: only what is below the cutoff is heard." : type == "hp" ? "High-pass: only what is above the cutoff is heard."
+                                     : type == "bp" ? "Band-pass: only what is around the cutoff is heard." : "Pick one to filter the sample.");
+            }));
+            addCard (std::move (c));
+        }
+        if (on)
+            if (auto c = page (3, "Where and how sharp"))
+            {
+                c->add (slider ("flt.cut"));
+                c->add (slider ("flt.res"));
+                addCard (std::move (c));
+            }
+    }
+    // 4 Loop
+    {
+        const bool loop = js::truthy (js::get (m, "loop")), chopped = js::truthy (js::get (sl, "on"));
+        if (auto c = page (4, "Loop", loop))
+        {
+            c->setSeg (seg ("loop", loop ? "1" : "0", { { "0", "Off" }, { "1", "On" } }, "Held notes keep playing the part between the loop markers"));
+            c->add (note ([this, chopped]
+            {
+                const auto mm = js::get (channel(), "smp");
+                if (! js::truthy (js::get (mm, "loop")))
+                    return juce::String ("Turn it on for pads, strings and drones: the note sounds for as long as you hold it. To repeat a drum loop, place it in a pattern instead.");
+                if (chopped)
+                    return juce::String ("Chop is on, and slices don't loop. Turn Chop off to hear the loop.");
+                return "Repeats " + fmtS ((num (mm, "lb", 1) - num (mm, "la", 0)) * dur0()) + " while a note is held. Drag the orange handles above the wave to choose the piece.";
+            }, 66));
+            if (loop)
+                c->add (std::make_unique<ButtonsRow> (Bs { { "Loop the whole part", "Loop everything between Start and End", [this] { act ("loopall"); } } }));
+            addCard (std::move (c));
+        }
+        if (loop)
+            if (auto c = page (4, "Smooth the join"))
+            {
+                c->add (slider ("xf"));
+                c->add (note ([this]
+                {
+                    const auto mm = js::get (channel(), "smp");
+                    if (num (js::get (mm, "fit"), "beats", 0) != 0 && num (mm, "la", 0) * dur0() < .001)
+                        return juce::String ("This loop starts at the very start of the sample and keeps the tempo, so there is nothing to blend. Move the left orange handle in a little.");
+                    return juce::String ("Hear a click or a bump each time it repeats? Turn this up a little.");
+                }, 52));
+                addCard (std::move (c));
+            }
+    }
+    // 5 Chop
     {
         const bool on = js::truthy (js::get (sl, "on"));
         const auto by = js::get (sl, "by").toString();
-        auto c = std::make_unique<Card> ("Chop", on);
-        c->setSeg (seg ("sl.on", on ? "1" : "0", { { "0", "Off" }, { "1", "On" } }, "Cut the sample into slices, each on its own note"));
-        c->add (std::make_unique<ButtonsRow> (seg ("sl.by", by, { { "equal", "Equal" }, { "beats", "Beats" }, { "trans", "Hits" } },
-                                                   "Equal parts, every beat at the tempo, or at each hit (drum loops)")));
-        if (by == "equal")
+        if (auto c = page (5, "1. Cut it", on))
         {
-            std::vector<std::pair<double, juce::String>> ns;
-            for (int n : { 2, 3, 4, 6, 8, 12, 16, 24, 32 })
-                ns.emplace_back (n, juce::String (n));
-            c->add (std::make_unique<ComboRow> ("Slices", "How many equal slices", ns, num (sl, "n", 8), [this] (double v)
+            c->setSeg (seg ("sl.on", on ? "1" : "0", { { "0", "Off" }, { "1", "On" } }, "Cut the sample into slices, each on its own note"));
+            if (on)
             {
-                commitThen ([v] (juce::var& mm, juce::var&)
+                c->add (std::make_unique<ButtonsRow> (seg ("sl.by", by, { { "equal", "Equal parts" }, { "beats", "Beats" }, { "trans", "Every hit" } },
+                                                           "Equal parts, every beat at the tempo, or at each hit (drum loops)")));
+                if (by == "equal")
                 {
-                    js::set (js::get (mm, "sl"), "n", v);
-                    js::set (js::get (mm, "sl"), "man", false);
-                }, true);
-            }));
+                    std::vector<std::pair<double, juce::String>> ns;
+                    for (int n : { 2, 3, 4, 6, 8, 12, 16, 24, 32 })
+                        ns.emplace_back (n, juce::String (n));
+                    c->add (std::make_unique<ComboRow> ("Slices", "How many equal slices", ns, num (sl, "n", 8), [this] (double v)
+                    {
+                        commitThen ([v] (juce::var& mm, juce::var&)
+                        {
+                            js::set (js::get (mm, "sl"), "n", v);
+                            js::set (js::get (mm, "sl"), "man", false);
+                        }, true);
+                    }));
+                }
+                else if (by == "beats")
+                    c->add (std::make_unique<ComboRow> ("Every", "How long each slice is", std::vector<std::pair<double, juce::String>> {
+                        { 1, "beat" }, { 2, juce::String (juce::CharPointer_UTF8 ("\xc2\xbd beat")) }, { 4, juce::String (juce::CharPointer_UTF8 ("\xc2\xbc beat")) },
+                        { 8, juce::String (juce::CharPointer_UTF8 ("\xe2\x85\x9b beat")) } }, num (sl, "div", 4), [this] (double v)
+                    {
+                        commitThen ([v] (juce::var& mm, juce::var&)
+                        {
+                            js::set (js::get (mm, "sl"), "div", v);
+                            js::set (js::get (mm, "sl"), "man", false);
+                        }, true);
+                    }));
+                else
+                    c->add (slider ("sl.sens"));
+                c->add (std::make_unique<ButtonsRow> (Bs { { "Cut again", "Cut again with these settings (cuts you moved yourself go)", [this] { act ("reslice"); } } }));
+            }
+            else
+                c->add (note ([] { return juce::String ("Turn it on: each slice gets its own key, from the root note up."); }));
+            addCard (std::move (c));
         }
-        else if (by == "beats")
-            c->add (std::make_unique<ComboRow> ("Every", "How long each slice is", std::vector<std::pair<double, juce::String>> {
-                { 1, "beat" }, { 2, juce::String (juce::CharPointer_UTF8 ("\xc2\xbd beat")) }, { 4, juce::String (juce::CharPointer_UTF8 ("\xc2\xbc beat")) },
-                { 8, juce::String (juce::CharPointer_UTF8 ("\xe2\x85\x9b beat")) } }, num (sl, "div", 4), [this] (double v)
-            {
-                commitThen ([v] (juce::var& mm, juce::var&)
-                {
-                    js::set (js::get (mm, "sl"), "div", v);
-                    js::set (js::get (mm, "sl"), "man", false);
-                }, true);
-            }));
-        else
-            c->add (slider ("sl.sens", ! on));
-        c->add (std::make_unique<ButtonsRow> (std::vector<ButtonsRow::B> {
-            { "Make a pattern", "Write the slices into this channel's notes in the current pattern, then open the piano roll to rearrange them", [this] { act ("slpat"); }, false, on },
-            { "Re-chop", "Chop again with these settings (your own slice edits go)", [this] { act ("reslice"); }, false, on },
-            { "Save slices", "Save every slice as its own sound, in a new folder in My sounds", [this] { act ("bakeslices"); }, false, on } }));
-        c->add (note ([this]
+        if (on)
         {
-            const auto mm = js::get (channel(), "smp");
-            const auto s2 = js::get (mm, "sl");
-            if (! js::truthy (js::get (s2, "on")))
-                return juce::String ("Turn it on to chop loops and vocals into pieces you can play from the piano roll.");
-            const int n = js::get (s2, "pts").size() + 1, root = static_cast<int> (num (mm, "root", 60));
-            return juce::String (n) + " slices on " + noteName (root) + " to " + noteName (root + n - 1)
-                 + ". Click a slice to hear it; drag a line to move it, double-click to add one, right-click one to remove it.";
-        }, 48));
-        addCard (std::move (c));
+            if (auto c = page (5, "2. Check the cuts"))
+            {
+                c->add (note ([this]
+                {
+                    const auto mm = js::get (channel(), "smp");
+                    const int n = js::get (js::get (mm, "sl"), "pts").size() + 1, root = static_cast<int> (num (mm, "root", 60));
+                    return juce::String (n) + " slices, on the keys " + noteName (root) + " to " + noteName (std::min (127, root + n - 1))
+                         + ". Click a slice in the wave to hear it. Drag a line to move it, double-click to add one, right-click one to remove it.";
+                }, 84));
+                addCard (std::move (c));
+            }
+            if (auto c = page (5, "3. Pitch slices", js::get (sl, "pitch").size() > 0))
+            {
+                c->add (note ([this]
+                {
+                    const auto mm = js::get (channel(), "smp");
+                    const int n = js::get (js::get (mm, "sl"), "pts").size() + 1;
+                    return "Slice " + juce::String (std::min (slice, n - 1) + 1) + " of " + juce::String (n) + ". Click another in the wave to pick it, or drag its number up or down.";
+                }, 38));
+                auto row = std::make_unique<SliderRow> (*this, "slicePitch", false, getCh,
+                                                        [this] (double v)
+                                                        {
+                                                            const int n = js::get (js::get (js::get (channel(), "smp"), "sl"), "pts").size() + 1;
+                                                            pitchSlice (std::min (slice, n - 1), v);
+                                                        },
+                                                        nullptr, spans);
+                row->own = [this]
+                {
+                    const auto mm = js::get (channel(), "smp");
+                    return sampler::slicePitch (mm, std::min (slice, js::get (js::get (mm, "sl"), "pts").size()));
+                };
+                row->update();
+                c->add (std::move (row));
+                c->add (std::make_unique<ButtonsRow> (Bs {
+                    toggle ("sl.keep", model::slicesKeepLength (sl), "Keep length", "On: a slice lasts as long at any pitch, so the loop stays in time. Off: higher is shorter and lower is longer, like a record."),
+                    { "Shuffle in key", "Give every slice a random pitch from the song's key (A minor pentatonic when no key is set). The first slice stays as it is.", [this] { act ("slshuffle"); } },
+                    { "Reset", "All slices back to their own pitch", [this] { act ("slreset"); }, false, js::get (sl, "pitch").size() > 0 } }));
+                addCard (std::move (c));
+            }
+            if (auto c = page (5, "4. Use them"))
+            {
+                c->add (std::make_unique<ButtonsRow> (Bs {
+                    { "Make a pattern", "Write the slices into this channel's notes in the current pattern, then open the piano roll to rearrange them", [this] { act ("slpat"); } } }));
+                c->add (note ([] { return juce::String ("Puts the slices in order in the piano roll. Move the notes to make something new."); }, 38));
+                c->add (std::make_unique<ButtonsRow> (Bs {
+                    { "Save slices", "Save every slice as its own sound, in a new folder in My sounds", [this] { act ("bakeslices"); } } }));
+                addCard (std::move (c));
+            }
+        }
     }
     for (auto& c : cardList)
         c->setEnabled (has);
@@ -1827,10 +2295,15 @@ void SamplerView::updateValues()
 {
     for (auto& c : cardList)
         c->update();
+    resized(); // (a hint may need another line now)
 }
 
 void SamplerView::refresh()
 {
+    // remember each channel as it was when it was opened here (again when it plays another sound)
+    if (const auto c0 = channel(); js::truthy (c0))
+        if (const auto o = opened.find (channelId()); o == opened.end() || js::get (o->second.smp, "sid").toString() != js::get (js::get (c0, "smp"), "sid").toString())
+            opened[channelId()] = { js::deepCopy (js::get (c0, "smp")), num (c0, "tune", 0) };
     // the header
     channelBox.clear (juce::dontSendNotification);
     const auto id = channelId();
@@ -1857,6 +2330,9 @@ void SamplerView::refresh()
     for (auto* b : { &prevButton, &nextButton, &playButton, &zoomIn, &zoomOut, &zoomPart, &zoomAll })
         b->setEnabled (s != nullptr);
     loadButton.setEnabled (js::truthy (ch));
+    saveNewButton.setEnabled (s != nullptr);
+    resetButton.setEnabled (isEdited());
+    tabs.setDots (tabsInUse());
     saveButton.setVisible (sid.isNotEmpty() && s != nullptr && it == nullptr);
     // the empty states
     for (auto* b : { &emptyA, &emptyB, &emptyC })
@@ -1912,17 +2388,52 @@ void SamplerView::showChannel (const juce::String& id)
 void SamplerView::timerCallback()
 {
     if (! isShowing())
+    {
+        wasShowing = dirty = false;
         return;
+    }
+    if (! wasShowing)
+    {
+        // opened (again): Reset and Save go back to how each channel is now
+        wasShowing = true;
+        opened.clear();
+        refresh();
+    }
+    if (dirty)
+    {
+        // hear a change: at once while the sample plays (as often as it can be rendered), else when the
+        // mouse lets go
+        const bool held = juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown();
+        const bool playing = lastNote && keyAt < 0 && isNotePlaying && isNotePlaying();
+        const auto now = playing && held ? infoOf (last.pitch, .3, last.o) : std::nullopt;
+        const bool samePart = now && std::abs (now->a / now->D - lastNote->a / lastNote->D) < 1e-6 && std::abs (now->b / now->D - lastNote->b / lastNote->D) < 1e-6;
+        if (! held || (samePart && juce::Time::getMillisecondCounterHiRes() - renderedAt > std::max (100.0, renderMs * 5)))
+        {
+            dirty = false;
+            hearChange();
+        }
+    }
     // the playhead of the note you hear (sampler.js ph)
     double ph = -1;
-    if (lastNote && isNotePlaying && isNotePlaying() && playedSeconds)
-        ph = lastNote->positionAt (playedSeconds() - lastNote->t);
+    bool clip = false;
+    if (keyAt >= 0 && lastNote)
+    {
+        const double t = juce::Time::getMillisecondCounterHiRes();
+        ph = keyEnd >= 0 && t > keyEnd ? -1 : lastNote->positionAt ((t - keyAt) / 1000);
+        if (ph < 0)
+            keyAt = -1;
+    }
+    else if (lastNote && isNotePlaying && isNotePlaying() && playedSeconds)
+    {
+        ph = lastNote->positionAt (elapsed() - lastNote->t);
+        clip = ph >= 0;
+    }
     if (ph != wave->playhead)
     {
         wave->playhead = ph;
         wave->repaint();
     }
-    playButton.setButtonText (ph >= 0 ? "Stop" : "Play");
+    playButton.setButtonText (clip ? "Stop" : "Play");
 }
 
 bool SamplerView::handleKey (const juce::KeyPress& key, juce::juce_wchar letter)
@@ -1956,7 +2467,28 @@ void SamplerView::paint (juce::Graphics& g)
 {
     g.fillAll (colours::bg1);
     g.setColour (juce::Colour (0xff1b1f26));
-    g.fillRect (0, 0, getWidth(), 44);
+    g.fillRect (0, 0, getWidth(), wave->getY());
+    g.fillRect (0, footArea.getY(), getWidth(), getHeight() - footArea.getY());
+    g.setColour (colours::line.withAlpha (.7f));
+    g.fillRect (0, footArea.getY(), getWidth(), 1);
+    // what this tab is for, and what happens to the file
+    static const char* about[] = { "Choose which part of the sample plays: drag Start and End on the wave, or drag across it.",
+                                   "Say which note the sample is, tune it, or make a loop fit the song's tempo.",
+                                   "How loud it is, and what a note does when you hold it and let it go.",
+                                   "Take away the highs for a darker sound, or the lows for a thinner one.",
+                                   "Keep a held note sounding by repeating a piece of the sample.",
+                                   "Cut a loop or a vocal into slices, each on its own key, and rearrange them." };
+    g.setColour (colours::ink.withAlpha (.85f));
+    g.setFont (font (Face::interRegular, 13));
+    g.drawFittedText (about[tab], aboutArea, juce::Justification::centredLeft, 2, 1.0f);
+    if (sample() != nullptr)
+    {
+        g.setColour (isEdited() ? colours::ink : colours::dim);
+        g.setFont (font (Face::interRegular, 12));
+        g.drawFittedText (isEdited() ? "Edited on this channel. The original file is not changed." : "What you change here is heard on this channel. The original file is never changed.",
+                          footArea.withTrimmedLeft (12).withTrimmedRight (getWidth() - resetButton.getX() + 10), juce::Justification::centredLeft, 2, 1.0f);
+    }
+    g.setColour (juce::Colour (0xff1b1f26));
     g.fillRect (overview->getBounds().getUnion (zoomAll.getBounds()).withX (0).withWidth (getWidth()).expanded (0, 4));
     if (emptyTitle.isNotEmpty())
     {
@@ -1973,27 +2505,60 @@ void SamplerView::paint (juce::Graphics& g)
 void SamplerView::resized()
 {
     auto r = getLocalBounds();
-    auto top = r.removeFromTop (44).reduced (8, 8);
-    channelBox.setBounds (top.removeFromLeft (150));
-    top.removeFromLeft (6);
-    newButton.setBounds (top.removeFromLeft (84));
-    top.removeFromLeft (10);
-    prevButton.setBounds (top.removeFromLeft (26));
-    nameButton.setBounds (top.removeFromLeft (180));
-    nextButton.setBounds (top.removeFromLeft (26));
-    top.removeFromLeft (10);
-    loadButton.setBounds (top.removeFromLeft (90));
-    top.removeFromLeft (6);
-    if (saveButton.isVisible())
+    const auto wide = [] (const juce::TextButton& b) { return juce::GlyphArrangement::getStringWidthInt (font (Face::interMedium, 13), b.getButtonText()) + 26; };
+    // the header: one row, or two when the window is narrow
+    const int keep = saveButton.isVisible() ? wide (saveButton) + 6 : 0, load = wide (loadButton), plus = wide (newButton), hearW = wide (hearButton);
+    const int fixed = 16 + 6 + plus + 14 + 26 + 26 + 10 + load + keep + 10 + hearW + 6 + 74;
+    const bool two = getWidth() < fixed + 130 + 150;
+    auto top = r.removeFromTop (two ? 80 : 44).reduced (8, 8);
+    auto first = two ? top.removeFromTop (28) : top;
+    playButton.setBounds (first.removeFromRight (74));
+    first.removeFromRight (6);
+    hearButton.setBounds (first.removeFromRight (hearW));
+    first.removeFromRight (10);
+    if (two)
     {
-        saveButton.setBounds (top.removeFromLeft (130));
-        top.removeFromLeft (6);
+        newButton.setBounds (first.removeFromRight (plus));
+        first.removeFromRight (6);
+        channelBox.setBounds (first.removeFromLeft (std::min (260, first.getWidth())));
+        newButton.setTopLeftPosition (channelBox.getRight() + 6, newButton.getY());
+        top.removeFromTop (8);
     }
-    playButton.setBounds (top.removeFromRight (70));
+    else
+    {
+        channelBox.setBounds (first.removeFromLeft (std::clamp ((getWidth() - fixed) * 45 / 100, 130, 220)));
+        first.removeFromLeft (6);
+        newButton.setBounds (first.removeFromLeft (plus));
+        first.removeFromLeft (14);
+        top = first;
+    }
+    if (keep > 0)
+    {
+        saveButton.setBounds (top.removeFromRight (keep - 6));
+        top.removeFromRight (6);
+    }
+    loadButton.setBounds (top.removeFromRight (load));
+    top.removeFromRight (10);
+    top = top.withWidth (std::min (top.getWidth(), 312));
+    prevButton.setBounds (top.removeFromLeft (26));
+    nextButton.setBounds (top.removeFromRight (26));
+    nameButton.setBounds (top);
+    loadButton.setTopLeftPosition (nextButton.getRight() + 10, loadButton.getY());
+    saveButton.setTopLeftPosition (loadButton.getRight() + 6, saveButton.getY());
 
-    // the cards take what is left after the wave's share
-    const int cardsH = std::clamp (r.getHeight() - 290, 140, 330);
-    auto cardsArea = r.removeFromBottom (cardsH);
+    // the bottom: saving
+    footArea = r.removeFromBottom (46);
+    auto foot = footArea.reduced (8, 9);
+    saveNewButton.setBounds (foot.removeFromRight (wide (saveNewButton) + 8));
+    foot.removeFromRight (6);
+    resetButton.setBounds (foot.removeFromRight (wide (resetButton)));
+
+    // the tabs and their page; the wave gets the rest
+    const bool narrow = getWidth() < 640;
+    const int below = 40 + (narrow ? 40 : 26) + 52 + 36;
+    auto cardsArea = r.removeFromBottom (std::clamp (r.getHeight() - below - 108, 110, getWidth() < 740 ? 290 : 216));
+    aboutArea = r.removeFromBottom (narrow ? 40 : 26).reduced (12, 0);
+    tabs.setBounds (r.removeFromBottom (40).reduced (8, 0).withTrimmedTop (8).withWidth (std::min (640, getWidth() - 16)));
     auto keysArea = r.removeFromBottom (52).reduced (8, 0).withTrimmedTop (6);
     auto ovArea = r.removeFromBottom (36).reduced (8, 5);
     wave->setBounds (r);
@@ -2018,9 +2583,9 @@ void SamplerView::resized()
         }
 
     cardsView.setBounds (cardsArea);
-    // cards in columns at least 250 px wide (.smctl grid)
-    const int W = cardsArea.getWidth() - 10, cols = std::max (1, W / 258), cw = (W - 8 - (cols - 1) * 8) / cols;
-    std::vector<int> colY (static_cast<size_t> (cols), 8);
+    // cards in columns at least 236 px wide (.smctl grid)
+    const int W = cardsArea.getWidth() - 10, cols = std::max (1, std::min (W / 244, static_cast<int> (cardList.size()))), cw = std::min (380, (W - 8 - (cols - 1) * 8) / cols);
+    std::vector<int> colY (static_cast<size_t> (cols), 4);
     for (size_t i = 0; i < cardList.size(); ++i)
     {
         // the shortest column next, so the cards pack

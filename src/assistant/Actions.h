@@ -21,6 +21,8 @@ struct Hooks
     std::function<void (const juce::String& window)> openWindow; // rack roll list mix voc sc smp
     std::function<void()> showBrowser, openExport, play, stop, modeChanged;
     std::function<void (bool)> setMetronome;
+    std::function<void (const juce::String& genre)> lesson; // the tutorial (Lesson.h): a genre, "", "continue" or "stop"
+    std::function<void (bool redo)> undo; // the app's Undo or Redo, after the reply's other changes
     std::function<void (bool fresh)> runAutopilot;
     std::function<std::pair<bool, juce::String>()> followSong;                            // B.ascSongDepth
     std::function<void (const juce::String& channelId, const juce::String& soundId)> bounceInto; // a built-in sound sampled onto a channel

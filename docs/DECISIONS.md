@@ -80,3 +80,16 @@ self-tests and pictures, and written down in this file.
   away (keys, plucks, bells, 808s), as those would fall silent. Plug-ins keep their own glide. The web app ignores it.
 - Everything on the internet stays opt-in: the check for updates runs when it is pressed, and at start only with the
   setting on (off by default). Report a problem only copies text.
+
+## Sampler, tutorial and layering (2026-12-23, 0.1.6)
+
+- The sampler stays non-destructive. Save to new channel renders what is heard to a new file on a new channel; the
+  edited channel goes on with its own settings.
+- Pitch slice (native only) is a pitch per slice, as in FL Studio's slicer, stored as `sl.pitch` and `sl.keep`. Both
+  are written only when used, so other projects are still exactly what the web app writes; the web app ignores them.
+- The tutorial (assistant/Lesson, ui/LessonPanel) checks the project, not the clicks: any sound or rhythm ticks a
+  line off. It points at the button of a closed window instead of opening it, so people learn where things are.
+- Automatic sidechain switches in the mixer and the assistant wrote to the project's root instead of `asc`
+  (`ascEnsure` returned the wrong object, in every release so far). It now returns `asc`.
+- A narrow Sidechain window shows either the curve or the side panel; a small main window moves the window buttons to
+  the toolbar's second row.

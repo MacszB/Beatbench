@@ -11,6 +11,7 @@
 #include "ui/AssistantDock.h"
 #include "ui/AssistantSettings.h"
 #include "ui/Guide.h"
+#include "ui/LessonPanel.h"
 #include "midi/MidiLearn.h"
 #include "ui/PlaylistWindow.h"
 #include "model/ProjectState.h"
@@ -177,6 +178,8 @@ private:
     model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
     ui::AssistantDock assistant { state }; // after state: it keeps a reference to it
     ui::TourOverlay tour;
+    ui::LessonPanel lessonPanel { state }; // the tutorial's card
+    void lesson (const juce::String& genre); // a genre, "" to pick one, "continue" or "stop"
     void wireAssistant();
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };
@@ -228,6 +231,8 @@ private:
     void checkForUpdates (bool asked);
     juce::String playingTake;                    // the take its play button started
     const AudioEngine::Clip* playingTakeClip = nullptr;
+    const AudioEngine::Clip* previewClip = nullptr; // the browser's sound that plays (never read, only compared)
+    void stopPreview();
     ui::ViewportPan viewportPan; // middle-drag pans any scrolling panel
     vocals::FeedbackWatch feedbackWatch; // a howl while recording (the mic hearing the speakers)
     bool feedbackSaid = false;

@@ -27,5 +27,32 @@ juce::String sampleColour (const juce::String& name);
 void setSample (juce::var& channel, const juce::String& sid, const juce::String& name, bool keep, std::optional<int> root = {}, bool colour = true,
                 double bpm = 120, SampleStore& store = SampleStore::shared());
 // B.smpSlicePattern: the slices into the current pattern's notes for this channel; returns how many
+// a slice's own pitch in semitones (0: as it is)
+double slicePitch (const juce::var& smp, int slice);
+void setSlicePitch (juce::var& smp, int slice, double semitones);
 int slicePattern (juce::var& project, const juce::var& channel, SampleStore& store = SampleStore::shared());
+
+// A sampler channel's edit as audio (native): the part that plays (or one slice of it) with its fades,
+// direction, level, tuning, fit to the tempo and filter, exactly as long as it is. Waits for a stretch
+// that is still being made. Empty: there is nothing to play.
+struct EditAudio
+{
+    std::vector<std::vector<float>> channels;
+    double sampleRate = 44100;
+    double a = 0, b = 1, la = 0, lb = 1, rate = 1; // the part and the loop in the buffer it came from (seconds)
+    float peak = 0;
+};
+EditAudio renderEdit (const juce::var& channel, double bpm, std::optional<int> slice = {}, SampleStore& store = SampleStore::shared());
+
+// "Save to a new channel": the edit kept as a sound of its own, and the settings with which a channel
+// playing it sounds the same (the envelope, loop, slices and "cut itself" stay settings; everything that
+// is in the new sound now is back at its default, the channel's tune too).
+struct SavedEdit
+{
+    juce::String sid;
+    juce::var smp;
+    double seconds = 0;
+    int channels = 1;
+};
+std::optional<SavedEdit> saveEdit (const juce::var& channel, double bpm, const juce::String& name, SampleStore& store = SampleStore::shared());
 } // namespace bb::sampler

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model/ProjectState.h"
+#include "ui/Guide.h"
 #include "ui/Widgets.h"
 
 #include <functional>
@@ -12,7 +13,7 @@
 // master's width and clipper. Every change is undoable (a drag is one step).
 namespace bb::ui
 {
-class MixerView final : public juce::Component, private juce::Timer
+class MixerView final : public juce::Component, public SpotSource, private juce::Timer
 {
 public:
     explicit MixerView (model::ProjectState& state);
@@ -30,6 +31,7 @@ public:
     void select (const juce::String& stripId) { selected = stripId; refresh(); } // a channel's strip (or "master")
     void refresh();
 
+    std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override;
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;

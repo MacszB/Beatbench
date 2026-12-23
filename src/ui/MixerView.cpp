@@ -108,7 +108,7 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
     {
         // sidechain.js ascSetChan: in or out of the automatic sidechain (it becomes the user's choice)
         state.commit();
-        auto& a = model::ascEnsure (state.project());
+        auto a = model::ascEnsure (state.project());
         const auto ch = model::chan (state.project(), selected);
         const bool in = model::ascIn (a, ch);
         model::ascOwn (a, "chan", selected);
@@ -135,7 +135,8 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
 void MixerView::setAsc (const std::function<void (juce::var& a)>& f)
 {
     state.commit();
-    f (model::ascEnsure (state.project()));
+    auto a = model::ascEnsure (state.project());
+    f (a);
     state.changed();
     if (onToast)
         onToast (js::truthy (js::get (model::ascOf (state.project()), "on")) ? "Automatic sidechain on" + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + model::ascSummary (state.project())
@@ -372,6 +373,40 @@ void MixerView::rebuildFx()
             ascPreset.setText ("Custom", juce::dontSendNotification);
         ascDepth->setValue (js::toNumber (a, "amt"), juce::dontSendNotification);
     }
+}
+
+std::vector<juce::Rectangle<int>> MixerView::spotsFor (const juce::String& id, bool reveal)
+{
+    // a strip that isn't selected yet is what to click first
+    const auto strip = [this] (const juce::String& s) -> std::vector<juce::Rectangle<int>>
+    {
+        for (size_t i = 0; i < strips.size(); ++i)
+            if (strips[i].id == s)
+                return { stripBounds (static_cast<int> (i)) };
+        return {};
+    };
+    std::vector<juce::Rectangle<int>> out;
+    if (id.startsWith ("mix-low:"))
+    {
+        const auto ch = id.fromFirstOccurrenceOf (":", false, false);
+        if (selected != ch)
+            out = strip (ch);
+        else
+            for (auto& f : fx)
+                if (f.key == "eq0")
+                    out = { f.knob->getBounds().expanded (12, 2).withTrimmedBottom (-16) };
+    }
+    else if (id == "mix-clip" || id == "mix-clipper")
+        out = selected != "master" ? strip ("master") : std::vector<juce::Rectangle<int>> { clipMode.getBounds() };
+    else if (id == "mix-fx")
+        out = { juce::Rectangle<int> (eqBox.getX(), eqBox.getY(), sideArea.getX() - eqBox.getX() - 10, eqBox.getHeight() + 40) };
+    else if (id == "mix-sidechain" || id == "mix-autosc")
+        out = { sideArea };
+    if (reveal && ! out.empty())
+        if (auto* v = findParentComponentOfClass<juce::Viewport>())
+            if (! v->getViewArea().contains (out.front()))
+                v->setViewPosition (std::max (0, out.front().getRight() + 20 - v->getViewWidth()), std::max (0, out.front().getBottom() + 20 - v->getViewHeight()));
+    return out;
 }
 
 juce::Rectangle<int> MixerView::ledBounds (int i, bool solo) const

@@ -53,7 +53,7 @@ TEST_CASE ("Lookup: channels, patterns and sounds by name", "[assistant]")
 TEST_CASE ("Sidechain model: presets, apply, fit and summary", "[assistant]")
 {
     auto S = model::demo();
-    auto& a = model::ascEnsure (S);
+    auto a = model::ascEnsure (S);
     CHECK (model::ascPresets().size() == 15);
     model::ascApply (a, model::ascPresets()[11]); // Half-time: its own rhythm
     CHECK (js::get (a, "preset").toString() == "Half-time");

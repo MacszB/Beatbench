@@ -32,6 +32,7 @@ public:
     void setProject (const juce::var& project); // after every edit: params follow at once, notes from the next step
     void play();
     void stop();
+    void hold(); // while playing: wait, silent, until seek (the playhead is being dragged)
     void seek (double songStep); // while playing: carry on from this step (audio.js seek; the roll's playhead drag)
     bool isPlaying() const noexcept { return playing.load(); }
     // The song step being heard now (fractional), for the position display and playheads.
@@ -109,6 +110,7 @@ private:
     juce::var project, pendingProject;
     bool projectChanged = false, startRequested = false, stopRequested = false;
     double seekRequested = -1;
+    bool holdRequested = false;
 
     // render thread state
     std::unique_ptr<Mixer> mixer;

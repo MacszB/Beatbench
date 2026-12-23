@@ -16,6 +16,9 @@
 // reply that changed the project gets its own Undo button.
 namespace bb::ui
 {
+// **bold**, `code`, lists and paragraphs, as the assistant writes them
+juce::AttributedString markdown (const juce::String& text, juce::Colour ink, float size = 14);
+
 class AssistantDock final : public juce::Component, private juce::Timer
 {
 public:
@@ -36,6 +39,7 @@ public:
 
     void send (const juce::String& text);
     bool isBusy() const { return busy; }
+    void setTopSpace (int px); // room for the tutorial's card over the messages
     void refreshMode(); // after the provider or a setting changed
     juce::String lastReply() const; // for the self-test
 
@@ -50,6 +54,7 @@ private:
     void finish (Bubble& b, const juce::String& say, const juce::Array<juce::var>& acts, const juce::String& note, const juce::Array<juce::var>& sources);
     void local (Bubble& b, const juce::String& text, const juce::String& note);
     void layoutMessages();
+    int topSpace = 0;
     void stop();
     void clear();
     void greet();

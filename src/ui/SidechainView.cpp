@@ -1,5 +1,6 @@
 #include "ui/SidechainView.h"
 
+#include "ui/Guide.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "model/Sidechain.h"
@@ -270,6 +271,7 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
     addAndMakeVisible (*curve);
     previewBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Preview"));
     startTimerHz (30);
+    guide (onBtn, "sc-on");
     onBtn.onClick = [this] { change ([] (juce::var& a) { js::set (a, "on", true); }); };
     offBtn.onClick = [this] { change ([] (juce::var& a) { js::set (a, "on", false); }); };
     onBtn.setTooltip ("Switch the automatic sidechain on: everything melodic ducks under the kick");
@@ -404,6 +406,11 @@ SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : sta
         b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
     for (auto* c : std::initializer_list<juce::Component*> { &onBtn, &offBtn, &preset, &savePreset, &delPreset, &bypass, &previewBtn, &flip, &snapBtn, &lenBox, &fit, &velBtn, depth.get(), timing.get() })
         addAndMakeVisible (c);
+    addChildComponent (moreBtn);
+    moreBtn.setClickingTogglesState (true);
+    moreBtn.setTooltip ("Autopilot, trigger, channels and the rest; press again for the curve");
+    moreBtn.setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
+    moreBtn.onClick = [this] { resized(); repaint(); };
     sideView.setViewedComponent (&side, false);
     sideView.setScrollBarsShown (true, false);
     addAndMakeVisible (sideView);
@@ -855,13 +862,15 @@ void SidechainView::rebuildSide()
 void SidechainView::paint (juce::Graphics& g)
 {
     g.fillAll (colours::bg1);
-    if (! sideView.getBounds().isEmpty())
+    if (sideView.isVisible() && ! sideView.getBounds().isEmpty())
         drawCard (g, sideView.getBounds().expanded (8, 6)); // the side panel on a card, as in Settings
     g.setColour (colours::dim);
     g.setFont (font (Face::interRegular, 12));
     const auto a = asc();
-    g.drawText (js::truthy (js::get (a, "on")) ? summary() : juce::String ("Off: switch it on to hear it in the song"), 12, 44, getWidth() - 360, 18,
+    g.drawText (js::truthy (js::get (a, "on")) ? summary() : juce::String ("Off: switch it on to hear it in the song"), 12, narrow ? 78 : 44, getWidth() - (narrow ? 24 : 360), 18,
                 juce::Justification::centredLeft, true);
+    if (! depth->isVisible())
+        return;
     g.drawText ("Depth", depth->getX() - 6, depth->getBottom(), depth->getWidth() + 12, 14, juce::Justification::centred, false);
     g.drawText (dB (js::toNumber (a, "amt")), depth->getRight() + 4, depth->getY() + 8, 70, 16, juce::Justification::centredLeft, false);
     g.drawText ("Timing", timing->getX() - 6, timing->getBottom(), timing->getWidth() + 12, 14, juce::Justification::centred, false);
@@ -869,8 +878,75 @@ void SidechainView::paint (juce::Graphics& g)
     g.drawText (juce::String (juce::roundToInt (ms)) + " ms", lenBox.getRight() + 6, lenBox.getY(), 60, lenBox.getHeight(), juce::Justification::centredLeft, false);
 }
 
+// a narrow window has no room for the curve and the side panel together: More settings switches between them
+void SidechainView::resizedNarrow()
+{
+    auto r = getLocalBounds().reduced (10, 8);
+    auto top = r.removeFromTop (28);
+    offBtn.setBounds (top.removeFromLeft (46));
+    onBtn.setBounds (top.removeFromLeft (46));
+    top.removeFromLeft (10);
+    if (delPreset.isVisible())
+    {
+        delPreset.setBounds (top.removeFromRight (64));
+        top.removeFromRight (4);
+    }
+    savePreset.setBounds (top.removeFromRight (70));
+    top.removeFromRight (6);
+    preset.setBounds (top.removeFromLeft (200));
+    r.removeFromTop (6);
+    auto second = r.removeFromTop (28);
+    previewBtn.setBounds (second.removeFromLeft (90));
+    second.removeFromLeft (6);
+    bypass.setBounds (second.removeFromLeft (120));
+    moreBtn.setBounds (second.removeFromRight (120));
+    r.removeFromTop (28); // the summary line
+    if (sideView.isVisible())
+    {
+        sideView.setBounds (r.reduced (8, 6));
+        return;
+    }
+    // the rest flows onto as many rows as it needs
+    const auto flow = [] (juce::Rectangle<int> area, int rowH, const std::vector<std::pair<juce::Component*, juce::Rectangle<int>>>& items, bool place)
+    {
+        int x = 0, y = 0;
+        for (auto& [c, size] : items) // (size: the control's width and height, x: room for its label after it)
+        {
+            if (x > 0 && x + size.getWidth() + size.getX() > area.getWidth())
+            {
+                x = 0;
+                y += rowH;
+            }
+            if (place)
+                c->setBounds (area.getX() + x, area.getY() + y, size.getWidth(), size.getHeight());
+            x += size.getWidth() + size.getX() + 6;
+        }
+        return y + rowH;
+    };
+    std::vector<std::pair<juce::Component*, juce::Rectangle<int>>> shapeItems, controls;
+    for (auto* b : shapeBtns)
+        shapeItems.push_back ({ b, { 0, 0, std::max (48, juce::GlyphArrangement::getStringWidthInt (font (Face::interMedium, 14), b->getButtonText()) + 20), 28 } });
+    shapeItems.push_back ({ &flip, { 0, 0, 70, 28 } });
+    shapeItems.push_back ({ &snapBtn, { 0, 0, 56, 28 } });
+    controls = { { depth.get(), { 78, 0, 44, 40 } }, { timing.get(), { 14, 0, 44, 40 } }, { &lenBox, { 62, 0, 120, 28 } }, { &fit, { 0, 0, 90, 28 } }, { &velBtn, { 0, 0, 120, 28 } } };
+    flow (r.removeFromTop (flow (r, 32, shapeItems, false)), 32, shapeItems, true);
+    auto bottom = r.removeFromBottom (flow (r, 58, controls, false) + 4);
+    flow (bottom.withTrimmedTop (6).translated (4, 0), 58, controls, true);
+    curve->setBounds (r);
+}
+
 void SidechainView::resized()
 {
+    narrow = getWidth() < 900;
+    const bool more = narrow && moreBtn.getToggleState();
+    moreBtn.setVisible (narrow);
+    sideView.setVisible (! narrow || more);
+    for (auto* c : std::initializer_list<juce::Component*> { curve.get(), &flip, &snapBtn, &lenBox, &fit, &velBtn, depth.get(), timing.get() })
+        c->setVisible (! more);
+    for (auto* b : shapeBtns)
+        b->setVisible (! more);
+    if (narrow)
+        return resizedNarrow();
     auto r = getLocalBounds().reduced (10, 8);
     auto top = r.removeFromTop (28);
     offBtn.setBounds (top.removeFromLeft (46));

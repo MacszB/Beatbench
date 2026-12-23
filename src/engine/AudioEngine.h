@@ -40,6 +40,7 @@ public:
         std::vector<float> left, right;
         // a clip still being rendered: samples before `ready` may be played; playback waits there
         std::atomic<size_t> ready { std::numeric_limits<size_t>::max() };
+        bool joins = false; // it carries on from the clip playing now (a changed setting): it fades in as that one fades out
     };
     void playClip (std::shared_ptr<const Clip> clip);
     void stopClip() { playClip (nullptr); }
@@ -122,6 +123,9 @@ private:
     void addMonitor (float* const* out, int numOut, const float* mono, int n) noexcept;
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
+    const Clip* tail = nullptr;                      // audio thread only: the clip before it, fading out
+    size_t tailPos = 0;
+    int tailLeft = 0;
     std::atomic<bool> clipPlaying { false };
     std::atomic<bool> recording { false }, monitor { false }, externalInput { false }, externalSameRate { false };
     juce::AbstractFifo monFifo { 8192 };

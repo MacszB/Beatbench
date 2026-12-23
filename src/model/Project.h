@@ -37,6 +37,7 @@ juce::var mkVocal (const juce::String& name = "Vocals");
 // B.SMP0 / B.smpFill / B.mkSampler: sampler channel settings, clamped.
 juce::var smp0();
 juce::var smpFill (const juce::var& v = juce::var::undefined());
+bool slicesKeepLength (const juce::var& sl); // native: a pitched slice lasts as long as before (the default)
 juce::var mkSampler (const juce::var& sid = {}, const juce::String& name = "Sampler", const juce::var& overrides = {});
 // An audio track (native): records an input of the audio interface (a guitar, keys, a line) as takes in
 // the playlist, raw; input "1", "2" or "stereo"; arm: Record records it and you hear the input through
@@ -73,6 +74,10 @@ juce::var findById (const juce::var& list, const juce::var& id); // list.find(x 
 juce::var pat (const juce::var& S, const juce::var& id);         // B.pat
 juce::var curPat (const juce::var& S);                           // B.curPat
 juce::var chan (const juce::var& S, const juce::var& id);        // B.chan
+// native: a second channel that plays the same steps and notes with another sound, quieter; its notes `semitones`
+// higher or lower. The new channel is selected. Void: no such channel or sound, or it can't be layered.
+juce::var layerChannel (juce::var& S, const juce::var& ch, const juce::String& sound, int semitones = 0, const SoundCatalog& sounds = SoundCatalog::builtIn());
+juce::String layerFor (const juce::String& sound); // a sound that usually goes well on top of it
 juce::var take (const juce::var& S, const juce::var& id);        // B.take
 double stepSec (const juce::var& S);                             // 60 / bpm / 4
 bool clipOk (const juce::var& S, const juce::var& clip);

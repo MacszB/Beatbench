@@ -3,6 +3,7 @@
 #include <set>
 
 #include "model/ProjectState.h"
+#include "ui/Guide.h"
 #include "ui/Widgets.h"
 
 #include <functional>
@@ -14,7 +15,7 @@
 // scrolling over a lit step changes its velocity). Every edit is one undo step.
 namespace bb::ui
 {
-class ChannelRack final : public juce::Component, public juce::DragAndDropTarget
+class ChannelRack final : public juce::Component, public juce::DragAndDropTarget, public SpotSource
 {
 public:
     explicit ChannelRack (model::ProjectState& state);
@@ -75,6 +76,7 @@ public:
     bool handleKey (const juce::KeyPress& key);
     juce::Point<int> stepCentreForTest (int row, int step) const { return stepBounds (row, step).getCentre(); }
     juce::Point<int> nameCentreForTest (int row) const { return nameBounds (row).getCentre(); }
+    std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override; // tours and the tutorial
     void newPatternFromOutside() { newPattern(); }  // the playlist's pattern menu
     void renamePatternFromOutside() { renamePat.triggerClick(); }
     // shell.js B.patMenu / B.deletePattern: a pattern's menu (rename, open in the rack, clone, delete), from the

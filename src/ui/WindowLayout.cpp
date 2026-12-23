@@ -28,7 +28,7 @@ std::pair<double, double> WindowLayout::minSize (const juce::String& id)
 {
     static const std::map<juce::String, std::pair<double, double>> m { { "rack", { 380, 190 } }, { "roll", { 420, 260 } }, { "list", { 420, 220 } },
                                                                        { "mix", { 420, 260 } },  { "voc", { 520, 360 } },  { "sc", { 480, 380 } },
-                                                                       { "smp", { 520, 420 } } };
+                                                                       { "smp", { 760, 600 } } };
     const auto it = m.find (id);
     return it == m.end() ? std::pair<double, double> { 300, 170 } : it->second;
 }
@@ -52,7 +52,7 @@ void WindowLayout::resetToDefaults (int numChannels)
     wins["mix"] = with (box (1000, 470, std::round (W * .05), H - 482), false, 2);
     wins["voc"] = with (box (1060, 720, std::round (W * .06), std::round (H * .05)), false, 2);
     wins["sc"] = with (box (940, 560, std::round (W * .08), std::round (H * .07)), false, 2);
-    wins["smp"] = with (box (1000, 660, std::round (W * .07), std::round (H * .05)), false, 2);
+    wins["smp"] = with (box (1000, 710, std::round (W * .07), std::round (H * .04)), false, 2);
     haveLayout = true;
     restack ({});
     pickFront();

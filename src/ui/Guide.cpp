@@ -17,6 +17,37 @@ juce::Component* findGuide (juce::Component& root, const juce::String& id)
     return nullptr;
 }
 
+static Spot exactSpot (juce::Component& c, const juce::String& id, bool reveal)
+{
+    if (! c.isShowing())
+        return {};
+    if (auto* s = dynamic_cast<SpotSource*> (&c))
+        if (auto a = s->spotsFor (id, reveal); ! a.empty())
+            return { &c, std::move (a) };
+    for (auto* k : c.getChildren())
+        if (auto f = exactSpot (*k, id, reveal); f.in != nullptr)
+            return f;
+    return {};
+}
+
+Spot findSpot (juce::Component& root, const juce::String& id, bool reveal)
+{
+    if (auto f = exactSpot (root, id, reveal); f.in != nullptr)
+        return f;
+    if (auto* c = findGuide (root, id))
+        return { c, { c->getLocalBounds() } };
+    return {};
+}
+
+juce::Rectangle<int> visiblePart (juce::Component& in, juce::Rectangle<int> area, juce::Component& overlay)
+{
+    auto r = overlay.getLocalArea (&in, area.getIntersection (in.getLocalBounds()));
+    for (auto* p = in.getParentComponent(); p != nullptr && p != overlay.getParentComponent(); p = p->getParentComponent())
+        if (dynamic_cast<juce::Viewport*> (p) != nullptr)
+            r = r.getIntersection (overlay.getLocalArea (p, p->getLocalBounds()));
+    return r.getIntersection (overlay.getLocalBounds());
+}
+
 juce::String windowOfGuide (const juce::String& t)
 {
     for (auto w : { "rack", "roll", "list", "mix", "voc", "sc", "smp" })
@@ -108,9 +139,7 @@ void TourOverlay::showStep()
     const auto t = js::get (st, "target").toString();
     if (prepare)
         prepare (t);
-    target = root ? findGuide (root(), t) : nullptr;
-    if (target == nullptr && fallback)
-        target = fallback (t);
+    find (t, true);
     bubble.text = js::get (st, "text").toString();
     bubble.count = steps.size() > 1 ? juce::String (index + 1) + " of " + juce::String (steps.size()) : juce::String();
     bubble.next.setButtonText (index == steps.size() - 1 ? "Done" : "Next");
@@ -119,14 +148,27 @@ void TourOverlay::showStep()
     juce::Component::SafePointer<TourOverlay> self (this);
     juce::Timer::callAfterDelay (150, [self, t]
     {
-        if (self != nullptr && self->isRunning() && self->root)
-            if (auto* f = findGuide (self->root(), t))
-                self->target = f;
-            else if (self->target == nullptr && self->fallback)
-                self->target = self->fallback (t);
+        if (self != nullptr && self->isRunning())
+            self->find (t, true);
     });
     place();
     grabKeyboardFocus();
+}
+
+void TourOverlay::find (const juce::String& id, bool reveal)
+{
+    target = nullptr;
+    area = {};
+    if (root)
+        if (const auto s = findSpot (root(), id, reveal); s.in != nullptr)
+        {
+            target = s.in;
+            for (auto& a : s.areas)
+                area = area.isEmpty() ? a : area.getUnion (a);
+        }
+    if (target == nullptr && fallback)
+        if (target = fallback (id); target != nullptr)
+            area = target->getLocalBounds();
 }
 
 void TourOverlay::place()
@@ -142,12 +184,7 @@ void TourOverlay::place()
         repaint();
         return;
     }
-    auto r = getLocalArea (target, target->getLocalBounds());
-    // inside what clips it (a scrolled view)
-    for (auto* p = target->getParentComponent(); p != nullptr && p != this->getParentComponent(); p = p->getParentComponent())
-        if (dynamic_cast<juce::Viewport*> (p) != nullptr)
-            r = r.getIntersection (getLocalArea (p, p->getLocalBounds()));
-    r = r.getIntersection (getLocalBounds());
+    const auto r = visiblePart (*target, area, *this); // (inside what clips it: a scrolled view)
     spot = r.expanded (6);
     int top = r.getBottom() + 14;
     if (top + bh > getHeight() - 8)
@@ -156,7 +193,12 @@ void TourOverlay::place()
     repaint();
 }
 
-void TourOverlay::timerCallback() { place(); }
+void TourOverlay::timerCallback()
+{
+    if (isRunning())
+        find (js::get (steps[index], "target").toString(), false); // (it moves when its window is resized or scrolled)
+    place();
+}
 
 void TourOverlay::paint (juce::Graphics& g)
 {

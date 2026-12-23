@@ -1,6 +1,7 @@
 #include "ui/PianoRoll.h"
 
 #include "model/JsValue.h"
+#include "model/Lookup.h"
 #include "model/Portamento.h"
 #include "model/Project.h"
 
@@ -40,6 +41,82 @@ PianoRoll::PianoRoll (model::ProjectState& st) : state (st)
     glideButton.setTooltip ("Glide: one note at a time, each sliding into the next when they touch or overlap");
     glideButton.onClick = [this] { showGlide(); };
     addAndMakeVisible (glideButton);
+    keyButton.setTooltip ("Key: the song's key and scale. Its rows are lit, so you can see which notes fit");
+    keyButton.onClick = [this] { showKey(); };
+    addAndMakeVisible (keyButton);
+}
+
+void PianoRoll::showKey()
+{
+    auto& S = state.project();
+    const auto now = js::get (S, "scale").toString();
+    const bool on = model::scaleSteps (now) != nullptr;
+    const int root = static_cast<int> (js::toNumber (S, "key")) % 12;
+    static const char* flats[] = { "", "Db", "", "Eb", "", "", "Gb", "", "Ab", "", "Bb", "" };
+    const auto set = [this] (int key, const juce::String& scale)
+    {
+        state.commit();
+        if (scale != "off")
+            js::set (state.project(), "key", key);
+        js::set (state.project(), "scale", scale);
+        state.changed();
+        repaint();
+    };
+    juce::PopupMenu m;
+    m.addSectionHeader ("The song's key: notes in it are lit");
+    m.addItem ("Off", true, ! on, [set] { set (0, "off"); });
+    for (auto& s : model::scaleNames())
+    {
+        juce::PopupMenu keys;
+        for (int k = 0; k < 12; ++k)
+        {
+            const juce::String flat (flats[k]);
+            keys.addItem (model::noteNames()[static_cast<size_t> (k)] + (flat.isEmpty() ? juce::String() : " / " + flat) + " " + s, true, on && now == s && k == root, [set, k, s] { set (k, s); });
+        }
+        m.addSubMenu (s.substring (0, 1).toUpperCase() + s.substring (1), keys, true, juce::Image(), on && now == s);
+    }
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&keyButton));
+}
+
+std::vector<juce::Rectangle<int>> PianoRoll::spotsFor (const juce::String& id, bool reveal)
+{
+    if (id == "roll-key" || id == "roll-scale")
+        return { keyButton.getBounds() };
+    if (id == "roll-tools")
+        return { toolsButton.getBounds() };
+    if (id == "roll-glide")
+        return glideButton.isVisible() ? std::vector<juce::Rectangle<int>> { glideButton.getBounds() } : std::vector<juce::Rectangle<int>>();
+    if (id == "roll-grid" || id == "roll-notes")
+        return { gridArea() };
+    if (id == "roll-velocity")
+        return { velArea() };
+    if (! id.startsWith ("roll-notes:"))
+        return {};
+    std::vector<juce::Rectangle<int>> out;
+    const auto list = juce::StringArray::fromTokens (id.fromFirstOccurrenceOf (":", false, false), ";", {});
+    if (reveal)
+    {
+        double lo = 200, hi = 0;
+        for (auto& n : list)
+        {
+            lo = std::min (lo, n.getDoubleValue());
+            hi = std::max (hi, n.getDoubleValue());
+        }
+        scrollX = 0;
+        scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (gridArea().getHeight())), (HI - (lo + hi) / 2) * rowH - gridArea().getHeight() / 2.0);
+        repaint();
+    }
+    for (auto& n : list)
+    {
+        const auto v = juce::StringArray::fromTokens (n, ",", {});
+        if (v.size() < 3)
+            continue;
+        const double w = stepWidth();
+        const auto r = juce::Rectangle<double> (KW + v[1].getDoubleValue() * w - scrollX, (HI - v[0].getDoubleValue()) * rowH - scrollY, v[2].getDoubleValue() * w, rowH).toNearestInt().getIntersection (gridArea());
+        if (! r.isEmpty())
+            out.push_back (r.reduced (1, 0));
+    }
+    return out.empty() ? std::vector<juce::Rectangle<int>> { gridArea() } : out;
 }
 
 void PianoRoll::setGlide (const juce::String& key, const juce::var& value)
@@ -207,6 +284,13 @@ void PianoRoll::refresh()
 {
     glideButton.setVisible (model::canGlide (channel()));
     glideButton.setToggleState (model::glideOf (channel()) > 0, juce::dontSendNotification);
+    {
+        // the key on its button ("F min")
+        const auto sc = js::get (state.project(), "scale").toString();
+        const bool on = model::scaleSteps (sc) != nullptr;
+        keyButton.setToggleState (on, juce::dontSendNotification);
+        keyButton.setButtonText (on ? model::noteNames()[static_cast<size_t> (static_cast<int> (js::toNumber (state.project(), "key")) % 12)] + " " + (sc.startsWith ("major") ? "maj" : sc.contains ("minor") ? "min" : sc.substring (0, 3)) : juce::String ("Key"));
+    }
     // a different channel or pattern: scroll so its notes (or middle C) are in the middle
     const auto key = js::get (state.project(), "sel").toString() + "|" + js::get (state.project(), "cur").toString();
     if (key != shownKey && getHeight() > 0)
@@ -329,12 +413,21 @@ void PianoRoll::paint (juce::Graphics& g)
     g.reduceClipRegion (area);
     g.setColour (juce::Colour (0xff191c22));
     g.fillRect (area);
+    const auto* scaleRows = model::scaleSteps (js::get (state.project(), "scale").toString());
+    const int keyRoot = static_cast<int> (js::toNumber (state.project(), "key")) % 12;
     for (int n = HI; n >= LO; --n)
     {
         const int y = static_cast<int> ((HI - n) * rowH - scrollY);
         if (y > area.getBottom() || y + rowH < 0)
             continue;
         g.setColour (isBlack (n) ? juce::Colour (0xff20242c) : juce::Colour (0xff282d36));
+        if (scaleRows != nullptr)
+        {
+            // roll.js: with a key set its rows are lit (the root the most) and the others are dark
+            const int d = ((n - keyRoot) % 12 + 12) % 12;
+            const bool in = std::find (scaleRows->begin(), scaleRows->end(), d) != scaleRows->end();
+            g.setColour (d == 0 ? juce::Colour (0xff2f4848) : in ? juce::Colour (0xff2a323b) : juce::Colour (0xff1b1e24));
+        }
         g.fillRect (area.getX(), y, area.getWidth(), rowH);
         g.setColour (n % 12 == 0 ? juce::Colour (0xff3a4253) : juce::Colour (0xff1a1d23));
         g.fillRect (area.getX(), y + rowH - 1, area.getWidth(), 1);

@@ -3,6 +3,7 @@
 #include "ui/Glide.h"
 
 #include "model/ProjectState.h"
+#include "ui/Guide.h"
 #include "ui/Theme.h"
 
 #include <functional>
@@ -15,7 +16,7 @@
 // changes the row height. Drag in the velocity lane to set velocities. Every edit is undoable.
 namespace bb::ui
 {
-class PianoRoll final : public juce::Component
+class PianoRoll final : public juce::Component, public SpotSource
 {
 public:
     explicit PianoRoll (model::ProjectState& state);
@@ -44,10 +45,13 @@ public:
     void resized() override
     {
         toolsButton.setBounds (2, 2, KW - 4, 22);
-        glideButton.setBounds (2, 26, KW - 4, 22);
+        keyButton.setBounds (2, 26, KW - 4, 22);
+        glideButton.setBounds (2, 50, KW - 4, 22);
         if (shownKey.isEmpty())
             refresh(); // first shown: scroll to the notes
     }
+    // "roll-key", "roll-tools", "roll-glide", "roll-notes:<pitch,start,length;...>" (outlines of an example)
+    std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent& e) override;
@@ -71,7 +75,8 @@ private:
     void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn, const juce::String& done = {});
     void showGlide(); // how this channel's notes slide into each other (model/Portamento.h)
     void setGlide (const juce::String& key, const juce::var& value);
-    juce::TextButton toolsButton { "Tools" }, glideButton { "Glide" };
+    juce::TextButton toolsButton { "Tools" }, glideButton { "Glide" }, keyButton { "Key" };
+    void showKey(); // the song's key and scale: its rows are lit
     bool isSelected (const juce::var& n) const;
     void pruneSelection();
     model::ProjectState& state;

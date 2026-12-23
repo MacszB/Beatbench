@@ -109,6 +109,7 @@ public:
     std::function<void (int)> onChange;
     void setChosen (int i) { chosen = i; repaint(); }
     int getChosen() const noexcept { return chosen; }
+    void setDots (std::vector<bool> on) { if (on != dots) { dots = std::move (on); repaint(); } } // a dot by a choice: something is set there
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
@@ -119,6 +120,7 @@ private:
     int at (juce::Point<int> p) const;
     juce::StringArray names;
     int chosen = 0, hover = -1;
+    std::vector<bool> dots;
 };
 
 // .logo: the coral square with its mint shadow, and the name in Space Grotesk 700 18px.

@@ -78,6 +78,7 @@ public:
     // where a take's audio comes from (the processed take when there is one); by default the take store
     std::function<std::shared_ptr<const vocals::TakeAudio> (const juce::String& takeId)> takeAudio;
     void stopClips (double at);
+    void cutSong (double at); // the song jumps: every song note and vocal clip that sounds ends in 20 ms (audio.js cutVoices); live keys stay
 
     // One quantum (n <= 128): buildVoices() makes the voices that start before its end (it
     // allocates: in the app it runs off the audio thread), playQuantum() plays every voice into

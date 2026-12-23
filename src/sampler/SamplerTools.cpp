@@ -4,6 +4,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "sampler/SamplerVoice.h"
+#include "sampler/Stretch.h"
 
 #include <cmath>
 
@@ -189,6 +190,21 @@ std::vector<double> autoSlice (juce::var& m, double bpm, SampleStore& store)
     juce::Array<juce::var> a;
     for (auto& x : pts)
         a.add (std::round (x * 1e6) / 1e6);
+    // a slice with a pitch of its own keeps it: each new slice sounds like the old one its middle was in
+    if (const auto* was = js::get (sl, "pitch").getArray(); was != nullptr && ! was->isEmpty())
+    {
+        const auto old = js::get (sl, "pts");
+        juce::Array<juce::var> pitch;
+        for (size_t i = 0; i <= pts.size(); ++i)
+        {
+            const double mid = ((i == 0 ? s : pts[i - 1]) + (i == pts.size() ? en : pts[i])) / 2;
+            int k = 0;
+            for (int j = 0; j < old.size(); ++j)
+                k += js::toNumber (old[j]) <= mid ? 1 : 0;
+            pitch.add (k < was->size() ? (*was)[k] : juce::var (0.0));
+        }
+        js::set (sl, "pitch", pitch);
+    }
     js::set (sl, "pts", a);
     return pts;
 }
@@ -220,6 +236,7 @@ void setSample (juce::var& ch, const juce::String& sid, const juce::String& name
             js::set (m, k, v);
         auto sl = js::get (m, "sl");
         js::set (sl, "pts", juce::Array<juce::var>());
+        js::set (sl, "pitch", juce::Array<juce::var>());
         js::set (sl, "man", false);
         if (root)
         {
@@ -243,6 +260,21 @@ void setSample (juce::var& ch, const juce::String& sid, const juce::String& name
         js::set (ch, "name", name.substring (0, 40));
     if (colour)
         js::set (ch, "color", sampleColour (name));
+}
+
+double slicePitch (const juce::var& smp, int i)
+{
+    const auto p = js::get (js::get (smp, "sl"), "pitch");
+    return i >= 0 && i < p.size() ? js::toNumber (p[i]) : 0;
+}
+
+void setSlicePitch (juce::var& smp, int i, double semitones)
+{
+    auto sl = js::get (smp, "sl");
+    juce::Array<juce::var> p;
+    for (int k = 0; k <= js::get (sl, "pts").size(); ++k)
+        p.add (k == i ? std::clamp (semitones, -24.0, 24.0) : slicePitch (smp, k));
+    js::set (sl, "pitch", p);
 }
 
 int slicePattern (juce::var& S, const juce::var& ch, SampleStore& store)
@@ -292,5 +324,98 @@ int slicePattern (juce::var& S, const juce::var& ch, SampleStore& store)
             steps->set (i, 0);
     js::set (c, "notes", notes);
     return notes.size();
+}
+
+EditAudio renderEdit (const juce::var& ch, double bpm, std::optional<int> slice, SampleStore& store)
+{
+    const auto m = js::get (ch, "smp");
+    const auto e = viewOf (m, store);
+    if (e == nullptr)
+        return {};
+    // the real stretch, not its stand-in: asked for here, then waited for
+    if (! smpPlay (ch, bpm, store))
+        return {};
+    StretchCache::shared().waitForAll();
+    NoteOptions o;
+    o.print = true;
+    constexpr int lead = 2 * dsp::quantum;
+    const double sr = e->sampleRate;
+    const auto pitch = slice ? std::optional<double> (num (m, "root", 60) + *slice) : std::nullopt;
+    auto n = makeNote (ch, lead / sr, pitch, 1, .9, 0, .6, 0, sr, bpm, o, store); // (velocity .9: the sound's own level)
+    if (! n)
+        return {};
+    EditAudio out;
+    out.sampleRate = sr;
+    out.a = n->a;
+    out.b = n->b;
+    out.la = n->la;
+    out.lb = n->lb;
+    out.rate = n->rate;
+    const auto len = static_cast<size_t> (std::max (1L, std::lround ((n->b - n->a) / n->rate * sr)));
+    for (auto& g : n->graphs)
+    {
+        std::vector<float> y (lead + len, 0.0f);
+        for (size_t i = 0; i < y.size(); i += dsp::quantum)
+            g->process (y.data() + i, static_cast<int> (std::min<size_t> (dsp::quantum, y.size() - i)));
+        y.erase (y.begin(), y.begin() + lead);
+        for (auto v : y)
+            out.peak = std::max (out.peak, std::abs (v));
+        out.channels.push_back (std::move (y));
+    }
+    return out;
+}
+
+std::optional<SavedEdit> saveEdit (const juce::var& ch, double bpm, const juce::String& name, SampleStore& store)
+{
+    auto y = renderEdit (ch, bpm, {}, store);
+    if (y.channels.empty())
+        return std::nullopt;
+    // louder than a file can hold: kept just under full, and the rest is the new channel's Volume
+    double gain = 0;
+    if (y.peak > .999f)
+    {
+        const float k = .999f / y.peak;
+        for (auto& c : y.channels)
+            for (auto& v : c)
+                v *= k;
+        gain = std::min (24.0, -20 * std::log10 (static_cast<double> (k)));
+    }
+    SavedEdit r;
+    r.seconds = static_cast<double> (y.channels[0].size()) / y.sampleRate;
+    r.channels = static_cast<int> (y.channels.size());
+    r.sid = store.store (y.channels, y.sampleRate, name);
+    if (r.sid.isEmpty())
+        return std::nullopt;
+    const auto old = model::smpFill (js::get (ch, "smp"));
+    auto m = js::deepCopy (old);
+    const auto part = [&y] (double seconds) { return std::clamp ((seconds - y.a) / std::max (1e-6, y.b - y.a), 0.0, 1.0); };
+    const bool sliced = js::truthy (js::get (js::get (m, "sl"), "on")), loop = js::truthy (js::get (m, "loop")) && ! sliced;
+    const double s = num (old, "s", 0), en = num (old, "e", 1), bufferSeconds = en > s ? (y.b - y.a) / (en - s) : 1;
+    js::set (m, "sid", r.sid);
+    js::set (m, "name", name);
+    js::set (m, "s", 0.0);
+    js::set (m, "e", 1.0);
+    js::set (m, "la", loop ? part (y.la) : 0.0);
+    js::set (m, "lb", loop ? part (y.lb) : 1.0);
+    if (loop)
+        js::set (m, "xf", 0.0); // (it is in the sound)
+    js::set (m, "fi", 0.0);
+    // (a loop has no fade at its end; it is kept for when looping is turned off)
+    js::set (m, "fo", loop ? num (old, "fo", 0) * bufferSeconds / std::max (1e-6, viewOf (old, store)->seconds()) / y.rate : 0.0);
+    js::set (m, "rev", false);
+    js::set (m, "norm", false);
+    js::set (m, "gain", gain);
+    js::set (m, "fine", 0.0);
+    js::set (m, "flt", js::deepCopy (js::get (model::smpFill (juce::var()), "flt")));
+    // still fitted to as many beats, so it follows the tempo from here on
+    const double beats = fitBeats (old, (en - s) * viewOf (old, store)->seconds(), bpm), want = beats * 60 / (bpm > 0 ? bpm : 120);
+    js::set (js::get (m, "fit"), "beats", beats > 0 && std::abs (want / r.seconds - 1) < 1e-3 ? beats : 0.0);
+    juce::Array<juce::var> pts;
+    if (auto* p = js::get (js::get (old, "sl"), "pts").getArray())
+        for (auto& x : *p)
+            pts.add (part (js::toNumber (x) * bufferSeconds));
+    js::set (js::get (m, "sl"), "pts", pts);
+    r.smp = model::smpFill (m);
+    return r;
 }
 } // namespace bb::sampler

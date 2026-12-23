@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.5 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.6 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -201,6 +201,10 @@ add_library(bb_assistant STATIC
     src/assistant/Actions.h
     src/assistant/Helper.cpp
     src/assistant/Helper.h
+    src/assistant/Lesson.cpp
+    src/assistant/Lesson.h
+    src/assistant/HelperCommands.cpp
+    src/assistant/HelperCommands.h
     src/assistant/Providers.cpp
     src/assistant/Providers.h
     src/platform/KeyStore.h
@@ -381,6 +385,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/AssistantSettings.cpp
     src/ui/AssistantSettings.h
     src/ui/Guide.cpp
+    src/ui/LessonPanel.cpp
+    src/ui/LessonPanel.h
     src/ui/Guide.h
     src/ui/PlaylistWindow.cpp
     src/ui/PlaylistWindow.h

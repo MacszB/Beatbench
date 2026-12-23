@@ -172,9 +172,19 @@ void Toolbar::resized()
     const auto gapOut = [&] { area.removeFromLeft (10); };
 
     const int transport = 84 + 6 + 42 + 6 + 42 + 6 + 32 + 6 + 120 + 6 + 90 + 6 + 32 + 6 + 32;
-    const int rest = 10 + 28 + 6 + 64 + 6 + 32 + 10 + windowKeys.size() * 38 + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
-    place (logo, 130, 30);
-    gapOut();
+    const int windowsW = static_cast<int> (windowKeys.size()) * 38;
+    // a small window: the window buttons go to the second row too (they used to run off the edge), then the
+    // logo leaves and the meter gets shorter
+    const bool windowsBelow = wrap && area.getWidth() < 140 + transport + 10 + 28 + 6 + 64 + 6 + 32 + 10 + windowsW;
+    const int rest = 10 + 28 + 6 + 64 + 6 + 32 + 10 + (windowsBelow ? 0 : windowsW) + (wrap ? 0 : 10 + 4 * 38 + 2 * 76);
+    const bool showLogo = area.getWidth() >= 140 + transport + rest;
+    logo.setVisible (showLogo);
+    if (showLogo)
+    {
+        place (logo, 130, 30);
+        gapOut();
+    }
+    const int meterW = juce::jlimit (16, 64, 64 + area.getWidth() - transport - rest);
     // the hint says what is under the mouse: when the first row would squeeze it, it takes the rest of the
     // second row instead (a laptop's screen)
     const int hintW = area.getWidth() - transport - 10 - rest;
@@ -204,19 +214,29 @@ void Toolbar::resized()
     gapOut();
     place (master, 28, 28);
     gapIn();
-    place (meter, 64, 16);
+    place (meter, meterW, 16);
     gapIn();
     place (*buttons["midi"], 32, 32);
     gapOut();
-    for (const auto& k : windowKeys)
+    const auto placeWindows = [&]
     {
-        place (*buttons[k], 32, 32);
-        gapIn();
-    }
+        for (const auto& k : windowKeys)
+        {
+            place (*buttons[k], 32, 32);
+            gapIn();
+        }
+    };
+    if (! windowsBelow)
+        placeWindows();
     if (wrap)
     {
         area = all.withTrimmedTop (6);
         area.setHeight (34);
+        if (windowsBelow)
+        {
+            placeWindows();
+            area.removeFromLeft (4);
+        }
     }
     else
         gapOut();
@@ -228,7 +248,10 @@ void Toolbar::resized()
     if (hintBelow)
     {
         gapOut();
-        place (hint, juce::jmin (area.getWidth(), 900), 32);
+        if (area.getWidth() >= 90) // (no room for even a few words: none)
+            place (hint, juce::jmin (area.getWidth(), 900), 32);
+        else
+            hint.setBounds ({});
     }
 }
 void Toolbar::tagGuides()

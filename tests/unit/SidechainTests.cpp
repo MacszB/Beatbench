@@ -27,7 +27,7 @@ TEST_CASE ("the sidechain's curve and its shapes", "[sidechain]")
     juce::Array<juce::var> ex { "x1" };
     js::set (old, "ex", ex);
     js::set (S, "asc", old);
-    const auto a = js::get (model::ascEnsure (S), "asc");
+    const auto a = model::ascEnsure (S);
     CHECK (js::get (a, "src").toString() == "rhythm");
     CHECK (static_cast<int> (js::get (a, "steps")[8]) == 1);
     CHECK (static_cast<int> (js::get (a, "steps")[1]) == 0); // "half" was every second 16th
@@ -73,7 +73,7 @@ TEST_CASE ("the automatic sidechain ducks the pad under the kick", "[sidechain]"
     o.sampleRate = 48000;
     o.tail = false;
     const auto off = engine::renderSong (S, o);
-    auto a = js::get (model::ascEnsure (S), "asc");
+    auto a = model::ascEnsure (S);
     js::set (a, "on", true);
     js::set (a, "amt", 1.0);
     const auto on = engine::renderSong (S, o);
@@ -107,7 +107,7 @@ TEST_CASE ("the automatic sidechain ducks the pad under the kick", "[sidechain]"
 TEST_CASE ("autopilot listens to the demo's kick and sets the depths", "[sidechain]")
 {
     auto S = model::demo();
-    auto a = js::get (model::ascEnsure (S), "asc");
+    auto a = model::ascEnsure (S);
     js::set (a, "on", true);
     const auto sig0 = sidechain::signature (S);
     CHECK (sig0.isNotEmpty());

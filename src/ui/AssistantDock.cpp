@@ -8,14 +8,15 @@ namespace bb::ui
 namespace
 {
 const juce::Colour mint (0xff5fd6bd), errCol (0xffff8a8a);
+} // namespace
 
 // assistant.js md: **bold**, `code`, lists and paragraphs
-juce::AttributedString md (const juce::String& text, juce::Colour ink)
+juce::AttributedString markdown (const juce::String& text, juce::Colour ink, float size)
 {
     juce::AttributedString a;
     a.setWordWrap (juce::AttributedString::byWord);
     a.setLineSpacing (3.0f);
-    const auto regular = font (Face::interRegular, 14), bold = font (Face::interSemiBold, 14), code = font (Face::interMedium, 13);
+    const auto regular = font (Face::interRegular, size), bold = font (Face::interSemiBold, size), code = font (Face::interMedium, size - 1);
     const auto inlineText = [&] (const juce::String& s)
     {
         bool b = false, c = false;
@@ -68,7 +69,9 @@ juce::AttributedString md (const juce::String& text, juce::Colour ink)
     return a;
 }
 
-const juce::StringArray suggestions { juce::String ("Beat inspired by Daft Punk"), juce::String (juce::CharPointer_UTF8 ("What makes Kaytranada\xe2\x80\x99s drums bounce?")),
+namespace
+{
+const juce::StringArray suggestions { juce::String ("Teach me to make a beat"), juce::String ("Beat inspired by Daft Punk"), juce::String (juce::CharPointer_UTF8 ("What makes Kaytranada\xe2\x80\x99s drums bounce?")),
                                       juce::String ("Make a trap beat"), juce::String ("Chords in A minor"), juce::String ("Write a bass line for my chords"),
                                       juce::String ("Where do I change the tempo?"), juce::String ("Show me around") };
 } // namespace
@@ -114,7 +117,7 @@ public:
     juce::TextLayout layoutFor (int w) const
     {
         juce::TextLayout l;
-        l.createLayout (md (waiting && text.isEmpty() ? juce::String (juce::CharPointer_UTF8 ("\xe2\x80\xa6")) : text, user ? colours::ink : colours::ink), static_cast<float> (w));
+        l.createLayout (markdown (waiting && text.isEmpty() ? juce::String (juce::CharPointer_UTF8 ("\xe2\x80\xa6")) : text, user ? colours::ink : colours::ink), static_cast<float> (w));
         return l;
     }
     juce::TextLayout smallLayout (const juce::String& s, juce::Colour c, int w) const
@@ -339,7 +342,7 @@ void AssistantDock::refreshMode()
     research.setVisible (name == "Claude" || name == "Gemini");
     const bool showChips = ! setting || setting ("chips").isVoid() || static_cast<bool> (setting ("chips"));
     for (auto* c : chips)
-        c->setVisible (showChips);
+        c->setVisible (showChips && topSpace == 0);
     resized();
     repaint();
 }
@@ -584,8 +587,20 @@ void AssistantDock::resized()
         for (size_t i = 0; i < places.size(); ++i)
             chips[static_cast<int> (i)]->setBounds (places[i] + area.getPosition());
     }
+    r.removeFromTop (std::min (topSpace, r.getHeight()));
     view.setBounds (r.reduced (10, 6));
     layoutMessages();
+}
+
+void AssistantDock::setTopSpace (int px)
+{
+    if (px == topSpace)
+        return;
+    topSpace = px;
+    scrollDown = true;
+    for (auto* c : chips) // (the suggestions make room too)
+        c->setVisible (px == 0 && (! setting || setting ("chips").isVoid() || static_cast<bool> (setting ("chips"))));
+    resized();
 }
 
 } // namespace bb::ui

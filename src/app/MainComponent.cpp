@@ -288,7 +288,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             state.restore (model::projectToJson (copy));
         toast.show (msg, ok ? std::function<void()> ([this] { undo (false); }) : std::function<void()>());
     };
-    samplerView.onPlay = [this] (const juce::var& ch, std::optional<double> pitch, double dur, const sampler::NoteOptions& o) -> std::optional<sampler::NoteInfo>
+    samplerView.onPlay = [this] (const juce::var& ch, std::optional<double> pitch, double dur, const sampler::NoteOptions& o, double skip) -> std::optional<sampler::NoteInfo>
     {
         sampler::NoteInfo info;
         auto [l, r] = sampler::renderNote (ch, pitch, dur, .85, engine.getSampleRate(), static_cast<double> (js::get (state.project(), "bpm")), o,
@@ -302,12 +302,50 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         for (auto* x : { &clip->left, &clip->right })
             for (auto& v : *x)
                 v *= vol;
+        if (skip > 0)
+        {
+            // a setting changed while it played: the changed sound takes over at the same place
+            const auto n = std::min (clip->left.size() - 1, static_cast<size_t> (skip * engine.getSampleRate()));
+            for (auto* x : { &clip->left, &clip->right })
+                x->erase (x->begin(), x->begin() + static_cast<std::ptrdiff_t> (n));
+            clip->joins = true;
+        }
         engine.playClip (std::move (clip));
         return info;
     };
     samplerView.onStop = [this] { engine.fadeClip(); };
     samplerView.playedSeconds = [this] { return engine.clipPlayed() / std::max (1.0, engine.getSampleRate()); };
     samplerView.isNotePlaying = [this] { return engine.isClipPlaying(); };
+    samplerView.isSongPlaying = [this] { return live.isPlaying(); };
+    samplerView.onKey = [this] (const juce::String& chId, int pitch, bool down)
+    {
+        // as a MIDI key plays it: through the channel's effects, and it lets go the way the channel does
+        if (down)
+        {
+            const auto ch = model::chan (state.project(), chId);
+            bool heard = js::truthy (ch) && ! js::truthy (js::get (ch, "mute"));
+            for (auto& c : *js::get (state.project(), "channels").getArray())
+                heard = heard && (! js::truthy (js::get (c, "solo")) || js::truthy (js::get (ch, "solo")));
+            if (! heard)
+                return false;
+            engine.fadeClip();
+        }
+        engine::LivePlayer::LiveEvent e;
+        e.type = down ? engine::LivePlayer::LiveEvent::noteOn : engine::LivePlayer::LiveEvent::noteOff;
+        chId.copyToUTF8 (e.channel, sizeof (e.channel));
+        e.note = pitch;
+        e.velocity = .85f;
+        e.key = 0x53000000u | static_cast<juce::uint32> (pitch); // (no MIDI key has this number)
+        live.live (e);
+        return true;
+    };
+    samplerView.onSaved = [this] (const juce::String&)
+    {
+        if (! workspace.layout().win ("rack").open)
+            workspace.toggle ("rack");
+        workspace.show ("smp");
+    };
+    samplerView.onSetting = [this] (const juce::String& key, bool on) { settings.set (key, on); };
     samplerView.onNewSampler = [this]
     {
         addSampler ({}, {});
@@ -422,6 +460,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     mixerView.userAscPresets = [this] { auto* a = settings.get ("ascPresets").getArray(); return a != nullptr ? *a : juce::Array<juce::var>(); };
     playlist.playheadStep = [this] { return live.isPlaying() ? live.currentStep() : -1.0; };
+    playlist.onHold = [this] { live.hold(); };
+    playlist.onSeek = [this] (double step) { live.seek (step); };
+    playlist.isRecording = [this] { return recording || vocalRecording; };
     playlist.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     playlist.onToast = [this] (const juce::String& t) { toast.show (t); };
     playlist.onOpenClip = [this] (const juce::var& k)
@@ -453,7 +494,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     roll.onAudition = [this] (const juce::var& ch, int pitch)
     {
         const auto type = js::get (ch, "type").toString();
-        if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")) && type != "vocal" && type != "sampler")
+        if (type == "sampler" && ! live.isPlaying() && static_cast<bool> (settings.get ("audition")))
+            auditionSampler (ch, pitch);
+        else if (! live.isPlaying() && static_cast<bool> (settings.get ("audition")) && type != "vocal")
             previewSound (type, pitch + (js::truthy (js::get (ch, "tune")) ? static_cast<double> (js::get (ch, "tune")) : 0.0));
     };
     roll.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
@@ -489,6 +532,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onExport = [this] { showExportMenu(); };
     toolbar.onStop = [this]
     {
+        stopPreview();
         live.stop();
         toolbar.setPlaying (false);
         toolbar.setPosition ("1:1:1");
@@ -509,6 +553,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onUndo = [this] { undo (false); };
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
+    browser.isPreviewing = [this] { return engine.isClipPlaying (previewClip); };
+    browser.onStopPreview = [this] { stopPreview(); };
     app::startupMark ("before library");
     library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
     pluginCatalog = std::make_shared<plugins::Catalog> (persist ? platform::getAppDataFile ("plugins.xml") : selfTestData.getChildFile ("plugins.xml"));
@@ -608,6 +654,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onSettings = [this] { showSettings(); };
     addChildComponent (settingsPanel);
     addChildComponent (toast);
+    addChildComponent (lessonPanel);
     addChildComponent (tour);
     wireAssistant();
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
@@ -1187,6 +1234,214 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     juce::JUCEApplicationBase::quit();
                 });
             });
+        });
+    }
+    // Beatbench.exe --smpedit-selftest: a drum loop in the sampler; every tab at three window sizes on one
+    // picture each (beatbench-smpedit-<n>.png), then an edit saved to a new channel, Reset and a held key,
+    // reported in %TEMP%\\beatbench-smpedit-selftest.txt.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--smpedit-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            juce::String report;
+            const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            engine::SongRenderOptions o;
+            o.what = "pattern";
+            o.sampleRate = 48000;
+            o.tail = false;
+            const auto r = engine::renderSong (self->state.project(), o);
+            const auto sid = sampler::SampleStore::shared().store ({ r.left, r.right }, 48000, "Dusty drum loop 92");
+            self->library.addItem (sid, "Dusty drum loop 92", {}, static_cast<double> (r.left.size()) / 48000, 2);
+            self->addSampler (sid, "Dusty drum loop 92");
+            auto& v = self->samplerView;
+            const auto chId = js::get (self->state.project(), "sel").toString();
+            self->rack.onOpenSampler (chId);
+            const auto smpOf = [self] (const juce::String& id) { return js::get (model::chan (self->state.project(), id), "smp"); };
+            const auto was = v.getBounds();
+            report << "window content " << was.getWidth() << "x" << was.getHeight() << "\n";
+            // something set on every tab, so each shows all it has
+            {
+                auto m = smpOf (chId);
+                js::set (js::get (m, "env"), "on", true);
+                js::set (js::get (m, "flt"), "type", "lp");
+                js::set (m, "loop", true);
+                js::set (m, "fi", .05);
+                js::set (m, "fo", .2);
+                js::set (js::get (m, "fit"), "beats", 8);
+                js::set (js::get (m, "sl"), "on", true);
+                sampler::autoSlice (m, 120);
+                sampler::setSlicePitch (m, 1, 5);
+                sampler::setSlicePitch (m, 2, -7);
+                self->state.changed();
+                v.refresh();
+                v.showTab (5);
+                report << "dragging slice 4's number up 30 px: " << v.dragSlicePitchForTest (3, 30) << " semitones\n";
+            }
+            int n = 0;
+            for (const auto size : { juce::Point<int> (1000, 670), juce::Point<int> (760, 565), juce::Point<int> (600, 520) })
+            {
+                v.setBounds (0, 0, size.x, size.y);
+                juce::Image sheet (juce::Image::RGB, size.x * 2 + 10, size.y * 3 + 20, true);
+                for (int t = 0; t < 6; ++t)
+                {
+                    juce::Graphics g (sheet); // (gone before the picture is written: it draws when it ends)
+                    v.showTab (t);
+                    const auto room = v.cardsForTest();
+                    report << size.x << "x" << size.y << " tab " << t << ": " << room.x << " high in " << room.y << (room.x > room.y ? "  SCROLLS" : "") << "\n";
+                    g.drawImageAt (v.createComponentSnapshot (v.getLocalBounds()), (t % 2) * (size.x + 10), (t / 2) * (size.y + 10));
+                }
+                juce::FileOutputStream w (tmp.getChildFile ("beatbench-smpedit-" + juce::String (n++) + ".png"));
+                w.setPosition (0);
+                w.truncate();
+                juce::PNGImageFormat().writeImageToStream (sheet, w);
+            }
+            v.setBounds (was);
+            v.showTab (0);
+            // Reset, an edit, Save to new channel
+            v.resetChanges();
+            report << "after Reset: edited " << (v.isEdited() ? "yes" : "no") << ", envelope " << (js::truthy (js::get (js::get (smpOf (chId), "env"), "on")) ? "on" : "off") << "\n";
+            self->edit ([&] (juce::var&) { auto m = smpOf (chId); js::set (m, "s", .25); js::set (m, "e", .5); js::set (m, "rev", true); });
+            report << "after a trim: edited " << (v.isEdited() ? "yes" : "no") << "\n";
+            const int chans = js::get (self->state.project(), "channels").size();
+            const auto made = v.saveToNewChannel();
+            const auto nch = model::chan (self->state.project(), made);
+            const auto a = sampler::SampleStore::shared().find (sid), b = sampler::SampleStore::shared().find (js::get (smpOf (made), "sid").toString());
+            report << "saved: channels " << chans << " -> " << js::get (self->state.project(), "channels").size() << ", \"" << js::get (nch, "name").toString() << "\", "
+                   << (a != nullptr ? juce::String (a->seconds(), 3) : "?") << " s -> " << (b != nullptr ? juce::String (b->seconds(), 3) : "?") << " s, reversed now "
+                   << (js::truthy (js::get (smpOf (made), "rev")) ? "yes" : "no") << "\n"
+                   << "the first channel: same sample " << (js::get (smpOf (chId), "sid").toString() == sid ? "yes" : "no") << ", start " << js::get (smpOf (chId), "s").toString() << ", end "
+                   << js::get (smpOf (chId), "e").toString() << "; window shows the new one " << (v.channelId() == made ? "yes" : "no") << "; My sounds " << self->library.count ({}) << "\n";
+            self->undo (false);
+            report << "after Undo: channels " << js::get (self->state.project(), "channels").size() << ", first channel's start " << js::get (smpOf (chId), "s").toString() << "\n";
+            report << "key held: " << (v.onKey (chId, 60, true) ? "live" : "not live") << "\n";
+            self->selfTestPeak = 0;
+            juce::Timer::callAfterDelay (400, [self, report, tmp, chId]
+            {
+                if (self == nullptr)
+                    return;
+                auto rep = report;
+                rep << "peak while held " << juce::String (self->selfTestPeak, 3) << "\n";
+                self->samplerView.onKey (chId, 60, false);
+                tmp.getChildFile ("beatbench-smpedit-selftest.txt").replaceWithText (rep);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
+    // Beatbench.exe --seek-selftest: the song plays, the playlist's playhead is dragged (silent meanwhile)
+    // and let go, then the start marker; then a long sound from My sounds is previewed and stopped three
+    // ways. Reported in %TEMP%\\beatbench-seek-selftest.txt, pictured in beatbench-seek-*.png.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--seek-selftest"))
+    {
+        struct Run
+        {
+            juce::String rep;
+            double before = 0;
+        };
+        auto run = std::make_shared<Run>();
+        juce::Component::SafePointer<MainComponent> self (this);
+        const auto at = [self] (int ms, std::function<void()> f)
+        {
+            juce::Timer::callAfterDelay (ms, [self, f] { if (self != nullptr) f(); });
+        };
+        const auto ev = [] (juce::Component& c, float x, float y, int mods = juce::ModifierKeys::leftButtonModifier)
+        {
+            const juce::Point<float> p (x, y);
+            return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (mods), 0, 0, 0, 0, 0, &c, &c, juce::Time::getCurrentTime(), p,
+                                     juce::Time::getCurrentTime(), 1, false);
+        };
+        const auto shot = [] (juce::Component& c, const juce::String& name)
+        {
+            const auto img = shotOf (c);
+            juce::FileOutputStream w (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-seek-" + name + ".png"));
+            w.setPosition (0);
+            w.truncate();
+            juce::PNGImageFormat().writeImageToStream (img, w);
+        };
+        const auto xOf = [this] (double step) { return static_cast<float> (ui::Playlist::TLW + (step - playlist.viewStart()) * (playlist.getWidth() - ui::Playlist::TLW) / playlist.viewSteps()); };
+        at (1500, [this]
+        {
+            workspace.show ("list");
+            js::set (state.project(), "mode", "song");
+            state.changed();
+            togglePlay();
+        });
+        at (3000, [this, run, ev, xOf, shot]
+        {
+            auto& pl = playlist;
+            run->before = live.currentStep();
+            const float x = xOf (pl.playheadStep());
+            pl.mouseDown (ev (pl, x, 10));
+            pl.mouseDrag (ev (pl, xOf (30), 10));
+            pl.mouseDrag (ev (pl, xOf (33), 10));
+            shot (pl, "drag");
+            run->rep << "song playing at step " << juce::String (run->before, 1) << ", playhead taken in the ruler and dragged to about step 33 (snap: a bar)\n";
+        });
+        at (3500, [this, run] { selfTestPeak = 0; run->before = live.currentStep(); });
+        at (3900, [this, run, ev, xOf]
+        {
+            run->rep << "held for 0.9 s: peak " << juce::String (selfTestPeak, 4) << ", moved " << juce::String (live.currentStep() - run->before, 2) << " steps\n";
+            playlist.mouseUp (ev (playlist, xOf (33), 10));
+        });
+        at (4400, [this, run, ev, xOf]
+        {
+            run->rep << "0.5 s after letting go: step " << juce::String (live.currentStep(), 1) << " (32 + about " << juce::String (.5 / model::stepSec (state.project()), 1) << "), peak "
+                     << juce::String (selfTestPeak, 3) << "\n";
+            // from the clips' area, with Alt: no snap
+            auto& pl = playlist;
+            const int alt = juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier;
+            pl.mouseDown (ev (pl, xOf (pl.playheadStep()), 60));
+            pl.mouseDrag (ev (pl, xOf (10), 60, alt));
+            pl.mouseUp (ev (pl, xOf (10), 60, alt));
+        });
+        at (4700, [this, run, ev, xOf, shot]
+        {
+            run->rep << "dragged on the clips to 10 with Alt, 0.3 s later: step " << juce::String (live.currentStep(), 1) << ", clips " << js::get (state.project(), "clips").size() << "\n";
+            togglePlay();
+            auto& pl = playlist;
+            const float x = xOf (js::toNumber (state.project(), "start") * 16);
+            pl.mouseDown (ev (pl, x + 4, 14));
+            pl.mouseDrag (ev (pl, xOf (48), 14));
+            pl.mouseUp (ev (pl, xOf (48), 14));
+            run->rep << "start marker dragged to bar 4: start " << js::get (state.project(), "start").toString() << "\n";
+            shot (pl, "start");
+            togglePlay();
+        });
+        at (5100, [this, run]
+        {
+            run->rep << "played from there, 0.4 s later: step " << juce::String (live.currentStep(), 1) << "\n";
+            togglePlay();
+            undo (false);
+            run->rep << "undo: start " << js::get (state.project(), "start").toString() << "\n";
+            // a five-second sound in My sounds
+            std::vector<float> tone (48000 * 5);
+            for (size_t i = 0; i < tone.size(); ++i)
+                tone[i] = .2f * static_cast<float> (std::sin (.03 * static_cast<double> (i)));
+            const auto sid = sampler::SampleStore::shared().store ({ tone }, 48000, "Long drone");
+            library.addItem (sid, "Long drone", {}, 5, 1);
+            library.setOpen ({}, true);
+            browser.refresh();
+        });
+        const auto press = [this, ev] { const auto r = browser.rowForTest (library.allItems().front().id); browser.mouseDown (ev (browser, 100, static_cast<float> (r.getCentreY()))); };
+        const auto state1 = [this, run] (const juce::String& what)
+        {
+            run->rep << what << ": playing " << (engine.isClipPlaying() ? "yes" : "no") << ", stop shown " << (browser.showsStop() ? "yes" : "no") << "\n";
+        };
+        at (5400, press);
+        at (6200, [this, state1, shot, press] { state1 ("sound clicked, 0.8 s later"); shot (browser, "browser"); press(); });
+        at (6500, [state1, press] { state1 ("clicked again"); press(); });
+        at (7300, [this, state1, ev] { state1 ("clicked once more"); const auto b = browser.stopBar(); browser.mouseDown (ev (browser, static_cast<float> (b.getRight() - 20), static_cast<float> (b.getCentreY()))); });
+        at (7600, [state1, press] { state1 ("Stop bar"); press(); });
+        at (8300, [this] { keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); });
+        at (8600, [this, run, state1, press] { state1 ("Escape"); press(); });
+        at (9300, [this] { toolbar.onStop(); });
+        at (9600, [run, state1]
+        {
+            state1 ("the toolbar's Stop");
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-seek-selftest.txt").replaceWithText (run->rep);
+            juce::JUCEApplicationBase::quit();
         });
     }
     // Beatbench.exe --midi-selftest: a MIDI file (written here with JUCE: a bass line and a drum beat)
@@ -2494,6 +2749,110 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --lesson-selftest: the tutorial from the genre picker through every step of a trap beat, each
+    // part done by its example; the report goes to %TEMP%\\beatbench-lesson-selftest.txt, pictures to beatbench-lesson-*.png
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--lesson-selftest"))
+    {
+        settings.detach();
+        juce::Component::SafePointer<MainComponent> self (this);
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+        const auto shot = [self, dir] (const juce::String& name)
+        {
+            juce::FileOutputStream out (dir.getChildFile ("beatbench-lesson-" + name + ".png"));
+            out.setPosition (0);
+            out.truncate();
+            juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+        };
+        auto r = std::make_shared<juce::String>();
+        auto next = std::make_shared<std::function<void (int)>>();
+        *next = [self, next, r, shot, dir] (int tries)
+        {
+            if (self == nullptr)
+                return;
+            auto& L = self->lessonPanel;
+            L.tick();
+            const int step = L.stepIndex(), part = L.partIndex();
+            if (const auto at = L.pointsAt(); part >= 0 && tries < 160 && (at.startsWith ("btn-") || at == "auto-sc"))
+            {
+                // a closed or covered window: its ringed button, as the card says
+                const bool points = ! L.ring().isEmpty();
+                *r << "step " << step + 1 << " part " << part + 1 << ": press " << at << (points ? "" : "  NOTHING THERE") << "\n";
+                self->windowButton (at == "auto-sc" ? juce::String ("sc") : at.fromFirstOccurrenceOf ("-", false, false), false);
+                juce::Timer::callAfterDelay (120, [next, tries] { (*next) (tries + 1); });
+                return;
+            }
+            if (part >= 0 && tries < 160)
+            {
+                const bool points = ! L.ring().isEmpty();
+                *r << "step " << step + 1 << " part " << part + 1 << ": points at " << L.pointsAt().substring (0, 60) << (points ? "" : "  NOTHING THERE")
+                   << (points && L.ring().intersects (L.cardBounds()) ? "  (the card covers some of it)" : "") << "\n";
+                shot (juce::String (step + 1).paddedLeft ('0', 2) + "-" + juce::String (part + 1));
+                const int was = part;
+                L.showMe();
+                if (step + 1 == L.stepCount() || L.partIndex() == was)
+                    juce::Timer::callAfterDelay (250, [self, next, r, step, was, tries]
+                    {
+                        if (self == nullptr)
+                            return;
+                        auto& P = self->lessonPanel;
+                        P.tick();
+                        if (P.partIndex() == was)
+                        {
+                            if (step + 1 == P.stepCount())
+                                return (*next) (1000); // (saving and exporting are the user's)
+                            *r << "  THE EXAMPLE DID NOT DO IT\n";
+                            P.go (step + 1);
+                        }
+                        (*next) (tries + 1);
+                    });
+                else
+                    juce::Timer::callAfterDelay (120, [next, tries] { (*next) (tries + 1); });
+                return;
+            }
+            if (tries < 1000 && step + 1 < L.stepCount())
+            {
+                L.go (step + 1);
+                juce::Timer::callAfterDelay (120, [next, tries] { (*next) (tries + 1); });
+                return;
+            }
+            *r << "finished at step " << step + 1 << " of " << L.stepCount() << ", " << js::get (self->state.project(), "clips").size() << " clips, mode " << js::get (self->state.project(), "mode").toString() << "\n";
+            self->live.stop();
+            dir.getChildFile ("beatbench-lesson-selftest.txt").replaceWithText (*r);
+            juce::JUCEApplicationBase::quit();
+        };
+        juce::Timer::callAfterDelay (1500, [self, shot, r, next]
+        {
+            if (self == nullptr)
+                return;
+            self->live.stop();
+            self->state.restore (model::projectToJson (model::blank (16, 120)));
+            for (auto w : { "rack", "roll", "mix", "list" }) // (closed: the card has to say how to open them)
+                if (self->workspace.layout().win (w).open)
+                    self->workspace.layout().close (w);
+            self->workspace.resized();
+            {
+                // --size 760x600: in a window that small
+                const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+                if (const int i = args.indexOf ("--size"); i >= 0 && i + 1 < args.size())
+                    if (auto* top = self->getTopLevelComponent())
+                        top->setSize (args[i + 1].upToFirstOccurrenceOf ("x", false, false).getIntValue(), args[i + 1].fromFirstOccurrenceOf ("x", false, false).getIntValue());
+            }
+            self->lesson ({});
+            juce::Timer::callAfterDelay (300, [self, shot, r, next]
+            {
+                if (self == nullptr)
+                    return;
+                shot ("00-pick");
+                auto genre = juce::String ("trap");
+                for (auto& a : juce::JUCEApplicationBase::getCommandLineParameterArray())
+                    if (a.startsWith ("--genre="))
+                        genre = a.fromFirstOccurrenceOf ("=", false, false);
+                *r << "genre " << genre << "\n";
+                self->lesson (genre);
+                (*next) (0);
+            });
+        });
+    }
     // Beatbench.exe --assist-selftest: the built-in helper (whatever provider is set up) answers "make a trap beat"
     // and "where is the mixer?"; the report goes to %TEMP%\beatbench-assist-selftest.txt with a picture
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--assist-selftest"))
@@ -3664,6 +4023,11 @@ void MainComponent::wireAssistant()
     h.openExport = [this] { showExportMenu(); };
     h.play = [this] { if (! live.isPlaying()) togglePlay(); };
     h.stop = [this] { if (live.isPlaying()) togglePlay(); };
+    h.undo = [this] (bool redo)
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::MessageManager::callAsync ([self, redo] { if (self != nullptr) self->undo (redo); });
+    };
     h.toast = [this] (const juce::String& m) { toast.show (m); };
     h.setMetronome = [this] (bool on) { settings.set ("metro", on); };
     h.runAutopilot = [this] (bool) { runAutopilot(); };
@@ -3710,6 +4074,36 @@ void MainComponent::wireAssistant()
     settingsPanel.onAssistantChange = [this] { assistant.refreshMode(); };
     assistant.refreshMode();
 
+    // the tutorial: what its card sees and does
+    h.lesson = [this] (const juce::String& genre) { lesson (genre); };
+    lessonPanel.root = [this]() -> juce::Component& { return *this; };
+    lessonPanel.ui = [this]
+    {
+        assistant::LessonUi u;
+        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp" })
+            if (workspace.layout().win (w).open && ! workspace.layout().buried (w))
+                u.open.insert (w);
+        if (showBrowser)
+            u.open.insert ("browser");
+        u.playing = live.isPlaying();
+        return u;
+    };
+    lessonPanel.runExample = [this] (const juce::Array<juce::var>& acts)
+    {
+        const auto r = assistant::run (state, acts, assistant.hooks);
+        if (! r.errors.isEmpty())
+            toast.show (r.errors[0]);
+        else if (! r.done.isEmpty())
+            toast.show (r.done.joinIntoString (". "), [this] { undo (false); });
+    };
+    lessonPanel.home = [this]
+    {
+        // under the dock's title, above the box to type in (and a few lines of the conversation)
+        return showAssistant ? assistant.getBounds().withTrimmedTop (56).withTrimmedBottom (190).reduced (6, 0) : juce::Rectangle<int>();
+    };
+    lessonPanel.onHome = [this] (int height) { assistant.setTopSpace (height); };
+    lessonPanel.onPlace = [this] (const juce::String& genre, int step) { settings.set ("lesson", genre.isEmpty() ? juce::String() : genre + ":" + juce::String (step)); };
+
     // guided tours: open what the target is in, then point at it (or at its window)
     tour.root = [this]() -> juce::Component& { return *this; };
     tour.prepare = [this] (const juce::String& t)
@@ -3732,11 +4126,10 @@ void MainComponent::wireAssistant()
     toolbar.tagGuides();
     ui::guide (browser, "browser-search browser-sounds browser-patterns browser-grooves browser-my");
     ui::guide (assistant, "assist");
-    ui::guide (rack, "rack-steps rack-pattern rack-length rack-swing rack-add rack-midi rack-groove rack-inspector");
-    ui::guide (roll, "roll-grid roll-channel roll-snap roll-scale roll-tools roll-fx roll-velocity roll-pitch roll-zoom roll-nav");
+    ui::guide (rack, "rack-steps rack-pattern rack-new rack-clone rack-length rack-swing rack-add rack-midi rack-groove rack-inspector");
+    ui::guide (roll, "roll-key roll-glide roll-grid roll-channel roll-snap roll-scale roll-tools roll-fx roll-velocity roll-pitch roll-zoom roll-nav");
     ui::guide (mixerView, "mix-strips mix-fx mix-sidechain mix-clipper mix-autosc");
-    ui::guide (sidechainView, "sc-on sc-curve sc-trigger sc-targets sc-band sc-preview");
-    ui::guide (samplerView, "smp-ch smp-sample smp-wave smp-chop");
+    ui::guide (sidechainView, "sc-curve sc-trigger sc-targets sc-band sc-preview");
 }
 
 void MainComponent::resized()
@@ -3750,6 +4143,7 @@ void MainComponent::resized()
     workspace.setBounds (area);
     settingsPanel.setBounds (getLocalBounds());
     tour.setBounds (getLocalBounds());
+    lessonPanel.setBounds (getLocalBounds());
     midiDialog.setBounds (getLocalBounds());
     midiPanel.setBounds (getLocalBounds());
 }
@@ -3804,13 +4198,23 @@ void MainComponent::previewSound (const juce::String& id, std::optional<double> 
     o.pitch = pitch;
     if (pitch)
         o.duration = .3; // a note, as A.audition (step sounds keep their own length)
-    const auto x = engine::renderOne (id, o);
+    auto x = engine::renderOne (id, o);
+    while (x.size() > 1 && std::abs (x.back()) < 1e-4f)
+        x.pop_back(); // (it has stopped when it can't be heard any more)
     auto clip = std::make_shared<AudioEngine::Clip>();
     clip->left.resize (x.size());
     for (size_t i = 0; i < x.size(); ++i)
         clip->left[i] = x[i] * 0.64f; // the preview strip's level (A.preview: out .64)
     clip->right = clip->left;
+    previewClip = clip.get();
     engine.playClip (std::move (clip));
+}
+
+void MainComponent::stopPreview()
+{
+    if (engine.isClipPlaying (previewClip))
+        engine.fadeClip();
+    previewClip = nullptr;
 }
 
 void MainComponent::previewSample (const juce::String& sid)
@@ -3831,6 +4235,7 @@ void MainComponent::previewSample (const juce::String& sid)
     for (auto* x : { &clip->left, &clip->right })
         for (auto& v : *x)
             v *= .8f;
+    previewClip = clip.get();
     engine.playClip (std::move (clip));
 }
 
@@ -4343,6 +4748,11 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
         showSettings();
         return true;
     }
+    if (key == juce::KeyPress::escapeKey && engine.isClipPlaying (previewClip))
+    {
+        stopPreview(); // a sound from the browser
+        return true;
+    }
     if (key == juce::KeyPress (juce::KeyPress::spaceKey))
     {
         togglePlay();
@@ -4502,6 +4912,7 @@ void MainComponent::openProject (const juce::File& f)
         toast.show (r.getErrorMessage());
         return;
     }
+    samplerView.forgetOpened();
     // the samples it carries: a .bbz's audio/ folder, or a web app bundle's samples (and My sounds)
     int samples = 0;
     auto& store = sampler::SampleStore::shared();
@@ -5198,7 +5609,10 @@ void MainComponent::togglePlay()
     if (live.isPlaying())
         live.stop();
     else
+    {
+        stopPreview();
         live.play();
+    }
     toolbar.setPlaying (live.isPlaying());
 }
 
@@ -5797,14 +6211,46 @@ void MainComponent::applySetting (const juce::String& key)
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "countIn", "recOffset", "engine", "updates", "smpPreview", "smpMax" };
+    if (all || key == "smpSnap" || key == "smpHear")
+        samplerView.setOptions (static_cast<bool> (settings.get ("smpSnap")), static_cast<bool> (settings.get ("smpHear")));
+    static const juce::StringArray working { "smpSnap", "smpHear", "smpRoot", "audition", "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "countIn", "recOffset", "engine", "updates", "smpPreview", "smpMax", "lesson" };
     if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
+}
+
+void MainComponent::lesson (const juce::String& genre)
+{
+    if (genre == "stop")
+        return lessonPanel.end();
+    const auto saved = settings.get ("lesson").toString();
+    const auto last = saved.upToFirstOccurrenceOf (":", false, false);
+    const int step = saved.fromFirstOccurrenceOf (":", false, false).getIntValue();
+    tour.end();
+    // a small window: the assistant would cover the windows it points at (the card finds a place of its own then)
+    if (showAssistant && workspace.getWidth() < 640)
+        setSidePanels (showBrowser, false);
+    if (genre == "continue" && last.isNotEmpty())
+        lessonPanel.start (last, step);
+    else if (genre.isEmpty() || genre == "continue")
+        lessonPanel.choose (last, step);
+    else
+    {
+        const auto id = assistant::lessonGenreIn (genre);
+        const auto& all = assistant::lessonGenres();
+        if (std::any_of (all.begin(), all.end(), [&genre] (auto& g) { return g.id == genre; }))
+            lessonPanel.start (genre);
+        else if (id.isNotEmpty())
+            lessonPanel.start (id);
+        else
+            lessonPanel.choose (last, step);
+    }
 }
 
 void MainComponent::showHelpMenu()
 {
     juce::PopupMenu m;
+    m.addItem ("Learn to make a beat (tutorial)...", [this] { lesson ({}); });
+    m.addSeparator();
     m.addItem ("Report a problem...", [this] { ui::showReport (this, reportText(), [this] { toast.show ("Copied. Paste it (Ctrl+V) in the bug reports channel."); }); });
     m.addItem ("Join the Discord", [] { juce::URL (ui::discordInvite).launchInDefaultBrowser(); });
     m.addItem ("Check for updates", [this] { checkForUpdates (true); });

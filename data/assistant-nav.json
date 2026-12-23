@@ -48,7 +48,7 @@
   "steps": [
    {
     "target": "btn-smp",
-    "text": "This opens the Sampler, where you trim, tune, stretch, loop and chop a sample."
+    "text": "This opens the Sampler, where you trim, tune, stretch, loop and chop a sample. The original file is never changed."
    },
    {
     "target": "smp-wave",
@@ -56,10 +56,14 @@
    },
    {
     "target": "smp-chop",
-    "text": "Turn Chop on to cut it into slices, then Make a pattern to play them from the piano roll."
+    "text": "Chop cuts it into slices, gives each slice its own pitch, and writes them as a pattern for the piano roll."
+   },
+   {
+    "target": "smp-save",
+    "text": "Happy with it? This saves what you hear as a new sound on a new channel. The original stays as it was."
    }
   ],
-  "say": "A sampler channel plays one of your own sounds. Add one with + Sampler under the channel rack (or drop an audio file on the rack), then open the Sampler: drag Start, End and the fades on the waveform, set the root note (Detect finds it), fit loops to the tempo, loop held notes, and Chop to cut a loop into slices that play from the piano roll."
+  "say": "A sampler channel plays one of your own sounds. Add one with + Sampler under the channel rack (or drop an audio file on the rack), then open the Sampler: drag Start, End and the fades on the waveform, set the root note (Detect finds it), fit loops to the tempo, loop held notes, and Chop to cut a loop into slices, each with its own pitch, that play from the piano roll. Save to new channel keeps the result as a new sound; the original is never changed."
  },
  {
   "re": "export|mp3|bounce|render|mixdown|share (my|the) (song|beat|track)",
@@ -199,11 +203,11 @@
   "re": "slide|bend|glide|portamento|808",
   "steps": [
    {
-    "target": "roll-pitch",
-    "text": "Switch the lane to Pitch, then drag a note stem up or down to bend it."
+    "target": "roll-glide",
+    "text": "Press Glide and pick a time, for example 100 ms. Then let two notes touch or overlap."
    }
   ],
-  "say": "Open the piano roll, switch the bottom lane to Pitch and drag a note up or down: it glides that many semitones over its length, which is how 808 slides are done."
+  "say": "Select the sound, open the piano roll (F7), press Glide in its top left corner and pick a time. Notes that touch or overlap now slide into each other, which is how 808 slides are done."
  },
  {
   "re": "clipper|clipping|louder|loudness",
@@ -244,24 +248,24 @@
    },
    {
     "target": "roll-tools",
-    "text": "The piano roll has a Slice tool too: click a note to cut it, or swipe up or down to cut a chord."
+    "text": "In the piano roll, Tools has Chop into step pieces: it cuts the selected notes."
    }
   ],
-  "say": "Use the Slice tool (C) in the playlist or piano roll to cut clips and notes. In the playlist, dragging a clip edge trims it, or repeats the pattern if you drag past its end."
+  "say": "Use the Slice tool (C) in the playlist to cut clips. In the piano roll, Tools can chop the selected notes into steps. In the playlist, dragging a clip edge trims it, or repeats the pattern if you drag past its end."
  },
  {
   "re": "snap|grid|quantiz|off.?grid|freely",
   "steps": [
    {
-    "target": "roll-snap",
-    "text": "Turn snap on or off and pick the grid size here. Hold Alt while dragging to ignore it."
+    "target": "roll-grid",
+    "text": "Notes in the piano roll snap to steps. Hold Alt while dragging to place them freely."
    },
    {
     "target": "list-snap",
     "text": "The playlist has its own snap switch."
    }
   ],
-  "say": "The piano roll and the playlist each have a Snap switch and a grid size. Hold Alt while dragging to place things freely, and use Tools in the piano roll to quantize notes back to the grid."
+  "say": "Notes in the piano roll snap to steps, and the playlist has a Snap switch and a grid size. Hold Alt while dragging to place things freely, and use Tools in the piano roll to quantize notes back to the grid."
  },
  {
   "re": "zoom|scroll|\\bpan (around|the view)|navigat|camera|move around|look around|minimap|overview strip|see (the )?whole|\\bfit\\b",

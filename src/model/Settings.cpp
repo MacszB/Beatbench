@@ -18,6 +18,8 @@ Settings::Settings (juce::File f) : file (std::move (f))
     defaults.set ("research", "auto");
     defaults.set ("follow", true);
     defaults.set ("smpSnap", true);
+    defaults.set ("smpHear", true); // native: the sampler plays the sample after each change
+    defaults.set ("lesson", juce::String()); // native: the tutorial's genre and step ("house:4"), to go on later
     defaults.set ("vocMic", "");
     defaults.set ("vocLiveNS", false);
     defaults.set ("updates", false); // native: nothing is asked of the internet until the user says so

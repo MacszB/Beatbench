@@ -118,6 +118,12 @@ void BeatbenchLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button
     {
         // a soft raised face: a light top edge, a flat fill, a quiet border
         auto top = colours::buttonTop, bottom = colours::buttonBottom;
+        const bool primary = b.getProperties().contains ("primary"); // the window's main step: in the accent
+        if (primary)
+        {
+            top = mix (accentColour, 58, colours::bg1);
+            bottom = mix (accentColour, 48, colours::bg1);
+        }
         if (highlighted && ! down)
         {
             top = top.brighter (0.1f);
@@ -127,7 +133,7 @@ void BeatbenchLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button
             std::swap (top, bottom);
         g.setGradientFill (juce::ColourGradient (top, 0, r.getY(), bottom, 0, r.getBottom(), false));
         g.fillPath (shape);
-        g.setColour (colours::buttonBorder.withAlpha (highlighted ? 1.0f : .8f));
+        g.setColour ((primary ? accentColour : colours::buttonBorder).withAlpha (highlighted ? 1.0f : .8f));
         g.strokePath (shape, juce::PathStrokeType (1.0f));
         if (! down)
         {

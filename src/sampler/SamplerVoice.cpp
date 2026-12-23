@@ -1,6 +1,7 @@
 #include "sampler/SamplerVoice.h"
 
 #include "model/JsValue.h"
+#include "model/Project.h"
 #include "sampler/Stretch.h"
 
 #include <cmath>
@@ -22,23 +23,30 @@ double num (const juce::var& o, const char* key, double def)
 double dbLin (double d) { return std::pow (10.0, d / 20); }
 
 // samples.js bufFor with a smoothed loop: the end of the loop fades into what comes just before its
-// start, so jumping back joins up without a click. Made once per setting and kept (the newest 24).
+// start, so jumping back joins up without a click. A loop that starts where the sample does has nothing
+// before it: its end fades into its own beginning instead, and the jump goes to just after that (`la`
+// moves), unless the loop must keep its length (`exact`: fitted to the tempo). Made once per setting and
+// kept (the newest 24).
 std::vector<std::shared_ptr<const dsp::AudioData>> crossfaded (const std::vector<std::shared_ptr<const dsp::AudioData>>& chans, const juce::String& id, double sr,
-                                                               double la, double lb, double xf)
+                                                               double& la, double lb, double xf, bool exact)
 {
     static std::mutex m;
     static std::map<juce::String, std::pair<std::vector<std::shared_ptr<const dsp::AudioData>>, juce::uint32>> cache;
     const auto key = id + "|" + juce::String (la, 5) + "|" + juce::String (lb, 5) + "|" + juce::String (xf, 3);
+    const int len = chans[0]->length(), ia = static_cast<int> (std::lround (la * len)), ib = static_cast<int> (std::lround (lb * len));
+    const int want = std::min (static_cast<int> (std::lround (xf * sr)), ib - ia);
+    const bool head = ! exact && ia < want / 2; // (too little before the loop)
+    const int n = head ? std::min (want, (ib - ia) / 2) : std::min (want, ia);
+    if (n < 8)
+        return chans;
+    if (head)
+        la = static_cast<double> (ia + n) / len;
     std::lock_guard<std::mutex> g (m);
-    if (auto it = cache.find (key); it != cache.end())
+    if (auto it = cache.find (key + (exact ? "x" : "")); it != cache.end())
     {
         it->second.second = juce::Time::getMillisecondCounter();
         return it->second.first;
     }
-    const int len = chans[0]->length(), ia = static_cast<int> (std::lround (la * len)), ib = static_cast<int> (std::lround (lb * len));
-    const int n = std::min ({ static_cast<int> (std::lround (xf * sr)), ia, ib - ia });
-    if (n < 8)
-        return chans;
     std::vector<std::shared_ptr<const dsp::AudioData>> out;
     for (const auto& c : chans)
     {
@@ -48,12 +56,12 @@ std::vector<std::shared_ptr<const dsp::AudioData>> crossfaded (const std::vector
         for (int i = 0; i < n; ++i)
         {
             const double w = (i + 1.0) / (n + 1.0);
-            const auto j = static_cast<size_t> (ib - n + i), k = static_cast<size_t> (ia - n + i);
+            const auto j = static_cast<size_t> (ib - n + i), k = static_cast<size_t> (head ? ia + i : ia - n + i);
             o[j] = static_cast<float> (x[j] * std::cos (w * juce::MathConstants<double>::halfPi) + x[k] * std::sin (w * juce::MathConstants<double>::halfPi));
         }
         out.push_back (std::move (d));
     }
-    cache[key] = { out, juce::Time::getMillisecondCounter() };
+    cache[key + (exact ? "x" : "")] = { out, juce::Time::getMillisecondCounter() };
     while (cache.size() > 24)
         cache.erase (std::min_element (cache.begin(), cache.end(), [] (const auto& p, const auto& q) { return p.second.second < q.second.second; }));
     return out;
@@ -106,7 +114,8 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
     auto e = store.find (sid.toString(), rev);
     if (e == nullptr)
         return std::nullopt;
-    const double s = num (m, "s", 0), en = num (m, "e", 1), la = num (m, "la", s), lb = num (m, "lb", en);
+    const double s = num (m, "s", 0), en = num (m, "e", 1), lb = num (m, "lb", en);
+    double la = num (m, "la", s);
     const double dur0 = e->seconds(), reg0 = std::max (1e-3, (en - s) * dur0), beats = fitBeats (m, reg0, bpm);
     double k = 1, rate0 = 1;
     if (beats > 0)
@@ -150,7 +159,7 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
     }
     const double xf = num (m, "xf", 0);
     const bool lp = js::truthy (js::get (m, "loop")) && xf > 0 && ! sliced;
-    P.channels = lp ? crossfaded (chans, variant, e->sampleRate, la, lb, xf * k) : chans;
+    P.channels = lp ? crossfaded (chans, variant, e->sampleRate, la, lb, xf * k, beats > 0) : chans;
     P.D = D;
     double amp = dbLin (num (m, "gain", 0));
     if (js::truthy (js::get (m, "norm")))
@@ -188,6 +197,23 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
         cuts.push_back (en);
         for (size_t i = 0; i + 1 < cuts.size(); ++i)
             P.slices.emplace_back (cuts[i] * P.D, cuts[i + 1] * P.D);
+        const auto pitch = js::get (sl, "pitch");
+        const bool keep = model::slicesKeepLength (sl);
+        for (int i = 0; i < std::min (pitch.size(), static_cast<int> (P.slices.size())); ++i)
+            if (const double q = js::toNumber (pitch[i]); q != 0)
+            {
+                Play::Pitched x;
+                x.semis = q;
+                // as long as before: that slice stretched by as much as the new pitch shortens it
+                if (keep)
+                    if (const auto st = StretchCache::shared().getPart (*e, rev, std::clamp (k * std::pow (2.0, q / 12), .25, 8.0), static_cast<int> (std::lround (cuts[static_cast<size_t> (i)] * e->length)),
+                                                                        static_cast<int> (std::lround (cuts[static_cast<size_t> (i) + 1] * e->length))))
+                    {
+                        x.channels = st->channels;
+                        x.D = st->seconds;
+                    }
+                P.pitched[i] = std::move (x);
+            }
     }
     return P;
 }
@@ -198,22 +224,36 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
     const auto P = smpPlay (ch, bpm, store);
     if (! P)
         return std::nullopt;
-    double a = P->a, b = P->b, semis = 0;
+    double a = P->a, b = P->b, semis = 0, D = P->D, p0 = 0, p1 = 1;
+    const auto* buffers = &P->channels;
     const double note = p.value_or (P->root);
-    if (! P->slices.empty())
+    if (! P->slices.empty() && ! o.whole && ! (o.print && ! p))
     {
         const long idx = std::lround (note - P->root);
         if (idx < 0 || idx >= static_cast<long> (P->slices.size()))
             return std::nullopt;
         std::tie (a, b) = P->slices[static_cast<size_t> (idx)];
+        if (const auto it = P->pitched.find (static_cast<int> (idx)); it != P->pitched.end())
+        {
+            semis = it->second.semis;
+            if (! it->second.channels.empty())
+            {
+                p0 = a / D;
+                p1 = b / D;
+                buffers = &it->second.channels;
+                a = 0;
+                b = D = it->second.D;
+            }
+        }
     }
-    else
+    else if (P->slices.empty())
         semis = note - P->root;
     if (o.from)
-        a = std::clamp (*o.from * P->D, a, b - .002);
+        a = std::clamp (*o.from * D, a, b - .002);
     const double rate = std::clamp (std::pow (2.0, (semis + num (ch, "tune", 0) + P->fine / 100) / 12) * P->rate0, 1.0 / 64, 64.0);
-    const bool loop = P->loop && P->lb > a + .001;
-    const auto& env = P->env;
+    const bool loop = P->loop && ! o.print && P->lb > a + .001;
+    auto env = P->env;
+    env.on = env.on && ! o.print;
     const bool gate = env.on || loop || o.hold;
     const double span = (b - a) / rate;
     const double rel = env.on ? std::max (.004, env.r) : .012, tr = t + std::max (.005, dur);
@@ -231,13 +271,15 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
     out.b = b;
     out.la = P->la;
     out.lb = P->lb;
-    out.D = P->D;
+    out.D = D;
+    out.p0 = p0;
+    out.p1 = p1;
     out.loop = loop;
     out.cut = P->cut || o.solo;
     const double velGain = (.3 + .7 * std::clamp (vel, 0.0, 1.2)) / .93, amp = P->amp * velGain;
     const double T = tone.value_or (num (ch, "tone", .6));
     using PS = engine::VoiceGraph::ParamSlot;
-    for (const auto& data : P->channels)
+    for (const auto& data : *buffers)
     {
         auto g = std::make_unique<engine::VoiceGraph> (sr, now);
         const auto src = g->bufferSource (data, loop);
@@ -261,7 +303,7 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
         auto& F = g->param (fg, PS::gain);
         F.setValueAtTime (0, t);
         F.linearRampToValueAtTime (1, t + std::min (fi, span * .9));
-        if (! loop)
+        if (! loop && ! (o.print && P->loop)) // (a loop to be saved: no fade at its end)
         {
             const double fe = t + span, fs = std::max (t + std::min (fi, span * .9) + .0005, fe - fo);
             F.setValueAtTime (1, fs);
@@ -325,24 +367,93 @@ std::optional<SamplerNote> makeNote (const juce::var& ch, double t, std::optiona
     return out;
 }
 
+namespace
+{
+NoteInfo infoOf (const SamplerNote& n) { return { n.t, n.end, n.rate, n.a, n.b, n.la, n.lb, n.D, n.loop, n.p0, n.p1 }; }
+
+// The notes of one audition: one, or (the whole part of a chopped sample whose slices have pitches of
+// their own) every slice after the other.
+std::vector<SamplerNote> auditionNotes (const juce::var& ch, std::optional<double> pitch, double dur, double vel, double sr, double bpm, const NoteOptions& o, SampleStore& store)
+{
+    std::vector<SamplerNote> notes;
+    const auto m = js::get (ch, "smp"), sl = js::get (m, "sl");
+    if (o.whole && ! pitch && js::truthy (js::get (sl, "on")) && js::get (sl, "pitch").size() > 0)
+    {
+        double t = .005;
+        for (int i = 0; i <= js::get (sl, "pts").size() && (o.max <= 0 || t < o.max); ++i)
+        {
+            NoteOptions one;
+            if (auto n = makeNote (ch, t, num (m, "root", 60) + i, .3, vel, 0, std::nullopt, 0, sr, bpm, one, store))
+            {
+                const double span = (n->b - n->a) / n->rate;
+                if (js::truthy (js::get (js::get (m, "env"), "on"))) // (held for as long as the slice is)
+                    if (auto held = makeNote (ch, t, num (m, "root", 60) + i, span, vel, 0, std::nullopt, 0, sr, bpm, one, store))
+                        n = std::move (held);
+                t += span;
+                notes.push_back (std::move (*n));
+            }
+        }
+    }
+    else if (auto n = makeNote (ch, .005, pitch, dur, vel, 0, std::nullopt, 0, sr, bpm, o, store))
+        notes.push_back (std::move (*n));
+    return notes;
+}
+
+NoteInfo infoOf (const std::vector<SamplerNote>& notes)
+{
+    auto r = infoOf (notes.front());
+    if (notes.size() < 2)
+        return r;
+    for (auto& n : notes)
+    {
+        r.parts.push_back (infoOf (n));
+        r.end = std::max (r.end, n.end);
+    }
+    r.a = r.p0 = 0; // (positions come from the parts)
+    r.b = r.D = r.rate = r.p1 = 1;
+    return r;
+}
+} // namespace
+
+std::optional<NoteInfo> noteInfo (const juce::var& ch, std::optional<double> pitch, double dur, double sr, double bpm, const NoteOptions& o, SampleStore& store)
+{
+    const auto notes = auditionNotes (ch, pitch, dur, .85, sr, bpm, o, store);
+    if (notes.empty())
+        return std::nullopt;
+    return infoOf (notes);
+}
+
 std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& ch, std::optional<double> pitch, double dur, double vel, double sr, double bpm,
                                                               const NoteOptions& o, SampleStore& store, NoteInfo* info)
 {
-    auto n = makeNote (ch, .005, pitch, dur, vel, 0, std::nullopt, 0, sr, bpm, o, store);
-    if (! n)
+    auto notes = auditionNotes (ch, pitch, dur, vel, sr, bpm, o, store);
+    if (notes.empty())
         return {};
+    const auto all = infoOf (notes);
     if (info != nullptr)
-        *info = { n->t, n->end, n->rate, n->a, n->b, n->la, n->lb, n->D, n->loop };
-    const auto len = static_cast<size_t> (std::ceil ((n->end + .03) * sr));
+        *info = all;
+    const auto len = static_cast<size_t> (std::ceil ((all.end + .03) * sr));
     std::vector<float> l (len, 0.0f), r (len, 0.0f);
-    for (size_t g = 0; g < n->graphs.size(); ++g)
+    for (auto& n : notes)
     {
-        auto& y = g == 0 ? l : r;
-        for (size_t i = 0; i < len; i += dsp::quantum)
-            n->graphs[g]->process (y.data() + i, static_cast<int> (std::min<size_t> (dsp::quantum, len - i)));
+        // (each note's graphs run from the start: silent until it begins, and done when it has ended)
+        const auto until = std::min (len, static_cast<size_t> (std::ceil ((n.end + .03) * sr)));
+        std::vector<float> block (dsp::quantum, 0.0f);
+        for (size_t g = 0; g < n.graphs.size(); ++g)
+            for (size_t i = 0; i < until; i += dsp::quantum)
+            {
+                const auto count = std::min<size_t> (dsp::quantum, until - i);
+                std::fill (block.begin(), block.end(), 0.0f);
+                n.graphs[g]->process (block.data(), static_cast<int> (count));
+                for (size_t k = 0; k < count; ++k)
+                {
+                    if (g == 0)
+                        l[i + k] += block[k];
+                    if (g == 1 || n.graphs.size() == 1)
+                        r[i + k] += block[k];
+                }
+            }
     }
-    if (n->graphs.size() == 1)
-        r = l;
     return { std::move (l), std::move (r) };
 }
 

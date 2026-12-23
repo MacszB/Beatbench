@@ -41,11 +41,11 @@ const std::map<juce::String, CurvePoints>& ascShapes()
     return s;
 }
 
-juce::var& ascEnsure (juce::var& S)
+juce::var ascEnsure (juce::var& S)
 {
     auto a = js::get (S, "asc");
     if (js::truthy (a) && js::toNumber (a, "_v") == 2)
-        return S;
+        return a;
     // ASC0, then what the project has
     auto d = js::object();
     js::set (d, "on", false);
@@ -123,7 +123,7 @@ juce::var& ascEnsure (juce::var& S)
         js::set (a, "trig", juce::Array<juce::var>());
     js::remove (a, "rel");
     js::set (a, "_v", 2);
-    return S;
+    return a;
 }
 
 juce::var ascOf (const juce::var& S)

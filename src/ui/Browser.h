@@ -3,6 +3,7 @@
 #include "model/SoundLibrary.h"
 
 #include "model/SoundCatalog.h"
+#include "ui/Guide.h"
 #include "ui/Theme.h"
 #include "ui/Widgets.h"
 
@@ -15,13 +16,15 @@
 // sound previews it. 224 px wide (plan "Native UI > Layout").
 namespace bb::ui
 {
-class Browser final : public juce::Component, private juce::ScrollBar::Listener
+class Browser final : public juce::Component, public SpotSource, private juce::ScrollBar::Listener, private juce::Timer
 {
 public:
     static constexpr int width = 224;
 
     Browser();
     std::function<void (const juce::String& soundId)> onPreview;
+    std::function<bool()> isPreviewing;   // the sound clicked last is still playing
+    std::function<void()> onStopPreview;
     std::function<void (const juce::String& hint)> onHint;
     void setProject (const juce::var& project); // its patterns are listed
     void setLibrary (model::SoundLibrary* library) { lib = library; rebuild(); }
@@ -45,9 +48,13 @@ public:
     model::SoundNature soundNature() const { return static_cast<model::SoundNature> (nature.getChosen()); }
     void setSoundNature (model::SoundNature n);
     std::function<void()> onSoundNatureChanged;
+    juce::Rectangle<int> stopBar() const; // while a longer sound plays: its name and Stop, over the list's end
+    bool showsStop() const { return playingShown; }
+    juce::Rectangle<int> rowForTest (const juce::String& id) const;
     juce::StringArray soundsForTest() const; // the ids of the sounds listed now
     void searchForTest (const juce::String& q) { search.setText (q, false); rebuild(); }
 
+    std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override; // "browser-cat:Kicks": it and its sounds
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -89,6 +96,12 @@ private:
     std::set<juce::String> open;
     juce::var project;
     int hover = -1, selectedSound = -1;
+    // the sound clicked last, while it plays: its row's dot is a stop square, and a bar at the bottom says so
+    void startedPreview (const Row& r);
+    void timerCallback() override;
+    juce::String playingId, playingName;
+    juce::uint32 playingSince = 0;
+    bool playingShown = false;
     juce::Rectangle<int> listArea;
 };
 } // namespace bb::ui

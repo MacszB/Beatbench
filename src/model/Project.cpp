@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <limits>
 
 namespace bb::model
@@ -213,13 +214,41 @@ juce::var smpFill (const juce::var& v)
 
     const auto sl = get (o, "sl");
     juce::Array<juce::var> pts;
+    int before = 0; // cuts before the part that plays: the slices they end are gone
     if (auto* given = get (sl, "pts").getArray())
         for (auto& t : *given)
-            if (const double n = toNumber (t); n > num ("s") && n < num ("e"))
+        {
+            const double n = toNumber (t);
+            if (n > num ("s") && n < num ("e"))
                 pts.add (n);
+            else if (n <= num ("s"))
+                ++before;
+        }
     sortBy (pts, [] (const juce::var& t) { return static_cast<double> (t); });
     set (sl, "pts", pts);
+    juce::Array<juce::var> pitch;
+    bool any = false;
+    if (auto* given = get (sl, "pitch").getArray())
+        for (int i = before; i < given->size() && pitch.size() <= pts.size(); ++i)
+        {
+            pitch.add (f ((*given)[i], -24, 24, 0));
+            any = any || std::abs (static_cast<double> (pitch.getLast())) > 0;
+        }
+    // (Beatbench Native) pitch: semitones per slice; keep: false when a pitched slice plays faster or slower.
+    // Both are there only when used, so other projects stay as the web app writes them
+    if (any)
+        set (sl, "pitch", pitch);
+    else
+        js::remove (sl, "pitch");
+    if (slicesKeepLength (sl))
+        js::remove (sl, "keep");
     return o;
+}
+
+bool slicesKeepLength (const juce::var& sl)
+{
+    const auto k = get (sl, "keep");
+    return js::isNullish (k) || truthy (k);
 }
 
 juce::var applyGroove (juce::var& S, const SoundCatalog::Groove& g, bool setTempo, const SoundCatalog& sounds)
@@ -498,6 +527,48 @@ juce::var blank (double patLen, double newBpm, const SoundCatalog& sounds)
                            { "clips", juce::Array<juce::var>() }, { "cur", get (p, "id") }, { "sel", get (k, "id") }, { "mode", "pattern" },
                            { "tracks", 8.0 }, { "bars", 32.0 }, { "start", 0.0 }, { "key", 0.0 }, { "scale", "off" } }),
                     sounds);
+}
+
+juce::String layerFor (const juce::String& sound)
+{
+    static const std::map<juce::String, juce::String> by { { "Leads", "pad" }, { "Pads", "pluck" }, { "Keys", "strings-ensemble" }, { "Plucks", "pad" }, { "Mallets & Bells", "pad" },
+                                                           { "Strings & Brass", "choir-pad" }, { "Chords & Stabs", "pad" }, { "Vox", "pad" }, { "Bass", "808" }, { "808s", "bass" },
+                                                           { "Snares", "clap" }, { "Claps", "snare" }, { "Kicks", "real-kick" }, { "Hats", "shaker" }, { "Open Hats", "real-hatopen" },
+                                                           { "Rims & Snaps", "clap" }, { "Percussion", "rim" } };
+    const auto* s = SoundCatalog::builtIn().find (sound);
+    const auto it = by.find (s != nullptr ? s->cat : juce::String ("Leads"));
+    return it == by.end() ? juce::String ("pad") : it->second;
+}
+
+juce::var layerChannel (juce::var& S, const juce::var& ch, const juce::String& sound, int semitones, const SoundCatalog& sounds)
+{
+    const auto type = get (ch, "type").toString();
+    auto* chans = get (S, "channels").getArray();
+    if (! truthy (ch) || chans == nullptr || type == "vocal" || type == "audio" || ! sounds.contains (sound))
+        return {};
+    auto c = mkCh (sound, {}, sounds);
+    const double vol = js::toNumber (get (ch, "vol"));
+    js::set (c, "vol", std::round (std::max (.15, vol * .6) * 100) / 100);
+    js::set (c, "pan", get (ch, "pan"));
+    const auto from = get (ch, "id").toString(), to = get (c, "id").toString();
+    chans->insert (chans->indexOf (ch) + 1, c);
+    if (auto* ps = get (S, "patterns").getArray())
+        for (auto& p : *ps)
+            if (js::has (get (p, "data"), from))
+            {
+                auto cell = js::deepCopy (get (get (p, "data"), from.toRawUTF8()));
+                if (auto* ns = get (cell, "notes").getArray())
+                    for (auto& n : *ns)
+                    {
+                        // (never off the piano roll: then that note stays in its octave)
+                        const double q = js::toNumber (get (n, "p")) + semitones;
+                        if (q >= 24 && q <= 96)
+                            js::set (n, "p", q);
+                    }
+                js::set (get (p, "data"), to, cell);
+            }
+    js::set (S, "sel", to);
+    return c;
 }
 
 juce::Result readProjectText (const juce::String& text, ProjectFile& result, const SoundCatalog& sounds)

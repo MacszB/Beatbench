@@ -36,9 +36,29 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     // the one-shot clip (a new one starts from its beginning)
     if (const auto* next = nextClip.load (std::memory_order_acquire); next != clip)
     {
+        // the one before it fades out over the same 10 ms, so taking over never clicks
+        const bool sounding = clip != nullptr && clipPos < clip->left.size();
+        tail = sounding && fadeLeft < 0 && next != nullptr ? clip : nullptr;
+        tailPos = clipPos;
+        tailLeft = fadeLength;
         clip = next;
         clipPos = 0;
         fadeLeft = -1;
+    }
+    if (tail != nullptr)
+    {
+        const size_t n = std::min ({ static_cast<size_t> (numSamples), static_cast<size_t> (tailLeft), std::min (tail->left.size(), tail->ready.load (std::memory_order_acquire)) - tailPos });
+        for (int ch = 0; ch < numOutputs; ++ch)
+            if (outputs[ch] != nullptr)
+            {
+                const auto& src = ch == 0 ? tail->left : tail->right;
+                for (size_t i = 0; i < n; ++i)
+                    outputs[ch][i] += src[tailPos + i] * static_cast<float> (tailLeft - static_cast<int> (i)) / fadeLength;
+            }
+        tailPos += n;
+        tailLeft -= static_cast<int> (n);
+        if (n == 0 || tailLeft <= 0)
+            tail = nullptr;
     }
     if (clip != nullptr && fadeLeft < 0 && fadeTarget.load (std::memory_order_acquire) == clip)
         fadeLeft = fadeLength;
@@ -53,7 +73,8 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
             {
                 const auto& src = ch == 0 ? clip->left : clip->right;
                 for (size_t i = 0; i < n; ++i)
-                    outputs[ch][i] += src[clipPos + i] * (fadeLeft >= 0 ? static_cast<float> (fadeLeft - static_cast<int> (i)) / fadeLength : 1.0f);
+                    outputs[ch][i] += src[clipPos + i] * (clip->joins && clipPos + i < fadeLength ? static_cast<float> (clipPos + i) / fadeLength : 1.0f)
+                                      * (fadeLeft >= 0 ? static_cast<float> (fadeLeft - static_cast<int> (i)) / fadeLength : 1.0f);
             }
         clipPos += n;
         if (fadeLeft >= 0)

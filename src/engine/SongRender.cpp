@@ -688,6 +688,23 @@ void VoiceMixer::stopClips (double at)
     freshPos = -1;
 }
 
+void VoiceMixer::cutSong (double at)
+{
+    stopGlides (at);
+    for (auto& a : active)
+        if (a.bendKey == 0 && a.releaseAt > at)
+        {
+            a.releaseAt = at;
+            a.releaseLen = .02;
+            a.voice->endAt (std::min (a.voice->endTime() - .05, at + .04));
+        }
+    for (auto& s : samplers)
+        if (s.liveKey == 0 && s.note.end > at)
+            sampler::cutNote (s.note, at, true);
+    stopPlugins (at);
+    stopClips (at);
+}
+
 void VoiceMixer::stopSamplers (double at)
 {
     for (auto& s : samplers)

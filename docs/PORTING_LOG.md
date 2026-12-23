@@ -11,6 +11,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
+### 2026-12-23 (0.1.6)
+
+Sampler reworked (pages, Save to new channel, pitch slice, ui/SamplerView), playhead drag in the playlist, stopping
+browser sounds, a wider built-in helper (assistant/HelperCommands), the genre tutorial (assistant/Lesson,
+ui/LessonPanel), layering and polish, and the `ascEnsure` fix. Self-tests: --smpedit-selftest, --seek-selftest,
+--lesson-selftest [--genre=<id>] [--size WxH].
+Not done: nobody has judged pitch slice, layering or the tutorial's beats by ear yet.
+
 ### 2026-12-23 (0.1.5)
 
 Recorded instruments (engine/Instruments, `engReal`), All / Synthetic / Organic in the browser, sound menus by

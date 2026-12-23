@@ -249,6 +249,57 @@ void ChannelRack::rebuildRows()
 }
 
 juce::Rectangle<int> ChannelRack::rowBounds (int i) const { return { 0, barHeight + 6 + i * rowHeight - scrollY, getWidth(), rowHeight }; }
+std::vector<juce::Rectangle<int>> ChannelRack::spotsFor (const juce::String& id, bool reveal)
+{
+    const auto of = [] (const juce::Component& c) { return c.isVisible() && ! c.getBounds().isEmpty() ? std::vector<juce::Rectangle<int>> { c.getBounds() } : std::vector<juce::Rectangle<int>>(); };
+    if (id == "rack-pattern")
+        return { patName.getBounds() };
+    if (id == "rack-new")
+        return of (newPat.isVisible() ? newPat : patName);
+    if (id == "rack-clone")
+        return of (clonePat.isVisible() ? clonePat : patName);
+    if (id == "rack-length")
+        return of (lengthBox);
+    if (id == "rack-groove")
+        return of (grooveBox);
+    if (id == "rack-swing")
+        return of (*swingKnob);
+    if (id == "rack-add")
+        return of (addChannel);
+    if (id == "rack-inspector")
+        return { getLocalBounds().removeFromBottom (inspHeight) };
+    const auto kind = id.upToFirstOccurrenceOf (":", false, false), rest = id.fromFirstOccurrenceOf (":", false, false);
+    if (kind != "rack-name" && kind != "rack-row" && kind != "rack-cells")
+        return {};
+    const auto channel = rest.upToFirstOccurrenceOf (":", false, false);
+    const auto shown = getLocalBounds().withTrimmedTop (barHeight).withTrimmedBottom (inspHeight);
+    for (int i = 0; i < static_cast<int> (rows.size()); ++i)
+        if (rows[static_cast<size_t> (i)].id == channel)
+        {
+            if (reveal && rowBounds (i).getY() < shown.getY())
+                scrollRows (rowBounds (i).getY() - shown.getY() - 6);
+            else if (reveal && rowBounds (i).getBottom() > shown.getBottom())
+                scrollRows (rowBounds (i).getBottom() - shown.getBottom() + 6);
+            std::vector<juce::Rectangle<int>> out;
+            const int len = static_cast<int> (js::toNumber (pattern(), "len"));
+            if (kind == "rack-name")
+                out.push_back (nameBounds (i));
+            else if (kind == "rack-row")
+                out.push_back (stepBounds (i, 0).getUnion (stepBounds (i, std::max (1, len) - 1)));
+            else
+                for (auto& s : juce::StringArray::fromTokens (rest.fromFirstOccurrenceOf (":", false, false), ",", {}))
+                    if (const int k = s.getIntValue(); k < len)
+                        out.push_back (stepBounds (i, k));
+            for (auto& r : out)
+                r = r.getIntersection (shown);
+            out.erase (std::remove_if (out.begin(), out.end(), [] (auto& r) { return r.isEmpty(); }), out.end());
+            if (out.empty()) // (steps past the edge of a narrow window)
+                out.push_back (nameBounds (i).getIntersection (shown));
+            return out;
+        }
+    return {};
+}
+
 juce::Rectangle<int> ChannelRack::ledBounds (int i) const { return rowBounds (i).withX (padX).withWidth (ledW).withSizeKeepingCentre (ledW, ledW); }
 namespace
 {
@@ -269,21 +320,32 @@ void ChannelRack::resized()
     // the groove box, and the groove and swing hide only when even a small groove box can't fit
     addChannel.setBounds (bar.removeFromRight (124));
     bar.removeFromRight (8);
-    const int fixedW = 30 + 4 + 4 + 30 + 8 + 56 + 4 + 60 + 4 + 70 + 10 + 90; // without the name and the groove
+    // (narrower still: Clone and Rename, then New, leave; the pattern's own menu has them. The length stays)
+    const bool showNew = bar.getWidth() >= 302, showMore = bar.getWidth() >= 440;
+    newPat.setVisible (showNew);
+    clonePat.setVisible (showMore);
+    renamePat.setVisible (showMore);
+    const int fixedW = 30 + 4 + 4 + 30 + 10 + 90 + (showNew ? 8 + 56 : 0) + (showMore ? 4 + 60 + 4 + 70 : 0); // without the name and the groove
     const int spare = bar.getWidth() - fixedW;
-    const int patW = juce::jlimit (70, 150, spare - (8 + 170 + 8 + 28));
+    const int patW = juce::jlimit (60, 150, spare - (8 + 170 + 8 + 28));
     const int grooveW = std::min (170, spare - patW - (8 + 8 + 28));
     prevPat.setBounds (bar.removeFromLeft (30));
     bar.removeFromLeft (4);
     patName.setBounds (bar.removeFromLeft (patW));
     bar.removeFromLeft (4);
     nextPat.setBounds (bar.removeFromLeft (30));
-    bar.removeFromLeft (8);
-    newPat.setBounds (bar.removeFromLeft (56));
-    bar.removeFromLeft (4);
-    clonePat.setBounds (bar.removeFromLeft (60));
-    bar.removeFromLeft (4);
-    renamePat.setBounds (bar.removeFromLeft (70));
+    if (showNew)
+    {
+        bar.removeFromLeft (8);
+        newPat.setBounds (bar.removeFromLeft (56));
+    }
+    if (showMore)
+    {
+        bar.removeFromLeft (4);
+        clonePat.setBounds (bar.removeFromLeft (60));
+        bar.removeFromLeft (4);
+        renamePat.setBounds (bar.removeFromLeft (70));
+    }
     bar.removeFromLeft (10);
     lengthBox.setBounds (bar.removeFromLeft (90));
     bar.removeFromLeft (8);
@@ -500,7 +562,7 @@ void ChannelRack::paint (juce::Graphics& g)
     g.setColour (colours::dim);
     g.setFont (font (Face::interMedium, 12));
     for (auto& k : insp) // beside each knob
-        if (k.knob->isVisible())
+        if (k.knob->isVisible() && ! k.knob->getBounds().isEmpty())
             g.drawText (k.label, k.knob->getRight() + 6, bottom.getY(), 60, bottom.getHeight(), juce::Justification::centredLeft, false);
 }
 
@@ -1037,6 +1099,30 @@ void ChannelRack::channelMenu (int r)
         m.addItem ("Piano roll (F7)", [this, id] { js::set (state.project(), "sel", id); state.changed(); if (onOpenRoll) onOpenRoll (id); });
     m.addItem ("Open in the mixer", [this, id] { if (onOpenMixer) onOpenMixer (id); });
     m.addSeparator();
+    if (type != "vocal" && type != "audio")
+    {
+        // a second sound that plays the same notes, quieter
+        juce::PopupMenu layers;
+        const auto add = [this, id] (const juce::String& snd, int semitones)
+        {
+            state.commit();
+            const auto c = model::layerChannel (state.project(), model::chan (state.project(), id), snd, semitones);
+            state.changed();
+            if (js::truthy (c) && onToast)
+                onToast (js::get (c, "name").toString() + " now plays along with " + js::get (model::chan (state.project(), id), "name").toString());
+        };
+        const auto best = model::layerFor (type);
+        if (const auto* s = model::SoundCatalog::builtIn().find (best))
+        {
+            layers.addItem (s->name + " (suggested)", [add, best] { add (best, 0); });
+            const auto* own = model::SoundCatalog::builtIn().find (type);
+            if (own == nullptr || own->kind == "synth")
+                layers.addItem (s->name + ", an octave up", [add, best] { add (best, 12); });
+            layers.addSeparator();
+        }
+        addSoundMenus (layers, {}, [add] (const model::SoundInfo& s) { add (s.id, 0); });
+        m.addSubMenu ("Layer with another sound", layers);
+    }
     m.addItem ("Clone", [this, id] { cloneChannel (id); });
     m.addItem ("Move up", r > 0, false, [this, id] { moveChannel (id, -1); });
     m.addItem ("Move down", r + 1 < static_cast<int> (rows.size()), false, [this, id] { moveChannel (id, 1); });

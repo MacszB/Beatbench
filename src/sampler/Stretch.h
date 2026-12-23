@@ -28,6 +28,8 @@ public:
     };
     // the stretch if it is ready; otherwise it is asked for (made in the background) and null comes back
     std::shared_ptr<const Result> get (const Sample& s, bool reversed, double k);
+    // the same for one part of it (samples [from, to)): a slice with a pitch of its own
+    std::shared_ptr<const Result> getPart (const Sample& s, bool reversed, double k, int from, int to);
     // the ready stretch of this sample whose k is nearest, or null
     std::shared_ptr<const Result> nearest (const juce::String& sid, bool reversed, double k);
     // waits until every stretch asked for is made (before an export), at most `ms`
@@ -44,6 +46,9 @@ private:
     std::mutex lock;
     std::map<juce::String, std::shared_ptr<const Result>> ready;
     std::vector<juce::String> order; // oldest first
+    std::map<juce::String, std::shared_ptr<const Result>> parts;
+    std::vector<juce::String> partOrder;
+    std::shared_ptr<const Result> find (std::map<juce::String, std::shared_ptr<const Result>>&, const juce::String& key, const Sample&, bool reversed, double k, int from, int to);
     std::set<juce::String> pending;
     juce::ThreadPool pool { juce::ThreadPoolOptions{}.withNumberOfThreads (1).withThreadName ("Stretch") };
 };

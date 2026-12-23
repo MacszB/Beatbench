@@ -5,6 +5,7 @@
 
 #include <juce_core/juce_core.h>
 
+#include <map>
 #include <optional>
 
 // A sampler channel's note (audio.js smpTrig with samples.js smpPlay): the sample (or one slice of
@@ -25,6 +26,9 @@ struct Play
     bool cut = false;
     std::optional<std::pair<dsp::Biquad::Type, std::pair<double, double>>> filter; // type, (frequency, Q)
     std::vector<std::pair<double, double>> slices; // seconds
+    // a slice with a pitch of its own: semitones, and (when it keeps its length) its own stretched sound
+    struct Pitched { double semis = 0; std::vector<std::shared_ptr<const dsp::AudioData>> channels; double D = 0; };
+    std::map<int, Pitched> pitched;
 };
 std::optional<Play> smpPlay (const juce::var& channel, double bpm, SampleStore& store = SampleStore::shared());
 
@@ -39,12 +43,17 @@ struct NoteOptions
     std::optional<double> from; // a position in the sample to start at (0..1), the sampler window's click
     double max = 0;             // longest it may sound (0: no limit), auditions
     bool hold = false, solo = false;
+    bool whole = false; // the whole part, also when it is chopped (Play in the sampler window)
+    // for saving: the part (or, with a pitch, that slice) once through, with everything that changes the sound
+    // itself; how notes play it (the envelope, looping, the channel's tone) is left out
+    bool print = false;
 };
 
 struct SamplerNote
 {
     std::vector<std::unique_ptr<engine::VoiceGraph>> graphs; // one per side: [both] or [left, right]
     double t = 0, end = 0, rate = 1, a = 0, b = 0, la = 0, lb = 0, D = 0;
+    double p0 = 0, p1 = 1; // the part of the sample (0..1) the buffer holds
     bool loop = false, cut = false;
     engine::VoiceGraph::NodeId src = -1, ck = -1;
 };
@@ -60,17 +69,28 @@ struct NoteInfo
 {
     double t = 0, end = 0, rate = 1, a = 0, b = 0, la = 0, lb = 0, D = 1;
     bool loop = false;
-    // the position (0..1 of the buffer) `seconds` after the note starts, or -1 when it is not sounding
+    double p0 = 0, p1 = 1;
+    std::vector<NoteInfo> parts {}; // slices with pitches of their own, one after another
+    // the position (0..1 of the sample) `seconds` after the note starts, or -1 when it is not sounding
     double positionAt (double seconds) const
     {
+        for (auto& p : parts)
+            if (const double at = p.positionAt (seconds + t - p.t); at >= 0)
+                return at;
+        if (! parts.empty())
+            return -1;
         if (seconds < 0 || seconds > end - t)
             return -1;
         double x = a + seconds * rate;
         if (loop && x > lb)
             x = la + std::fmod (x - la, std::max (1e-3, lb - la));
-        return x <= b ? x / D : -1;
+        return x <= b ? p0 + x / D * (p1 - p0) : -1;
     }
 };
+
+// where the note would be, without rendering it
+std::optional<NoteInfo> noteInfo (const juce::var& channel, std::optional<double> pitch, double duration, double sampleRate, double bpm, const NoteOptions& o = {},
+                                  SampleStore& store = SampleStore::shared());
 
 // One note rendered on its own (no mixer), for auditions and previews: stereo at `sampleRate`.
 std::pair<std::vector<float>, std::vector<float>> renderNote (const juce::var& channel, std::optional<double> pitch, double duration, double velocity,

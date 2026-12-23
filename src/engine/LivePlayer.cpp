@@ -108,6 +108,12 @@ void LivePlayer::seek (double songStep)
     seekRequested = std::max (0.0, songStep);
 }
 
+void LivePlayer::hold()
+{
+    const std::scoped_lock guard (lock);
+    holdRequested = true;
+}
+
 void LivePlayer::stop()
 {
     const std::scoped_lock guard (lock);
@@ -226,13 +232,17 @@ void LivePlayer::renderOne()
             voices->markFresh();
             transport.start (*scheduler, now);
         }
-        if (seekRequested >= 0 && ! stopRequested)
+        if ((seekRequested >= 0 || holdRequested) && ! stopRequested && transport.isPlaying())
         {
-            transport.seek (*scheduler, seekRequested, now);
+            if (seekRequested >= 0)
+                transport.seek (*scheduler, seekRequested, now);
+            else
+                transport.hold();
             voices->dropPending(); // what was scheduled ahead from the old place
-            voices->stopGlides (mixer->time());
+            voices->cutSong (mixer->time()); // and what sounds from there; vocals start partway in at the new one
         }
         seekRequested = -1;
+        holdRequested = false;
         if (stopRequested)
         {
             stopRequested = false;
@@ -444,7 +454,7 @@ void LivePlayer::renderOne()
     fifo.finishedWrite (size1 + size2);
 
     renderedTime = mixer->time();
-    if (transport.isPlaying())
+    if (transport.isPlaying() && ! transport.isHeld())
         stepAtRendered = transport.position() - (transport.nextStepTime() - mixer->time()) / stepSeconds.load();
 }
 

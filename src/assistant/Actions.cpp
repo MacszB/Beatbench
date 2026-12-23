@@ -208,6 +208,34 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 set (S, "sel", get (c, "id"));
                 out.done.add ("Added " + soundName (t) + " as " + get (c, "name").toString());
             }
+            else if (what == "select") // (the tutorial's: a channel to work on)
+            {
+                const auto c = model::findCh (S, get (a, "channel"));
+                if (! truthy (c))
+                    fail ("no channel " + str (a, "channel"));
+                set (S, "sel", get (c, "id"));
+                light = true;
+            }
+            else if (what == "layer") // another sound playing the same notes, quieter
+            {
+                const auto c = model::findCh (S, get (a, "channel"));
+                if (! truthy (c))
+                    fail ("no channel " + str (a, "channel"));
+                const auto t = truthy (get (a, "sound")) ? model::findSound (get (a, "sound")) : model::layerFor (get (c, "type").toString());
+                if (t.isEmpty())
+                    fail ("no sound like " + str (a, "sound"));
+                const double oct = num (a, "octave");
+                touch();
+                const auto l = model::layerChannel (S, c, t, std::isnan (oct) ? 0 : 12 * static_cast<int> (clamp (oct, -2, 2)));
+                if (! truthy (l))
+                    fail (get (c, "name").toString() + " can't be layered");
+                out.done.add ("Layered " + get (c, "name").toString() + " with " + soundName (t));
+            }
+            else if (what == "lesson") // the tutorial: a genre, or empty to pick one; "stop" ends it, "continue" goes on
+            {
+                if (hooks.lesson)
+                    hooks.lesson (str (a, "genre"));
+            }
             else if (what == "sound")
             {
                 auto c = model::findCh (S, get (a, "channel"));
@@ -239,6 +267,83 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 ctxPat = p;
                 set (S, "cur", get (p, "id"));
                 out.done.add ("New pattern " + get (p, "name").toString());
+            }
+            else if (what == "copyPattern") // (the built-in helper's, like the two below)
+            {
+                auto p = isNullish (get (a, "pattern")) ? ctxPat : model::findPat (S, get (a, "pattern"));
+                if (! truthy (p))
+                    fail ("no pattern " + str (a, "pattern"));
+                touch();
+                auto copy = js::deepCopy (p);
+                set (copy, "id", model::nid());
+                set (copy, "name", truthy (get (a, "name")) ? str (a, "name").substring (0, 40) : get (p, "name").toString() + " 2");
+                arr (S, "patterns").add (copy);
+                ctxPat = copy;
+                set (S, "cur", get (copy, "id"));
+                out.done.add ("Copied " + get (p, "name").toString() + " to " + get (copy, "name").toString());
+            }
+            else if (what == "deletePattern")
+            {
+                auto p = isNullish (get (a, "pattern")) ? ctxPat : model::findPat (S, get (a, "pattern"));
+                if (! truthy (p))
+                    fail ("no pattern " + str (a, "pattern"));
+                auto& pats = arr (S, "patterns");
+                if (pats.size() < 2)
+                    fail ("a project needs at least one pattern");
+                touch();
+                const auto id = get (p, "id").toString();
+                auto& clips = arr (S, "clips");
+                for (int i = clips.size(); --i >= 0;)
+                    if (get (clips[i], "p").toString() == id)
+                        clips.remove (i);
+                const int at = pats.indexOf (p);
+                pats.remove (at);
+                if (get (S, "cur").toString() == id)
+                    set (S, "cur", get (pats[std::min (at, pats.size() - 1)], "id"));
+                ctxPat = model::curPat (S);
+                out.done.add ("Deleted pattern " + get (p, "name").toString());
+            }
+            else if (what == "patternLength") // a longer pattern repeats what was in it
+            {
+                auto p = isNullish (get (a, "pattern")) ? ctxPat : model::findPat (S, get (a, "pattern"));
+                if (! truthy (p))
+                    fail ("no pattern " + str (a, "pattern"));
+                touch();
+                const int was = static_cast<int> (toNumber (p, "len")), len = fitLen (num (a, "length"));
+                set (p, "len", len);
+                if (auto* d = get (p, "data").getDynamicObject())
+                    for (auto& [id, x] : d->getProperties())
+                    {
+                        auto c = model::cell (p, id.toString());
+                        auto& steps = arr (c, "steps");
+                        for (int i = std::max (1, was); i < steps.size(); ++i)
+                            steps.set (i, steps[i % std::max (1, was)]);
+                        auto& notes = arr (c, "notes");
+                        for (int i = notes.size(); --i >= 0;)
+                        {
+                            const auto n = notes[i];
+                            if (toNumber (n, "s") >= len)
+                                notes.remove (i);
+                            else
+                            {
+                                for (int at = std::max (1, was); at < len; at += std::max (1, was))
+                                {
+                                    auto again = js::deepCopy (n);
+                                    set (again, "s", toNumber (n, "s") + at);
+                                    notes.add (again);
+                                }
+                                set (n, "l", std::min (toNumber (n, "l"), len - toNumber (n, "s")));
+                            }
+                        }
+                    }
+                out.done.add (get (p, "name").toString() + " is " + juce::String (len / 16) + (len > 16 ? " bars" : " bar") + " long");
+            }
+            else if (what == "startAt")
+            {
+                touch();
+                const double bar = std::max (1.0, std::round (num (a, "bar")));
+                set (S, "start", bar - 1);
+                out.done.add ("Playback starts at bar " + jsNum (bar));
             }
             else if (what == "renamePattern")
             {
@@ -608,6 +713,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (hooks.stop)
                     hooks.stop();
             }
+            else if (what == "undo" || what == "redo")
+            {
+                if (hooks.undo)
+                    hooks.undo (what == "redo");
+            }
             else if (what == "clear")
             {
                 auto c = model::findCh (S, get (a, "channel"));
@@ -663,7 +773,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             else if (what == "autoSidechain")
             {
                 touch();
-                auto& o = model::ascEnsure (S);
+                auto o = model::ascEnsure (S);
                 bool custom = false;
                 if (truthy (get (a, "preset")))
                 {
@@ -998,6 +1108,10 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                         for (int i = pts->size(); --i >= 0;)
                             r.add (fl (toNumber (pts->getReference (i))));
                         set (get (m, "sl"), "pts", r);
+                        juce::Array<juce::var> pitch;
+                        for (int i = r.size(); i >= 0; --i)
+                            pitch.add (sampler::slicePitch (m, i));
+                        set (get (m, "sl"), "pitch", pitch);
                     }
                     set (m, "rev", ! truthy (get (m, "rev")));
                 }
@@ -1130,6 +1244,12 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 const bool noPts = ! get (sl, "pts").isArray() || get (sl, "pts").getArray()->isEmpty();
                 if (get (m, "sid").toString().isNotEmpty() && (chop || (truthy (get (sl, "on")) && noPts && ! truthy (get (sl, "man")))))
                     sampler::autoSlice (m, bpm);
+                if (auto* sp = get (a, "slicePitch").getArray()) // [[slice, semitones], ...], slices from 1
+                    for (auto& x : *sp)
+                        if (x.size() > 1)
+                            sampler::setSlicePitch (m, juce::roundToInt (num (x[0])) - 1, num (x[1]));
+                if (has (a, "sliceKeepLength"))
+                    set (sl, "keep", onWord (get (a, "sliceKeepLength")));
                 if (truthy (get (a, "makePattern")) && truthy (get (sl, "on")))
                     if (const int n = sampler::slicePattern (S, c); n > 0)
                         out.done.add (juce::String (n) + " slices written into " + get (model::curPat (S), "name").toString());

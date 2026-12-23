@@ -58,6 +58,9 @@ private:
     std::unique_ptr<Curve> curve;
     juce::TextButton onBtn { "On" }, offBtn { "Off" }, savePreset { "Save..." }, delPreset { "Delete" }, bypass { "Hold to bypass" }, fit { "Fit to hits" },
         velBtn { "Follow velocity" }, flip { "Reverse" }, snapBtn { "Snap" }, previewBtn { "Preview" };
+    juce::TextButton moreBtn { "More settings" }; // a narrow window: the side panel instead of the curve
+    bool narrow = false;
+    void resizedNarrow();
     juce::OwnedArray<juce::TextButton> shapeBtns;
     juce::ComboBox preset, lenBox;
     std::unique_ptr<Knob> depth, timing;

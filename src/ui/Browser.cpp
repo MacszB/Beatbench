@@ -384,7 +384,9 @@ void Browser::paint (juce::Graphics& g)
             const auto dot = content.removeFromLeft (9).withSizeKeepingCentre (9, 9).toFloat();
             g.setColour (r.colour);
             const auto* s = r.kind == Kind::sound ? model::SoundCatalog::builtIn().find (r.id) : nullptr;
-            if (s != nullptr && s->organic())
+            if (playingShown && r.id == playingId)
+                g.fillRect (dot.expanded (1)); // it plays: a stop square
+            else if (s != nullptr && s->organic())
             {
                 // a leaf for the recorded ones
                 const auto b = dot.expanded (1);
@@ -424,6 +426,25 @@ void Browser::paint (juce::Graphics& g)
         }
     }
     g.restoreState();
+    if (playingShown)
+    {
+        const auto b = stopBar();
+        g.setColour (juce::Colour (0xf02a303b));
+        g.fillRoundedRectangle (b.toFloat(), 8);
+        auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
+        const auto acc = lf != nullptr ? lf->accent() : juce::Colour (0xff5fd6bd);
+        g.setColour (acc.withAlpha (.7f));
+        g.drawRoundedRectangle (b.toFloat().reduced (.5f), 8, 1);
+        auto in = b.reduced (10, 0);
+        auto stop = in.removeFromRight (52);
+        g.setColour (acc);
+        g.fillRect (stop.removeFromLeft (10).withSizeKeepingCentre (10, 10));
+        g.setFont (font (Face::interSemiBold, 13));
+        g.drawText ("Stop", stop.withTrimmedLeft (6), juce::Justification::centredLeft, false);
+        g.setColour (colours::ink);
+        g.setFont (font (Face::interRegular, 13));
+        g.drawText (playingName, in.withTrimmedRight (8), juce::Justification::centredLeft, true);
+    }
 }
 
 juce::String Browser::hintFor (const Row& r) const
@@ -448,8 +469,82 @@ juce::String Browser::hintFor (const Row& r) const
     return {};
 }
 
+juce::Rectangle<int> Browser::stopBar() const { return listArea.withTop (listArea.getBottom() - 44).reduced (4, 4); }
+
+juce::Rectangle<int> Browser::rowForTest (const juce::String& id) const
+{
+    int top = listArea.getY() - static_cast<int> (scroll.getCurrentRangeStart());
+    for (auto& r : rows)
+    {
+        const int h = rowHeight (r);
+        if (r.id == id)
+            return { listArea.getX(), top, listArea.getWidth(), h };
+        top += h;
+    }
+    return {};
+}
+
+std::vector<juce::Rectangle<int>> Browser::spotsFor (const juce::String& id, bool reveal)
+{
+    if (id == "browser-search")
+        return { search.getBounds() };
+    if (! id.startsWith ("browser-cat:"))
+        return {};
+    const auto cat = id.fromFirstOccurrenceOf (":", false, false);
+    int top = 0;
+    for (size_t i = 0; i < rows.size(); ++i)
+    {
+        if (rows[i].kind == Kind::category && rows[i].id == cat)
+        {
+            int h = rowHeight (rows[i]);
+            for (size_t k = i + 1; k < rows.size() && (rows[k].kind == Kind::sound || rows[k].kind == Kind::sub); ++k)
+                h += rowHeight (rows[k]);
+            if (reveal)
+                scroll.setCurrentRangeStart (std::max (0, top - 40));
+            const auto r = juce::Rectangle<int> (listArea.getX(), listArea.getY() + top - static_cast<int> (scroll.getCurrentRangeStart()), listArea.getWidth(), h).getIntersection (listArea);
+            return r.isEmpty() ? std::vector<juce::Rectangle<int>> { listArea } : std::vector<juce::Rectangle<int>> { r };
+        }
+        top += rowHeight (rows[i]);
+    }
+    return { search.getBounds() }; // (a search hides the categories: clear it)
+}
+
+void Browser::startedPreview (const Row& r)
+{
+    playingId = r.id;
+    playingName = r.text;
+    playingSince = juce::Time::getMillisecondCounter();
+    playingShown = false;
+    startTimerHz (15);
+}
+
+void Browser::timerCallback()
+{
+    const bool on = isPreviewing && isPreviewing();
+    // (a drum hit is over before a stop button would be of use: it only shows for sounds that go on)
+    const bool show = on && juce::Time::getMillisecondCounter() - playingSince > 500;
+    if (! on)
+    {
+        stopTimer();
+        playingId.clear();
+    }
+    if (show != playingShown)
+    {
+        playingShown = show;
+        repaint();
+    }
+}
+
 void Browser::mouseMove (const juce::MouseEvent& e)
 {
+    if (playingShown && stopBar().contains (e.getPosition()))
+    {
+        hover = -1;
+        if (onHint)
+            onHint ("Stop " + playingName + " (Esc)");
+        repaint();
+        return;
+    }
     const int i = rowAt (e.y);
     if (i != hover)
     {
@@ -476,10 +571,20 @@ void Browser::mouseDown (const juce::MouseEvent& e)
         setMouseCursor (juce::MouseCursor::DraggingHandCursor);
         return;
     }
+    const auto stopIt = [this]
+    {
+        if (onStopPreview)
+            onStopPreview();
+        timerCallback();
+    };
+    if (playingShown && stopBar().contains (e.getPosition()))
+        return stopIt();
     const int i = rowAt (e.y);
     if (i < 0)
         return;
     const auto r = rows[static_cast<size_t> (i)];
+    if (playingShown && r.id == playingId && (r.kind == Kind::sound || r.kind == Kind::libItem) && ! e.mods.isPopupMenu() && ! e.mods.isCommandDown())
+        return stopIt(); // the row with the stop square
     if (lib != nullptr && (r.kind == Kind::libRoot || r.kind == Kind::libFolder))
     {
         if (e.mods.isPopupMenu())
@@ -527,7 +632,10 @@ void Browser::mouseDown (const juce::MouseEvent& e)
         libSel = juce::StringArray (r.id);
         repaint();
         if (auto* it = lib->item (r.id); it != nullptr && onLibPreview)
+        {
             onLibPreview (it->sid);
+            startedPreview (r);
+        }
         return;
     }
     if (r.kind == Kind::category)
@@ -546,6 +654,7 @@ void Browser::mouseDown (const juce::MouseEvent& e)
         repaint();
         if (onPreview)
             onPreview (r.id);
+        startedPreview (r);
     }
     else if (r.kind == Kind::pattern)
     {
