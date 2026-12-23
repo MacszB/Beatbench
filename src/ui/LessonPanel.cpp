@@ -2,6 +2,8 @@
 
 #include "ui/AssistantDock.h"
 #include "ui/Theme.h"
+#include "ui/Workspace.h"
+#include "model/JsValue.h"
 
 #include <utility>
 
@@ -91,6 +93,8 @@ void LessonPanel::go (int step)
         return;
     index = juce::jlimit (0, stepCount() - 1, step);
     progress.begin (lesson.steps[static_cast<size_t> (index)], state.project());
+    hints.clear();
+    hintChannel.clear();
     revealed.clear();
     shown.clear();
     if (onPlace)
@@ -114,6 +118,46 @@ void LessonPanel::showMe()
     timerCallback();
 }
 
+namespace
+{
+bool isHint (const juce::String& target) { return target.startsWith ("rack-cells:") || target.startsWith ("roll-notes:"); }
+
+// the floating windows in front of the one `in` is in, in the overlay's coordinates
+std::vector<juce::Rectangle<int>> windowsOver (juce::Component& in, juce::Component& overlay)
+{
+    std::vector<juce::Rectangle<int>> out;
+    for (auto* c = &in; c != nullptr; c = c->getParentComponent())
+        if (auto* parent = c->getParentComponent(); parent != nullptr && dynamic_cast<FloatingWindow*> (c) != nullptr)
+            for (int i = parent->getIndexOfChildComponent (c) + 1; i < parent->getNumChildComponents(); ++i)
+                if (auto* o = dynamic_cast<FloatingWindow*> (parent->getChildComponent (i)); o != nullptr && o->isVisible())
+                    out.push_back (overlay.getLocalArea (parent, o->getBounds()));
+    return out;
+}
+} // namespace
+
+bool LessonPanel::behind (const juce::String& hint) const
+{
+    if (! root)
+        return false;
+    const auto s = findSpot (root(), hint);
+    if (s.in == nullptr)
+        return false;
+    auto& overlay = const_cast<LessonPanel&> (*this);
+    const auto covers = windowsOver (*s.in, overlay);
+    size_t hidden = 0;
+    for (auto& a : s.areas)
+    {
+        juce::RectangleList<int> left (visiblePart (*s.in, a, overlay));
+        for (auto& c : covers)
+            left.subtract (c);
+        int area = 0;
+        for (auto& r : left)
+            area += r.getWidth() * r.getHeight();
+        hidden += area * 2 < a.getWidth() * a.getHeight();
+    }
+    return ! covers.empty() && hidden * 2 > s.areas.size();
+}
+
 juce::String LessonPanel::targetNow (bool& windowClosed) const
 {
     windowClosed = false;
@@ -125,9 +169,9 @@ juce::String LessonPanel::targetNow (bool& windowClosed) const
         return {};
     const auto t = part.target (state.project());
     const auto u = ui ? ui() : assistant::LessonUi {};
-    // its window (or the browser) is closed: the button that opens it
+    // its window (or the browser) is closed, or under another one: the button that brings it up
     const auto w = t.startsWith ("browser") ? juce::String ("browser") : windowOfGuide (t);
-    if (w.isNotEmpty() && u.open.count (w) == 0)
+    if (w.isNotEmpty() && (u.open.count (w) == 0 || (isHint (t) && behind (t))))
     {
         windowClosed = true;
         return w == "sc" ? juce::String ("auto-sc") : "btn-" + w;
@@ -135,34 +179,65 @@ juce::String LessonPanel::targetNow (bool& windowClosed) const
     return t;
 }
 
+void LessonPanel::findHints()
+{
+    hints.clear();
+    if (picking || lesson.steps.empty())
+        return;
+    const auto& parts = lesson.steps[static_cast<size_t> (index)].parts;
+    const auto& S = state.project();
+    const auto u = ui ? ui() : assistant::LessonUi {};
+    const auto sel = js::get (S, "sel").toString();
+    const int now = progress.current(); // (-1: all done)
+    for (size_t i = 0; i < parts.size() && (now < 0 || static_cast<int> (i) <= now); ++i)
+    {
+        const auto t = parts[i].target ? parts[i].target (S) : juce::String();
+        if (! isHint (t))
+            continue;
+        const bool notes = t.startsWith ("roll-notes:");
+        if (notes && (static_cast<int> (i) == now || hintChannel.count (i) == 0))
+            hintChannel[i] = sel;
+        if (u.open.count (notes ? "roll" : "rack") > 0 && (! notes || hintChannel[i] == sel))
+            hints.addIfNotAlreadyThere (t);
+    }
+}
+
 void LessonPanel::follow (bool reveal)
 {
     juce::Rectangle<int> now;
-    std::vector<juce::Rectangle<int>> small;
-    if (root && pointing.isNotEmpty())
-        if (const auto s = findSpot (root(), pointing, reveal); s.in != nullptr)
+    std::vector<Cell> small;
+    const auto look = [&] (const juce::String& id, bool scroll, bool hint)
+    {
+        juce::Rectangle<int> all;
+        if (const auto s = findSpot (root(), id, scroll); s.in != nullptr)
         {
-            juce::Rectangle<int> all;
+            const auto covers = hint ? windowsOver (*s.in, *this) : std::vector<juce::Rectangle<int>>();
             for (auto& a : s.areas)
-            {
-                const auto r = visiblePart (*s.in, a, *this);
-                if (r.isEmpty())
-                    continue;
-                all = all.isEmpty() ? r : all.getUnion (r);
-                if (s.areas.size() > 1 || pointing.startsWith ("rack-cells") || pointing.startsWith ("roll-notes"))
-                    small.push_back (r);
-            }
-            now = all;
+                if (const auto r = visiblePart (*s.in, a, *this); ! r.isEmpty())
+                {
+                    all = all.isEmpty() ? r : all.getUnion (r);
+                    if (hint)
+                        small.push_back ({ r, covers });
+                }
         }
+        return all;
+    };
+    if (root)
+    {
+        if (pointing.isNotEmpty())
+            now = look (pointing, reveal, isHint (pointing));
+        for (auto& h : hints)
+            if (h != pointing)
+                look (h, false, true);
+    }
     if (now == spot && small == cells)
         return;
     // (only what changes is drawn again: this can happen on every frame)
     const auto redraw = [this]
     {
         for (auto& c : cells)
-            repaint (c.expanded (4));
-        if (cells.empty() && ! spot.isEmpty())
-            repaint (spot.expanded (14));
+            repaint (c.area.expanded (4));
+        repaint (spot.expanded (14));
     };
     redraw();
     spot = now;
@@ -181,6 +256,7 @@ void LessonPanel::timerCallback()
     // scrolled to once, when the ring first goes there
     const bool reveal = pointing.isNotEmpty() && pointing != revealed;
     revealed = pointing;
+    findHints();
     follow (reveal);
     const bool changed = spot != placedFor;
     juce::String key;
@@ -263,8 +339,11 @@ void LessonPanel::paint (juce::Graphics& g)
     // suggested steps and notes: dashed outlines; the control to use: a ring
     for (auto& c : cells)
     {
+        const juce::Graphics::ScopedSaveState keep (g);
+        for (auto& o : c.covers)
+            g.excludeClipRegion (o);
         juce::Path p, dashed;
-        p.addRoundedRectangle (c.toFloat().reduced (.5f), 4);
+        p.addRoundedRectangle (c.area.toFloat().reduced (.5f), 4);
         const float d[] = { 4, 3 };
         juce::PathStrokeType (2).createDashedStroke (dashed, p, d, 2);
         g.setColour (juce::Colours::black.withAlpha (.45f));
@@ -272,7 +351,7 @@ void LessonPanel::paint (juce::Graphics& g)
         g.setColour (mint);
         g.fillPath (dashed);
     }
-    if (! spot.isEmpty() && cells.empty())
+    if (! spot.isEmpty() && ! isHint (pointing))
     {
         const auto r = spot.expanded (5).toFloat();
         for (int i = 3; i > 0; --i)
@@ -376,7 +455,7 @@ int LessonPanel::Card::layout (juce::Graphics* g, bool less)
         }
         const int top = y;
         y += 7;
-        const auto text = now && o.wide ? "First open its window with the button that is ringed. " + st.parts[i].text : st.parts[i].text;
+        const auto text = now && o.wide ? "First bring up its window with the button that is ringed. " + st.parts[i].text : st.parts[i].text;
         const int textTop = y;
         {
             // (its height first, for the background)

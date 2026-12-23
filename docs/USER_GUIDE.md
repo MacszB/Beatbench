@@ -12,8 +12,8 @@ bass, melody, layering, mixing and arranging.
 
 - Each step says what to do and why, and a ring shows where to click: the button that opens the piano roll,
   a channel's row, a knob in the mixer. Steps and notes to try are drawn as dashed outlines.
-- You choose the sounds and place the notes yourself; the outlines are only ideas. A line ticks itself off
-  when it is done, whatever you chose.
+- You choose the sounds and place the notes yourself; the outlines are only ideas, and stay until you
+  press **Next**. A line ticks itself off when it is done, whatever you chose.
 - **Show me** does the marked line for you (Undo takes it back), **Skip** goes on, **Back** goes back.
   **-** folds the card up, and **x** closes it: say "continue the tutorial" to pick it up again.
 
@@ -34,8 +34,9 @@ bass, melody, layering, mixing and arranging.
   them, Delete removes them, right-click one of them for the rest. Double-click a name to open its sound
   (piano roll, sampler, vocal studio or plug-in). Click the pattern's name to pick another pattern;
   right-click it to rename, clone or delete it.
-- **Piano roll (F7):** double-click a channel name to write notes. Click to add, drag to move, drag the
-  right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides. While the pattern
+- **Piano roll (F7):** double-click a channel name to write notes. Click to add one and drag it to move it. Drag
+  either end to make it longer or shorter: the end you are over lights up and the cursor becomes a double arrow.
+  With several notes selected they all follow. Right-click deletes. The Pitch lane bends notes for slides. While the pattern
   plays you can drag the playhead to carry on from somewhere else. With notes selected the arrows nudge
   them; with none they move the view. The Tools menu quantizes, humanizes, chops, strums and more.
   The **Key** button picks a key and scale and lights up the rows that belong to it.

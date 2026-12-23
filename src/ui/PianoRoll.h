@@ -11,7 +11,7 @@
 // The piano roll (roll.js) for the selected channel in the current pattern: piano keys on the
 // left (click to hear a note), the note grid (other channels' notes as ghosts), and the velocity
 // lane below. Draw tool: click empty space to add a note (the last length used), drag a note to
-// move it, drag its right end to change its length, right-click to erase; Alt places off the
+// move it, drag either end to change its length (all selected notes follow), right-click to erase; Alt places off the
 // grid (1/8 step). Scroll moves up and down, Shift+scroll sideways, Ctrl+scroll zooms, Alt+scroll
 // changes the row height. Drag in the velocity lane to set velocities. Every edit is undoable.
 namespace bb::ui
@@ -33,6 +33,7 @@ public:
     double songAtPlay = 0;  // the song step setPlayPos last saw (with playPos: where the pattern started)
     double phHeld = -1;     // the dragged playhead's local step (-1: not dragging)
     int hoverNote = -1;     // the note under the mouse (lit a little: what a click grabs)
+    int hoverEdge = 0;      // and which of its ends (-1 the start, 1 the end, 0 neither): its handle is lit
     juce::Rectangle<int> noteRect (int index) const;
     void mouseExit (const juce::MouseEvent&) override;
     double stepWidthForTest() const { return stepWidth(); }
@@ -70,6 +71,11 @@ private:
     double stepAt (int x) const { return (x - KW + scrollX) / stepWidth(); }
     int pitchAt (int y) const { return HI - static_cast<int> (std::floor ((y + scrollY) / static_cast<double> (rowH))); }
     int noteAt (juce::Point<int> p) const; // index in notes(), or -1
+    struct Hit { int index = -1, edge = 0; };
+    Hit hitAt (juce::Point<int> p) const;  // a note or one of its ends, which reach a little outside it
+    bool onPlayhead (juce::Point<int> p) const;
+    void hover (juce::Point<int> p);       // the lit note and the cursor
+    void scrollTowards (juce::Point<int> p); // a drag past the edge moves the view
 
     void showTools();
     void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn, const juce::String& done = {});
@@ -85,11 +91,12 @@ private:
     struct NoteClip { juce::Array<juce::var> notes; juce::String ch, pat; double span = 0; int n = 0; } clipboard;
     bool boxSelecting = false, boxAdd = false;
     juce::Point<int> boxStart, boxEnd;
-    std::vector<std::tuple<juce::var, double, int>> group; // selected notes' start and pitch when a move began
+    struct Grabbed { juce::var note; double s, l; int p; };
+    std::vector<Grabbed> group; // the selected notes as they were when a drag began
     int rowH = 16;
     juce::String shownKey; // channel + pattern last shown: a new one scrolls to its notes
     double zoom = 1, scrollX = 0, scrollY = (HI - 72) * 16.0, lastLen = 2;
     juce::Point<double> panFrom { -1, -1 }, panScroll; Glide glide; // middle-drag moves the view (B.pan)
-    struct Drag { int index = -1; bool resize = false, erase = false, velocity = false; double s0 = 0, l0 = 0, x0 = 0; int p0 = 0, y0 = 0; } drag;
+    struct Drag { int index = -1; int edge = 0; bool erase = false, velocity = false, moved = false; double s0 = 0, l0 = 0, step = 0, row = 0; int p0 = 0; juce::Point<int> from; } drag;
 };
 } // namespace bb::ui

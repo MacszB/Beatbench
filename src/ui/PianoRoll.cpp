@@ -523,13 +523,25 @@ void PianoRoll::paint (juce::Graphics& g)
             g.setColour (juce::Colours::white.withAlpha (.92f));
             g.strokePath (path, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
-        if (hoverNote >= 0 && hoverNote < notes().size() && ! isSelected (notes()[hoverNote]))
+        if (hoverNote >= 0 && hoverNote < notes().size())
         {
-            g.setColour (juce::Colours::white.withAlpha (.16f));
-            g.fillRoundedRectangle (noteRect (hoverNote).toFloat().reduced (1), 4);
+            // what a drag takes hold of: the note, with a handle at either end (the one under the mouse is lit)
+            const auto r = noteRect (hoverNote).toFloat().reduced (1);
+            g.setColour (juce::Colours::white.withAlpha (hoverEdge == 0 ? .2f : .1f));
+            g.fillRoundedRectangle (r, 4);
+            for (const int edge : { -1, 1 })
+            {
+                const bool lit = hoverEdge == edge;
+                if (! lit && r.getWidth() < 16)
+                    continue;
+                const float w = lit ? 4.0f : 2.0f, x = edge < 0 ? r.getX() + (lit ? 0 : 3) : r.getRight() - w - (lit ? 0 : 3);
+                const auto bar = juce::Rectangle<float> (x, r.getY(), w, r.getHeight()).reduced (0, lit ? 0 : r.getHeight() * .25f);
+                g.setColour (juce::Colours::white.withAlpha (lit ? 1.0f : .6f));
+                g.fillRoundedRectangle (bar, w / 2);
+            }
         }
         if (notes().size() == 0 && ! boxSelecting)
-            drawEmptyHint (g, area, "Click to add a note, drag to move or stretch it, right-click (or right-drag) to delete");
+            drawEmptyHint (g, area, "Click to add a note, drag to move it or its ends to stretch it, right-click to delete");
     }
     else
     {
@@ -588,8 +600,7 @@ void PianoRoll::paint (juce::Graphics& g)
 
 void PianoRoll::mouseDown (const juce::MouseEvent& e)
 {
-    if (playPos >= 0 && onSeek && e.mods.isLeftButtonDown() && gridArea().contains (e.getPosition())
-        && std::abs (e.x - (KW + playPos * stepWidth() - scrollX)) <= 5)
+    if (e.mods.isLeftButtonDown() && onPlayhead (e.getPosition()))
     {
         phHeld = playPos;
         return;
@@ -658,7 +669,8 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
     }
     const double len = js::toNumber (model::curPat (state.project()), "len");
     drag = {};
-    if (hit < 0)
+    const auto grab = hitAt (pos);
+    if (grab.index < 0)
     {
         // a new note: snapped to the step (Alt: 1/8 step), the last length used
         const double sn = e.mods.isAltDown() ? FREE : 1.0;
@@ -676,10 +688,8 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
     }
     else
     {
-        drag.index = hit;
-        const auto& n = arr->getReference (hit);
-        const double endX = KW + (js::toNumber (n, "s") + js::toNumber (n, "l")) * stepWidth() - scrollX;
-        drag.resize = pos.x > endX - std::min (8.0, js::toNumber (n, "l") * stepWidth() / 3);
+        drag.index = grab.index;
+        drag.edge = grab.edge;
     }
     const auto& n = arr->getReference (drag.index);
     // the note joins (or starts) the selection; the whole selection moves with it
@@ -690,12 +700,17 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
     }
     group.clear();
     for (auto& x : selection)
-        group.emplace_back (x, js::toNumber (x, "s"), static_cast<int> (js::toNumber (x, "p")));
+        group.push_back ({ x, js::toNumber (x, "s"), js::toNumber (x, "l"), static_cast<int> (js::toNumber (x, "p")) });
     drag.s0 = js::toNumber (n, "s");
     drag.l0 = js::toNumber (n, "l");
     drag.p0 = static_cast<int> (js::toNumber (n, "p"));
-    drag.x0 = pos.x;
-    drag.y0 = pos.y;
+    drag.step = stepAt (pos.x);
+    drag.row = (pos.y + scrollY) / rowH;
+    drag.from = pos;
+    hoverNote = drag.index;
+    hoverEdge = drag.edge;
+    setMouseCursor (drag.edge != 0 ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor);
+    beginDragAutoRepeat (30); // (held past the edge, the view keeps moving)
     state.changed();
     repaint();
     if (onAudition)
@@ -758,30 +773,57 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
     auto n = arr->getReference (drag.index);
     const double len = js::toNumber (model::curPat (state.project()), "len");
     const double sn = e.mods.isAltDown() ? FREE : 1.0;
-    const double ds = (pos.x - drag.x0) / stepWidth();
-    if (drag.resize)
+    // a click that shakes a little changes nothing
+    if (! drag.moved && pos.getDistanceFrom (drag.from) < 3)
+        return;
+    drag.moved = true;
+    scrollTowards (pos);
+    const double ds = stepAt (pos.x) - drag.step;
+    if (drag.edge != 0)
     {
-        const double end = q8 (std::round ((drag.s0 + drag.l0 + ds) / sn) * sn);
-        const double l = juce::jlimit (FREE, len - drag.s0, end - drag.s0);
-        js::set (n, "l", l);
-        lastLen = l;
+        // either end, snapped to the grid; every selected note changes by as much
+        const double at = drag.edge > 0 ? drag.s0 + drag.l0 : drag.s0, by = q8 (std::round ((at + ds) / sn) * sn) - at;
+        for (auto& x : group)
+        {
+            const double shortest = std::min (sn, x.l), end = x.s + x.l;
+            if (drag.edge > 0)
+                js::set (x.note, "l", juce::jlimit (shortest, std::max (shortest, len - x.s), x.l + by));
+            else
+            {
+                const double start = juce::jlimit (0.0, std::max (0.0, end - shortest), x.s + by);
+                js::set (x.note, "s", start);
+                js::set (x.note, "l", end - start);
+            }
+        }
+        lastLen = js::toNumber (n, "l");
     }
     else
     {
-        const double s = juce::jlimit (0.0, len - drag.l0, q8 (std::round ((drag.s0 + ds) / sn) * sn));
-        const int p = juce::jlimit (LO, HI, drag.p0 - static_cast<int> (std::round ((pos.y - drag.y0) / static_cast<double> (rowH))));
+        // (up or down only: a note that is off the grid stays where it is in time)
+        const bool sideways = std::abs (ds) * stepWidth() >= 3;
+        const double s = sideways ? q8 (std::round ((drag.s0 + ds) / sn) * sn) : drag.s0;
+        const int p = juce::jlimit (LO, HI, drag.p0 - static_cast<int> (std::round ((pos.y + scrollY) / rowH - drag.row)));
         if (p != static_cast<int> (js::toNumber (n, "p")) && onAudition)
             onAudition (channel(), p);
-        // move the group by the same amount, kept inside the pattern and the key range
-        const double dS = s - drag.s0;
-        const int dP = p - drag.p0;
-        for (auto& [x, s0, p0] : group)
+        // the whole selection by the same amount, as far as all of it fits in the pattern and on the keys
+        double dS = s - drag.s0;
+        int dP = p - drag.p0;
+        double first = 1e9, room = 1e9;
+        int low = HI, high = LO;
+        for (auto& x : group)
         {
-            js::set (x, "s", juce::jlimit (0.0, std::max (0.0, len - js::toNumber (x, "l")), s0 + dS));
-            js::set (x, "p", static_cast<double> (juce::jlimit (LO, HI, p0 + dP)));
+            first = std::min (first, x.s);
+            room = std::min (room, len - x.s - x.l);
+            low = std::min (low, x.p);
+            high = std::max (high, x.p);
         }
-        js::set (n, "s", s);
-        js::set (n, "p", static_cast<double> (p));
+        dS = juce::jlimit (std::min (0.0, -first), std::max (0.0, room), dS);
+        dP = juce::jlimit (std::min (0, LO - low), std::max (0, HI - high), dP);
+        for (auto& x : group)
+        {
+            js::set (x.note, "s", x.s + dS);
+            js::set (x.note, "p", static_cast<double> (x.p + dP));
+        }
     }
     state.changed();
     repaint();
@@ -836,6 +878,61 @@ void PianoRoll::mouseUp (const juce::MouseEvent& e)
     if (drag.velocity)
         state.endGesture();
     drag = {};
+    beginDragAutoRepeat (0);
+    hover (e.getPosition());
+}
+
+PianoRoll::Hit PianoRoll::hitAt (juce::Point<int> p) const
+{
+    if (! gridArea().contains (p))
+        return {};
+    if (const int i = noteAt (p); i >= 0)
+    {
+        // on a note: its ends are up to 10 px of it, always leaving the middle to move it by
+        const auto r = noteRect (i);
+        const int w = r.getWidth();
+        if (p.x >= r.getRight() - std::min (10, w / 3))
+            return { i, 1 };
+        return { i, p.x < r.getX() + std::min (10, w / 4) ? -1 : 0 };
+    }
+    // just outside a note is its end too
+    Hit best;
+    int near = std::min (5, static_cast<int> (stepWidth() / 4)) + 1;
+    const int n = notes().size(), pitch = pitchAt (p.y);
+    for (int i = 0; i < n; ++i)
+        if (static_cast<int> (js::toNumber (notes()[i], "p")) == pitch)
+        {
+            const auto r = noteRect (i);
+            if (const int d = std::abs (p.x - r.getRight()); d < near)
+            {
+                near = d;
+                best = { i, 1 };
+            }
+            if (const int d = std::abs (r.getX() - p.x); d < near)
+            {
+                near = d;
+                best = { i, -1 };
+            }
+        }
+    return best;
+}
+
+bool PianoRoll::onPlayhead (juce::Point<int> p) const
+{
+    // (a note under it goes first: while the pattern plays the line keeps running over them)
+    return playPos >= 0 && onSeek && gridArea().contains (p) && std::abs (p.x - (KW + playPos * stepWidth() - scrollX)) <= 5 && hitAt (p).index < 0;
+}
+
+void PianoRoll::scrollTowards (juce::Point<int> p)
+{
+    const auto g = gridArea();
+    const double len = js::toNumber (model::curPat (state.project()), "len");
+    const auto past = [] (int v, int lo, int hi) { return v < lo ? v - lo : v > hi ? v - hi : 0; };
+    const double dx = juce::jlimit (-24, 24, past (p.x, g.getX(), g.getRight()) / 2), dy = juce::jlimit (-16, 16, past (p.y, g.getY(), g.getBottom()) / 2);
+    if (dx < 0 || (dx > 0 && scrollX < len * stepWidth() - g.getWidth()))
+        scrollX = juce::jlimit (0.0, std::max (scrollX, len * stepWidth() - g.getWidth()), scrollX + dx);
+    if (dy != 0)
+        scrollY = juce::jlimit (0.0, std::max (0.0, (HI - LO + 1) * rowH - static_cast<double> (g.getHeight())), scrollY + dy);
 }
 
 juce::Rectangle<int> PianoRoll::noteRect (int i) const
@@ -850,41 +947,42 @@ void PianoRoll::mouseExit (const juce::MouseEvent&)
     if (hoverNote >= 0 && hoverNote < notes().size())
         repaint (noteRect (hoverNote).expanded (2));
     hoverNote = -1;
+    hoverEdge = 0;
 }
 
-void PianoRoll::mouseMove (const juce::MouseEvent& e)
+void PianoRoll::hover (juce::Point<int> p)
 {
+    const auto over = js::truthy (channel()) ? hitAt (p) : Hit {};
+    const bool line = onPlayhead (p);
+    if (over.index != hoverNote || over.edge != hoverEdge)
     {
-        const int over = gridArea().contains (e.getPosition()) ? noteAt (e.getPosition()) : -1;
-        if (over != hoverNote)
-        {
-            if (hoverNote >= 0 && hoverNote < notes().size())
-                repaint (noteRect (hoverNote).expanded (2));
-            hoverNote = over;
-            if (hoverNote >= 0)
-                repaint (noteRect (hoverNote).expanded (2));
-        }
+        if (hoverNote >= 0 && hoverNote < notes().size())
+            repaint (noteRect (hoverNote).expanded (2));
+        hoverNote = over.index;
+        hoverEdge = over.edge;
+        if (hoverNote >= 0)
+            repaint (noteRect (hoverNote).expanded (2));
     }
-    // the cursor says what a drag will do: stretch at a note's end, move on its body, draw elsewhere
-    auto pointer = juce::MouseCursor::NormalCursor;
-    if (gridArea().contains (e.getPosition()))
-        if (const int hit = noteAt (e.getPosition()); hit >= 0)
-        {
-            const auto n = notes()[hit];
-            const double endX = KW + (js::toNumber (n, "s") + js::toNumber (n, "l")) * stepWidth() - scrollX;
-            pointer = e.x > endX - std::min (8.0, js::toNumber (n, "l") * stepWidth() / 3) ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor;
-        }
-    const bool onPlayhead = playPos >= 0 && onSeek && gridArea().contains (e.getPosition()) && std::abs (e.x - (KW + playPos * stepWidth() - scrollX)) <= 5;
-    if (onPlayhead)
-        pointer = juce::MouseCursor::LeftRightResizeCursor;
-    setMouseCursor (pointer);
-    if (onHint && onPlayhead)
+    // the cursor says what a drag will do: stretch at a note's ends, move on its body, draw elsewhere
+    setMouseCursor (line || over.edge != 0     ? juce::MouseCursor::LeftRightResizeCursor
+                    : over.index >= 0          ? juce::MouseCursor::DraggingHandCursor
+                    : velArea().contains (p)   ? juce::MouseCursor::UpDownResizeCursor
+                                               : juce::MouseCursor::NormalCursor);
+    if (! onHint)
+        return;
+    if (line)
         onHint ("The playhead: drag it to play from somewhere else in this pattern");
-    else if (onHint && ! gridArea().contains (e.getPosition()))
+    else if (over.edge != 0)
+        onHint (juce::String (over.edge < 0 ? "The note's start" : "The note's end") + ": drag it left or right to change the length. Alt: off the grid.");
+    else if (over.index >= 0)
+        onHint ("Drag the note to move it, or one of its ends to change its length. Right-click deletes it. Alt: off the grid.");
+    else if (gridArea().contains (p))
+        onHint ("Click to add a note. Ctrl-drag picks several. Alt places it off the grid.");
+    else
         onHint ({});
-    else if (onHint && gridArea().contains (e.getPosition()))
-        onHint ("Click to add a note, drag to move it, drag its end to change its length, right-click to erase. Alt places it off the grid.");
 }
+
+void PianoRoll::mouseMove (const juce::MouseEvent& e) { hover (e.getPosition()); }
 
 void PianoRoll::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
 {

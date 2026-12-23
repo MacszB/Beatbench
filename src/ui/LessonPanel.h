@@ -4,6 +4,8 @@
 #include "model/ProjectState.h"
 #include "ui/Guide.h"
 
+#include <map>
+
 // The tutorial's card (assistant/Lesson.h): the step, what to do with ticks, and rings around the
 // controls to use. It lies over the whole window; clicks go through everywhere but on the card, so
 // the user does everything in the real windows. A closed window isn't opened for them: the ring goes
@@ -38,6 +40,7 @@ public:
     juce::Rectangle<int> ring() const { return spot; }
     juce::Rectangle<int> cardBounds() const { return card.getBounds(); }
     juce::String pointsAt() const { return pointing; }
+    int outlines() const { return static_cast<int> (cells.size()); }
     void showMe();
     void go (int step);
     void tick() { timerCallback(); }
@@ -73,7 +76,19 @@ private:
     juce::String pointing, revealed, resumeGenre;
     int resumeStep = 0;
     juce::Rectangle<int> spot, placedFor;    // placedFor: where it was when the card was placed
-    std::vector<juce::Rectangle<int>> cells; // suggested steps or notes
+    struct Cell // a suggested step or note, and the windows in front of it (it is drawn behind them)
+    {
+        juce::Rectangle<int> area;
+        std::vector<juce::Rectangle<int>> covers;
+        bool operator== (const Cell&) const = default;
+    };
+    std::vector<Cell> cells;
+    bool behind (const juce::String& hint) const; // most of its outlines are under another window
+    // The step's suggestions so far: they stay until the next step, also when their line is ticked. Notes
+    // show while the channel they are for is the one in the piano roll.
+    juce::StringArray hints;
+    std::map<size_t, juce::String> hintChannel;
+    void findHints();
     juce::String shown;                      // what the card shows (it is laid out again when that changes)
     Card card { *this };
     // every frame, just before it is drawn: they move together with a window that is dragged

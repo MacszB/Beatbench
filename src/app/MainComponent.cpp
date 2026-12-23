@@ -890,6 +890,75 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 ch.getDynamicObject()->removeProperty ("glide");
                 self->state.changed();
             }
+            juce::String drags;
+            {
+                // notes dragged with made-up mouse events (no real input): each case starts from the same two notes
+                auto cell = js::get (js::get (js::get (model::pat (self->state.project(), patId), "data"), chId), "notes");
+                auto holder = js::get (js::get (model::pat (self->state.project(), patId), "data"), chId);
+                const auto kept = cell;
+                auto& rl = self->roll;
+                const auto nt = [] (int p, double s, double l) { return js::obj ({ { "p", p }, { "s", s }, { "l", l }, { "v", .8 } }); };
+                const auto all = [&]
+                {
+                    juce::StringArray t;
+                    for (auto& n : *js::get (holder, "notes").getArray())
+                        t.add (js::get (n, "p").toString() + "@" + js::get (n, "s").toString() + "+" + js::get (n, "l").toString());
+                    return t.joinIntoString ("  ");
+                };
+                const auto ev = [&rl] (juce::Point<float> at, juce::Point<float> from, int mods = juce::ModifierKeys::leftButtonModifier)
+                {
+                    const auto now = juce::Time::getCurrentTime();
+                    return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys (mods), 0, 0, 0, 0, 0, &rl, &rl, now, from, now, 1, at != from);
+                };
+                const double sw = rl.stepWidthForTest();
+                // where: -1 the start, 0 the middle, 1 the end, 2 just outside the end; then by so many steps and rows
+                const auto drag = [&] (const juce::String& what, int note, int where, double steps, int rows, bool both = false)
+                {
+                    js::set (holder, "notes", juce::Array<juce::var> { nt (48, 4, 4), nt (52, 8.5, 3) });
+                    self->state.changed();
+                    const auto r = rl.noteRect (note).toFloat();
+                    const juce::Point<float> from (where < 0 ? r.getX() + 3 : where == 0 ? r.getCentreX() : where == 1 ? r.getRight() - 3 : r.getRight() + 2, r.getCentreY());
+                    const juce::Point<float> to = from.translated (static_cast<float> (steps * sw), static_cast<float> (-rows * r.getHeight()));
+                    if (both)
+                        rl.handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0), 'a');
+                    rl.mouseMove (ev (from, from, 0));
+                    const int edge = rl.hoverEdge, over = rl.hoverNote;
+                    rl.mouseDown (ev (from, from));
+                    for (int i = 1; i <= 8; ++i)
+                        rl.mouseDrag (ev (from + (to - from) * (static_cast<float> (i) / 8), from));
+                    rl.mouseUp (ev (to, from));
+                    drags << what << ": lit " << (over < 0 ? "nothing" : edge < 0 ? "the start" : edge > 0 ? "the end" : "the note") << ", " << all() << "\n";
+                };
+                drag ("as they are", 0, 0, 0, 0);
+                drag ("moved 3 left", 0, 0, -3, 0);
+                drag ("moved 5 left (4 fit)", 0, 0, -5, 0);
+                drag ("moved 2 right, 1 up", 0, 0, 2, 1);
+                drag ("off the grid, only up", 1, 0, 0, 2);
+                drag ("end 2 right", 0, 1, 2, 0);
+                drag ("end 2 left", 0, 1, -2, 0);
+                drag ("end taken just outside, 1 right", 0, 2, 1, 0);
+                drag ("start 2 left", 0, -1, -2, 0);
+                drag ("start 2 right", 0, -1, 2, 0);
+                drag ("end far past the start", 0, 1, -9, 0);
+                drag ("start far past the end", 0, -1, 9, 0);
+                drag ("both, end 2 right", 0, 1, 2, 0, true);
+                drag ("both, moved 6 left (4 fit)", 1, 0, -6, 0, true);
+                js::set (holder, "notes", juce::Array<juce::var> { nt (48, 4, 4), nt (52, 8.5, 3) });
+                self->state.changed();
+                for (const int where : { -1, 0 })
+                {
+                    const auto r = rl.noteRect (0).toFloat();
+                    const auto at = where < 0 ? r.getTopLeft().translated (3, 6) : r.getCentre();
+                    rl.mouseMove (ev (at, at, 0));
+                    juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (juce::String ("beatbench-roll-grab-") + (where < 0 ? "start" : "note") + ".png"));
+                    o.setPosition (0);
+                    o.truncate();
+                    juce::PNGImageFormat().writeImageToStream (rl.createComponentSnapshot (r.toNearestInt().expanded (120, 60).getIntersection (rl.getLocalBounds()), true, 2.0f), o);
+                }
+                js::set (holder, "notes", kept);
+                self->state.changed();
+                rl.refresh();
+            }
             const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
             const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));
             const auto after = pitches();
@@ -923,7 +992,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 rl.handleKey (juce::KeyPress (juce::KeyPress::leftKey), 0);
             rl.handleKey (juce::KeyPress (juce::KeyPress::deleteKey), 0);
             keys << "after Delete: " << count() << " notes\nsaid: " << said.joinIntoString (" | ") << "\n";
-            const auto report2 = report + keys;
+            const auto report2 = report + keys + drags;
             juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-roll-selftest.txt").replaceWithText (report2);
             juce::JUCEApplicationBase::quit();
         });
@@ -2941,8 +3010,11 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 *r << "step " << step + 1 << " part " << part + 1 << ": points at " << L.pointsAt().substring (0, 60) << (points ? "" : "  NOTHING THERE")
                    << (points && L.ring().intersects (L.cardBounds()) ? "  (the card covers some of it)" : "") << "\n";
                 shot (juce::String (step + 1).paddedLeft ('0', 2) + "-" + juce::String (part + 1));
-                const int was = part;
+                const int was = part, outlined = L.outlines();
+                const bool hint = L.pointsAt().startsWith ("roll-notes:") || L.pointsAt().startsWith ("rack-cells:");
                 L.showMe();
+                if (hint && L.stepIndex() == step) // (done: the outlines stay until Next)
+                    *r << "  done, outlines " << outlined << " -> " << L.outlines() << (L.outlines() < outlined ? "  GONE" : "") << "\n";
                 if (step + 1 == L.stepCount() || L.partIndex() == was)
                     juce::Timer::callAfterDelay (250, [self, next, r, step, was, tries]
                     {
@@ -2965,6 +3037,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             }
             if (tries < 1000 && step + 1 < L.stepCount())
             {
+                if (L.outlines() > 0)
+                    shot (juce::String (step + 1).paddedLeft ('0', 2) + "-done");
                 L.go (step + 1);
                 juce::Timer::callAfterDelay (120, [next, tries] { (*next) (tries + 1); });
                 return;
