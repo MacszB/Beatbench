@@ -116,6 +116,9 @@ private:
     void restoreLibrary();
     bool isInterestedInFileDrag (const juce::StringArray& files) override;
     void filesDropped (const juce::StringArray& files, int x, int y) override;
+    void fileDragMove (const juce::StringArray& files, int x, int y) override;
+    void fileDragExit (const juce::StringArray& files) override;
+    bool onAssistant (juce::Point<int> pt) const;
     // samples.js bounceSound: one of Beatbench's own sounds rendered into a sample (in My sounds,
     // Sampled from Beatbench); returns its sid and root
     std::optional<std::pair<juce::String, int>> bounceSound (const juce::String& type, double tone, const juce::String& name);

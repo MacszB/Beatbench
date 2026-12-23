@@ -1,7 +1,9 @@
 #include "ui/AssistantDock.h"
 
 #include "assistant/Helper.h"
+#include "io/AudioImport.h"
 #include "model/JsValue.h"
+#include "platform/Loopback.h"
 
 namespace bb::ui
 {
@@ -92,6 +94,15 @@ public:
     bool undone = false, waiting = false;
     juce::TextButton undo;
     juce::OwnedArray<juce::HyperlinkButton> links;
+    juce::OwnedArray<juce::TextButton> next; // what to do with it: one click
+
+    void offer (const juce::String& label, const juce::String& tip, std::function<void()> go)
+    {
+        auto* b = next.add (new juce::TextButton (label));
+        b->setTooltip (tip);
+        b->onClick = std::move (go);
+        addAndMakeVisible (b);
+    }
 
     void setSources (const juce::Array<juce::var>& src)
     {
@@ -153,6 +164,7 @@ public:
                 h += 34;
             h += 8;
         }
+        h += 34 * next.size();
         if (! links.isEmpty())
             h += 22 + 20 * links.size();
         return h;
@@ -197,6 +209,7 @@ public:
             g.drawRoundedRectangle ({ 2, top, static_cast<float> (w - 4), y - top + 2 }, 8, 1);
             y += 8;
         }
+        y += static_cast<float> (34 * next.size());
         if (! links.isEmpty())
         {
             g.setColour (colours::dim);
@@ -222,6 +235,11 @@ public:
                 undo.setBounds (12, y, 170, 26);
             y += before.isNotEmpty() ? 34 : 0;
             y += 8;
+        }
+        for (auto* b : next)
+        {
+            b->setBounds (10, y + 2, std::min (w - 20, 230), 28);
+            y += 34;
         }
         y += 22;
         for (auto* l : links)
@@ -255,6 +273,16 @@ AssistantDock::AssistantDock (model::ProjectState& st) : state (st)
             setSetting ("research", next);
         refreshMode();
     };
+    songButton.setTooltip ("Learn from a song: pick an MP3, M4A, MP4, WAV, FLAC or Ogg file, or drop one on this panel. It stays on this computer.");
+    songButton.onClick = [this] { if (pickSong) pickSong(); };
+    listenButton.setTooltip ("Learn from a song that's playing in your browser or music app: about 20 seconds, and you can keep working. Nothing is saved or sent.");
+    listenButton.onClick = [this]
+    {
+        if (hearing)
+            stopListening();
+        else
+            listen();
+    };
     input.setMultiLine (true, true);
     input.setReturnKeyStartsNewLine (false);
     input.onReturnKey = [this] { if (! busy) send (input.getText()); };
@@ -269,7 +297,7 @@ AssistantDock::AssistantDock (model::ProjectState& st) : state (st)
     }
     view.setViewedComponent (&list, false);
     view.setScrollBarsShown (true, false);
-    for (auto* c : std::initializer_list<juce::Component*> { &clearButton, &closeButton, &sendButton, &input, &view, &research })
+    for (auto* c : std::initializer_list<juce::Component*> { &clearButton, &closeButton, &sendButton, &input, &view, &research, &songButton, &listenButton })
         addAndMakeVisible (c);
     greet();
     startTimerHz (15);
@@ -281,8 +309,11 @@ AssistantDock::~AssistantDock()
     stopTimer();
     if (provider != nullptr)
         provider->cancel();
+    stopHearing = true;
     if (worker.joinable())
         worker.join();
+    if (listener.joinable())
+        listener.join();
 }
 
 void AssistantDock::greet()
@@ -357,7 +388,9 @@ void AssistantDock::send (const juce::String& raw)
     input.clear();
     auto& b = add (false, {});
     b.waiting = true;
-    auto p = makeProvider ? makeProvider() : nullptr;
+    // (a song to listen to, or a link to one, is for the app itself, whoever answers otherwise)
+    const bool ours = assistant::aboutListening (text);
+    auto p = makeProvider && ! ours ? makeProvider() : nullptr;
     if (p == nullptr)
     {
         local (b, text, {});
@@ -451,8 +484,130 @@ void AssistantDock::local (Bubble& b, const juce::String& text, const juce::Stri
 {
     const auto r = assistant::local (text, state.project(), random);
     b.waiting = false;
+    if (assistant::isSongLink (text) && r.actions.isEmpty())
+        b.offer ("Listen", "Play the song first: I need about 20 seconds of it", [this] { listen(); });
     finish (b, r.say, r.actions, note, {});
     hist.push_back ({ "assistant", r.say });
+}
+
+void AssistantDock::hear (const juce::File& song)
+{
+    const auto name = song.getFileNameWithoutExtension();
+    startHearing ("Listening to **" + assistant::songName (name) + "**... You can keep working.", [this, song, name] (juce::String& problem)
+    {
+        io::DecodedAudio a;
+        if (const auto r = io::decodeAudioFile (song, a, 20 * 60); r.failed())
+        {
+            problem = "I couldn't read that file: " + r.getErrorMessage();
+            return assistant::SongFeel();
+        }
+        return assistant::songFeel (a.channels, a.sampleRate, assistant::songName (name), &stopHearing);
+    });
+}
+
+void AssistantDock::listen()
+{
+    startHearing ("I'm listening. Play the song in your browser or music app, from a part with drums if you can. You can keep working.", [this] (juce::String& problem)
+    {
+        const auto h = platform::hearPc (22, 40, stopHearing, [this] (double s) { heardSeconds = s; });
+        heardSeconds = -1;
+        if (stopHearing)
+            return assistant::SongFeel();
+        if (h.error.isNotEmpty())
+            problem = h.error;
+        else if (h.channels[0].size() < static_cast<size_t> (h.sampleRate * 8))
+            problem = "I didn't hear enough. Start the song first, check that you can hear it yourself, and press Listen again. If you have the song as a file, drop it here instead.";
+        return problem.isEmpty() ? assistant::songFeel (h.channels, h.sampleRate, {}, &stopHearing) : assistant::SongFeel();
+    });
+}
+
+void AssistantDock::stopListening()
+{
+    stopHearing = true;
+}
+
+void AssistantDock::startHearing (const juce::String& say, std::function<assistant::SongFeel (juce::String& problem)> work)
+{
+    if (hearing)
+    {
+        if (toast)
+            toast ("I'm still listening to the last song");
+        return;
+    }
+    if (listener.joinable())
+        listener.join();
+    hearing = true;
+    stopHearing = false;
+    heardSeconds = -1;
+    listenButton.setButtonText ("Stop");
+    songButton.setEnabled (false);
+    auto& b = add (false, say);
+    hearingBubble = &b;
+    listener = std::thread ([this, work = std::move (work), alive = alive]
+    {
+        juce::String problem;
+        auto f = work (problem);
+        juce::MessageManager::callAsync ([this, f = std::move (f), problem, alive]
+        {
+            if (! *alive)
+                return;
+            if (listener.joinable())
+                listener.join();
+            hearing = false;
+            listenButton.setButtonText ("Listen");
+            songButton.setEnabled (true);
+            auto* bubble = static_cast<Bubble*> (hearingBubble.getComponent());
+            if (bubble == nullptr)
+                return; // cleared meanwhile
+            if (stopHearing)
+                bubble->text = "Stopped listening.";
+            else if (problem.isNotEmpty())
+                bubble->text = problem;
+            else
+            {
+                bubble->text = assistant::heard (f);
+                if (f.valid())
+                {
+                    // (these need no provider: the built-in helper knows the song)
+                    const auto ask = [this] (const juce::String& q)
+                    {
+                        if (busy)
+                            return;
+                        add (true, q);
+                        hist.push_back ({ "user", q });
+                        local (add (false, {}), q, {});
+                    };
+                    bubble->offer ("Make a beat like it", "A new pattern with that tempo, key and feel", [ask] { ask ("make a beat like it"); });
+                    bubble->offer ("Give my beat this feel", "Your notes stay; the drums, sounds, tempo and swing change", [ask] { ask ("make my beat sound like it"); });
+                    hist.push_back ({ "user", "(I had you listen to a song" + (f.name.isNotEmpty() ? ": " + f.name : juce::String()) + ".)" });
+                    hist.push_back ({ "assistant", f.about() + (f.kick.isNotEmpty() ? "\n- Kick steps: " + f.kick : juce::String()) + (f.snare.isNotEmpty() ? "\n- Snare steps: " + f.snare : juce::String()) });
+                }
+            }
+            scrollDown = true;
+            layoutMessages();
+        });
+    });
+}
+
+void AssistantDock::setDropHint (bool on)
+{
+    if (dropHint == on)
+        return;
+    dropHint = on;
+    repaint();
+}
+
+void AssistantDock::paintOverChildren (juce::Graphics& g)
+{
+    if (! dropHint)
+        return;
+    const auto r = getLocalBounds().toFloat().reduced (8);
+    g.setColour (colours::bg1.withAlpha (.9f));
+    g.fillRoundedRectangle (r, 10);
+    g.setColour (mint);
+    g.drawRoundedRectangle (r, 10, 2);
+    g.setFont (font (Face::interSemiBold, 16));
+    g.drawFittedText ("Drop a song here\nand I'll learn its feel", r.toNearestInt().reduced (20), juce::Justification::centred, 3);
 }
 
 void AssistantDock::finish (Bubble& b, const juce::String& say, const juce::Array<juce::var>& acts, const juce::String& note, const juce::Array<juce::var>& sources)
@@ -490,6 +645,13 @@ juce::String AssistantDock::lastReply() const
          + (b->note.isEmpty() ? juce::String() : "\n[note] " + b->note);
 }
 
+void AssistantDock::pressNext (int button)
+{
+    if (! bubbles.isEmpty())
+        if (auto* b = bubbles.getLast()->next[button]; b != nullptr && b->onClick)
+            b->onClick();
+}
+
 void AssistantDock::stop()
 {
     if (provider != nullptr)
@@ -500,6 +662,7 @@ void AssistantDock::clear()
 {
     assistant::forgetTalk();
     stop();
+    stopListening();
     hist.clear();
     list.removeAllChildren();
     bubbles.clear(); // a reply still on its way finds no bubble and is dropped
@@ -508,6 +671,18 @@ void AssistantDock::clear()
 
 void AssistantDock::timerCallback()
 {
+    if (hearing && heardSeconds >= 0)
+        if (auto* b = static_cast<Bubble*> (hearingBubble.getComponent()))
+        {
+            const int s = static_cast<int> (heardSeconds.load());
+            const auto t = s < 1 ? juce::String ("I'm listening, but nothing is playing yet. Start the song in your browser or music app.")
+                                 : "I hear it: **" + juce::String (s) + " of 22 seconds**. Let it play; you can keep working.";
+            if (t != b->text)
+            {
+                b->text = t;
+                layoutMessages();
+            }
+        }
     if (! busy || bubbles.isEmpty())
         return;
     juce::String t;
@@ -564,8 +739,15 @@ void AssistantDock::resized()
     sendButton.setBounds (bottom.removeFromRight (64).removeFromBottom (32));
     bottom.removeFromRight (8);
     input.setBounds (bottom);
-    if (research.isVisible())
-        research.setBounds (r.removeFromBottom (30).reduced (12, 2).removeFromLeft (150));
+    {
+        auto row = r.removeFromBottom (30).reduced (12, 2);
+        listenButton.setBounds (row.removeFromRight (76));
+        row.removeFromRight (6);
+        songButton.setBounds (row.removeFromRight (84));
+        row.removeFromRight (6);
+        if (research.isVisible())
+            research.setBounds (row.removeFromLeft (150));
+    }
     // suggestion buttons wrap over a few rows
     if (! chips.isEmpty() && chips[0]->isVisible())
     {

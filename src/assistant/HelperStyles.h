@@ -43,6 +43,9 @@ struct Example
 };
 std::optional<Example> exampleIn (const juce::String& text);
 
+// The song it listened to last: "like it", "like that song" and its name are that style from then on (message thread).
+std::optional<Style>& heardStyle();
+
 // Good sounds of a category, from every genre: for "add a kick", so it isn't always the plainest one.
 juce::StringArray goodSounds (const juce::String& category);
 

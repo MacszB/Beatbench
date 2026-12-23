@@ -242,6 +242,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     fail (get (c, "name").toString() + " can't be layered");
                 out.done.add ("Layered " + get (c, "name").toString() + " with " + soundName (t));
             }
+            else if (what == "hear") // learn from a song: listen to what the PC plays, or pick a file
+            {
+                if (hooks.hear)
+                    hooks.hear (str (a, "what"));
+            }
             else if (what == "lesson") // the tutorial: a genre, or empty to pick one; "stop" ends it, "continue" goes on
             {
                 if (hooks.lesson)

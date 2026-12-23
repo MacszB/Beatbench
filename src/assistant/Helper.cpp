@@ -1440,6 +1440,25 @@ std::optional<LocalReply> battle (const juce::String& q)
     return go ("start", "Opening beat-battle.net in your web browser. Start a battle there and press **Download ZIP**: the kit appears under Beatbattles in the browser on the left by itself. Say \"finish the battle\" when you're done.");
 }
 
+// "listen to a song", "analyse this mp3", a link to a song
+std::optional<LocalReply> listening (const juce::String& q)
+{
+    const auto t = cleaned (q).toLowerCase();
+    const auto go = [] (const char* what, const juce::String& say) { return LocalReply { say, { js::obj ({ { "do", "hear" }, { "what", what } }) } }; };
+    if (isSongLink (q))
+        return LocalReply { "I can't take songs from links, those sites don't allow it. But I can listen: open the song in your browser, press play, then press **Listen** below. After about 20 seconds I know its tempo, key, chords and drums. You can keep working meanwhile. If you have the song as a file, drop it here: that's even quicker.", {} };
+    const bool song = has (t, L"\\b(songs?|tracks?|mp3s?|mp4s?|m4as?|wavs?|music|tunes?|audio( file)?|recording|browser|youtube|spotify|computer|pc)\\b");
+    if (has (t, L"\\b(stop|quit|cancel) listening\\b"))
+        return go ("stop", "Stopped listening.");
+    if (isQuestion (t) || has (t, L"^(how|where|what|why|when|does|is|are)\\b") || has (t, L"\\b(my|the) (beat|project|pattern|mix)\\b"))
+        return std::nullopt;
+    if ((song && has (t, L"^(can you |could you |please |i want you to |i'?d like you to |let'?s |now )*(listen|hear)\\b")) || has (t, L"^(start listening|listen( now| up)?|listen to (this|that|it|what('?s| is) playing|what i('?m| am) (playing|hearing)))$"))
+        return go ("listen", "I'm listening. Play the song in your browser or music app now, from a part with drums if you can. It takes about 20 seconds, and you can keep working.");
+    if (song && has (t, L"\\b(analy[sz]e|learn from|work out|figure out|pick apart|examine|study|check out|use|load|open|pick|choose|send you|give you)\\b") && has (t, L"\\b(a|an|this|that|some|my|from) (\\w+ )?(songs?|tracks?|mp3s?|mp4s?|m4as?|wavs?|tunes?|audio( file)?|recording)\\b") && has (t, L"\\b(analy[sz]e|learn from|work out|figure out|pick apart|examine|study|check out|send you|give you)\\b"))
+        return go ("file", "Pick the song's file (MP3, M4A, MP4, WAV, FLAC or Ogg). You can also drop it on this panel. It stays on your computer.");
+    return std::nullopt;
+}
+
 // where the project keeps what an action sets
 double valueOf (const juce::var& S, const Talk::Change& c)
 {
@@ -1579,7 +1598,27 @@ void forgetTalk()
 {
     talk() = {};
     usedSounds().clear();
+    heardStyle().reset();
 }
+
+juce::String heard (const SongFeel& f)
+{
+    if (! f.valid())
+        return "I couldn't make out a beat or a key in that. A part with drums and chords works best, at least 20 seconds of it.";
+    // an artist it knows: their sounds, with this song's beat, key and chords
+    const auto known = f.name.isNotEmpty() ? exampleIn ("a beat like " + f.name) : std::nullopt;
+    auto style = f.style (known && known->style.id != "heard" ? &known->style : nullptr);
+    heardStyle() = style;
+    talk().offer = "make a beat like it";
+    return f.about() + "\n\nThis is an estimate from listening, so correct me if the tempo or key is off. I can make something new with that feel (its own melody and bass line, my own sounds). Say \"make a beat like it\", or \"make my beat sound like it\" to change what you have.";
+}
+
+bool isSongLink (const juce::String& text)
+{
+    return has (text.toLowerCase(), L"(youtu\\.be/|youtube\\.com/|spotify\\.com/|spotify:track|soundcloud\\.com/|music\\.apple\\.com/|tidal\\.com/|deezer\\.com/|bandcamp\\.com|tiktok\\.com/)");
+}
+
+bool aboutListening (const juce::String& text) { return listening (text).has_value(); }
 
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
@@ -1587,6 +1626,8 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
         return *l;
     if (auto b = battle (q))
         return *b;
+    if (auto h = listening (q))
+        return *h;
     auto& k = talk();
     const auto offer = std::exchange (k.offer, juce::String());
     const auto t = cleaned (q).toLowerCase(), said = q.toLowerCase().trim();

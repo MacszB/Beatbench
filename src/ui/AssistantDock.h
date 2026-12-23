@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assistant/Actions.h"
+#include "assistant/SongFeel.h"
 #include "assistant/Prompt.h"
 #include "assistant/Providers.h"
 #include "model/ProjectState.h"
@@ -34,16 +35,25 @@ public:
     std::function<void (const juce::String&, const juce::var&)> setSetting;
     std::function<void (const juce::Array<juce::var>& steps)> startTour;
     std::function<void (const juce::String& message)> toast;
+    std::function<void()> pickSong; // a file to listen to
     std::function<void (const juce::String& channelId)> openVocal, openSampler;
     assistant::Hooks hooks; // the app's side of the actions
 
     void send (const juce::String& text);
     bool isBusy() const { return busy; }
+    // a song to learn from: a file, or what the PC plays. Both on their own thread, so work can go on
+    void hear (const juce::File& song);
+    void listen();
+    void stopListening();
+    bool isHearing() const { return hearing; }
+    void setDropHint (bool on); // a song is being dragged over the window
     void setTopSpace (int px); // room for the tutorial's card over the messages
     void refreshMode(); // after the provider or a setting changed
-    juce::String lastReply() const; // for the self-test
+    juce::String lastReply() const; // for the self-tests
+    void pressNext (int button);
 
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override;
     void resized() override;
 
 private:
@@ -52,6 +62,7 @@ private:
     void timerCallback() override;
     Bubble& add (bool user, const juce::String& text);
     void finish (Bubble& b, const juce::String& say, const juce::Array<juce::var>& acts, const juce::String& note, const juce::Array<juce::var>& sources);
+    void startHearing (const juce::String& say, std::function<assistant::SongFeel (juce::String& problem)> work);
     void local (Bubble& b, const juce::String& text, const juce::String& note);
     void layoutMessages();
     int topSpace = 0;
@@ -65,11 +76,18 @@ private:
     juce::Viewport view;
     juce::Component list;
     juce::OwnedArray<juce::TextButton> chips;
-    juce::TextButton clearButton { "Clear" }, closeButton { juce::CharPointer_UTF8 ("\xc3\x97") }, sendButton { "Send" }, research { "Research: auto" };
+    juce::TextButton clearButton { "Clear" }, closeButton { juce::CharPointer_UTF8 ("\xc3\x97") }, sendButton { "Send" }, research { "Research: auto" }, songButton { "Song file" }, listenButton { "Listen" };
     juce::TextEditor input;
     juce::String mode, footer;
     bool busy = false, scrollDown = false;
     juce::Random random;
+
+    // listening to a song, on its own thread
+    std::thread listener;
+    std::atomic<bool> stopHearing { false };
+    std::atomic<double> heardSeconds { -1 };
+    bool hearing = false, dropHint = false;
+    juce::Component::SafePointer<juce::Component> hearingBubble;
 
     // the request on its own thread; what it streams is picked up by the timer
     std::unique_ptr<assistant::Provider> provider;

@@ -706,6 +706,35 @@ std::pair<int, int> namedAt (const String& t, const std::wstring& name, bool son
 }
 } // namespace
 
+std::optional<Style>& heardStyle()
+{
+    static std::optional<Style> s;
+    return s;
+}
+
+namespace
+{
+// where a text means the song that was listened to: the whole of "like that song"
+std::pair<int, int> heardAt (const String& text)
+{
+    if (! heardStyle())
+        return { 0, 0 };
+    // its name, when that's long enough to be no accident
+    if (const auto& n = heardStyle()->name; n.length() > 4)
+        if (const int i = text.indexOfIgnoreCase (n); i >= 0)
+            return { i, n.length() };
+    static const std::wregex asked (L"\\b(make|making|create|give|write|do|build|produce|turn|change|get|want|need|add|change|sounds?|feels?|something|beat|drums?|bass|chords?|melody|loop|track|remake|recreate)\\b", std::regex::icase);
+    static const std::wregex it (L"\\b(?:like|as|similar to|inspired by|based on|in the (?:style|feel|vibe|spirit) of|with the (?:feel|vibe|sound|style) of|the (?:feel|vibe|sound|style) of|closer to|remake|recreate|copy) "
+                                L"((?:the|that|this|my) (?:(?:mp3|audio|dropped|last|heard) )?(?:song|track|tune|one|file|mp3|recording|audio|music)(?: (?:i|you|we) (?:just )?(?:sent|dropped|gave|heard|played|added|listened to|shared)(?: you)?)?"
+                                L"|(?:what|the one) (?:i|you|we) (?:just )?(?:sent|dropped|gave|heard|played|added|listened to)(?: you)?|it|that|this)(?= ?(?:$|[,.!?]|but|and|with|please|at|in|only|just|though))", std::regex::icase);
+    const std::wstring w (text.toWideCharPointer());
+    std::wsmatch m;
+    if (std::regex_search (w, m, it) && std::regex_search (w, asked))
+        return { static_cast<int> (m.position (1)), static_cast<int> (m.length (1)) };
+    return { 0, 0 };
+}
+} // namespace
+
 std::optional<Example> exampleIn (const String& text)
 {
     Style found;
@@ -720,8 +749,16 @@ std::optional<Example> exampleIn (const String& text)
     };
     double bpm = 0;
     String key;
+    const auto heard = heardAt (text);
+    if (heard.second > 0)
+    {
+        at = heard;
+        found = *heardStyle();
+    }
     for (auto& s : songs())
-        if (const auto p = namedAt (text, s.title, true); p.second > at.second)
+        if (heard.second > 0)
+            break;
+        else         if (const auto p = namedAt (text, s.title, true); p.second > at.second)
             if (const auto* a = artist (s.artist))
             {
                 at = p;
@@ -731,7 +768,7 @@ std::optional<Example> exampleIn (const String& text)
                 key = s.key;
                 why = String::fromUTF8 (s.why);
             }
-    if (title.isEmpty())
+    if (title.isEmpty() && heard.second == 0)
         for (size_t i = 0; i < artistRows().size(); ++i)
             if (const auto p = namedAt (text, artistRows()[i].re); p.second > at.second)
             {

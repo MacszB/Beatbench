@@ -3197,6 +3197,50 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --hear-selftest <song>: the song is dropped on the assistant, and "Make a beat like it" is pressed;
+    // the report goes to %TEMP%\\beatbench-hear-selftest.txt with pictures
+    if (const int i = args.indexOf ("--hear-selftest"); i >= 0 && i + 1 < args.size())
+    {
+        const auto song = args[i + 1].unquoted();
+        juce::Component::SafePointer<MainComponent> self (this);
+        const auto shot = [self] (const juce::String& name)
+        {
+            juce::FileOutputStream out (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-hear-" + name + ".png"));
+            out.setPosition (0);
+            out.truncate();
+            juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+        };
+        juce::Timer::callAfterDelay (1500, [self, song, shot]
+        {
+            if (self == nullptr)
+                return;
+            if (! self->showAssistant)
+                self->setSidePanels (self->showBrowser, true);
+            const auto c = self->assistant.getBounds().getCentre();
+            self->fileDragMove ({ song }, c.x, c.y);
+            shot ("drag");
+            const int sounds = js::get (self->state.project(), "channels").size();
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            self->filesDropped ({ song }, c.x, c.y);
+            auto wait = std::make_shared<std::function<void (int)>>();
+            *wait = [self, wait, shot, t0, sounds] (int left)
+            {
+                if (self == nullptr)
+                    return;
+                if (self->assistant.isHearing() && left > 0)
+                    return juce::Timer::callAfterDelay (50, [wait, left] { (*wait) (left - 1); });
+                juce::String r;
+                r << "heard after " << juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - t0) << " ms\n" << self->assistant.lastReply() << "\n\nchannels " << sounds << " -> " << js::get (self->state.project(), "channels").size() << "\n";
+                shot ("heard");
+                self->assistant.pressNext (0);
+                r << self->assistant.lastReply() << "\ntempo " << js::get (self->state.project(), "bpm").toString() << "\n";
+                shot ("made");
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-hear-selftest.txt").replaceWithText (r);
+                juce::JUCEApplication::getInstance()->systemRequestedQuit();
+            };
+            (*wait) (600);
+        });
+    }
     // Beatbench.exe --assist-selftest: the built-in helper (whatever provider is set up) answers "make a trap beat"
     // and "where is the mixer?"; the report goes to %TEMP%\beatbench-assist-selftest.txt with a picture
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--assist-selftest"))
@@ -4426,6 +4470,24 @@ void MainComponent::wireAssistant()
 
     // the tutorial: what its card sees and does
     h.lesson = [this] (const juce::String& genre) { lesson (genre); };
+    h.hear = [this] (const juce::String& what)
+    {
+        if (what == "file")
+            assistant.pickSong();
+        else if (what == "stop")
+            assistant.stopListening();
+        else
+            assistant.listen();
+    };
+    assistant.pickSong = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Pick a song to learn from", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.mp3;*.m4a;*.mp4;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.wma");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+        {
+            if (fc.getResult().existsAsFile())
+                assistant.hear (fc.getResult());
+        });
+    };
     h.battle = [this] (const juce::String& what)
     {
         if (what == "finish" && battle.isOn())
@@ -5270,12 +5332,33 @@ bool MainComponent::isInterestedInFileDrag (const juce::StringArray& files)
     return false;
 }
 
+bool MainComponent::onAssistant (juce::Point<int> pt) const
+{
+    return assistant.isVisible() && assistant.getBounds().contains (pt);
+}
+
+void MainComponent::fileDragMove (const juce::StringArray& files, int x, int y)
+{
+    assistant.setDropHint (onAssistant ({ x, y }) && std::any_of (files.begin(), files.end(), [] (auto& f) { return io::isAudioFile (juce::File (f)); }));
+}
+
+void MainComponent::fileDragExit (const juce::StringArray&) { assistant.setDropHint (false); }
+
 void MainComponent::filesDropped (const juce::StringArray& paths, int x, int y)
 {
     juce::Array<juce::File> files;
     for (auto& p : paths)
         files.add (juce::File (p));
     const juce::Point<int> pt (x, y);
+    assistant.setDropHint (false);
+    // a song on the assistant: it listens to it
+    if (onAssistant (pt))
+        for (auto& f : files)
+            if (io::isAudioFile (f))
+            {
+                assistant.hear (f);
+                return;
+            }
     // a MIDI file: into the selected channel when dropped on the piano roll, at the drop when on the playlist
     for (auto& f : files)
         if (midi::isMidiFile (f))

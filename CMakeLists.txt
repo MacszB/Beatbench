@@ -207,6 +207,8 @@ add_library(bb_assistant STATIC
     src/assistant/HelperCommands.h
     src/assistant/HelperEdits.cpp
     src/assistant/HelperStyles.cpp
+    src/assistant/SongFeel.cpp
+    src/assistant/SongFeel.h
     src/assistant/HelperEdits.h
     src/assistant/HelperWords.cpp
     src/assistant/HelperWords.h
@@ -227,6 +229,8 @@ add_library(bb_io STATIC
     src/io/KitImport.cpp
     src/io/KitImport.h
     src/platform/windows/Downloads.cpp
+    src/platform/Loopback.h
+    src/platform/windows/Loopback.cpp
     src/io/UpdateCheck.cpp
     src/io/UpdateCheck.h
     src/platform/CrashDump.h
@@ -500,6 +504,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SoundLibraryTests.cpp
         tests/unit/BattleTests.cpp
         tests/unit/HelperBench.cpp
+        tests/unit/SongFeelTests.cpp
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp
         tests/unit/MidiRoutesTests.cpp
