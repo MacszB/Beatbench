@@ -370,6 +370,13 @@ TEST_CASE ("The built-in helper does what was said, not something near it", "[as
     }
     CHECK (js::get (tell ("delete the chords pattern")->st.project(), "patterns").size() == js::get (fresh->st.project(), "patterns").size() - 1);
     CHECK_FALSE (tell ("clear this pattern")->steps ("Clap").contains ("x"));
+    CHECK (js::toNumber (js::get (tell ("slow it down to 85")->st.project(), "bpm")) == 85);
+    {
+        const auto t = tell ("add an open hat on the and of 4");
+        CHECK (t->steps ("Open hat")[14] == 'x');
+        CHECK (js::get (t->st.project(), "channels").size() == js::get (fresh->st.project(), "channels").size());
+    }
+    CHECK (js::toNumber (js::get (tell ("make the clap pop more")->st.project(), "bpm")) == 122); // (not pop music)
     // "no open hats": quiet, not gone
     CHECK (js::truthy (tell ("no open hats")->ch ("Open hat")));
 }
@@ -515,6 +522,18 @@ TEST_CASE ("The built-in helper understands how people write", "[assistant][help
         { "does this sound good", "" },
         { "which channel is the loudest", "" },
         { "how many bars is the pattern", "" },
+        { "slow it down to 85", "tempo" },
+        { "add an open hat on the and of 4", "steps" },
+        { "the drums feel empty", "steps" },
+        { "i need something for the background", "" },
+        { "make the hats 16th notes", "steps" },
+        { "make the kick and the bass hit together", "notes" },
+        { "make my song end properly", "place" },
+        { "make the second half louder", "" },
+        { "change the clap to something like a finger snap", "sound" },
+        { "make the lead hit on the offbeats", "notes" },
+        { "make everything a bit softer except the kick", "mix" },
+        { "put a tambourine on 2 and 4", "steps" },
     };
     for (auto& [text, kind] : lines)
     {

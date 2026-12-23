@@ -1327,7 +1327,17 @@ String cleaned (const String& question)
             { L"^(?:the |my )?(?!speed|slow|turn|calm|tone|volume|more|less|hurry|shut|lock|break|build|back|go|cheer|mix|switch|it|that|this|pitch|octaves?|tempo|way|bit|move|spice|shift|change|bring|take|sit|come|one|step|steps|an|a)(\\w+(?: hats?)?) (up|down)( a (?:bit|little|lot|touch))?$", L"turn the $1 $2$3" },
             { L"^(everything|it|this|it all|the mix|my mix) (sounds?|is|feels?) (so |really |too |a bit |kinda |very )*(messy|rough|unbalanced|amateur|cheap)$", L"mix it for me" }, { L"^make (it|this) (sound )?(more )?(expensive|clean|crisp|big and clean)$", L"mix it for me" }, { L"^make (it|this) (more )?(danceable|dancey|dance|bang|slap|knock)$", L"make it more energetic" },
             { L"^(explain|tell me|describe|do you know) what (?:an? |the )?(.+?) (is|are|means|does)$", L"what is $2" }, { L"\\bi want it to (feel|sound|be) ", L"make it " },
-            { L"\\bsaw ?(wave|tooth)( wave)?\\b", L"supersaw" }, { L"^(can|could) you (?=explain|describe|tell me)", L"" }, { L"^explain what (?:an? |the )?(.+?) (is|are|means|does)$", L"what is $1" },
+            { L"\\bsaw ?(wave|tooth)( wave)?\\b", L"supersaw" },
+            { L"^make (the |my )?(\\w+(?: hats?)?) (?:really )?pop( more| out)?$", L"make the $2 punchier" },
+            { L"^(slow|speed|bring|take|drop|bump) (it|this|the (?:beat|song|tempo|track)) (?:up |down )?to (\\d{2,3})( bpm)?$", L"tempo $3" },
+            { L"\\b(the )?and of (?:beat )?1\\b", L"step 3" }, { L"\\b(the )?and of (?:beat )?2\\b", L"step 7" }, { L"\\b(the )?and of (?:beat )?3\\b", L"step 11" }, { L"\\b(the )?and of (?:beat )?4\\b", L"step 15" },
+            { L"^(the |my )?(drums?|beat|hats|bass|melody|lead|chords)( pattern| part)? (feels?|sounds?|is|are) (too |a bit |so |kinda |really )*(empty|sparse|bare|thin on notes)$", L"more notes in the $2" },
+            { L"^(?:i )?(?:need|want|add|give me) (?:something|a sound|an instrument) (?:for|in) the back(?:ground)?$", L"what should i add next" },
+            { L"^make (?:the |my )?(.+?) (?:play )?(?:in )?(16th|8th|quarter|4th|sixteenth|eighth)s?(?: notes?)?$", L"make the $1 play every $2 note" },
+            { L"^make (?:the |my )?(kick|bass) and (?:the )?(kick|bass) (?:hit|play|line up|land)(?: together| at the same time| at once)?$", L"make the bass follow the kick" },
+            { L"^make (?:the |my )?(song|track|beat) end (properly|nicely|better|well|right)$|^(?:write|make|add) (?:me )?(?:a |an )?(?:proper |real |good |nice )?(ending|outro)$", L"add an outro" },
+            { L"\\bmake the (piano|guitar|flute|violin|strings) part\\b", L"make the melody" }, { L"\\bfinger ?snaps?\\b", L"snap" },
+            { L"^(change|swap|switch|turn|make) (the \\w+(?: hats?)?) (to|into|for) something like (an? )", L"$1 $2 $3 $4" }, { L"^(can|could) you (?=explain|describe|tell me)", L"" }, { L"^explain what (?:an? |the )?(.+?) (is|are|means|does)$", L"what is $1" },
             { L"^clean( up)? (the |my )?(low ?end|lows|bass frequencies|mud|muddiness|mix|frequencies)( up)?$", L"mix it for me" },
             { L"^(tighten|line|clean)( up)? (the |my )?(drums|beat|timing|groove|hits)( up)?$", L"quantize the drums" },
             { L"^(?:can (?:we|i|you) |could (?:we|i|you) )?(?:let'?s try|try|what if|what about|how about|see how|hear)(?: we (?:make|made|put|had|play|played|try|tried|use|used)| you (?:make|made))? (?:the |my )?(\\w+(?: hats?)?) (?:on|as|with|was|were|is|played by|playing) (?:the |an? |some )?((?!\\d|more|less|not|beats?|steps?|the|louder|quieter|softer|lower|higher|every)[a-z][\\w ]*)$", L"play the $1 on a $2" }, { L"^(?:let'?s |i want to |can (?:i|we) )?(?:hear|try|play|have) it (?:with|on|as) (?:an? |some )?((?!\\d|more|less|the )[a-z][\\w ]*)$", L"play the melody on a $1" },
@@ -1411,6 +1421,9 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
     // "no open hats", "i don't want the clap": it goes quiet, nothing is deleted
     if (const auto m = match (text, L"^(?:i )?(?:don'?t want|do not want|don'?t need|no|without) (?:the |any |an? )?(\\w+(?: hats?)?)(?: (?:any ?more|in it|in this|please))?$"); ! m.isEmpty() && targetsIn (m[1], project).any() && besidesNames (m[1], project).isEmpty())
         text = "mute the " + m[1];
+    // "make the second half louder": one stretch of the song has no volume of its own, so say how instead of turning it all
+    if (has (text, L"\\b(half|bars?|verse|chorus|intro|outro|bridge|drop|break ?down|ending)\\b") && has (text, L"\\b(louder|quieter|softer)\\b") && ! targetsIn (text, project).any())
+        return LocalReply { "I can't turn up just one stretch of the song in one go. For a rise, say \"fade in the drums\"; for one part, name it (\"make the lead louder\"). To draw the volume yourself, add an automation lane for the master in the playlist (F5).", {} };
     // the parts of a message: "add a flute and make it quieter, then mute the hats" ("2 and 4" stays together)
     juce::StringArray parts;
     {
