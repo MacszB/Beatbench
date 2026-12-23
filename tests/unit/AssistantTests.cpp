@@ -1,5 +1,6 @@
 #include "assistant/Actions.h"
 #include "assistant/Helper.h"
+#include "assistant/HelperStyles.h"
 #include "assistant/Lesson.h"
 #include "assistant/Prompt.h"
 #include "model/JsValue.h"
@@ -11,12 +12,33 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <iostream>
+#include <set>
 
 using namespace bb;
 
 namespace
 {
 juce::var parse (const char* json) { return juce::JSON::parse (juce::String (json)); }
+// the hits in the open pattern of the channels whose sound is of a category
+int hitsOf (const juce::var& S, const juce::String& category)
+{
+    int hits = 0;
+    const auto p = model::curPat (S);
+    for (auto& c : *js::get (S, "channels").getArray())
+        if (const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString()); s != nullptr && s->cat == category)
+            if (const auto* st = js::get (js::get (js::get (p, "data"), js::get (c, "id").toString()), "steps").getArray())
+                for (auto& v : *st)
+                    hits += js::toNumber (v) > 0 ? 1 : 0;
+    return hits;
+}
+juce::String typeIn (const juce::var& S, const juce::StringArray& categories) // the last channel of one of them
+{
+    juce::String t;
+    for (auto& c : *js::get (S, "channels").getArray())
+        if (const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString()); s != nullptr && categories.contains (s->cat))
+            t = s->id;
+    return t;
+}
 } // namespace
 
 TEST_CASE ("Assistant: the reply is split into words and actions", "[assistant]")
@@ -78,13 +100,7 @@ TEST_CASE ("Assistant: 'make a trap beat' with no provider makes one, and Undo t
     const auto p = model::curPat (st.project());
     CHECK (js::get (p, "name").toString().containsIgnoreCase ("trap"));
     // the kick has hits in the new pattern
-    const auto kick = model::findCh (st.project(), "kick");
-    REQUIRE (js::truthy (kick));
-    const auto steps = js::get (js::get (js::get (p, "data"), js::get (kick, "id").toString()), "steps");
-    int hits = 0;
-    for (auto& v : *steps.getArray())
-        hits += js::toNumber (v) > 0 ? 1 : 0;
-    CHECK (hits > 0);
+    CHECK (hitsOf (st.project(), "Kicks") > 0);
     // the reply's own Undo: the project as it was
     st.restore (r.before);
     CHECK (js::get (st.project(), "patterns").getArray()->size() == pats);
@@ -168,6 +184,15 @@ struct Told
             for (auto& v : *a)
                 s << (js::toNumber (v) > 0 ? "x" : "-");
         return s;
+    }
+    // the notes in the open pattern, by what plays them: "chords", "bass", "lead"
+    int part (const juce::String& role)
+    {
+        int n = 0;
+        for (auto& c : *js::get (st.project(), "channels").getArray())
+            if (const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString()); s != nullptr && assistant::roleOf (s->cat) == role)
+                n += js::get (js::get (js::get (model::curPat (st.project()), "data"), js::get (c, "id").toString()), "notes").size();
+        return n;
     }
     int notes (const juce::String& type)
     {
@@ -345,6 +370,123 @@ TEST_CASE ("The built-in helper works on the song as a whole", "[assistant][help
     CHECK (js::toNumber (js::get (t->st.project(), "key")) == 0);
 }
 
+TEST_CASE ("The built-in helper's sounds fit the style, and aren't always the same ones", "[assistant][helper]")
+{
+    // every sound and rhythm in the tables is a real one
+    const auto& cat = model::SoundCatalog::builtIn();
+    const auto good = [&cat] (const assistant::Style& s)
+    {
+        INFO (s.id.toStdString());
+        CHECK_FALSE (s.grooves.empty());
+        CHECK (s.why.isNotEmpty());
+        CHECK_FALSE (s.chords.empty());
+        for (auto& [role, ids] : s.sounds)
+            for (auto& id : ids)
+            {
+                INFO (role.toStdString() << " " << id.toStdString());
+                CHECK (cat.find (id) != nullptr);
+            }
+        for (auto* role : { "bass", "chords", "lead" })
+            CHECK (s.soundsFor (role).size() >= 1);
+        for (auto& g : s.grooves)
+            for (auto& [role, steps] : g)
+            {
+                INFO (role.toStdString() << " " << steps.toStdString());
+                CHECK (steps.length() == 16);
+                CHECK (steps.containsOnly ("x-0123456789"));
+                CHECK (s.soundsFor (role).size() >= 1);
+            }
+    };
+    for (auto& s : assistant::genreStyles())
+        good (s);
+    for (auto& s : assistant::artistStyles())
+    {
+        good (s);
+        CHECK (assistant::genreStyle (s.genre) != nullptr);
+        CHECK ((s.lo >= 40 && s.hi >= s.lo && s.hi <= 240));
+        // found by its name, and played at its speed
+        const auto t = tell ("make a beat like " + s.name);
+        INFO (s.name.toStdString() << ": " << t->say.toStdString());
+        CHECK (t->errors.isEmpty());
+        CHECK (t->say.contains ("**" + s.name + "**"));
+        const auto bpm = js::toNumber (js::get (t->st.project(), "bpm"));
+        CHECK ((bpm >= s.lo && bpm <= s.hi));
+        CHECK (t->kinds.contains ("notes"));
+        CHECK (t->kinds.contains ("steps"));
+    }
+    // asked for over and over: other sounds, rhythms and chords, and the rack doesn't grow for ever
+    std::set<juce::String> kicks, leads, basses, rhythms;
+    auto t = tell ("make a trap beat with bass, chords and a melody", 1);
+    for (int seed = 2; seed < 40; ++seed)
+    {
+        kicks.insert (typeIn (t->st.project(), { "Kicks" }));
+        basses.insert (typeIn (t->st.project(), { "808s", "Bass" }));
+        leads.insert (typeIn (t->st.project(), { "Leads", "Plucks", "Mallets & Bells", "Strings & Brass", "Keys", "Vox" }));
+        if (seed < 20)
+            t = tell ("make a trap beat with bass, chords and a melody", seed);
+        else
+            also (*t, "again", seed);
+    }
+    CHECK (kicks.size() >= 4);
+    CHECK (basses.size() >= 4);
+    CHECK (leads.size() >= 5);
+    CHECK (js::get (t->st.project(), "channels").size() <= 34);
+    CHECK (js::get (t->st.project(), "patterns").size() > 15); // ("again" made a new one each time)
+    // of two kicks, "the kick" is the one that plays in the open pattern
+    t = tell ("make a trap beat");
+    also (*t, "the kick is too loud");
+    CHECK (t->value ("Kick", "vol") == .8);
+    CHECK (js::toNumber (js::get (model::findCh (t->st.project(), typeIn (t->st.project(), { "Kicks" })), "vol")) < .79);
+    std::set<juce::String> added;
+    for (int seed = 1; seed < 12; ++seed)
+        added.insert (typeIn (tell ("add a kick", seed * 7654321)->st.project(), { "Kicks" }));
+    CHECK (added.size() >= 5);
+    // in a new project, the channels nothing plays on get the sounds, instead of a second set
+    {
+        assistant::forgetTalk();
+        Told n;
+        n.st.setProject (model::blank (16, 120));
+        also (n, "make a house beat");
+        CHECK (hitsOf (n.st.project(), "Kicks") >= 4);
+        int count = 0;
+        for (auto& c : *js::get (n.st.project(), "channels").getArray())
+            if (const auto* s = cat.find (js::get (c, "type").toString()); s != nullptr && s->cat == "Kicks")
+                ++count;
+        CHECK (count == 1);
+    }
+}
+
+TEST_CASE ("The built-in helper knows how well-known artists and songs sound", "[assistant][helper]")
+{
+    const auto bpm = [] (Told& t) { return js::toNumber (js::get (t.st.project(), "bpm")); };
+    auto t = tell ("make something that feels like Blinding Lights");
+    CHECK (bpm (*t) == 171);
+    CHECK (js::toNumber (js::get (t->st.project(), "key")) == 5);
+    t = tell ("make it sound like metro boomin");
+    CHECK (t->kinds.contains ("sound"));
+    CHECK_FALSE (t->kinds.contains ("notes")); // (the melody stays)
+    CHECK ((bpm (*t) >= 130 && bpm (*t) <= 150));
+    t = tell ("change the lead to something like billie eilish");
+    CHECK (t->kinds.contains ("sound"));
+    CHECK_FALSE (t->kinds.contains ("steps"));
+    CHECK (typeIn (t->st.project(), { "Bass" }) == "bass");
+    for (auto* q : { "how does metro boomin make his beats", "what makes drake's music sound like that", "what bpm is blinding lights", "i love kanye" })
+    {
+        INFO (q);
+        t = tell (q);
+        CHECK (t->done.isEmpty());
+        CHECK (t->say.contains ("BPM"));
+    }
+    // ordinary words that are names too
+    for (auto* q : { "make it closer", "bring the water sound closer", "in the future I want more reverb", "turn the lead down by half", "make the bass fade in", "yellow" })
+    {
+        INFO (q);
+        CHECK_FALSE (assistant::exampleIn (q).has_value());
+    }
+    CHECK (assistant::exampleIn ("a type beat in the style of Future").has_value());
+    CHECK (assistant::exampleIn ("make a beat like the song \"Closer\"").has_value());
+}
+
 TEST_CASE ("The built-in helper does what was said, not something near it", "[assistant][helper]")
 {
     const auto fresh = tell ("hello");
@@ -359,8 +501,8 @@ TEST_CASE ("The built-in helper does what was said, not something near it", "[as
     }
     {
         const auto t = tell ("write a simple beat with just kick and hats");
-        CHECK (t->steps ("Kick").contains ("x"));
-        CHECK_FALSE (t->steps ("Clap").contains ("x"));
+        CHECK (hitsOf (t->st.project(), "Kicks") > 0);
+        CHECK (hitsOf (t->st.project(), "Claps") + hitsOf (t->st.project(), "Snares") == 0);
     }
     {
         // the named pattern, not the one that is open
@@ -678,20 +820,20 @@ TEST_CASE ("The built-in helper writes music", "[assistant][helper]")
     CHECK (tell ("write a sad melody on piano")->notes ("real-grand") > 2);
     CHECK (tell ("make a melody on flute")->errors.isEmpty());
     CHECK (tell ("write a bass line")->notes ("bass") > 4);
-    CHECK (tell ("make an arp in A minor")->notes ("pluck") == 32);
+    CHECK (tell ("make an arp in A minor")->part ("lead") == 32);
     {
         auto t = tell ("make a house beat with chords and a bass line");
-        CHECK (t->notes ("pad") > 5);
-        CHECK (t->notes ("bass") > 4);
-        CHECK (t->notes ("lead") == 0);
-        CHECK (t->steps ("kick").contains ("x"));
+        CHECK (t->part ("chords") + t->part ("lead") > 5);
+        CHECK (t->part ("bass") > 4);
+        CHECK_FALSE (t->say.contains ("a melody"));
+        CHECK (hitsOf (t->st.project(), "Kicks") > 0);
         CHECK (js::toNumber (t->st.project(), "bpm") == 124);
     }
     {
         auto t = tell ("make me something");
-        CHECK (t->notes ("lead") > 2);
-        CHECK (t->notes ("bass") > 2);
-        CHECK (t->steps ("kick").length() == 32);
+        CHECK (t->part ("lead") + t->part ("chords") > 4);
+        CHECK (t->part ("bass") > 2);
+        CHECK (js::toNumber (js::get (model::curPat (t->st.project()), "len")) == 32);
     }
     {
         auto t = tell ("make a song");
@@ -711,7 +853,7 @@ TEST_CASE ("The built-in helper writes music", "[assistant][helper]")
         also (*t, "another one");
         CHECK (t->say.contains ("drill"));
     }
-    CHECK (tell ("make a beat like metro boomin")->say.startsWith ("I can't look up"));
+    CHECK (tell ("make a beat inspired by Zorblax Quintet")->say.contains ("don't know"));
 }
 
 TEST_CASE ("The built-in helper sets the tempo, key, swing, loop and playback", "[assistant][helper]")

@@ -131,6 +131,21 @@ Targets targetsIn (const String& text, const juce::var& S)
                 r.list.push_back (c);
         return r;
     }
+    // which play in the open pattern: of several kicks, "the kick" is the one that's heard
+    const auto open = js::get (model::curPat (S), "data");
+    const auto heard = [&open] (const juce::var& c)
+    {
+        const auto cell = js::get (open, idOf (c));
+        const auto* st = js::get (cell, "steps").getArray();
+        return js::get (cell, "notes").size() > 0 || (st != nullptr && std::any_of (st->begin(), st->end(), [] (auto& v) { return js::toNumber (v) > 0; }));
+    };
+    const auto kindOf = [] (const String& name) -> const Kind*
+    {
+        for (auto& k : kinds())
+            if (const auto m = match (" " + name + " ", k.re); ! m.isEmpty() && m[0].trim() == name)
+                return &k;
+        return nullptr;
+    };
     // the longest names first, so "Bass Drum" isn't also "Bass"
     std::vector<juce::var> byLength (chans->begin(), chans->end());
     std::stable_sort (byLength.begin(), byLength.end(), [] (auto& a, auto& b) { return nameOf (a).length() > nameOf (b).length(); });
@@ -139,6 +154,10 @@ Targets targetsIn (const String& text, const juce::var& S)
         const auto n = plain (nameOf (c));
         if (n.length() < 2)
             continue;
+        if (! heard (c)) // (a channel just called "Kick", when another kick plays here)
+            if (const auto* k = kindOf (n))
+                if (std::any_of (chans->begin(), chans->end(), [&] (auto& x) { return catOf (x) == catOf (c) && k->cats.contains (catOf (x)) && heard (x); }))
+                    continue;
         for (const auto& form : { n, n + "s", n.endsWith ("s") ? n.dropLastCharacters (1) : n })
             if (t.contains (" " + form + " "))
             {
@@ -157,8 +176,9 @@ Targets targetsIn (const String& text, const juce::var& S)
         bool found = false;
         for (auto& cat : k.cats)
         {
+            const bool one = std::any_of (chans->begin(), chans->end(), [&] (auto& c) { return catOf (c) == cat && heard (c); });
             for (auto& c : *chans)
-                if (catOf (c) == cat)
+                if (catOf (c) == cat && (! one || heard (c)))
                 {
                     addOnce (c);
                     found = true;

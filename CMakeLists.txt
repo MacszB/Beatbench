@@ -206,6 +206,7 @@ add_library(bb_assistant STATIC
     src/assistant/HelperCommands.cpp
     src/assistant/HelperCommands.h
     src/assistant/HelperEdits.cpp
+    src/assistant/HelperStyles.cpp
     src/assistant/HelperEdits.h
     src/assistant/HelperWords.cpp
     src/assistant/HelperWords.h
@@ -498,6 +499,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SamplerTests.cpp
         tests/unit/SoundLibraryTests.cpp
         tests/unit/BattleTests.cpp
+        tests/unit/HelperBench.cpp
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp
         tests/unit/MidiRoutesTests.cpp

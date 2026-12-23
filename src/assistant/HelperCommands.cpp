@@ -2,6 +2,7 @@
 
 #include "assistant/Actions.h"
 #include "assistant/HelperEdits.h"
+#include "assistant/HelperStyles.h"
 #include "assistant/HelperWords.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
@@ -689,7 +690,7 @@ String trimmedName (String s)
 }
 
 // channels, sounds and patterns: add, swap, rename, delete, clear, place
-bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r)
+bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r, juce::Random& rnd)
 {
     const auto& S = cx.S;
     const auto noSound = [&] (const String& what)
@@ -1013,7 +1014,18 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
             return false;
         if (what.length() < 2 || juce::StringArray::fromTokens (what, " ", "").size() > 5)
             return false;
-        const auto snd = soundFor (what);
+        auto snd = soundFor (what);
+        // ("a kick", "another snare": a good one, not always the same plain one)
+        if (const auto* s = model::SoundCatalog::builtIn().find (snd);
+            s != nullptr && has (what, L"^((new|another|other|different|random|cool|nice|good|better|sick|crazy|interesting|fresh|extra|second) )*(kick|snare|clap|rim|hi.?hat|hat|closed (hi.?)?hat|open (hi.?)?hat|tom|cymbal|bass|sub bass|808|lead|synth|synth lead|pad|pluck|keys)( ?drum| sound| instrument)?s?$"))
+        {
+            auto good = goodSounds (s->cat);
+            if (const auto* chans = js::get (cx.S, "channels").getArray())
+                for (auto& c : *chans)
+                    good.removeString (js::get (c, "type").toString());
+            if (! good.isEmpty())
+                snd = good[rnd.nextInt (good.size())];
+        }
         if (snd.isEmpty())
             return t.startsWith ("add") || t.startsWith ("load") || t.startsWith ("find") ? noSound (what) : false;
         r.act ({ { "do", "addChannel" }, { "sound", snd } });
@@ -1508,7 +1520,7 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
                 take (m->actions, { m->say }, raw);
                 return true;
             }
-        if (steps || projectCommand (t, raw, cx, r) || structureCommand (t, raw, cx, r) || mixCommand (t, cx, r))
+        if (steps || projectCommand (t, raw, cx, r) || structureCommand (t, raw, cx, r, told.writer.rnd) || mixCommand (t, cx, r))
         {
             take (r.acts, r.say, raw);
             return true;
