@@ -2,6 +2,9 @@
 #include "app/StartupMarks.h"
 
 #include "engine/DemoVocal.h"
+#include "engine/Instruments.h"
+#include "io/UpdateCheck.h"
+#include "ui/SoundMenu.h"
 #include "engine/PartPreview.h"
 #include "model/Lookup.h"
 #include "model/VocalPresets.h"
@@ -150,6 +153,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     const auto smp = js::get (c, "smp");
                     sampler::SampleStore::shared().find (js::get (smp, "sid").toString(), js::truthy (js::get (smp, "rev")));
                 }
+        engine::Instruments::shared().prepare (state.project()); // and the recorded instruments
         sampler::prepareStretches (state.project(), false); // fits to the tempo, made before they are needed
         liveMidi.setProject (state.project());
         vocals::VocalProcessor::shared().update (state.project());
@@ -556,6 +560,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     browser.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     browser.onOpenCategoriesChanged = [this] { saveUiState(); };
+    browser.onSoundNatureChanged = [this] { saveUiState(); };
     assistant.onClose = [this] { setSidePanels (showBrowser, false); };
     {
         // the side panels' state (shell.js B.L.sb / B.L.sa, B.L.bopen); first run: both open
@@ -569,6 +574,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 for (auto& c : *a)
                     cats.add (c.toString());
             browser.setOpenCategories (cats);
+            const auto nature = ui["sounds"].toString();
+            browser.setSoundNature (nature == "synthetic" ? model::SoundNature::synthetic : nature == "organic" ? model::SoundNature::organic : model::SoundNature::all);
         }
         browser.setVisible (showBrowser);
         assistant.setVisible (showAssistant);
@@ -604,6 +611,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     wireAssistant();
     settingsPanel.onClose = [this] { settingsPanel.setVisible (false); grabKeyboardFocus(); };
     settingsPanel.onAudioSettings = [this] { showAudioSettings(); };
+    settingsPanel.onCheckUpdates = [this] { checkForUpdates (true); };
     settingsPanel.pluginHost.catalog = pluginCatalog.get();
     settingsPanel.pluginHost.scan = [this] (bool full) { scanPlugins (full); };
     settingsPanel.pluginHost.scanning = [this] { return pluginScanning.load(); };
@@ -719,6 +727,10 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     addMouseListener (&focusReturn, true);
     // keyboard focus starts on the main view (F5-F9 work, the browser's search shows its placeholder)
     juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this)] { if (self != nullptr) self->grabKeyboardFocus(); });
+
+    // a look for a newer version, only with the setting on (it is off until the user turns it on)
+    if (persist && static_cast<bool> (settings.get ("updates")))
+        juce::Timer::callAfterDelay (4000, [self = juce::Component::SafePointer<MainComponent> (this)] { if (self != nullptr) self->checkForUpdates (false); });
 
     // Beatbench.exe --ab-selftest <sound id>: play that sound's A/B through the open device, write
     // what happened to %TEMP%\beatbench-ab-selftest.txt and quit (a check without clicking).
@@ -2339,6 +2351,48 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             volatile int* nowhere = nullptr;
             *nowhere = 1;
         });
+    // Beatbench.exe --sounds-selftest: the browser's All / Synthetic / Organic switch: what each lists, a search in
+    // each, with pictures (%TEMP%\\beatbench-sounds-*.png); report: beatbench-sounds-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--sounds-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            const auto& cat = model::SoundCatalog::builtIn();
+            auto& b = self->browser;
+            juce::StringArray every;
+            for (auto& c : cat.categories())
+                every.add (c.name);
+            juce::String rep;
+            const std::pair<const char*, model::SoundNature> kinds[] = { { "all", model::SoundNature::all }, { "synthetic", model::SoundNature::synthetic }, { "organic", model::SoundNature::organic } };
+            for (auto [name, kind] : kinds)
+            {
+                b.setSoundNature (kind);
+                for (juce::String q : { "", "piano" })
+                {
+                    b.setOpenCategories (every);
+                    b.searchForTest (q);
+                    int right = 0;
+                    const auto ids = b.soundsForTest();
+                    for (auto& id : ids)
+                        right += model::fits (*cat.find (id), kind) ? 1 : 0;
+                    rep << name << (q.isEmpty() ? "" : ", search \"" + q + "\"") << ": " << ids.size() << " sounds, " << right << " of the right kind\n";
+                    if (q.isEmpty())
+                        b.setOpenCategories ({ "Kicks", "Keys", "Strings & Brass" });
+                    juce::FileOutputStream out (temp.getChildFile (juce::String ("beatbench-sounds-") + name + (q.isEmpty() ? "" : "-search") + ".png"));
+                    out.setPosition (0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream (shotOf (b), out);
+                }
+            }
+            rep << "recordings in the program: " << engine::Instruments::shared().count() << "\n";
+            temp.getChildFile ("beatbench-sounds-selftest.txt").replaceWithText (rep);
+            juce::JUCEApplicationBase::quit();
+        });
+    }
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
     {
@@ -2349,6 +2403,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 return;
             ui::showAbout (self.getComponent());
             ui::showLicences (self.getComponent());
+            ui::showReport (self.getComponent(), self->reportText(), [] {});
             juce::Timer::callAfterDelay (700, []
             {
                 int n = 0;
@@ -2937,6 +2992,7 @@ MainComponent::~MainComponent()
     deviceManager.removeChangeListener (this);
     deviceManager.removeAudioCallback (&engine);
     deviceManager.closeAudioDevice();
+    engine::Instruments::shared().close();
 }
 
 void MainComponent::initialiseAudio()
@@ -3279,30 +3335,24 @@ void MainComponent::timerCallback()
         model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
     }
     {
-        // playback gaps (the renderer fell behind: a slow laptop): after a few within two seconds, more margin
-        // (the Stable engine) and a note; the user can switch back in Settings, Audio
-        const double nowMs = juce::Time::getMillisecondCounterHiRes();
-        if (nowMs - gapsCheckMs > 2000)
+        // playback gaps (the renderer fell behind: a slow or busy computer): first more room (Stable), then less
+        // drawing (Light meters), then a word about what else is running. The user can switch back in Settings
+        using Do = app::StutterWatch::Do;
+        switch (stutter.check (juce::Time::getMillisecondCounterHiRes(), live.underruns(), live.isPlaying(), settings.get ("engine").toString() == "stable", settings.get ("meters").toString() == "light"))
         {
-            const int gaps = live.underruns();
-            if (live.isPlaying() && gaps - gapsSeen >= 3)
-            {
-                // the renderer falls behind: first more room (Stable), then less drawing (Light meters), so
-                // the interface takes less of the CPU from the audio
-                if (settings.get ("engine").toString() != "stable")
-                {
-                    settings.set ("engine", "stable");
-                    applyAhead();
-                    toast.show ("Playback was stuttering, so the audio engine is now on Stable (more room for slower computers). Settings, Audio changes it.");
-                }
-                else if (settings.get ("meters").toString() != "light")
-                {
-                    settings.set ("meters", "light");
-                    toast.show ("Playback still stuttered, so meters and the spectrum now redraw less (Light), leaving more of the computer for the sound. Settings, Interface changes it.");
-                }
-            }
-            gapsSeen = gaps;
-            gapsCheckMs = nowMs;
+            case Do::nothing: break;
+            case Do::stable:
+                settings.set ("engine", "stable");
+                applyAhead();
+                toast.show ("Playback was stuttering, so the audio engine is now on Stable (more room for slower computers). Settings, Audio changes it.");
+                break;
+            case Do::light:
+                settings.set ("meters", "light");
+                toast.show ("Playback still stuttered, so meters and the spectrum now redraw less (Light), leaving more of the computer for the sound. Settings, Interface changes it.");
+                break;
+            case Do::tooBusy:
+                toast.show ("Your computer is too busy to keep the sound clean. Close games and other heavy programs, and plug a laptop in.");
+                break;
         }
     }
     if (++debugTick % 15 == 0 && debugWindow && debugWindow->isVisible())
@@ -3717,6 +3767,8 @@ void MainComponent::saveUiState() const
     for (auto& c : browser.openCategories())
         cats.add (c);
     o->setProperty ("openCategories", cats);
+    const auto nature = browser.soundNature();
+    o->setProperty ("sounds", nature == model::SoundNature::synthetic ? "synthetic" : nature == model::SoundNature::organic ? "organic" : "all");
     platform::getAppDataFile ("ui.json").replaceWithText (juce::JSON::toString (juce::var (o)));
 }
 
@@ -3962,27 +4014,21 @@ void MainComponent::bounceInto (const juce::String& chId)
 {
     // a menu of Beatbench's sounds; the one picked is sampled onto the channel
     juce::PopupMenu m;
-    const auto& cat = model::SoundCatalog::builtIn();
-    for (auto& c : cat.categories())
+    ui::addSoundMenus (m, {}, [this, chId] (const model::SoundInfo& s)
     {
-        juce::PopupMenu sub;
-        for (auto* s : cat.inCategory (c.name))
-            sub.addItem (s->name, [this, chId, type = s->id, name = s->name]
-            {
-                const auto r = bounceSound (type, .6, {});
-                if (! r)
-                    return;
-                auto ch = model::chan (state.project(), chId);
-                if (! js::truthy (ch))
-                    return;
-                state.commit();
-                sampler::setSample (ch, r->first, name, true, r->second, true, static_cast<double> (js::get (state.project(), "bpm")));
-                state.changed();
-                toast.show (name + " sampled into " + js::get (ch, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "it's in My sounds, Sampled from Beatbench",
-                            [this] { undo (false); });
-            });
-        m.addSubMenu (c.name, sub);
-    }
+        const auto name = s.name;
+        const auto r = bounceSound (s.id, .6, {});
+        if (! r)
+            return;
+        auto ch = model::chan (state.project(), chId);
+        if (! js::truthy (ch))
+            return;
+        state.commit();
+        sampler::setSample (ch, r->first, name, true, r->second, true, static_cast<double> (js::get (state.project(), "bpm")));
+        state.changed();
+        toast.show (name + " sampled into " + js::get (ch, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "it's in My sounds, Sampled from Beatbench",
+                    [this] { undo (false); });
+    });
     m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
@@ -5729,7 +5775,7 @@ void MainComponent::applySetting (const juce::String& key)
         state.setUndoLimit (static_cast<int> (settings.get ("undo")));
     if (all || key == "time")
         toolbar.setClockDisplay (settings.get ("time").toString() == "clock");
-    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "countIn", "recOffset", "engine", "smpPreview", "smpMax" };
+    static const juce::StringArray working { "accent", "tips", "knob", "wheelKnobs", "time", "undo", "lastProject", "expKbps", "expRate", "expTail", "bkEvery", "bkKeep", "newBpm", "midiOff", "midiRecQ", "ascPresets", "countIn", "recOffset", "engine", "updates", "smpPreview", "smpMax" };
     if (! all && ! working.contains (key))
         toast.show ("Saved. It takes effect when its feature arrives.");
 }
@@ -5737,9 +5783,52 @@ void MainComponent::applySetting (const juce::String& key)
 void MainComponent::showHelpMenu()
 {
     juce::PopupMenu m;
+    m.addItem ("Report a problem...", [this] { ui::showReport (this, reportText(), [this] { toast.show ("Copied. Paste it (Ctrl+V) in the bug reports channel."); }); });
+    m.addItem ("Join the Discord", [] { juce::URL (ui::discordInvite).launchInDefaultBrowser(); });
+    m.addItem ("Check for updates", [this] { checkForUpdates (true); });
+    m.addItem ("About Beatbench", [this] { ui::showAbout (this); });
+    m.addSeparator();
     m.addItem ("Debug: audio device and sound A/B (F12)", [this] { showDebug(); });
     m.addItem ("Reset the window layout", [this] { workspace.layout().resetToDefaults(); workspace.resized(); });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&toolbar));
+}
+
+juce::String MainComponent::reportText()
+{
+    // what helps to find a problem, and nothing about the user, their files or the project
+    juce::String t;
+    t << "**What I did:** \n\n**What happened:** \n\n**What I expected:** \n\n"
+      << "Beatbench: " BB_VERSION_STRING "\nSystem: " << juce::SystemStats::getOperatingSystemName()
+      << "\nCPU: " << juce::SystemStats::getCpuModel().trim() << " (" << juce::SystemStats::getNumPhysicalCpus() << " cores), "
+      << juce::roundToInt (juce::SystemStats::getMemorySizeInMegabytes() / 1024.0) << " GB memory\n";
+    if (auto* d = deviceManager.getCurrentAudioDevice())
+        t << "Sound: " << d->getTypeName() << ", " << d->getName() << ", " << juce::String (d->getCurrentSampleRate(), 0) << " Hz, " << d->getCurrentBufferSizeSamples() << " samples\n";
+    else
+        t << "Sound: no device open\n";
+    const auto [avg, peak] = live.takeLoad();
+    t << "Engine: " << settings.get ("engine").toString() << ", load " << juce::roundToInt (avg * 100) << "% (peak " << juce::roundToInt (peak * 100) << "%), " << live.underruns() << " gaps\n";
+    return t;
+}
+
+void MainComponent::checkForUpdates (bool asked)
+{
+    if (asked)
+        toast.show ("Checking for updates...");
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, asked]
+    {
+        juce::String version;
+        const auto result = io::latestVersion (version);
+        juce::MessageManager::callAsync ([self, asked, version, result]
+        {
+            if (self == nullptr)
+                return;
+            if (result.wasOk() && io::newerVersion (version, BB_VERSION_STRING))
+                self->toast.show ("Beatbench " + version + " is out (you have " BB_VERSION_STRING ").", [] { juce::URL (io::releasesPage).launchInDefaultBrowser(); }, "Get it");
+            else if (asked)
+                self->toast.show (result.failed() ? result.getErrorMessage() : juce::String ("You have the newest version (" BB_VERSION_STRING ")."));
+        });
+    });
 }
 
 void MainComponent::showDebug()

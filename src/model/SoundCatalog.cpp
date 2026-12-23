@@ -8,6 +8,15 @@ namespace bb::model
 {
 juce::Result SoundCatalog::fromJson (const juce::String& text, SoundCatalog& result)
 {
+    SoundCatalog catalog;
+    if (auto r = catalog.add (text); r.failed())
+        return r;
+    result = std::move (catalog);
+    return juce::Result::ok();
+}
+
+juce::Result SoundCatalog::add (const juce::String& text)
+{
     juce::var root;
     if (auto parsed = js::parseJson (text, root); parsed.failed())
         return parsed;
@@ -15,10 +24,9 @@ juce::Result SoundCatalog::fromJson (const juce::String& text, SoundCatalog& res
     if (! list.isArray())
         return juce::Result::fail ("sounds.json has no \"sounds\" array");
 
-    SoundCatalog catalog;
     if (auto* cs = js::get (root, "categories").getArray())
         for (auto& c : *cs)
-            catalog.cats.push_back ({ js::get (c, "name").toString(), js::get (c, "color").toString(), js::get (c, "kind").toString(), js::get (c, "noun").toString() });
+            cats.push_back ({ js::get (c, "name").toString(), js::get (c, "color").toString(), js::get (c, "kind").toString(), js::get (c, "noun").toString() });
     for (auto& s : *list.getArray())
     {
         SoundInfo info;
@@ -37,12 +45,11 @@ juce::Result SoundCatalog::fromJson (const juce::String& text, SoundCatalog& res
         if (js::has (s, "root")) info.root = static_cast<int> (js::toNumber (s, "root"));
         if (js::has (s, "g")) info.gain = js::toNumber (s, "g");
         if (js::has (s, "ord")) info.order = static_cast<int> (js::toNumber (s, "ord"));
-        if (catalog.byId.count (info.id) != 0)
+        if (byId.count (info.id) != 0)
             return juce::Result::fail ("Sound id listed twice: " + info.id);
-        catalog.byId[info.id] = catalog.sounds.size();
-        catalog.sounds.push_back (std::move (info));
+        byId[info.id] = sounds.size();
+        sounds.push_back (std::move (info));
     }
-    result = std::move (catalog);
     return juce::Result::ok();
 }
 
@@ -51,9 +58,12 @@ const SoundCatalog& SoundCatalog::builtIn()
     static const SoundCatalog catalog = []
     {
         SoundCatalog c;
-        const auto result = fromJson (juce::String::fromUTF8 (BinaryData::sounds_json, BinaryData::sounds_jsonSize), c);
-        jassert (result.wasOk()); // data/sounds.json is generated and tested
-        juce::ignoreUnused (result);
+        for (auto [text, size] : { std::pair { BinaryData::sounds_json, BinaryData::sounds_jsonSize }, std::pair { BinaryData::instruments_json, BinaryData::instruments_jsonSize } })
+        {
+            const auto result = c.add (juce::String::fromUTF8 (text, size));
+            jassert (result.wasOk()); // both files are generated and tested
+            juce::ignoreUnused (result);
+        }
         return c;
     }();
     return catalog;
@@ -64,11 +74,11 @@ const SoundInfo* SoundCatalog::find (const juce::String& id) const
     const auto it = byId.find (id);
     return it == byId.end() ? nullptr : &sounds[it->second];
 }
-std::vector<const SoundInfo*> SoundCatalog::inCategory (const juce::String& cat) const
+std::vector<const SoundInfo*> SoundCatalog::inCategory (const juce::String& cat, SoundNature nature) const
 {
     std::vector<const SoundInfo*> out;
     for (auto& s : sounds)
-        if (s.cat == cat)
+        if (s.cat == cat && fits (s, nature))
             out.push_back (&s);
     std::stable_sort (out.begin(), out.end(), [] (const SoundInfo* a, const SoundInfo* b) { return a->order < b->order; });
     return out;
@@ -147,7 +157,7 @@ bool someStartsWith (const juce::StringArray& set, const juce::String& w)
 }
 } // namespace
 
-std::vector<const SoundInfo*> SoundCatalog::search (const juce::String& query, size_t limit) const
+std::vector<const SoundInfo*> SoundCatalog::search (const juce::String& query, size_t limit, SoundNature nature) const
 {
     auto raw = query.trim();
     juce::String hint;
@@ -180,7 +190,7 @@ std::vector<const SoundInfo*> SoundCatalog::search (const juce::String& query, s
     std::vector<Hit> out;
     for (auto& s : sounds)
     {
-        if (hint.isNotEmpty() && s.cat != hint)
+        if ((hint.isNotEmpty() && s.cat != hint) || ! fits (s, nature))
             continue;
         const auto n = tok (s.name), t = tok (s.tags + " " + s.desc), c = tok (s.cat);
         const auto nn = norm (s.name), sn = norm (shortName (s.id));
@@ -212,7 +222,7 @@ std::vector<const SoundInfo*> SoundCatalog::search (const juce::String& query, s
             out.push_back ({ sc + hits * 5, catIndex[s.cat], s.order, &s });
     }
     if (out.empty() && hint.isNotEmpty())
-        return search (raw, limit);
+        return search (raw, limit, nature);
     std::stable_sort (out.begin(), out.end(), [] (const Hit& a, const Hit& b)
     {
         if (a.score != b.score)

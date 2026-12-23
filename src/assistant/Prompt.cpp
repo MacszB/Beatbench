@@ -84,9 +84,10 @@ juce::String rules()
         {
             juce::StringArray names;
             for (auto* s : cat.inCategory (c.name))
-                names.add (cat.shortName (s->id));
+                names.add (cat.shortName (s->id) + (s->organic() ? "*" : ""));
             lines.add (c.name + ": " + names.joinIntoString (", "));
         }
+        t = t.replace ("{{SOUND_COUNT}} synthesized sounds;", "{{SOUND_COUNT}} sounds, synthesized or, marked *, recorded from real instruments (organic; prefer these when real, acoustic or natural sounds are asked for);");
         return t.replace ("{{SOUND_COUNT}}", juce::String (static_cast<int> (cat.all().size()))).replace ("{{SOUND_CATALOG}}", lines.joinIntoString ("\n"));
     }();
     return text;

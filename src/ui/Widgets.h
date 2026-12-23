@@ -101,6 +101,26 @@ private:
     bool songMode = false;
 };
 
+// A few choices side by side in one rounded control, the chosen one lit (as Settings' .seg), filling its width.
+class ChoiceSwitch final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    ChoiceSwitch (juce::StringArray choices);
+    std::function<void (int)> onChange;
+    void setChosen (int i) { chosen = i; repaint(); }
+    int getChosen() const noexcept { return chosen; }
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+
+private:
+    juce::Rectangle<float> cell (int i) const;
+    int at (juce::Point<int> p) const;
+    juce::StringArray names;
+    int chosen = 0, hover = -1;
+};
+
 // .logo: the coral square with its mint shadow, and the name in Space Grotesk 700 18px.
 class Logo final : public juce::Component
 {

@@ -252,6 +252,103 @@
         "tests"
       ],
       "shipped": true
+    },
+    {
+      "name": "Versilian Community Sample Library (recorded instruments)",
+      "version": "as of December 2026",
+      "license": "CC0-1.0",
+      "licenseFiles": [
+        "CC0-1.0.txt"
+      ],
+      "source": "https://github.com/sgossner/VCSL",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Pianos, harpsichord, organ, harp, winds, mallets and percussion by Versilian Studios LLC and contributors. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py)."
+    },
+    {
+      "name": "VSCO 2 Community Edition (recorded instruments)",
+      "version": "as of December 2026",
+      "license": "CC0-1.0",
+      "licenseFiles": [
+        "CC0-1.0.txt"
+      ],
+      "source": "https://github.com/sgossner/VSCO-2-CE",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Orchestral strings, brass and woodwinds by Versilian Studios LLC. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py)."
+    },
+    {
+      "name": "FreePats (recorded instruments)",
+      "version": "as of December 2026",
+      "license": "CC0-1.0",
+      "licenseFiles": [
+        "CC0-1.0.txt"
+      ],
+      "source": "https://github.com/freepats",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Spanish guitar, electric guitars, bass guitar, ukulele, hang, accordion and world percussion from the FreePats project. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py)."
+    },
+    {
+      "name": "Karoryfer Lecolds and sfzinstruments (recorded instruments)",
+      "version": "as of December 2026",
+      "license": "CC0-1.0",
+      "licenseFiles": [
+        "CC0-1.0.txt"
+      ],
+      "source": "https://github.com/sfzinstruments",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Meatbass, Big Rusty Drums and Frankensnare by Karoryfer Lecolds; Virtuosity Drums by Versilian Studios and Karoryfer Lecolds; Ganjo, Body Percussion and Aliexpress Erhu by their authors at sfzinstruments. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py)."
+    },
+    {
+      "name": "jSteelDrum (recorded instrument)",
+      "version": "as of December 2026",
+      "license": "Unlicense",
+      "licenseFiles": [
+        "jSteelDrum-Unlicense.txt"
+      ],
+      "source": "https://github.com/sfzinstruments/jlearman.SteelDrum",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "Steel drum by Jeff Learman. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py)."
+    },
+    {
+      "name": "jRhodes3d (recorded instrument)",
+      "version": "as of December 2026",
+      "license": "CC-BY-4.0",
+      "licenseFiles": [
+        "jRhodes3d-LICENSE.txt",
+        "CC-BY-4.0.txt"
+      ],
+      "source": "https://github.com/sfzinstruments/jlearman.jRhodes3d",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "The 1977 Tine Piano's samples are based on jRhodes3d by Jeff Learman - https://github.com/sfzinstruments/jlearman.jRhodes3d. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py). Music made with it needs no credit."
     }
   ]
 }

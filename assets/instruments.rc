@@ -1,0 +1,2 @@
+// The recorded instruments (src/engine/Instruments.h), built into every program that plays sounds.
+BB_INSTRUMENTS RCDATA "instruments.zip"

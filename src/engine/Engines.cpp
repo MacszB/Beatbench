@@ -1,5 +1,6 @@
 #include "engine/Engines.h"
 
+#include "engine/Instruments.h"
 #include "engine/Mixer.h" // driveCurve
 #include "model/JsValue.h"
 
@@ -1409,6 +1410,82 @@ double engFx (X& x, const juce::var& P)
     return end;
 }
 
+// A recorded instrument (not in the web app). P.z lists its recordings: [note, cents to correct by, the velocity it
+// plays up to, file, loop start, loop end]; P.play says how: "pluck" rings until the note ends, "hold" repeats its
+// loop while the note is held, "hit" plays through, its recordings taking turns so no two hits are the same.
+double engReal (X& x, const juce::var& P)
+{
+    const auto* zones = get (P, "z").getArray();
+    if (zones == nullptr || zones->isEmpty())
+        return x.t;
+    const auto how = str (P, "play", "pluck");
+    // the softest layer that reaches this velocity, then its nearest recording
+    double top = 1e9, last = 0;
+    for (auto& z : *zones)
+    {
+        last = std::max (last, at (z, 2));
+        if (at (z, 2) >= x.vel)
+            top = std::min (top, at (z, 2));
+    }
+    top = std::min (top, last);
+    std::vector<const juce::var*> near;
+    double best = 1e9;
+    for (auto& z : *zones)
+        if (at (z, 2) == top)
+        {
+            const double d = std::abs (at (z, 0) - x.p);
+            if (how != "hit" && d < best)
+            {
+                near.clear();
+                best = d;
+            }
+            if (how == "hit" || d == best)
+                near.push_back (&z);
+        }
+    const auto& z = *near[near.size() > 1 ? static_cast<size_t> (x.cx.turns[x.S.id]++) % near.size() : 0];
+    const auto data = Instruments::shared().find (z[3].toString());
+    if (data == nullptr)
+        return x.t;
+
+    const double t = x.t, cents = (x.p - at (z, 0)) * 100 + at (z, 1), length = data->length() / data->sampleRate;
+    const bool hold = how == "hold";
+    const auto src = x.G.bufferSource (data, hold);
+    if (hold)
+    {
+        x.G.source (src).loopStart = at (z, 4);
+        x.G.source (src).loopEnd = at (z, 5);
+    }
+    x.bendTo (x.detuneOf (src), cents);
+    const auto g = x.gain();
+    x.gainOf (g).setValueAtTime (0, t);
+    x.gainOf (g).linearRampToValueAtTime (static_cast<float> (x.vel), t + .001 + x.att);
+    // (played lower it lasts longer; a bend moves that a little, and past its end a recording is silent anyway)
+    double stopT = hold ? 1e9 : t + length / std::pow (2.0, (cents + std::min (0.0, x.bend) * 100) / 1200);
+    if (how != "hit")
+    {
+        // a step of the rack lets strings and keys ring on for a moment, as the synthesized ones do
+        const double e = std::max (x.step && ! hold ? t + 1.2 : x.end, t + .03 + x.att), rr = num (P, "rel", .1) * x.rm;
+        x.gainOf (g).setTargetAtTime (0, e, std::max (.004, rr / 3));
+        stopT = std::min (stopT, e + rr * 2.2 + .03);
+    }
+    // the Tone knob: darker below the middle, brighter above, as on the sampler
+    NodeId into = g;
+    if (x.T < .57)
+    {
+        into = x.bq (BT::lowpass, 250 * std::pow (2.0, std::max (0.0, x.T) / .57 * 6.3), .6);
+        x.G.connect (into, g);
+    }
+    else if (x.T > .63)
+    {
+        into = x.bq (BT::highshelf, 4500);
+        x.gainOf (into).setValue (static_cast<float> ((x.T - .6) / .4 * 10));
+        x.G.connect (into, g);
+    }
+    x.G.connect (src, into);
+    x.startStop (src, t, stopT + .01);
+    return stopT + .01;
+}
+
 using Engine = double (*) (X&, const juce::var&);
 const std::map<juce::String, Engine>& engines()
 {
@@ -1416,6 +1493,7 @@ const std::map<juce::String, Engine>& engines()
         { "kick", engKick }, { "e808", engE808 }, { "snare", engSnare }, { "clap", engClap }, { "metal", engMetal },
         { "membrane", engMembrane }, { "noisy", engNoisy }, { "va", engVa }, { "fm", engFm }, { "organ", engOrgan },
         { "ks", engKs }, { "modal", engModal }, { "vox", engVox }, { "fx", engFx },
+        { "real", engReal },
     };
     return m;
 }

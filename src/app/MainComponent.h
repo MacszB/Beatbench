@@ -5,6 +5,7 @@
 #include "vocals/Feedback.h"
 #include "ui/ViewportPan.h"
 #include "app/SoundAbPanel.h"
+#include "app/StutterWatch.h"
 #include "engine/AudioEngine.h"
 #include "engine/LivePlayer.h"
 #include "ui/AssistantDock.h"
@@ -222,8 +223,9 @@ private:
     void syncArm();                  // its input to the live player (heard through its strip)
     bool vocalRecording = false;
     int debugTick = 0;
-    int gapsSeen = 0;       // short blocks counted at the last check (playback gaps)
-    double gapsCheckMs = 0;
+    app::StutterWatch stutter; // playback gaps: what to do about them
+    juce::String reportText(); // Help, Report a problem: the form with this computer's details filled in
+    void checkForUpdates (bool asked);
     juce::String playingTake;                    // the take its play button started
     const AudioEngine::Clip* playingTakeClip = nullptr;
     ui::ViewportPan viewportPan; // middle-drag pans any scrolling panel

@@ -279,6 +279,88 @@ void ModeSwitch::mouseDown (const juce::MouseEvent& e)
 }
 
 // ---------------------------------------------------------------------------
+ChoiceSwitch::ChoiceSwitch (juce::StringArray choices) : names (std::move (choices)) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+
+juce::Rectangle<float> ChoiceSwitch::cell (int i) const
+{
+    // as wide as its words, the space left shared out evenly
+    auto r = getLocalBounds().toFloat().reduced (2);
+    const auto f = font (Face::interMedium, 12.5f);
+    float sum = 0, x = 0, w = 0;
+    for (int k = 0; k < names.size(); ++k)
+    {
+        const float t = juce::GlyphArrangement::getStringWidth (f, names[k]);
+        x += k < i ? t : 0;
+        w = k == i ? t : w;
+        sum += t;
+    }
+    const float extra = (r.getWidth() - sum) / static_cast<float> (names.size());
+    return { r.getX() + x + extra * static_cast<float> (i), r.getY(), w + extra, r.getHeight() };
+}
+
+int ChoiceSwitch::at (juce::Point<int> p) const
+{
+    for (int i = 0; i < names.size(); ++i)
+        if (cell (i).contains (p.toFloat()))
+            return i;
+    return -1;
+}
+
+void ChoiceSwitch::paint (juce::Graphics& g)
+{
+    const auto box = getLocalBounds().toFloat();
+    g.setColour (colours::bg0.withAlpha (.8f));
+    g.fillRoundedRectangle (box, 8);
+    g.setColour (colours::line);
+    g.drawRoundedRectangle (box.reduced (.5f), 8, 1);
+    const auto acc = accentOf (*this);
+    g.setFont (font (Face::interMedium, 12.5f));
+    for (int i = 0; i < names.size(); ++i)
+    {
+        const auto r = cell (i);
+        if (i == chosen)
+        {
+            g.setColour (acc.withAlpha (.22f));
+            g.fillRoundedRectangle (r, 6);
+            g.setColour (acc.withAlpha (.6f));
+            g.drawRoundedRectangle (r.reduced (.5f), 6, 1);
+        }
+        else if (i == hover)
+        {
+            g.setColour (juce::Colours::white.withAlpha (.06f));
+            g.fillRoundedRectangle (r, 6);
+        }
+        g.setColour (i == chosen ? colours::ink : colours::ink.withAlpha (.72f));
+        g.drawText (names[i], r, juce::Justification::centred, false);
+    }
+}
+
+void ChoiceSwitch::mouseMove (const juce::MouseEvent& e)
+{
+    if (const int h = at (e.getPosition()); h != hover)
+    {
+        hover = h;
+        repaint();
+    }
+}
+
+void ChoiceSwitch::mouseExit (const juce::MouseEvent&)
+{
+    hover = -1;
+    repaint();
+}
+
+void ChoiceSwitch::mouseDown (const juce::MouseEvent& e)
+{
+    const int i = at (e.getPosition());
+    if (i < 0 || i == chosen)
+        return;
+    setChosen (i);
+    if (onChange)
+        onChange (i);
+}
+
+// ---------------------------------------------------------------------------
 void Logo::paint (juce::Graphics& g)
 {
     // .logo i: 12px coral square, radius 3, mint shadow 5px 5px; gap 9; Space Grotesk 700 18px

@@ -16,7 +16,7 @@ class SettingsPanel final : public juce::Component
 {
 public:
     explicit SettingsPanel (model::Settings& settings);
-    std::function<void()> onClose, onAudioSettings, onResetLayout, onAssistantChange;
+    std::function<void()> onClose, onAudioSettings, onResetLayout, onAssistantChange, onCheckUpdates;
     PluginsPanel::Host pluginHost; // Settings > Plug-ins: the app's catalogue and scanning
     void showSection (const juce::String& id);
     void refresh(); // after a change made elsewhere
@@ -49,7 +49,7 @@ class Toast final : public juce::Component, private juce::Timer
 {
 public:
     Toast();
-    void show (const juce::String& text, std::function<void()> undo = {});
+    void show (const juce::String& text, std::function<void()> action = {}, const juce::String& actionName = "Undo"); // a longer text stays longer
     void paint (juce::Graphics&) override;
     void resized() override;
 

@@ -20,6 +20,7 @@ Settings::Settings (juce::File f) : file (std::move (f))
     defaults.set ("smpSnap", true);
     defaults.set ("vocMic", "");
     defaults.set ("vocLiveNS", false);
+    defaults.set ("updates", false); // native: nothing is asked of the internet until the user says so
 
     if (auto* a = js::get (root, "sections").getArray())
         for (auto& s : *a)
@@ -49,6 +50,15 @@ Settings::Settings (juce::File f) : file (std::move (f))
             }
             all.push_back (std::move (it));
         }
+    {
+        Item it;
+        it.sec = "about";
+        it.key = "updates";
+        it.label = "Look for updates when Beatbench starts";
+        it.help = "Asks GitHub for the newest version's number and tells you when there is one. Nothing about you or your music is sent.";
+        it.type = "toggle";
+        all.push_back (std::move (it));
+    }
     if (auto* a = js::get (root, "shortcuts").getArray())
         for (auto& g : *a)
         {

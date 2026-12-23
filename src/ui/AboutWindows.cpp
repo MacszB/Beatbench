@@ -142,7 +142,7 @@ public:
         };
         for (auto* c : { &licences, &terms })
             addAndMakeVisible (c);
-        setSize (520, 330);
+        setSize (520, 366);
     }
     void paint (juce::Graphics& g) override
     {
@@ -154,11 +154,12 @@ public:
         g.setFont (font (Face::interRegular, 13));
         juce::StringArray lines {
             "Native " BB_VERSION_STRING " for Windows",
-            juce::String (juce::CharPointer_UTF8 ("\xc2\xa9 ")) + juce::String (juce::Time::getCurrentTime().getYear()) + " the Beatbench author. A private build: its own licence is settled before any release.",
+            juce::String (juce::CharPointer_UTF8 ("\xc2\xa9 ")) + juce::String (juce::Time::getCurrentTime().getYear()) + " the Beatbench authors. Free and open source (AGPL-3.0): github.com/MacszB/Beatbench",
             "Made with JUCE.",
             "ASIO is a trademark and software of Steinberg Media Technologies GmbH.",
             "MP3 encoding by LAME, LGPL licensed (lame.sourceforge.io).",
             "Fonts: Inter and Space Grotesk, SIL Open Font License.",
+            "Recorded instruments by Versilian Studios, FreePats, Karoryfer Lecolds, Jeff Learman and others (see the licences).",
             "The assistant sends your messages and a summary of the project only to the provider you choose in Settings > Assistant."
         };
         int y = 66;
@@ -178,6 +179,58 @@ private:
     juce::TextButton licences { "Open-source licences" }, terms { "AI provider terms" };
 };
 
+class Report final : public juce::Component
+{
+public:
+    Report (const juce::String& form, std::function<void()> copied) : onCopied (std::move (copied))
+    {
+        text.setMultiLine (true, true);
+        text.setReturnKeyStartsNewLine (true);
+        text.setFont (font (Face::interRegular, 14));
+        text.setIndents (10, 8);
+        text.setText (form, false);
+        send.onClick = [this]
+        {
+            copyIt();
+            juce::URL (discordInvite).launchInDefaultBrowser();
+        };
+        copy.onClick = [this] { copyIt(); };
+        for (auto* c : std::initializer_list<juce::Component*> { &text, &send, &copy })
+            addAndMakeVisible (c);
+        setSize (560, 440);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (colours::bg1);
+        g.setColour (colours::ink);
+        g.setFont (font (Face::interRegular, 14));
+        g.drawFittedText ("Fill in the first three lines. Nothing is sent by itself: the button copies the text and opens the Beatbench Discord, where you paste it in a bug report.",
+                          getLocalBounds().reduced (16, 12).removeFromTop (42), juce::Justification::topLeft, 2, 1.0f);
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (16, 12);
+        r.removeFromTop (48);
+        auto b = r.removeFromBottom (32);
+        r.removeFromBottom (12);
+        send.setBounds (b.removeFromRight (190));
+        b.removeFromRight (8);
+        copy.setBounds (b.removeFromRight (100));
+        text.setBounds (r);
+    }
+
+private:
+    void copyIt()
+    {
+        juce::SystemClipboard::copyTextToClipboard (text.getText());
+        if (onCopied)
+            onCopied();
+    }
+    juce::TextEditor text;
+    juce::TextButton send { "Copy and open Discord" }, copy { "Copy" };
+    std::function<void()> onCopied;
+};
+
 void launch (juce::Component* parent, std::unique_ptr<juce::Component> content, const juce::String& title)
 {
     juce::DialogWindow::LaunchOptions o;
@@ -193,5 +246,6 @@ void launch (juce::Component* parent, std::unique_ptr<juce::Component> content, 
 } // namespace
 
 void showAbout (juce::Component* parent) { launch (parent, std::make_unique<About>(), "About Beatbench"); }
+void showReport (juce::Component* parent, const juce::String& form, std::function<void()> onCopied) { launch (parent, std::make_unique<Report> (form, std::move (onCopied)), "Report a problem"); }
 void showLicences (juce::Component* parent) { launch (parent, std::make_unique<Licences>(), "Open-source licences"); }
 } // namespace bb::ui

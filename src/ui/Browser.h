@@ -4,6 +4,7 @@
 
 #include "model/SoundCatalog.h"
 #include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 #include <functional>
 #include <set>
@@ -40,6 +41,12 @@ public:
     juce::StringArray openCategories() const;
     void setOpenCategories (const juce::StringArray& names);
     std::function<void()> onOpenCategoriesChanged;
+    // which built-in sounds are listed: all, the synthetic ones or the organic (recorded) ones
+    model::SoundNature soundNature() const { return static_cast<model::SoundNature> (nature.getChosen()); }
+    void setSoundNature (model::SoundNature n);
+    std::function<void()> onSoundNatureChanged;
+    juce::StringArray soundsForTest() const; // the ids of the sounds listed now
+    void searchForTest (const juce::String& q) { search.setText (q, false); rebuild(); }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -74,6 +81,7 @@ private:
     juce::String hintFor (const Row& r) const;
 
     juce::TextEditor search;
+    ChoiceSwitch nature { { "All", "Synthetic", "Organic" } }; // (in SoundNature's order)
     juce::ScrollBar scroll { true };
     int panFromY = -1;      // a middle-drag moving the list (B.pan)
     double panStart = 0;

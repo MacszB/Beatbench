@@ -1,9 +1,10 @@
 # Privacy policy
 
-*Beatbench, version 0.1 and later. Last updated: 22 December 2026.*
+*Beatbench, version 0.1 and later. Last updated: 23 December 2026.*
 
 Beatbench is a desktop app that runs on your own PC. It has no accounts, no analytics, no ads and no
-tracking, and it does not "phone home".
+tracking, and it does not contact anyone on its own: everything it does on the internet is something you
+turn on or press.
 
 ## What stays on your PC
 
@@ -19,7 +20,10 @@ tracking, and it does not "phone home".
 
 ## When Beatbench uses the internet
 
-Only in one case, and only if you turn it on: the **assistant** with an online provider.
+Only in two cases, and only if you ask for it: the **assistant** with an online provider, and the **check
+for updates**.
+
+### The assistant
 
 - By default the assistant is the **built-in helper**, which runs entirely on your PC and sends nothing.
 - If you choose **Claude (Anthropic)** or **Gemini (Google)** in Settings, Assistant, and enter your own
@@ -33,7 +37,19 @@ Only in one case, and only if you turn it on: the **assistant** with an online p
 - If you choose a **local model** (Ollama, LM Studio and the like), messages go to the address you
   enter, usually a program on your own PC.
 
-Links in the app (help pages, licences, provider sites) open in your web browser like any other link.
+### The check for updates
+
+**Check for updates** (the ? menu, and Settings, About) asks GitHub for the number of the newest version.
+**Look for updates when Beatbench starts** does the same at each start; it is off until you turn it on.
+Nothing about you, your PC or your music is sent. As with any web address you visit, GitHub sees your
+IP address and that the request came from Beatbench: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
+
+**Report a problem** sends nothing: it writes a text with your Beatbench and Windows versions, processor,
+memory and sound device, which you can read and change, copy, and post yourself.
+
+## Links
+
+Links in the app (help pages, licences, provider sites, Discord) open in your web browser like any other link.
 
 ## Third-party plug-ins
 

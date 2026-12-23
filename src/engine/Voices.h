@@ -5,6 +5,7 @@
 #include "dsp/JsRandom.h"
 #include "model/SoundCatalog.h"
 
+#include <map>
 #include <memory>
 
 namespace bb::engine
@@ -18,6 +19,7 @@ struct VoiceContext
     std::shared_ptr<const dsp::AudioData> noise;
     dsp::JsRandom random { 1 };
     double nextRandom() { return random.next(); }
+    std::map<juce::String, int> turns; // recorded drums: which of its recordings a sound plays next
 
     static std::shared_ptr<const dsp::AudioData> makeNoise (double sampleRate, dsp::JsRandom& random);
 };

@@ -11,6 +11,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
+### 2026-12-23 (0.1.5)
+
+Recorded instruments (engine/Instruments, `engReal`), All / Synthetic / Organic in the browser, sound menus by
+kind (ui/SoundMenu), Check for updates (io/UpdateCheck), Report a problem and Discord in the ? menu, and
+app/StutterWatch, which ends with a word about a computer that is too busy. Self-test: --sounds-selftest.
+Not done: nobody has judged the recordings by ear yet; their pitch and loudness are measured only.
+
 ### 2026-12-20
 
 - Environment checked with `tools/check-env.ps1`; installed Node.js LTS 26.15.1 and

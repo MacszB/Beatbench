@@ -64,3 +64,16 @@ goes through them (at the render-ahead's delay, since effects run on the render 
 
 The user asked for no more questions while they are away: open choices are made here, checked with
 self-tests and pictures, and written down in this file.
+
+## Recorded instruments (2026-12-23, the user asked for sounds that don't sound made by a robot)
+
+- 105 organic sounds beside the 488 synthesized ones (native only: the web app has none). `tools/make-instruments.py`
+  downloads free recordings, trims, levels, tunes and loops them, and writes `data/instruments.json` and
+  `assets/instruments.zip` (Ogg Vorbis, mono, 21.8 MB, built into the program).
+- Only collections that may be shipped inside a program: CC0, the Unlicense and CC BY 4.0 (jRhodes3d: credited in
+  About's licences). Collections that allow music but not redistribution were left out.
+- A project's recordings are decoded when it loads; others when first played, and those not used make room at 160 MB.
+- MIDI import still picks synthetic sounds, as the web app does. The assistant sees the organic ones marked `*`.
+- A project that uses an organic sound doesn't open with that sound in the web app.
+- Everything on the internet stays opt-in: the check for updates runs when it is pressed, and at start only with the
+  setting on (off by default). Report a problem only copies text.

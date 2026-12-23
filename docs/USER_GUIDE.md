@@ -5,10 +5,14 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
 
 ## Make a beat in a minute
 
-- **Sounds:** nearly 500 built-in sounds in 20 categories (kicks, 808s, snares, claps, hats, cymbals,
+- **Sounds:** nearly 600 built-in sounds in 20 categories (kicks, 808s, snares, claps, hats, cymbals,
   percussion, bass, leads, pads, keys, plucks, bells, strings and brass, chords, vox and FX). Press
   **+ Add channel** to browse them, click the arrows beside a channel's sound to flip through similar
   ones while the beat plays, or drag a sound from the browser onto a channel to swap it.
+- **Synthetic or organic:** the switch under the browser's search box lists **All** sounds, only the
+  **Synthetic** ones (made by the computer) or only the **Organic** ones: recordings of real instruments,
+  such as a grand piano, guitars, strings, brass, woodwinds, a drum kit and hand percussion. Organic sounds
+  have a leaf instead of a dot, and the sound menus list them first under their own heading.
 - **Channel rack (F6):** click squares to switch steps on, drag across to paint, right-click to erase.
   Turn the knobs to set pan and volume. Scroll over a lit step to change its velocity (Shift-click for a
   soft hit); right-click a channel name for step tools. While it plays, the playing step is outlined.
@@ -147,6 +151,11 @@ Windows Credential Manager.
 - **Settings** (the gear or Ctrl+,): interface, audio device and engine (Stable if you hear crackling),
   metronome sound and volume, recording, editing, assistant, export and storage. If you hear static with
   a third-party ASIO driver, try Windows Audio.
+- **If playback stutters**, Beatbench first gives the sound more room (Stable), then redraws its meters less
+  (Light), and tells you each time. If it still stutters it says your computer is too busy: close games and
+  other heavy programs, and plug a laptop in.
+- **The ? menu** has **Report a problem** (a form with your computer's details filled in, to copy and post
+  yourself), **Join the Discord**, **Check for updates** and **About Beatbench**.
 
 ## Keys
 

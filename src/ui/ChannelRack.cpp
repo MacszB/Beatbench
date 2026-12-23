@@ -3,6 +3,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "model/SoundCatalog.h"
+#include "ui/SoundMenu.h"
 
 namespace bb::ui
 {
@@ -57,16 +58,8 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
             return;
         }
         // every sound, by category (the web app's picker; the browser searches them)
-        const auto& cat = model::SoundCatalog::builtIn();
-        const auto cur = js::get (model::chan (state.project(), id), "type").toString();
         juce::PopupMenu m;
-        for (auto& c : cat.categories())
-        {
-            juce::PopupMenu sub;
-            for (auto* snd : cat.inCategory (c.name))
-                sub.addItem (snd->name, true, snd->id == cur, [this, id, sid = snd->id] { changeSound (id, sid); });
-            m.addSubMenu (c.name, sub, true, nullptr, cat.find (cur) != nullptr && cat.find (cur)->cat == c.name);
-        }
+        addSoundMenus (m, js::get (model::chan (state.project(), id), "type").toString(), [this, id] (const model::SoundInfo& snd) { changeSound (id, snd.id); });
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&soundName));
     };
     stepToolsBtn.onClick = [this]
@@ -1030,14 +1023,7 @@ void ChannelRack::channelMenu (int r)
     }
     else if (type != "vocal")
         m.addItem ("Sample this sound", [this, id] { if (onSampleChannel) onSampleChannel (id); });
-    const auto& cat = model::SoundCatalog::builtIn();
-    for (auto& c : cat.categories())
-    {
-        juce::PopupMenu sub;
-        for (auto* s : cat.inCategory (c.name))
-            sub.addItem (s->name, [this, id, sid = s->id] { changeSound (id, sid); });
-        sounds.addSubMenu (c.name, sub);
-    }
+    addSoundMenus (sounds, type, [this, id] (const model::SoundInfo& s) { changeSound (id, s.id); });
     m.addSubMenu ("Change sound", sounds);
     if (type != "vocal" && type != "audio")
         m.addItem ("Piano roll (F7)", [this, id] { js::set (state.project(), "sel", id); state.changed(); if (onOpenRoll) onOpenRoll (id); });
@@ -1335,23 +1321,16 @@ void ChannelRack::addChannelMenu()
 {
     // a menu of the categories, each with its sounds (the sound picker comes later)
     juce::PopupMenu menu;
-    const auto& cat = model::SoundCatalog::builtIn();
-    for (auto& c : cat.categories())
+    addSoundMenus (menu, {}, [this] (const model::SoundInfo& s)
     {
-        juce::PopupMenu sub;
-        for (auto* s : cat.inCategory (c.name))
-            sub.addItem (s->name, [this, id = s->id]
-            {
-                state.commit();
-                auto ch = model::mkCh (id);
-                js::get (state.project(), "channels").getArray()->add (ch);
-                js::set (state.project(), "sel", js::get (ch, "id"));
-                state.changed();
-                if (onAudition)
-                    onAudition (ch);
-            });
-        menu.addSubMenu (c.name, sub);
-    }
+        state.commit();
+        auto ch = model::mkCh (s.id);
+        js::get (state.project(), "channels").getArray()->add (ch);
+        js::set (state.project(), "sel", js::get (ch, "id"));
+        state.changed();
+        if (onAudition)
+            onAudition (ch);
+    });
     menu.addSeparator();
     menu.addItem ("Audio track (a guitar, keys or a line in)", [this]
     {

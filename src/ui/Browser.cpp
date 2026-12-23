@@ -41,6 +41,16 @@ Browser::Browser()
     search.onTextChange = [this] { scroll.setCurrentRangeStart (0); rebuild(); };
     search.onEscapeKey = [this] { search.clear(); rebuild(); };
     addAndMakeVisible (search);
+    nature.setTitle ("Which built-in sounds are listed");
+    nature.setTooltip ("Which built-in sounds are listed: synthetic (made by the computer), organic (recordings of real instruments) or all of them");
+    nature.onChange = [this] (int)
+    {
+        scroll.setCurrentRangeStart (0);
+        rebuild();
+        if (onSoundNatureChanged)
+            onSoundNatureChanged();
+    };
+    addAndMakeVisible (nature);
     scroll.addListener (this);
     scroll.setAutoHide (true);
     addAndMakeVisible (scroll);
@@ -69,9 +79,25 @@ void Browser::setOpenCategories (const juce::StringArray& names)
     rebuild();
 }
 
+void Browser::setSoundNature (model::SoundNature n)
+{
+    nature.setChosen (static_cast<int> (n));
+    rebuild();
+}
+
+juce::StringArray Browser::soundsForTest() const
+{
+    juce::StringArray ids;
+    for (auto& r : rows)
+        if (r.kind == Kind::sound)
+            ids.add (r.id);
+    return ids;
+}
+
 void Browser::rebuild()
 {
     const auto& cat = model::SoundCatalog::builtIn();
+    const auto kind = soundNature();
     const auto q = search.getText().trim();
     const auto matches = [&q] (const juce::String& s) { return q.isEmpty() || s.containsIgnoreCase (q); };
     rows.clear();
@@ -103,11 +129,11 @@ void Browser::rebuild()
     }
     if (q.isNotEmpty())
     {
-        const auto hits = cat.search (q, 500);
+        const auto hits = cat.search (q, 500, kind);
         for (size_t i = 0; i < std::min<size_t> (hits.size(), 60); ++i)
-            rows.push_back ({ Kind::sound, hits[i]->id, hits[i]->name, hits[i]->cat, hex (hits[i]->color) });
+            rows.push_back ({ Kind::sound, hits[i]->id, hits[i]->name, hits[i]->cat + (hits[i]->organic() ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 organic")) : juce::String()), hex (hits[i]->color) });
         if (hits.empty())
-            rows.push_back ({ Kind::note, {}, "No matching sounds", {}, {} });
+            rows.push_back ({ Kind::note, {}, kind == model::SoundNature::all ? "No matching sounds" : kind == model::SoundNature::organic ? "No matching organic sounds" : "No matching synthetic sounds", {}, {} });
         else if (hits.size() > 60)
             rows.push_back ({ Kind::note, {}, juce::String (hits.size()) + " matches: refine the search", {}, {} });
     }
@@ -115,7 +141,9 @@ void Browser::rebuild()
     {
         for (auto& c : cat.categories())
         {
-            const auto ids = cat.inCategory (c.name);
+            const auto ids = cat.inCategory (c.name, kind);
+            if (ids.empty())
+                continue; // (no recorded 808s, for one)
             const bool on = open.count (c.name) != 0;
             rows.push_back ({ Kind::category, c.name, c.name, juce::String (ids.size()), hex (c.color), on });
             if (on)
@@ -231,6 +259,7 @@ void Browser::resized()
 {
     auto area = getLocalBounds();
     search.setBounds (area.removeFromTop (52).reduced (10)); // .bh: padding 10, input 32
+    nature.setBounds (area.removeFromTop (34).reduced (10, 0).withTrimmedBottom (6));
     scroll.setBounds (area.removeFromRight (8));
     listArea = area.withTrimmedLeft (8);
     int total = 0;
@@ -354,7 +383,19 @@ void Browser::paint (juce::Graphics& g)
             // the coloured dot
             const auto dot = content.removeFromLeft (9).withSizeKeepingCentre (9, 9).toFloat();
             g.setColour (r.colour);
-            g.fillEllipse (dot);
+            const auto* s = r.kind == Kind::sound ? model::SoundCatalog::builtIn().find (r.id) : nullptr;
+            if (s != nullptr && s->organic())
+            {
+                // a leaf for the recorded ones
+                const auto b = dot.expanded (1);
+                juce::Path leaf;
+                leaf.startNewSubPath (b.getBottomLeft());
+                leaf.quadraticTo (b.getTopLeft(), b.getTopRight());
+                leaf.quadraticTo (b.getBottomRight(), b.getBottomLeft());
+                g.fillPath (leaf);
+            }
+            else
+                g.fillEllipse (dot);
             content.removeFromLeft (9);
         }
         if (r.kind == Kind::category || r.kind == Kind::libRoot || r.kind == Kind::libFolder)
@@ -390,7 +431,10 @@ juce::String Browser::hintFor (const Row& r) const
     switch (r.kind)
     {
         case Kind::category: return (r.open ? "Close " : "Open ") + r.text + ": " + r.small + " sounds";
-        case Kind::sound: return r.text + ": click to hear it";
+        case Kind::sound:
+            if (const auto* s = model::SoundCatalog::builtIn().find (r.id); s != nullptr && s->organic())
+                return r.text + ": " + s->desc.substring (0, 1).toLowerCase() + s->desc.substring (1) + ". Click to hear it";
+            return r.text + ": click to hear it";
         case Kind::pattern: return "Click to edit this pattern, double-click to rename it, right-click for more. Drag it onto the playlist to place it.";
         case Kind::groove: return "Adds this drum groove as a new pattern and sets the tempo";
         case Kind::libRoot: return "My sounds: your own samples. Import audio files or drop them here, make folders. Right-click for more.";

@@ -184,7 +184,7 @@ juce::String soundIn (const juce::String& cat, const juce::String& words, const 
     for (auto* s : ids)
         if (model::SoundCatalog::norm (s->name) == model::SoundCatalog::norm (words))
             return s->id;
-    for (auto* s : sounds.search (cat + ": " + words, 30))
+    for (auto* s : sounds.search (cat + ": " + words, 30, model::SoundNature::synthetic)) // (as the web app picks)
         if (s->cat == cat)
             return s->id;
     return ids.empty() ? juce::String() : ids.front()->id;

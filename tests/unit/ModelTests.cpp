@@ -73,7 +73,9 @@ TEST_CASE ("The built-in sound catalog is the web app's B.SOUNDS", "[model][soun
 {
     const auto ids = parsed (fixture ("sound-ids.json"));
     const auto& all = bb::model::SoundCatalog::builtIn().all();
-    REQUIRE (static_cast<int> (all.size()) == ids.size());
+    REQUIRE (static_cast<int> (all.size()) > ids.size()); // then the recorded ones (native only)
+    for (size_t i = 0; i < all.size(); ++i)
+        CHECK (all[i].organic() == (static_cast<int> (i) >= ids.size()));
     for (int i = 0; i < ids.size(); ++i)
         CHECK (all[static_cast<size_t> (i)].id == ids[i].toString());
 
@@ -158,7 +160,8 @@ TEST_CASE ("Settings: defaults from the web app, saved values, resets", "[model]
         CHECK (s.get ("tips").toString() == "bar");
         CHECK (static_cast<double> (s.get ("metroVol")) == 0.7);
         CHECK (s.sections().size() == 11); // the web app's 10 and Plug-ins (native only)
-        CHECK (s.items().size() == 46);
+        CHECK (s.items().size() == 47); // the web app's and "Look for updates" (native only)
+        CHECK_FALSE (static_cast<bool> (s.get ("updates"))); // off until it is asked for (PRIVACY.md)
         CHECK (s.accents().size() == 5);
         CHECK (s.accentColour() == "#5fd6bd");
         juce::String changed;
@@ -231,7 +234,7 @@ TEST_CASE ("the sound search finds what the web app's finds, in the same order",
         juce::StringArray want, got;
         for (auto& id : *q["ids"].getArray())
             want.add (id.toString());
-        for (auto* s : bb::model::SoundCatalog::builtIn().search (q["q"].toString(), 12))
+        for (auto* s : bb::model::SoundCatalog::builtIn().search (q["q"].toString(), 12, bb::model::SoundNature::synthetic))
             got.add (s->id);
         ++total;
         if (want == got)

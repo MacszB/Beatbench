@@ -587,7 +587,8 @@ std::unique_ptr<juce::Component> SettingsPanel::makeRow (const model::Settings::
     if (it.type == "about")
         return std::make_unique<ActionsRow> ("About Beatbench", "Beatbench native " BB_VERSION_STRING ". Made with JUCE. Every open-source component and its licence is listed, "
                                              "and THIRD_PARTY_NOTICES.txt sits next to the program.",
-                                             std::vector<std::pair<juce::String, std::function<void()>>> { { "About Beatbench", [this] { showAbout (this); } },
+                                             std::vector<std::pair<juce::String, std::function<void()>>> { { "Check for updates", [this] { if (onCheckUpdates) onCheckUpdates(); } },
+                                                                                                           { "About Beatbench", [this] { showAbout (this); } },
                                                                                                            { "Open-source licences", [this] { showLicences (this); } } });
     // mics, presets, storage, libtools: their features come in later phases
     return {};
@@ -793,10 +794,11 @@ Toast::Toast()
     setInterceptsMouseClicks (false, true);
 }
 
-void Toast::show (const juce::String& text, std::function<void()> undo)
+void Toast::show (const juce::String& text, std::function<void()> undo, const juce::String& actionName)
 {
     message = text;
     undoAction = std::move (undo);
+    undoButton.setButtonText (actionName);
     undoButton.setVisible (undoAction != nullptr);
     const int w = juce::GlyphArrangement::getStringWidthInt (font (Face::interRegular, 14), text) + 40 + (undoAction ? 80 : 0);
     if (auto* p = getParentComponent())
@@ -804,7 +806,7 @@ void Toast::show (const juce::String& text, std::function<void()> undo)
     setVisible (true);
     toFront (false);
     repaint();
-    startTimer (undoAction ? 6000 : 3200);
+    startTimer (std::max (undoAction ? 6000 : 3200, 60 * text.length()));
 }
 
 void Toast::paint (juce::Graphics& g)

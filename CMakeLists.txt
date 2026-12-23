@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.4 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -147,6 +147,10 @@ add_library(bb_engine STATIC
     src/engine/Voices.h
     src/engine/Engines.cpp
     src/engine/Engines.h
+    src/engine/Instruments.cpp
+    src/engine/Instruments.h
+    src/platform/Resource.h
+    src/platform/windows/Resource.cpp
     src/engine/RenderOne.cpp
     src/engine/RenderOne.h
     src/engine/SongRender.cpp
@@ -183,6 +187,12 @@ add_library(bb_engine STATIC
 target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
+# The recorded instruments (tools/make-instruments.py) go into each program as a resource, 1:1
+set_source_files_properties(assets/instruments.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments.zip")
+function(bb_embed_instruments target)
+    target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/assets/instruments.rc")
+endfunction()
+
 # The assistant: prompt, actions, the built-in helper and the providers (Phase 7)
 add_library(bb_assistant STATIC
     src/assistant/Prompt.cpp
@@ -205,6 +215,8 @@ add_library(bb_io STATIC
     src/io/Mp3Writer.h
     src/io/AudioImport.cpp
     src/io/AudioImport.h
+    src/io/UpdateCheck.cpp
+    src/io/UpdateCheck.h
     src/platform/CrashDump.h
     src/platform/windows/CrashDump.cpp
     src/platform/windows/MediaFoundationDecoder.cpp
@@ -266,7 +278,7 @@ juce_add_binary_data(bb_notices
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
-    SOURCES data/sounds.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json)
+    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json)
 
 add_library(bb_model STATIC
     src/model/JsValue.cpp
@@ -346,6 +358,7 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/Workspace.h
     src/ui/Browser.cpp
     src/ui/Browser.h
+    src/ui/SoundMenu.h
     src/ui/AssistantDock.cpp
     src/ui/AssistantDock.h
     src/ui/SettingsPanel.cpp
@@ -386,6 +399,7 @@ add_custom_command(TARGET BeatbenchNative POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY_NOTICES.txt" "$<TARGET_FILE_DIR:BeatbenchNative>/THIRD_PARTY_NOTICES.txt"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "$<TARGET_FILE_DIR:BeatbenchNative>/licenses"
     VERBATIM)
+bb_embed_instruments(BeatbenchNative)
 target_link_libraries(BeatbenchNative PRIVATE bb_notices bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_plugins bb_warnings)
 # the plug-in scanner sits next to Beatbench.exe
 add_dependencies(BeatbenchNative bb-plugin-scan)
@@ -400,6 +414,7 @@ juce_add_console_app(bb-cli
     PRODUCT_NAME "bb-cli"
     VERSION "${PROJECT_VERSION}")
 target_sources(bb-cli PRIVATE tools/bb-cli/main.cpp)
+bb_embed_instruments(bb-cli)
 target_link_libraries(bb-cli PRIVATE bb_engine bb_io bb_warnings)
 
 # ---------------------------------------------------------------------------
@@ -496,12 +511,14 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/CompressorTests.cpp
         tests/unit/ConvolverTests.cpp
         tests/unit/BufferSourceTests.cpp
+        tests/unit/InstrumentsTests.cpp
         tests/unit/MixerTests.cpp
         tests/unit/SchedulerTests.cpp
         tests/unit/GoldenSoundsTests.cpp
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
         tests/unit/WindowLayoutTests.cpp)
+    bb_embed_instruments(bb-tests)
     target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_warnings Catch2::Catch2WithMain)
     add_dependencies(bb-tests bb-plugin-scan)
     target_compile_definitions(bb-tests PRIVATE BB_PLUGIN_SCAN_EXE="$<TARGET_FILE:bb-plugin-scan>")
