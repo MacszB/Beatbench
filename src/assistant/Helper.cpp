@@ -774,12 +774,30 @@ std::optional<LocalReply> lesson (const juce::String& q)
     return std::nullopt;
 }
 
+// Beatbattles: "start a beat battle", "add all the battle sounds", "I'm done with the battle"
+std::optional<LocalReply> battle (const juce::String& q)
+{
+    const auto t = cleaned (q).toLowerCase();
+    if (! has (t, L"\\bbattles?\\b|\\bbeat.?battles?\\b") || isQuestion (t) || has (t, L"\\bhow (do|to|can)\\b"))
+        return std::nullopt;
+    const auto go = [] (const char* what, const juce::String& say) { return LocalReply { say, { js::obj ({ { "do", "battle" }, { "what", what } }) } }; };
+    if (has (t, L"\\b(finish(ed)?|end|stop|done|over|quit|leave|close|complete|clear|remove|delete|get rid of|cancel)\\b"))
+        return go ("finish", "Finishing the battle: its sounds go away, except the ones your song uses.");
+    if (has (t, L"\\b(import|load|bring in|open|get|choose|pick)\\b.*\\b(kit|zip|sounds?|samples?|files?)\\b"))
+        return go ("import", "Pick the kit's ZIP file, or single sounds. While a battle is on, a kit you download from the site also comes in by itself.");
+    if (has (t, L"\\b(add|use|put)\\b.*\\b(kit|sounds?|samples?|all|everything)\\b"))
+        return go ("add", "Putting the battle's sounds on channels of their own in the rack.");
+    return go ("start", "Opening beat-battle.net in your web browser. Start a battle there and press **Download ZIP**: the kit appears under Beatbattles in the browser on the left by itself. Say \"finish the battle\" when you're done.");
+}
+
 } // namespace
 
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
     if (auto l = lesson (q))
         return *l;
+    if (auto b = battle (q))
+        return *b;
     static juce::String lastWritten; // (message thread only)
     auto asked = q;
     if (lastWritten.isNotEmpty() && has (cleaned (q).toLowerCase(), L"^(try again|again|another( one| take| version)?|one more( time)?|something else|a different one|different|redo it|do it again|next)$"))

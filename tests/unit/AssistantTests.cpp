@@ -586,3 +586,27 @@ TEST_CASE ("Assistant: the automatic sidechain is switched where the engine read
     assistant::run (st, { js::obj ({ { "do", "autoSidechain" }, { "on", false } }) }, hooks);
     CHECK_FALSE (js::truthy (js::get (model::ascOf (st.project()), "on")));
 }
+
+TEST_CASE ("The built-in helper starts and finishes a beat battle", "[assistant][helper]")
+{
+    const auto what = [] (const char* text)
+    {
+        model::ProjectState st;
+        st.setProject (model::demo());
+        juce::Random rnd (1);
+        juce::String got;
+        for (auto& a : assistant::local (text, st.project(), rnd).actions)
+            if (js::get (a, "do").toString() == "battle")
+                got << js::get (a, "what").toString();
+        return got;
+    };
+    CHECK (what ("start a beat battle") == "start");
+    CHECK (what ("let's do a beatbattle") == "start");
+    CHECK (what ("I'm done with the battle") == "finish");
+    CHECK (what ("finish the beat battle") == "finish");
+    CHECK (what ("import the battle kit") == "import");
+    CHECK (what ("add all the battle sounds") == "add");
+    CHECK (what ("how do beat battles work?").isEmpty());
+    CHECK (tell ("how do beat battles work?")->guide.size() == 1);
+    CHECK (what ("make a trap beat").isEmpty());
+}

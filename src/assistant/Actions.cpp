@@ -236,6 +236,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (hooks.lesson)
                     hooks.lesson (str (a, "genre"));
             }
+            else if (what == "battle")
+            {
+                if (hooks.battle)
+                    hooks.battle (str (a, "what"));
+            }
             else if (what == "sound")
             {
                 auto c = model::findCh (S, get (a, "channel"));

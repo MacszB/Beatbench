@@ -219,6 +219,9 @@ add_library(bb_io STATIC
     src/io/Mp3Writer.h
     src/io/AudioImport.cpp
     src/io/AudioImport.h
+    src/io/KitImport.cpp
+    src/io/KitImport.h
+    src/platform/windows/Downloads.cpp
     src/io/UpdateCheck.cpp
     src/io/UpdateCheck.h
     src/platform/CrashDump.h
@@ -299,6 +302,8 @@ add_library(bb_model STATIC
     src/model/ProjectStore.h
     src/model/SoundLibrary.cpp
     src/model/SoundLibrary.h
+    src/model/Battle.cpp
+    src/model/Battle.h
     src/model/Lookup.cpp
     src/model/Lookup.h
     src/model/VocalPresets.cpp
@@ -488,6 +493,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SampleStoreTests.cpp
         tests/unit/SamplerTests.cpp
         tests/unit/SoundLibraryTests.cpp
+        tests/unit/BattleTests.cpp
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp
         tests/unit/MidiRoutesTests.cpp

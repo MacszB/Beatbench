@@ -145,6 +145,22 @@ and **Reset changes** undoes everything since you opened it. Its pages, each wit
 **Save to new channel** writes what you hear to a new sound in My sounds and puts it on a new channel in the
 rack. The channel you were editing and its file stay as they were.
 
+## Beatbattles
+
+For battles at [beat-battle.net](https://beat-battle.net/), where everyone makes a beat from the same sounds.
+**Beatbattles** is under My sounds in the browser.
+
+1. Press **Start a battle**. The site opens in your web browser; start a battle there.
+2. Press **Download ZIP** on the site. The kit comes into Beatbench by itself. You can also press **Import…**, or
+   drop the ZIP (or single sounds) on the browser panel.
+3. Click a sound to hear it. Double-click it, or drag it onto the channel rack, to use it; **Add all** puts every
+   sound on a channel of its own.
+4. Press **Finish** when you're done. The battle's sounds go away, except the ones your song uses, so the song still
+   opens later. Undo in the message at the bottom brings the battle back.
+
+A battle stays on until you finish it, also when you close Beatbench. To keep a sound for other songs, right-click
+it and choose **Keep in My sounds**. The ZIP in your Downloads folder is yours: Beatbench never deletes it.
+
 ## MIDI
 
 - **Keyboards:** notes play the selected channel (or the routes in the MIDI panel: splits, layers,

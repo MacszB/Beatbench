@@ -1,5 +1,6 @@
 #pragma once
 
+#include "model/Battle.h"
 #include "model/SoundLibrary.h"
 
 #include "model/SoundCatalog.h"
@@ -35,6 +36,11 @@ public:
     std::function<void (const juce::String& folder)> onLibImport;
     std::function<void()> onLibBackup, onLibRestore;
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
+    // Beatbattles: a battle's sounds, listed under My sounds until it is finished
+    void setBattle (model::Battle* b) { battle = b; rebuild(); }
+    std::function<void()> onBattleStart, onBattleImport, onBattleFinish;
+    std::function<void (const juce::StringArray& ids)> onBattleAdd, onBattleKeep; // to the rack; into My sounds
+    bool isOnBattle (juce::Point<int> p) const; // for files dropped here
     // patterns and grooves
     std::function<void (const juce::String& patternId)> onSelectPattern, onRenamePattern;
     std::function<void (const juce::String& patternId)> onPatternMenu; // right-click a pattern (shell.js B.patMenu)
@@ -66,7 +72,7 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
 private:
-    enum class Kind { header, category, sound, pattern, groove, note, libRoot, libActions, libFolder, libItem, sub };
+    enum class Kind { header, category, sound, pattern, groove, note, libRoot, libActions, libFolder, libItem, battleRoot, battleActions, sub };
     struct Row
     {
         Kind kind;
@@ -74,8 +80,15 @@ private:
         juce::Colour colour;
         bool open = false;
         int depth = 0;
+        bool battle = false; // a folder or sound of the battle, not of My sounds
     };
-    void libRows (const juce::String& parent, int depth);
+    void libRows (model::SoundLibrary& from, const juce::String& parent, int depth, bool ofBattle);
+    void battleRows();
+    void battleMenu (const juce::String& folder);
+    std::vector<std::pair<const char*, int>> battleButtons() const; // the row of buttons: their words and widths
+    juce::StringArray battleIds (const juce::String& folder) const; // the sounds in it and the folders inside
+    model::SoundLibrary* libOf (const Row& r) const { return r.battle ? (battle != nullptr ? &battle->sounds() : nullptr) : lib; }
+    model::Battle* battle = nullptr;
     void itemMenu (const juce::String& id);
     void folderMenu (const juce::String& id);
     void rename (bool folder, const juce::String& id);

@@ -13,4 +13,7 @@ juce::File getAppDataDir();
 
 // A file inside the app data folder.
 juce::File getAppDataFile (const juce::String& relativePath);
+
+// The user's Downloads folder, wherever they have put it.
+juce::File getDownloadsDir();
 } // namespace bb::platform

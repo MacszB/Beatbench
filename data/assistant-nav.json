@@ -1,5 +1,15 @@
 [
  {
+  "re": "beat.?battles?|\\bbattles?\\b",
+  "steps": [
+   {
+    "target": "browser-battle",
+    "text": "Beatbattles: Start a battle opens the site. Its kit comes in by itself when you press Download ZIP there; Finish clears the sounds away."
+   }
+  ],
+  "say": "Beatbattles is under My sounds in the browser. Press Start a battle: beat-battle.net opens in your web browser. Start a battle there and press Download ZIP, and the kit appears in Beatbench by itself (or press Import…, or drop the ZIP on the browser). Click a sound to hear it, double-click to use it, or press Add all. When you're done, press Finish: the sounds go away, except the ones your song uses. Right-click a sound to keep it in My sounds."
+ },
+ {
   "re": "setting|preference|options menu|\\bconfig|accent colou?r|theme|colou?r scheme|tooltip|pop.?up tip|reduce motion|animation|latency|crackl|glitch|stutter|output device|speaker|headphone out|metronome (volume|sound|louder|quieter)|count.?in (length|2 bars|two bars)|knob (speed|sensitiv)|middle c is|undo (steps|limit)|erase everything|free up space|storage",
   "steps": [
    {

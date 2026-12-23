@@ -99,6 +99,19 @@ private:
     void bounceSoundInto (const juce::String& soundId, const juce::String& channelId);   // sampler.js bounceInto
     void importFiles (const juce::Array<juce::File>& files, const juce::String& folder, bool addChannels, const juce::String& intoChannel = {});
     void chooseImport (const juce::String& folder);
+    // Beatbattles (model/Battle.h): kits from beat-battle.net, here until the battle is finished
+    void startBattle (bool openSite);
+    void finishBattle();
+    void chooseKit();
+    void importKit (const juce::Array<juce::File>& files); // ZIPs and single sounds; starts a battle if none is on
+    void addBattleSounds (const juce::StringArray& ids);   // each as a sampler channel, one undo step
+    void keepBattleSounds (const juce::StringArray& ids);  // into My sounds
+    void lookForKits();                                    // new downloads, while a battle is on
+    void clearOldBattles();                                // samples of finished battles nothing uses
+    const model::SoundLibrary::Item* libItem (const juce::String& id) const; // in My sounds or the battle's
+    juce::File downloads;
+    double nextLook = 0;
+    bool looking = false;
     void backUpLibrary();
     void restoreLibrary();
     bool isInterestedInFileDrag (const juce::StringArray& files) override;
@@ -242,6 +255,7 @@ private:
     juce::String autopilotSig;
     int autopilotWait = -1, autopilotTick = 0;
     model::SoundLibrary library;
+    model::Battle battle; // Beatbattles: the sounds of the battle that is on
     // VST3 plug-ins (Phase 9): what was found, and the scan running in the background
     std::shared_ptr<plugins::Catalog> pluginCatalog;
     std::atomic<bool> pluginScanning { false };

@@ -51,6 +51,13 @@ memory and sound device, which you can read and change, copy, and post yourself.
 
 Links in the app (help pages, licences, provider sites, Discord) open in your web browser like any other link.
 
+## Beatbattles
+
+**Start a battle** opens https://beat-battle.net in your web browser; Beatbench itself sends nothing to the site.
+While a battle is on, Beatbench looks in your Downloads folder for a kit from that site: it reads the names of new
+files and the note Windows keeps on where a file was downloaded from. It opens only files that came from the site or
+are named like its kits, and downloaded sounds whose note doesn't say where they are from. Nothing about them leaves your PC, and it stops looking when you press **Finish**.
+
 ## Third-party plug-ins
 
 VST3 plug-ins you add are separate programs made by others. They run inside Beatbench but are not part

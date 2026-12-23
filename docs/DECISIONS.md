@@ -97,3 +97,14 @@ self-tests and pictures, and written down in this file.
   (`ascEnsure` returned the wrong object, in every release so far). It now returns `asc`.
 - A narrow Sidechain window shows either the curve or the side panel; a small main window moves the window buttons to
   the toolbar's second row.
+
+## Beatbattles (2026-12-23, asked for by the user)
+
+- Beatbench never talks to beat-battle.net: it opens the site in the web browser and takes in the kit the user
+  downloads there. No scraping and no logging in, so nothing breaks the site's rules or when its pages change.
+- While a battle is on, new files in Downloads are looked at every 1.5 s. A file is taken when Windows' note of its
+  origin names the site, when it is a ZIP named like the site's kits, or when it is a downloaded sound whose note names
+  no site (private windows leave it out). Files that weren't downloaded, such as exports, are never taken.
+- A battle's sounds are a library of their own (`battle` folder), separate from My sounds. Finishing removes them from
+  the browser; the samples are deleted at the next start, and only those no song in the autosave, no backup and no
+  library uses. Undo and the open song therefore never lose a sound. Project files carry their own samples.

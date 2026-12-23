@@ -16,6 +16,7 @@
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
 #include "sampler/SampleStore.h"
+#include "io/KitImport.h"
 #include "vocals/TakeStore.h"
 #include "vocals/VocalProcessor.h"
 #include "sampler/SamplerVoice.h"
@@ -33,6 +34,7 @@ namespace bb
 {
 namespace
 {
+juce::StringArray projectSids (const juce::var& S);
 // Colour tokens from style.css (plan: Native UI > Look). The full
 // BeatbenchLookAndFeel arrives in Phase 3.
 const juce::Colour bg0 { 0xff171a20 };
@@ -562,6 +564,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     app::startupMark ("library and plug-in list");
     library.onChange = [this] { browser.refresh(); };
     browser.setLibrary (&library);
+    battle.load (persist ? platform::getAppDataFile ("battle") : selfTestData.getChildFile ("battle"));
+    battle.onChange = [this] { browser.refresh(); };
+    downloads = persist ? platform::getDownloadsDir() : selfTestData.getChildFile ("Downloads");
+    browser.setBattle (&battle);
+    browser.onBattleStart = [this] { startBattle (persist); };
+    browser.onBattleImport = [this] { chooseKit(); };
+    browser.onBattleFinish = [this] { finishBattle(); };
+    browser.onBattleAdd = [this] (const juce::StringArray& ids) { addBattleSounds (ids); };
+    browser.onBattleKeep = [this] (const juce::StringArray& ids) { keepBattleSounds (ids); };
     browser.onLibPreview = [this] (const juce::String& sid)
     {
         if (static_cast<bool> (settings.get ("smpPreview")))
@@ -2856,6 +2867,111 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             juce::JUCEApplicationBase::quit();
         });
     }
+    // Beatbench.exe --battle-selftest: a battle from start to finish in the self-test's own folders: a kit as
+    // beat-battle.net makes it (MP3s in a ZIP) and a few files that aren't part of it land in "Downloads"; the
+    // kit comes in, goes on the rack, one sound is used, one kept, and the battle is finished, undone, finished.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--battle-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        auto rep = std::make_shared<juce::String>();
+        const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+        const auto shot = [self, temp] (const juce::String& name)
+        {
+            juce::FileOutputStream out (temp.getChildFile ("beatbench-battle-" + name + ".png"));
+            out.setPosition (0);
+            out.truncate();
+            juce::PNGImageFormat().writeImageToStream (shotOf (*self), out);
+        };
+        const auto state1 = [self, rep] (const juce::String& what)
+        {
+            *rep << what << ": battle " << (self->battle.isOn() ? "on" : "off") << ", " << self->battle.sounds().count ({}) << " sounds in "
+                 << static_cast<int> (self->battle.sounds().allFolders().size()) << " kits, " << js::get (self->state.project(), "channels").size() << " channels, "
+                 << sampler::SampleStore::shared().ids().size() << " samples stored, My sounds " << self->library.count ({}) << "\n";
+        };
+        juce::Timer::callAfterDelay (1200, [self, rep, temp, shot, state1]
+        {
+            if (self == nullptr)
+                return;
+            self->setSidePanels (true, true);
+            self->battle.sounds().setOpen ({}, true);
+            self->browser.refresh();
+            state1 ("before");
+            shot ("off");
+            self->downloads.createDirectory();
+            self->startBattle (false);
+            state1 ("started");
+            shot ("waiting");
+            const auto work = self->downloads.getParentDirectory().getChildFile ("kit");
+            work.createDirectory();
+            const char* slots[] = { "synths_1", "synths_2", "synths_3", "percs_1", "percs_2", "vox", "fx_1", "fx_2", "openhats", "hihats", "kicks", "snares", "claps", "808s" };
+            juce::ZipFile::Builder zip;
+            int k = 0;
+            for (auto* s : slots)
+            {
+                juce::AudioBuffer<float> b (2, 22050);
+                const double f = 110 * std::pow (2.0, k++ / 7.0);
+                for (int i = 0; i < b.getNumSamples(); ++i)
+                    for (int c = 0; c < 2; ++c)
+                        b.setSample (c, i, static_cast<float> (.4 * std::sin (juce::MathConstants<double>::twoPi * f * i / 44100) * std::exp (-i / 9000.0)));
+                const auto mp3 = work.getChildFile (juce::String (s) + ".mp3");
+                if (const auto r = io::writeMp3 (mp3, b, 44100, 192); r.failed())
+                    *rep << "MP3 FAILED " << r.getErrorMessage() << "\n";
+                zip.addFile (mp3, 0, "beat_battle_trap_kit/" + mp3.getFileName());
+            }
+            {
+                juce::FileOutputStream os (self->downloads.getChildFile ("beat_battle_trap_kit.zip"));
+                zip.writeToStream (os, nullptr);
+            }
+            work.getChildFile ("kicks.mp3").copyFileTo (self->downloads.getChildFile ("my own export.mp3"));
+        });
+        juce::Timer::callAfterDelay (7000, [self, rep, shot, state1]
+        {
+            if (self == nullptr)
+                return;
+            state1 ("kit downloaded");
+            for (auto& it : self->battle.sounds().allItems())
+                *rep << it.name << " " << juce::String (it.dur, 2) << " s; ";
+            *rep << "\n";
+            shot ("kit");
+            juce::StringArray ids;
+            for (auto& it : self->battle.sounds().allItems())
+                ids.add (it.id);
+            const auto one = ids[0];
+            self->addBattleSounds (ids);
+            state1 ("all added");
+            self->undo (false);
+            state1 ("undone at once");
+            self->dropLibItems ({ one }, {}); // (dragged onto the rack)
+            self->keepBattleSounds ({ ids[1] });
+            state1 ("one used, one kept");
+        });
+        juce::Timer::callAfterDelay (9500, [self, rep, temp, shot, state1]
+        {
+            if (self == nullptr)
+                return;
+            self->finishBattle();
+            state1 ("finished");
+            shot ("finished");
+            self->battle.undoFinish();
+            state1 ("finish undone");
+            self->finishBattle();
+            state1 ("finished again");
+            self->clearOldBattles();
+            juce::Timer::callAfterDelay (1200, [self, rep, temp, state1]
+            {
+                if (self == nullptr)
+                    return;
+                state1 ("next start (2 samples should stay: the used and the kept one)");
+                const auto sids = projectSids (self->state.project());
+                int there = 0;
+                for (auto& s : sids)
+                    there += sampler::SampleStore::shared().has (s) ? 1 : 0;
+                *rep << "the song's samples still here: " << there << " of " << sids.size() << "\n";
+                temp.getChildFile ("beatbench-battle-selftest.txt").replaceWithText (*rep);
+                juce::JUCEApplicationBase::quit();
+            });
+        });
+    }
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
     {
@@ -3571,6 +3687,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         savedHash = projectFile != juce::File() && stored.isNotEmpty() ? stored.getLargeIntValue() : projectHash();
         modified = projectHash() != savedHash;
         updateTitle();
+        clearOldBattles();
     }
     lastBackup = juce::Time::getMillisecondCounterHiRes();
     startTimerHz (30);
@@ -3936,6 +4053,11 @@ void MainComponent::timerCallback()
     if (autopilotWait > 0 && --autopilotWait == 0 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         runAutopilot();
     const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (battle.isOn() && now >= nextLook)
+    {
+        nextLook = now + 1500;
+        lookForKits();
+    }
     if (persist && autosaveDue > 0 && now >= autosaveDue && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
         autosaveNow();
     if (const int every = static_cast<int> (settings.get ("bkEvery")); persist && every > 0 && now - lastBackup >= every * 60000.0 - 500)
@@ -4304,6 +4426,26 @@ void MainComponent::wireAssistant()
 
     // the tutorial: what its card sees and does
     h.lesson = [this] (const juce::String& genre) { lesson (genre); };
+    h.battle = [this] (const juce::String& what)
+    {
+        if (what == "finish" && battle.isOn())
+            finishBattle();
+        else if (what == "finish")
+            toast.show ("No battle is on");
+        else if (what == "import")
+            chooseKit();
+        else if (what == "add" && ! battle.sounds().allItems().empty())
+        {
+            juce::StringArray ids;
+            for (auto& it : battle.sounds().allItems())
+                ids.add (it.id);
+            addBattleSounds (ids);
+        }
+        else if (what == "add")
+            toast.show (battle.isOn() ? "The battle's kit isn't here yet" : "No battle is on");
+        else
+            startBattle (true);
+    };
     lessonPanel.root = [this]() -> juce::Component& { return *this; };
     lessonPanel.ui = [this]
     {
@@ -4352,7 +4494,7 @@ void MainComponent::wireAssistant()
     };
     // the guide ids the web app's tours and the assistant use
     toolbar.tagGuides();
-    ui::guide (browser, "browser-search browser-sounds browser-patterns browser-grooves browser-my");
+    ui::guide (browser, "browser-search browser-sounds browser-patterns browser-grooves browser-my browser-battle");
     ui::guide (assistant, "assist");
     ui::guide (rack, "rack-steps rack-pattern rack-new rack-clone rack-length rack-swing rack-add rack-midi rack-groove rack-inspector");
     ui::guide (roll, "roll-key roll-glide roll-grid roll-channel roll-snap roll-scale roll-tools roll-fx roll-velocity roll-pitch roll-zoom roll-nav");
@@ -4486,24 +4628,33 @@ void MainComponent::auditionSampler (const juce::var& ch, std::optional<double> 
     engine.playClip (std::move (clip));
 }
 
+namespace
+{
+juce::var newSampler (const juce::var& S, const juce::String& sid, const juce::String& name)
+{
+    int n = 0;
+    for (auto& c : *js::get (S, "channels").getArray())
+        n += js::get (c, "type").toString() == "sampler" ? 1 : 0;
+    auto c = model::mkSampler (sid.isNotEmpty() ? juce::var (sid) : juce::var(), sid.isNotEmpty() ? name : (n > 0 ? "Sampler " + juce::String (n + 1) : juce::String ("Sampler")));
+    if (sid.isNotEmpty())
+    {
+        static const char* cols[] = { "#f2b84b", "#f08a5d", "#e7cf73", "#9fd36b", "#6fc7d9", "#8fa2ff", "#c58df0", "#f28fb7" };
+        uint32_t h = 0;
+        for (auto p = name.getCharPointer(); ! p.isEmpty(); ++p)
+            h = h * 31 + static_cast<uint32_t> (*p);
+        js::set (c, "color", cols[h % 8]);
+    }
+    return c;
+}
+} // namespace
+
 void MainComponent::addSampler (const juce::String& sid, const juce::String& name, std::optional<int> root, bool quiet)
 {
     // B.addSampler
     juce::String id;
     edit ([&] (juce::var& S)
     {
-        int n = 0;
-        for (auto& c : *js::get (S, "channels").getArray())
-            n += js::get (c, "type").toString() == "sampler" ? 1 : 0;
-        auto c = model::mkSampler (sid.isNotEmpty() ? juce::var (sid) : juce::var(), sid.isNotEmpty() ? name : (n > 0 ? "Sampler " + juce::String (n + 1) : juce::String ("Sampler")));
-        if (sid.isNotEmpty())
-        {
-            static const char* cols[] = { "#f2b84b", "#f08a5d", "#e7cf73", "#9fd36b", "#6fc7d9", "#8fa2ff", "#c58df0", "#f28fb7" };
-            uint32_t h = 0;
-            for (auto p = name.getCharPointer(); ! p.isEmpty(); ++p)
-                h = h * 31 + static_cast<uint32_t> (*p);
-            js::set (c, "color", cols[h % 8]);
-        }
+        auto c = newSampler (S, sid, name);
         if (root)
             js::set (js::get (c, "smp"), "root", *root);
         js::get (S, "channels").getArray()->add (c);
@@ -4555,7 +4706,7 @@ void MainComponent::autoRoot (const juce::String& chId)
 
 void MainComponent::useLibItem (const juce::String& itemId, const juce::String& chId)
 {
-    const auto* it = library.item (itemId);
+    const auto* it = libItem (itemId);
     if (it == nullptr)
         return;
     auto ch = model::chan (state.project(), chId);
@@ -4587,7 +4738,7 @@ void MainComponent::dropLibItems (const juce::StringArray& ids, const juce::Stri
     // rack.js drop: onto a channel (the first; any more as new samplers), or each as a new sampler
     std::vector<const model::SoundLibrary::Item*> its;
     for (auto& id : ids)
-        if (const auto* it = library.item (id))
+        if (const auto* it = libItem (id))
             its.push_back (it);
     if (its.empty())
         return;
@@ -4795,6 +4946,250 @@ void MainComponent::chooseImport (const juce::String& folder)
     });
 }
 
+const model::SoundLibrary::Item* MainComponent::libItem (const juce::String& id) const
+{
+    const auto* it = library.item (id);
+    return it != nullptr ? it : battle.sounds().item (id);
+}
+
+void MainComponent::startBattle (bool openSite)
+{
+    const bool was = battle.isOn();
+    battle.start();
+    battle.sounds().setOpen ({}, true);
+    if (! showBrowser)
+        setSidePanels (true, showAssistant);
+    browser.refresh();
+    if (openSite)
+        juce::URL (io::battleSite).launchInDefaultBrowser();
+    if (! was)
+        toast.show ("Battle on: press Download ZIP on the site and the kit comes in by itself");
+}
+
+void MainComponent::finishBattle()
+{
+    int used = 0;
+    const auto inSong = projectSids (state.project());
+    for (auto& it : battle.sounds().allItems())
+        used += inSong.contains (it.sid) ? 1 : 0;
+    if (! battle.isOn())
+        return;
+    const int n = battle.finish();
+    toast.show (n == 0      ? juce::String ("Battle finished")
+                : used == 0 ? "Battle finished: its " + juce::String (n) + (n == 1 ? " sound is" : " sounds are") + " gone"
+                            : "Battle finished: its sounds are gone, but your song keeps the " + juce::String (used) + " it uses",
+                [this] { battle.undoFinish(); });
+}
+
+void MainComponent::chooseKit()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Import a battle's kit (ZIP) or sounds", downloads.isDirectory() ? downloads : juce::File::getSpecialLocation (juce::File::userHomeDirectory),
+                                                   "*.zip;*.wav;*.mp3;*.m4a;*.mp4;*.aac;*.ogg;*.oga;*.opus;*.flac;*.aif;*.aiff;*.wma;*.webm");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                          [this] (const juce::FileChooser& fc)
+    {
+        if (! fc.getResults().isEmpty())
+            importKit (fc.getResults());
+    });
+}
+
+void MainComponent::importKit (const juce::Array<juce::File>& files)
+{
+    if (! battle.isOn())
+        startBattle (false);
+    const double maxSeconds = static_cast<double> (settings.get ("smpMax"));
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, files, maxSeconds]
+    {
+        struct Sound { juce::String sid, name; double dur; int chs; bool isNew; };
+        struct Kit { juce::String name; std::vector<Sound> sounds; }; // no name: single sounds
+        std::vector<Kit> kits;
+        juce::StringArray wrong;
+        auto& store = sampler::SampleStore::shared();
+        const auto before = store.ids();
+        const auto read = [&] (const juce::File& f, Kit& into)
+        {
+            io::DecodedAudio d;
+            if (io::decodeAudioFile (f, d, maxSeconds).failed())
+            {
+                wrong.add ("couldn't read " + f.getFileName());
+                return;
+            }
+            auto name = io::soundNameFor (f);
+            name = name.substring (0, 1).toUpperCase() + name.substring (1);
+            const auto sid = store.store (d.channels, d.sampleRate, name);
+            into.sounds.push_back ({ sid, name, d.seconds(), static_cast<int> (std::min<size_t> (2, d.channels.size())), ! before.contains (sid) });
+        };
+        Kit loose;
+        for (auto& f : files)
+            if (io::isZip (f))
+            {
+                const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("beatbench-kit", {}, false);
+                std::vector<juce::File> sounds;
+                if (const auto r = io::unpackSounds (f, temp, sounds); r.failed())
+                    wrong.add (r.getErrorMessage());
+                else
+                {
+                    Kit k { io::kitNameFor (f), {} };
+                    for (auto& s : sounds)
+                        read (s, k);
+                    kits.push_back (std::move (k));
+                }
+                temp.deleteRecursively();
+            }
+            else
+                read (f, loose);
+        kits.push_back (std::move (loose));
+        juce::MessageManager::callAsync ([self, kits, wrong]
+        {
+            if (self == nullptr)
+                return;
+            auto& list = self->battle.sounds();
+            int n = 0;
+            juce::String where ("Beatbattles");
+            for (auto& k : kits)
+            {
+                if (k.sounds.empty())
+                    continue;
+                juce::String folder;
+                if (k.name.isNotEmpty())
+                {
+                    folder = list.newFolder ({}, k.name);
+                    where = list.folder (folder)->name;
+                }
+                for (auto& s : k.sounds)
+                {
+                    if (s.isNew)
+                        self->battle.brought (s.sid);
+                    list.addItem (s.sid, s.name, folder, s.dur, s.chs);
+                    ++n;
+                }
+                list.setOpen (folder, true);
+            }
+            self->browser.refresh();
+            const juce::String dot (juce::CharPointer_UTF8 (" \xc2\xb7 "));
+            juce::String msg = n == 0 ? juce::String ("No sounds came in") : where + " is in: " + juce::String (n) + (n == 1 ? " sound" : " sounds");
+            if (! wrong.isEmpty())
+                msg << dot << wrong[0] << (wrong.size() > 1 ? " and " + juce::String (wrong.size() - 1) + " more" : juce::String());
+            self->toast.show (msg);
+        });
+    });
+}
+
+void MainComponent::addBattleSounds (const juce::StringArray& ids)
+{
+    // (a kit is about 14 sounds; a folder dropped in by mistake shouldn't bury the rack)
+    juce::StringArray made;
+    edit ([&] (juce::var& S)
+    {
+        for (auto& id : ids)
+            if (const auto* it = battle.sounds().item (id); it != nullptr && made.size() < 32)
+            {
+                auto c = newSampler (S, it->sid, it->name);
+                js::get (S, "channels").getArray()->add (c);
+                made.add (js::get (c, "id").toString());
+            }
+        if (! made.isEmpty())
+            js::set (S, "sel", made[0]);
+    });
+    if (made.isEmpty())
+        return;
+    if (! workspace.layout().win ("rack").open)
+        workspace.toggle ("rack");
+    for (auto& id : made)
+        autoRoot (id);
+    toast.show (juce::String (made.size()) + (made.size() == 1 ? " sound" : " sounds") + " added to the channel rack" + (ids.size() > made.size() ? " (the first 32)" : ""), [this] { undo (false); });
+}
+
+void MainComponent::keepBattleSounds (const juce::StringArray& ids)
+{
+    juce::String folder;
+    for (auto* f : library.folders ({}))
+        if (f->name == "Beatbattles")
+            folder = f->id;
+    if (folder.isEmpty())
+        folder = library.newFolder ({}, "Beatbattles");
+    int n = 0;
+    for (auto& id : ids)
+        if (const auto* it = battle.sounds().item (id))
+        {
+            library.addItem (it->sid, it->name, folder, it->dur, it->chs);
+            ++n;
+        }
+    toast.show (juce::String (n) + (n == 1 ? " sound" : " sounds") + " kept in My sounds, Beatbattles");
+}
+
+void MainComponent::lookForKits()
+{
+    if (! battle.isOn() || looking || ! downloads.isDirectory())
+        return;
+    looking = true;
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Thread::launch ([self, dir = downloads, since = battle.startedAt()]
+    {
+        const auto found = io::battleDownloads (dir, since); // (off the message thread: Downloads can be large)
+        juce::MessageManager::callAsync ([self, found, since]
+        {
+            if (self == nullptr)
+                return;
+            self->looking = false;
+            if (self->battle.startedAt() != since)
+                return;
+            juce::Array<juce::File> files;
+            for (auto& a : found)
+                if (! self->battle.taken (a.key))
+                {
+                    self->battle.take (a.key);
+                    files.add (a.file);
+                }
+            if (! files.isEmpty())
+                self->importKit (files);
+        });
+    });
+}
+
+void MainComponent::clearOldBattles()
+{
+    // what finished battles brought and neither the song, a backup nor My sounds uses is deleted (at the
+    // start, so Undo and a backup made in the meantime never lose a sound)
+    juce::Component::SafePointer<MainComponent> self (this);
+    juce::Array<juce::File> texts;
+    if (persist)
+    {
+        for (auto& b : model::Backups (platform::getAppDataFile ("backups")).list())
+            texts.add (b.file);
+        texts.add (platform::getAppDataFile ("autosave.json"));
+    }
+    juce::Thread::launch ([self, texts]
+    {
+        juce::StringArray used;
+        bool readAll = true;
+        for (auto& f : texts)
+            if (f.existsAsFile())
+            {
+                used.add (f.loadFileAsString());
+                readAll = readAll && (used[used.size() - 1].isNotEmpty() || f.getSize() == 0);
+            }
+        juce::MessageManager::callAsync ([self, used, readAll]
+        {
+            if (self == nullptr || ! readAll)
+                return;
+            const auto song = model::projectToJson (self->state.project());
+            const auto gone = self->battle.leftovers ([&] (const juce::String& sid)
+            {
+                if (self->library.bySid (sid) != nullptr || song.contains (sid))
+                    return true;
+                for (auto& t : used)
+                    if (t.contains (sid))
+                        return true;
+                return false;
+            });
+            for (auto& sid : gone)
+                sampler::SampleStore::shared().remove (sid);
+        });
+    });
+}
+
 void MainComponent::backUpLibrary()
 {
     // B.saveLibFile: {beatbenchSounds, made, folders, items, samples}
@@ -4870,7 +5265,7 @@ void MainComponent::openMidi (const juce::File& f, bool channelMode, std::option
 bool MainComponent::isInterestedInFileDrag (const juce::StringArray& files)
 {
     for (auto& f : files)
-        if (io::isAudioFile (juce::File (f)) || midi::isMidiFile (juce::File (f)))
+        if (io::isAudioFile (juce::File (f)) || midi::isMidiFile (juce::File (f)) || io::isZip (juce::File (f)))
             return true;
     return false;
 }
@@ -4894,6 +5289,15 @@ void MainComponent::filesDropped (const juce::StringArray& paths, int x, int y)
                 openMidi (f);
             return;
         }
+    // a kit (ZIP), or anything dropped on Beatbattles: the battle's sounds
+    bool zips = false;
+    for (auto& f : files)
+        zips = zips || io::isZip (f);
+    if (zips || (browser.isVisible() && browser.getBounds().contains (pt) && browser.isOnBattle (browser.getLocalPoint (this, pt))))
+    {
+        importKit (files);
+        return;
+    }
     // on the browser: into the folder under the drop; on the channel rack: new sampler channels;
     // anywhere else: into My sounds
     if (browser.isVisible() && browser.getBounds().contains (pt))
