@@ -44,6 +44,7 @@ public:
     void resized() override
     {
         toolsButton.setBounds (2, 2, KW - 4, 22);
+        glideButton.setBounds (2, 26, KW - 4, 22);
         if (shownKey.isEmpty())
             refresh(); // first shown: scroll to the notes
     }
@@ -68,7 +69,9 @@ private:
 
     void showTools();
     void applyTool (const std::function<void (juce::Array<juce::var>&, double len)>& fn, const juce::String& done = {});
-    juce::TextButton toolsButton { "Tools" };
+    void showGlide(); // how this channel's notes slide into each other (model/Portamento.h)
+    void setGlide (const juce::String& key, const juce::var& value);
+    juce::TextButton toolsButton { "Tools" }, glideButton { "Glide" };
     bool isSelected (const juce::var& n) const;
     void pruneSelection();
     model::ProjectState& state;

@@ -25,6 +25,18 @@ struct NoteTrigger
     double duration = .2, velocity = .85, bend = 0;
     bool step = false;
     std::optional<double> tone; // automated tone (E.RT) at this moment, if any
+    // a note of a channel that glides (model/Portamento.h); times in seconds from `time`
+    struct Glide
+    {
+        double seconds = 0;            // how long the slide takes
+        bool legato = false, always = false;
+        double hold = 0;               // until the notes connected to this one end
+        double slack = 0;              // how much later swing and groove may move those
+        bool last = true;              // none of them starts after this one
+        double own = 0;                // until the next note starts, or the held ones end
+        std::vector<std::pair<double, double>> returns; // (when, pitch): back to a note still held
+    };
+    std::optional<Glide> glide {};
 };
 
 class ScheduleTarget
@@ -68,7 +80,8 @@ public:
                                                const model::SoundCatalog& sounds);
     static double hash (double a, double b); // audio.js hash
 
-    void fire (const juce::var& pattern, double l, double t, double sd, ScheduleTarget& target);
+    // left: how many steps of the pattern are still played from l on (a clip may end before the pattern does)
+    void fire (const juce::var& pattern, double l, double t, double sd, ScheduleTarget& target, double left = 1e9);
     void stepSong (double pos, double nextT, double sd, ScheduleTarget& target);
     void stepPattern (const juce::var& pattern, double l, double nextT, double sd, ScheduleTarget& target);
     void applyAuto (const juce::var& lane, double v, double t, ScheduleTarget& target);

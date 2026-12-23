@@ -24,6 +24,12 @@ song, mix, add vocals, and export. This guide follows the app's own help (the **
   right edge to lengthen, right-click to delete. The Pitch lane bends notes for slides. While the pattern
   plays you can drag the playhead to carry on from somewhere else. With notes selected the arrows nudge
   them; with none they move the view. The Tools menu quantizes, humanizes, chops, strums and more.
+- **Glide:** makes a lead cry, or an 808 slide. Turn the **Glide** knob under the channel rack (or press
+  **Glide** in the piano roll) and the channel plays one note at a time, each sliding into the next when they
+  touch or overlap; the roll draws the way the pitch goes. Lay a short note over a long one and the pitch goes
+  there and back. The Glide button's menu has **Legato** (one long sound through connected notes, or a new
+  attack on each) and **Always** (slide across gaps too). It works from a MIDI keyboard as well: hold one key
+  and play another.
 - **Playlist (F5):** pick the pattern to paint with in its toolbar, click the timeline to place it, then
   switch to **Song** to hear the arrangement.
 

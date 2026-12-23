@@ -230,6 +230,7 @@ void LivePlayer::renderOne()
         {
             transport.seek (*scheduler, seekRequested, now);
             voices->dropPending(); // what was scheduled ahead from the old place
+            voices->stopGlides (mixer->time());
         }
         seekRequested = -1;
         if (stopRequested)
@@ -238,6 +239,7 @@ void LivePlayer::renderOne()
             transport.stop();
             voices->dropPending(); // notes not started yet; sounding ones ring out (A.pause)
             voices->stopSamplers (mixer->time()); // long samples stop (audio.js stopSmp)
+            voices->stopGlides (mixer->time());
             voices->stopPlugins (mixer->time());  // plug-in instruments let go
             voices->stopClips (mixer->time());
         }

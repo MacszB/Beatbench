@@ -101,6 +101,7 @@ public:
     }
     // Stop: sounding sampler notes fade out at `at` (audio.js stopSmp); other voices ring out.
     void stopSamplers (double at);
+    void stopGlides (double at); // notes carried on by Glide end (Stop, and playing on from somewhere else)
 
     // Live notes (MIDI input): a note held until liveOff with the same key. Synth sounds fade out
     // over a short release then; drum one-shots and one-shot samples ring out; a sampler with its
@@ -113,6 +114,16 @@ public:
     int liveNotes() const noexcept;
 
 private:
+    // Where a gliding voice's pitch is and goes (semitones from the note it was built for).
+    struct Slide
+    {
+        struct Leg { double t, len, pitch; }; // from t on it moves to pitch, taking len
+        double base = 0, p0 = 0;              // the voice's own note; the pitch the first leg starts from
+        std::vector<Leg> legs;                // in time order
+        size_t leg = 0;
+        double at (double t) noexcept; // t never goes back
+        void go (double t, double len, double pitch);
+    };
     struct Active
     {
         std::unique_ptr<VoiceGraph> voice;
@@ -120,6 +131,8 @@ private:
         juce::uint32 liveKey = 0;             // a live note's key (0: a song note)
         juce::uint32 bendKey = 0;             // the same, kept after the key is let go
         double releaseAt = 1e300, releaseLen = 0; // a live note let go: it fades out from releaseAt
+        std::shared_ptr<Slide> slide {};
+        double bend = 0; // the pitch wheel (cents), for a voice that slides
     };
     Mixer& mixer;
     VoiceContext& cx;
@@ -142,8 +155,25 @@ private:
         bool gated = false; // its envelope or loop follows the key
         double rel = .012;
         int engain = -1;    // (unused)
+        std::shared_ptr<Slide> slide {};
+        double bend = 0;
     };
     std::vector<SamplerActive> samplers;
+    // The one voice of a channel that glides: the song's (by channel id) and the keyboard's ("live:" + id)
+    struct Mono
+    {
+        std::shared_ptr<Slide> slide; // the voice's (its Active or SamplerActive holds it too)
+        double gateEnd = -1e9;        // until when it is held
+        double voiceEnd = -1e9;       // how long the voice was built to last
+        std::vector<std::pair<juce::uint32, int>> keys; // held keys and their notes, the latest last
+        juce::uint32 voiceKey = 0;
+    };
+    std::map<juce::String, Mono> monos;
+    void cutSlide (const std::shared_ptr<Slide>& s, double at); // the voice before: gone in 12 ms
+    bool sounding (const std::shared_ptr<Slide>& s) const;
+    // the pitch a new voice's slide starts from, and the slide itself; ends the voice before it
+    std::shared_ptr<Slide> startSlide (Mono& m, double t, double pitch, double seconds, bool connected, bool always);
+    bool carryOn (const NoteTrigger& note); // a legato note: the voice that sounds goes on to it
     struct ClipSrc
     {
         std::shared_ptr<const vocals::TakeAudio> take;

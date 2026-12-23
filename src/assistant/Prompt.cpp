@@ -1,5 +1,6 @@
 #include "assistant/Prompt.h"
 
+#include "model/Portamento.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -88,6 +89,8 @@ juce::String rules()
             lines.add (c.name + ": " + names.joinIntoString (", "));
         }
         t = t.replace ("{{SOUND_COUNT}} synthesized sounds;", "{{SOUND_COUNT}} sounds, synthesized or, marked *, recorded from real instruments (organic; prefer these when real, acoustic or natural sounds are asked for);");
+        // (Glide is in this version only: the web app has none)
+        t = t.replace ("\"attack\":0-1,\"release\":0-1,\"eq\"", "\"attack\":0-1,\"release\":0-1,\"glide\":0-1000 ms (0 off; a melodic channel plays one note at a time and notes that touch or overlap slide into each other: 80-200 for a crying lead or 808 slides),\"legato\":bool,\"eq\"");
         return t.replace ("{{SOUND_COUNT}}", juce::String (static_cast<int> (cat.all().size()))).replace ("{{SOUND_CATALOG}}", lines.joinIntoString ("\n"));
     }();
     return text;
@@ -148,6 +151,8 @@ juce::var summary (const juce::var& S, const UiInfo& ui)
                 set (r, "width", v);
             if (const double v = toNumber (c, "tune"); v != 0)
                 set (r, "tune", v);
+            if (const double v = model::glideOf (c); v > 0)
+                set (r, "glide", std::round (v * 1000));
             if (const auto d = get (c, "duck"); truthy (d) && truthy (get (d, "src")))
                 if (const auto src = model::chan (S, get (d, "src")); truthy (src))
                     set (r, "duckedBy", get (src, "name"));

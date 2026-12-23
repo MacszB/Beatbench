@@ -1,5 +1,6 @@
 #include "assistant/Actions.h"
 
+#include "model/Portamento.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -440,6 +441,10 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 put ("tune", "tune", -24, 24, true);
                 put ("attack", "att", 0, 1);
                 put ("release", "rel", 0, 1);
+                if (has (a, "glide"))
+                    set (c, "glide", model::glideKnob (clamp (num (a, "glide"), 0, 1000) / 1000));
+                if (has (a, "legato"))
+                    set (c, "glideLeg", truthy (get (a, "legato")));
                 if (const auto eq = get (a, "eq"); truthy (eq))
                 {
                     auto& e = arr (c, "eq");

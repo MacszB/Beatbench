@@ -129,6 +129,8 @@ juce::String Knob::format (const juce::String& k, double v)
         return (v > 0 ? "+" : "") + (std::abs (std::fmod (v, 1.0)) > .01 ? juce::String (v, 2) : r (v)) + " semitones";
     if (k == "att")
         return r (v * v * 800) + " ms extra attack";
+    if (k == "glide")
+        return v <= 0 ? juce::String ("off") : r (v * v * 1000) + " ms from note to note";
     if (k == "rel")
         return r ((.5 + 1.5 * v) * 100) + "% length";
     if (k == "drel")

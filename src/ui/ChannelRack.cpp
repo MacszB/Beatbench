@@ -3,6 +3,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "model/SoundCatalog.h"
+#include "model/Portamento.h"
 #include "ui/SoundMenu.h"
 
 namespace bb::ui
@@ -147,7 +148,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
         addAndMakeVisible (c);
     struct Def { const char* key; const char* label; double min, max, def, step; };
     for (const auto& d : { Def { "tone", "Tone", 0, 1, .6, 0 }, Def { "tune", "Tune", -24, 24, 0, 1 }, Def { "att", "Attack", 0, 1, 0, 0 },
-                           Def { "rel", "Release", 0, 1, 1.0 / 3, 0 } })
+                           Def { "rel", "Release", 0, 1, 1.0 / 3, 0 }, Def { "glide", "Glide", 0, 1, 0, 0 } })
     {
         InspKnob k { d.key, d.label, std::make_unique<Knob> (d.min, d.max, d.def, d.label) };
         k.knob->setKey (d.key);
@@ -187,7 +188,8 @@ void ChannelRack::refresh()
         {
             const auto v = js::get (ch, k.key);
             k.knob->setValue (js::isNullish (v) ? k.knob->getDoubleClickReturnValue() : static_cast<double> (v), juce::dontSendNotification);
-            k.knob->setTooltip (js::get (ch, "name").toString() + " " + juce::String (k.label).toLowerCase());
+            k.knob->setTooltip (js::get (ch, "name").toString() + " " + juce::String (k.label).toLowerCase()
+                                + (juce::String (k.key) == "glide" ? ": one note at a time, each sliding into the next when they touch or overlap (the piano roll's Glide button has more)" : ""));
             k.knob->setEnabled (js::truthy (ch));
         }
     }
@@ -305,11 +307,17 @@ void ChannelRack::resized()
     }
     const auto* selSnd = model::SoundCatalog::builtIn().find (js::get (model::chan (state.project(), js::get (state.project(), "sel")), "type").toString());
     const bool drum = selSnd != nullptr && selSnd->kind == "drum";
+    const bool glides = model::canGlide (model::chan (state.project(), js::get (state.project(), "sel")));
     for (auto& k : insp)
     {
         if (drum && juce::String (k.key) == "att")
         {
             k.knob->setBounds ({}); // (a drum has no attack: no gap where it was)
+            continue;
+        }
+        if (juce::String (k.key) == "glide" && ! glides)
+        {
+            k.knob->setBounds ({}); // (drums, vocals, audio tracks, plug-ins and chopped samples)
             continue;
         }
         auto cell = bottom.removeFromLeft (96);

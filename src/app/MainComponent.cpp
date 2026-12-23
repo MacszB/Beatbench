@@ -3,6 +3,7 @@
 
 #include "engine/DemoVocal.h"
 #include "engine/Instruments.h"
+#include "model/Portamento.h"
 #include "io/UpdateCheck.h"
 #include "ui/SoundMenu.h"
 #include "engine/PartPreview.h"
@@ -820,6 +821,27 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 o.setPosition (0);
                 o.truncate();
                 juce::PNGImageFormat().writeImageToStream (frame != nullptr ? shotOf (*frame) : shotOf (self->roll), o);
+            }
+            {
+                // Glide on, with a grace note over a held one: beatbench-roll-glide.png (roll) and -rack.png (its knob)
+                auto ch = model::chan (self->state.project(), chId);
+                auto cell = js::get (js::get (model::pat (self->state.project(), patId), "data"), chId);
+                const auto kept = js::get (cell, "notes");
+                const auto nt = [] (int p, double s, double l) { return js::obj ({ { "p", p }, { "s", s }, { "l", l }, { "v", .8 } }); };
+                js::set (cell, "notes", juce::Array<juce::var> { nt (48, 0, 4), nt (55, 4, 3), nt (51, 7, 5), nt (56, 9, 1), nt (44, 13, 3) });
+                js::set (ch, "glide", model::glideKnob (.12));
+                self->state.changed();
+                self->roll.refresh();
+                for (auto [comp, name] : { std::pair<juce::Component*, const char*> { &self->roll, "roll-glide" }, { &self->rack, "roll-glide-rack" } })
+                {
+                    juce::FileOutputStream o (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (juce::String ("beatbench-") + name + ".png"));
+                    o.setPosition (0);
+                    o.truncate();
+                    juce::PNGImageFormat().writeImageToStream (shotOf (*comp), o);
+                }
+                js::set (cell, "notes", kept);
+                ch.getDynamicObject()->removeProperty ("glide");
+                self->state.changed();
             }
             const bool a = self->handleKey (juce::KeyPress ('a', juce::ModifierKeys::commandModifier, 0));
             const bool up = self->handleKey (juce::KeyPress (juce::KeyPress::upKey));

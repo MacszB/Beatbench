@@ -1,6 +1,7 @@
 #include "engine/Scheduler.h"
 
 #include "model/JsValue.h"
+#include "model/Portamento.h"
 #include "model/Project.h"
 #include "model/Sidechain.h"
 
@@ -115,7 +116,7 @@ void Scheduler::setProject (const juce::var& project)
     }
 }
 
-void Scheduler::fire (const juce::var& p, double l, double t, double sd, ScheduleTarget& target)
+void Scheduler::fire (const juce::var& p, double l, double t, double sd, ScheduleTarget& target, double left)
 {
     const auto* channels = get (S, "channels").getArray();
     const auto data = get (p, "data");
@@ -146,18 +147,43 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
             ht = tt;
         }
         if (const auto* notes = get (c, "notes").getArray())
+        {
+            const double glide = model::glideOf (ch, sounds);
+            std::optional<model::GlideLine> line; // (made when a note starts here)
             for (auto& n : *notes)
             {
                 const double s = toNumber (n, "s");
                 if (s >= l && s < l + 1)
                 {
-                    target.trigger ({ id, tt + (s - l) * sd, toNumber (n, "p"), toNumber (n, "l") * sd * .98,
-                                      orDefault (n, "v", .8) * gv, orZero (n, "b"), false, toneNow });
+                    NoteTrigger trig { id, tt + (s - l) * sd, toNumber (n, "p"), toNumber (n, "l") * sd * .98,
+                                       orDefault (n, "v", .8) * gv, orZero (n, "b"), false, toneNow };
+                    if (glide > 0)
+                    {
+                        if (! line)
+                            line.emplace (*notes, std::min (l + left, toNumber (p, "len")));
+                        const auto f = line->from (s, *trig.pitch);
+                        if (! f.plays)
+                            continue; // one note at a time
+                        NoteTrigger::Glide g;
+                        g.seconds = glide;
+                        g.legato = model::glideLegato (ch, sounds);
+                        g.always = model::glideAlways (ch);
+                        g.hold = (f.cover - s) * sd * .98;
+                        g.last = f.last;
+                        const auto grooveType = get (get (p, "groove"), "type").toString();
+                        g.slack = f.last ? 0 : (toNumber (S, "swing") * .5 + (grooveType.isEmpty() || grooveType == "none" ? 0 : .7)) * sd;
+                        g.own = (f.until - s) * sd * .98;
+                        for (auto& r : f.returns)
+                            g.returns.emplace_back ((r.at - s) * sd, r.pitch);
+                        trig.glide = std::move (g);
+                    }
+                    target.trigger (trig);
                     hit = true;
                     hv = std::max (hv, orDefault (n, "v", .8) * gv);
                     ht = std::min (ht, tt + (s - l) * sd);
                 }
             }
+        }
         if (hit)
             if (const auto it = duckers.find (id); it != duckers.end())
                 for (auto& d : it->second)
@@ -230,7 +256,7 @@ void Scheduler::stepSong (double pos, double nextT, double sd, ScheduleTarget& t
                 continue;
             const double l = pos - toNumber (k, "s");
             if (l >= 0 && l < model::clipLen (S, k))
-                fire (p, std::fmod (orZero (k, "off") + l, toNumber (p, "len")), t, sd, target);
+                fire (p, std::fmod (orZero (k, "off") + l, toNumber (p, "len")), t, sd, target, model::clipLen (S, k) - l);
         }
     if (ascRhythm)
         if (const double v = (*ascRhythm)[static_cast<size_t> (std::fmod (pos, 16))]; v != 0)

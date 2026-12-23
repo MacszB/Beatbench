@@ -1,6 +1,7 @@
 #include "ui/PianoRoll.h"
 
 #include "model/JsValue.h"
+#include "model/Portamento.h"
 #include "model/Project.h"
 
 #include <map>
@@ -36,6 +37,45 @@ PianoRoll::PianoRoll (model::ProjectState& st) : state (st)
     toolsButton.setTooltip ("Tools: quantize, humanize, legato, strum, octave up or down (the selected notes, or all of them)");
     toolsButton.onClick = [this] { showTools(); };
     addAndMakeVisible (toolsButton);
+    glideButton.setTooltip ("Glide: one note at a time, each sliding into the next when they touch or overlap");
+    glideButton.onClick = [this] { showGlide(); };
+    addAndMakeVisible (glideButton);
+}
+
+void PianoRoll::setGlide (const juce::String& key, const juce::var& value)
+{
+    auto ch = channel();
+    if (! js::truthy (ch))
+        return;
+    state.commit();
+    js::set (ch, key, value);
+    state.changed();
+    repaint();
+}
+
+void PianoRoll::showGlide()
+{
+    const auto ch = channel();
+    if (! model::canGlide (ch))
+        return;
+    const double now = model::glideOf (ch);
+    juce::PopupMenu m;
+    m.addSectionHeader ("Notes that touch or overlap slide into each other");
+    m.addItem ("Off", true, now <= 0, [this] { setGlide ("glide", 0.0); });
+    bool listed = now <= 0;
+    for (int ms : { 30, 60, 100, 150, 220, 350, 500 })
+    {
+        const bool on = std::abs (now * 1000 - ms) < 1;
+        listed = listed || on;
+        m.addItem (juce::String (ms) + " ms" + (ms == 30 ? " (quick)" : ms == 100 ? " (a singing lead)" : ms == 500 ? " (slow)" : ""), true, on, [this, ms] { setGlide ("glide", model::glideKnob (ms / 1000.0)); });
+    }
+    if (! listed)
+        m.addItem (juce::String (juce::roundToInt (now * 1000)) + " ms (the Glide knob)", true, true, [] {});
+    m.addSeparator();
+    const bool leg = model::glideLegato (ch), always = model::glideAlways (ch);
+    m.addItem ("Legato: one long sound through connected notes", now > 0, leg, [this, leg] { setGlide ("glideLeg", ! leg); });
+    m.addItem ("Always: slide across gaps too", now > 0, always, [this, always] { setGlide ("glideAlways", ! always); });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&glideButton));
 }
 
 void PianoRoll::applyTool (const std::function<void (juce::Array<juce::var>&, double)>& fn, const juce::String& done)
@@ -165,6 +205,8 @@ void PianoRoll::showTools()
 
 void PianoRoll::refresh()
 {
+    glideButton.setVisible (model::canGlide (channel()));
+    glideButton.setToggleState (model::glideOf (channel()) > 0, juce::dontSendNotification);
     // a different channel or pattern: scroll so its notes (or middle C) are in the middle
     const auto key = js::get (state.project(), "sel").toString() + "|" + js::get (state.project(), "cur").toString();
     if (key != shownKey && getHeight() > 0)
@@ -353,6 +395,41 @@ void PianoRoll::paint (juce::Graphics& g)
         if (auto* ns = notes().getArray())
             for (auto& n : *ns)
                 drawNote (n, hex (js::get (ch, "color").toString()), false);
+        if (const double seconds = model::glideOf (ch); seconds > 0 && notes().getArray() != nullptr)
+        {
+            // the pitch's way from note to note, as it is heard
+            const model::GlideLine line (*notes().getArray(), len);
+            const double steps = seconds / model::stepSec (state.project());
+            juce::Path path;
+            const auto X = [&] (double s) { return static_cast<float> (KW + s * SW - scrollX); };
+            const auto Y = [&] (double pitch) { return static_cast<float> ((HI - pitch + .5) * rowH - scrollY); };
+            const auto slide = [&] (double at, double from, double to, double until)
+            {
+                const double k = std::min (1.0, (until - at) / steps); // (cut short by the next note)
+                path.startNewSubPath (X (at), Y (from));
+                path.lineTo (X (at + steps * k), Y (from + (to - from) * k));
+            };
+            double was = 0;
+            bool any = false;
+            for (auto& n : line.line())
+            {
+                const auto f = line.from (n.s, n.p);
+                const double end = f.returns.empty() ? f.until : f.returns.front().at;
+                if (f.connected || (any && model::glideAlways (ch)))
+                    slide (n.s, f.connected ? f.before : was, n.p, end);
+                was = n.p;
+                any = true;
+                for (size_t i = 0; i < f.returns.size(); ++i)
+                {
+                    slide (f.returns[i].at, was, f.returns[i].pitch, i + 1 < f.returns.size() ? f.returns[i + 1].at : f.until);
+                    was = f.returns[i].pitch;
+                }
+            }
+            g.setColour (juce::Colour (0xff10131a).withAlpha (.7f));
+            g.strokePath (path, juce::PathStrokeType (4.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.setColour (juce::Colours::white.withAlpha (.92f));
+            g.strokePath (path, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
         if (hoverNote >= 0 && hoverNote < notes().size() && ! isSelected (notes()[hoverNote]))
         {
             g.setColour (juce::Colours::white.withAlpha (.16f));

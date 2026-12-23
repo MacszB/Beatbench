@@ -5,6 +5,7 @@
 #include "vocals/VocalProcessor.h"
 
 #include "model/JsValue.h"
+#include "model/Portamento.h"
 #include "model/Project.h"
 
 #include <algorithm>
@@ -12,6 +13,12 @@
 
 namespace bb::engine
 {
+namespace
+{
+// how long a held note takes to fade once it is let go
+double releaseOf (const juce::var& ch) { return .04 + .25 * (.5 + 1.5 * (js::isNullish (js::get (ch, "rel")) ? 1.0 / 3 : js::toNumber (ch, "rel"))); }
+} // namespace
+
 VoiceMixer::VoiceMixer (Mixer& m, VoiceContext& context, const model::SoundCatalog& catalog)
     : mixer (m), cx (context), sounds (catalog)
 {
@@ -21,6 +28,113 @@ void VoiceMixer::trigger (const NoteTrigger& note)
 {
     pending.push_back (note);
     sorted = false;
+}
+
+// ---------------------------------------------------------------------------
+double VoiceMixer::Slide::at (double t) noexcept
+{
+    const auto now = [this] (const Leg& l, double when) { return p0 + (l.pitch - p0) * std::clamp (l.len > 0 ? (when - l.t) / l.len : 1.0, 0.0, 1.0); };
+    while (leg + 1 < legs.size() && legs[leg + 1].t <= t)
+    {
+        p0 = now (legs[leg], legs[leg + 1].t);
+        ++leg;
+    }
+    return leg < legs.size() && t >= legs[leg].t ? now (legs[leg], t) : p0;
+}
+
+void VoiceMixer::Slide::go (double t, double len, double pitch)
+{
+    // what was planned after t is off
+    p0 = at (t);
+    legs.assign (1, { t, len, pitch });
+    leg = 0;
+}
+
+bool VoiceMixer::sounding (const std::shared_ptr<Slide>& s) const
+{
+    const double now = mixer.time();
+    return s != nullptr
+           && (std::any_of (active.begin(), active.end(), [&] (const Active& a) { return a.slide == s && a.voice->endTime() > now; })
+               || std::any_of (samplers.begin(), samplers.end(), [&] (const SamplerActive& a) { return a.slide == s && a.note.end > now; }));
+}
+
+void VoiceMixer::cutSlide (const std::shared_ptr<Slide>& s, double at)
+{
+    if (s == nullptr)
+        return;
+    for (auto& a : active)
+        if (a.slide == s && a.releaseAt > at)
+        {
+            a.releaseAt = at;
+            a.releaseLen = .012;
+            a.voice->endAt (at + .02);
+            a.liveKey = 0;
+        }
+    for (auto& a : samplers)
+        if (a.slide == s && a.note.end > at)
+        {
+            sampler::cutNote (a.note, at, true);
+            a.liveKey = 0;
+        }
+}
+
+std::shared_ptr<VoiceMixer::Slide> VoiceMixer::startSlide (Mono& m, double t, double pitch, double seconds, bool connected, bool always)
+{
+    const double from = m.slide != nullptr && (connected || always) ? m.slide->at (t) : pitch;
+    cutSlide (m.slide, t);
+    m.slide = std::make_shared<Slide>();
+    m.slide->base = pitch;
+    m.slide->p0 = from;
+    m.slide->go (t, seconds, pitch);
+    return m.slide;
+}
+
+bool VoiceMixer::carryOn (const NoteTrigger& note)
+{
+    const auto it = monos.find (note.channelId);
+    if (it == monos.end() || ! note.glide || ! note.glide->legato)
+        return false;
+    auto& m = it->second;
+    const auto& g = *note.glide;
+    const double end = note.time + g.hold;
+    // (a voice that was built before the notes were edited may be too short: then a new one takes over)
+    if (note.time > m.gateEnd + .03 || m.voiceEnd < end - .01 || ! sounding (m.slide))
+        return false;
+    m.slide->go (note.time, g.seconds, *note.pitch);
+    m.gateEnd = end + g.slack;
+    if (note.bend != 0) // the note's own bend follows once it has arrived
+        m.slide->legs.push_back ({ note.time + g.seconds, std::max (.01, note.duration - g.seconds), *note.pitch + note.bend });
+    for (auto& [when, pitch] : g.returns)
+        if (m.slide->legs.back().t < note.time + when)
+            m.slide->legs.push_back ({ note.time + when, g.seconds, pitch });
+    // the last note ends the sound, if the voice was built to last longer
+    for (auto& a : active)
+        if (a.slide == m.slide)
+        {
+            const bool early = g.last && m.voiceEnd > end + .01;
+            a.releaseAt = early ? end : 1e300;
+            if (early)
+                a.voice->endAt (std::min (a.voice->endTime() - .05, end + a.releaseLen + .02));
+        }
+    for (auto& a : samplers)
+        if (a.slide == m.slide && g.last && m.voiceEnd > end + .01)
+            sampler::cutNote (a.note, end, true);
+    return true;
+}
+
+void VoiceMixer::stopGlides (double at)
+{
+    for (auto& [id, m] : monos)
+        if (m.keys.empty())
+        {
+            for (auto& a : active)
+                if (a.slide != nullptr && a.slide == m.slide && a.releaseAt > at)
+                {
+                    a.releaseAt = at;
+                    a.voice->endAt (std::min (a.voice->endTime() - .05, at + a.releaseLen + .02));
+                }
+            m.gateEnd = m.voiceEnd = -1e9;
+        }
 }
 
 void VoiceMixer::buildVoices (int n)
@@ -38,10 +152,37 @@ void VoiceMixer::buildVoices (int n)
     const double end = now + n / mixer.sampleRate();
     while (next < pending.size() && pending[next].time < end)
     {
-        const auto& note = pending[next++];
+        auto note = pending[next++];
         const auto ch = model::chan (S, note.channelId);
         if (! js::truthy (ch))
             continue;
+        std::shared_ptr<Slide> slide;
+        if (note.glide && note.pitch)
+        {
+            if (carryOn (note))
+            {
+                ++played;
+                continue;
+            }
+            const auto& g = *note.glide;
+            auto& m = monos[note.channelId];
+            slide = startSlide (m, note.time, *note.pitch, g.seconds, note.time <= m.gateEnd + .03, g.always);
+            const bool more = g.legato && ! g.last;
+            if (g.legato || ! g.returns.empty())
+            {
+                if (note.bend != 0 && (more || ! g.returns.empty()))
+                {
+                    slide->legs.push_back ({ note.time + g.seconds, std::max (.01, note.duration - g.seconds), *note.pitch + note.bend });
+                    note.bend = 0;
+                }
+                for (auto& [when, pitch] : g.returns)
+                    if (slide->legs.back().t < note.time + when)
+                        slide->legs.push_back ({ note.time + when, g.seconds, pitch });
+                note.duration = g.legato ? g.hold + g.slack : g.own;
+            }
+            m.voiceEnd = note.time + note.duration;
+            m.gateEnd = g.legato ? m.voiceEnd : note.time + g.own;
+        }
         if (js::get (ch, "type").toString() == "vst3")
         {
             if (auto* pv = pluginOf (note.channelId))
@@ -62,12 +203,22 @@ void VoiceMixer::buildVoices (int n)
                     if (s.channelId == note.channelId && s.note.t < note.time - 1e-4 && s.note.end > note.time)
                         sampler::cutNote (s.note, note.time, false);
             samplers.push_back ({ note.channelId, std::move (*sn), &mixer.strip (note.channelId) });
+            if (slide != nullptr)
+                for (auto& g : samplers.back().note.graphs)
+                    g->startBend ((slide->p0 - slide->base) * 100);
+            samplers.back().slide = std::move (slide);
             ++played;
             continue;
         }
         if (auto voice = makeVoice (ch, note, now, cx, sounds))
         {
             active.push_back ({ std::move (voice), &mixer.strip (note.channelId) });
+            if (slide != nullptr)
+            {
+                active.back().voice->startBend ((slide->p0 - slide->base) * 100);
+                active.back().releaseLen = releaseOf (ch);
+                active.back().slide = std::move (slide);
+            }
             ++played;
         }
     }
@@ -137,6 +288,8 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     part.emplace (prof::voices);
     for (auto& a : active)
     {
+        if (a.slide != nullptr)
+            a.voice->setLiveBend ((a.slide->at (t0 + n * dt) - a.slide->base) * 100 + a.bend);
         std::fill (mono, mono + n, 0.0f);
         a.voice->process (mono, n);
         if (a.releaseAt < t0 + n * dt)
@@ -168,6 +321,9 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     for (auto& s : samplers)
     {
         const bool stereo = s.note.graphs.size() > 1;
+        if (s.slide != nullptr)
+            for (auto& g : s.note.graphs)
+                g->setLiveBend ((s.slide->at (t0 + n * dt) - s.slide->base) * 100 + s.bend);
         for (size_t g = 0; g < s.note.graphs.size(); ++g)
         {
             std::fill (mono, mono + n, 0.0f);
@@ -280,6 +436,24 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
         }
         return;
     }
+    // Glide: the keys held on this channel share one voice; the latest one is heard
+    const double glide = model::glideOf (ch, sounds);
+    std::shared_ptr<Slide> slide;
+    if (glide > 0)
+    {
+        auto& m = monos["live:" + id];
+        const bool held = ! m.keys.empty();
+        const bool carries = held && model::glideLegato (ch, sounds) && sounding (m.slide);
+        m.keys.emplace_back (key, note);
+        if (carries)
+        {
+            m.slide->go (now, glide, note);
+            ++played;
+            return;
+        }
+        slide = startSlide (m, now, note, glide, held, model::glideAlways (ch));
+        m.voiceKey = key;
+    }
     if (type == "sampler")
     {
         const auto smp = js::get (ch, "smp");
@@ -299,6 +473,10 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
         a.gated = gated;
         const auto env = js::get (smp, "env");
         a.rel = js::truthy (js::get (env, "on")) ? std::max (.004, js::toNumber (env, "r")) : .012;
+        if (slide != nullptr)
+            for (auto& g : a.note.graphs)
+                g->startBend ((slide->p0 - slide->base) * 100);
+        a.slide = std::move (slide);
         samplers.push_back (std::move (a));
         ++played;
         return;
@@ -318,7 +496,10 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
         Active a { std::move (voice), &mixer.strip (id) };
         a.liveKey = synth ? key : 0; // a drum rings out whatever the key does
         a.bendKey = a.liveKey;
-        a.releaseLen = .04 + .25 * (.5 + 1.5 * (js::isNullish (js::get (ch, "rel")) ? 1.0 / 3 : js::toNumber (ch, "rel")));
+        a.releaseLen = releaseOf (ch);
+        if (slide != nullptr)
+            a.voice->startBend ((slide->p0 - slide->base) * 100);
+        a.slide = std::move (slide);
         active.push_back (std::move (a));
         ++played;
     }
@@ -328,23 +509,52 @@ void VoiceMixer::liveBend (juce::uint32 key, double cents)
 {
     if (key == 0)
         return;
+    for (auto& [id, m] : monos) // a voice several keys share: the latest key bends it
+        if (! m.keys.empty() && m.keys.back().first == key)
+            key = m.voiceKey;
     if (plugins != nullptr)
         for (auto& [id, pv] : *plugins)
             if (pv->holds (key))
                 pv->liveBend (mixer.time(), cents);
     for (auto& a : active)
         if (a.bendKey == key)
-            a.voice->setLiveBend (cents);
+        {
+            a.bend = cents;
+            if (a.slide == nullptr)
+                a.voice->setLiveBend (cents);
+        }
     for (auto& s : samplers)
         if (s.bendKey == key)
-            for (auto& g : s.note.graphs)
-                g->setLiveBend (cents);
+        {
+            s.bend = cents;
+            if (s.slide == nullptr)
+                for (auto& g : s.note.graphs)
+                    g->setLiveBend (cents);
+        }
 }
 
 void VoiceMixer::liveOff (juce::uint32 key, double at)
 {
     if (key == 0)
         return;
+    for (auto& [id, m] : monos)
+    {
+        const auto it = std::find_if (m.keys.begin(), m.keys.end(), [key] (auto& k) { return k.first == key; });
+        if (it == m.keys.end())
+            continue;
+        const bool heard = it + 1 == m.keys.end();
+        m.keys.erase (it);
+        if (m.keys.empty())
+        {
+            key = m.voiceKey; // the last one let go ends the voice
+            break;
+        }
+        // back to the key still held
+        const auto ch = model::chan (S, id.fromFirstOccurrenceOf ("live:", false, false));
+        if (heard && sounding (m.slide))
+            m.slide->go (at, model::glideOf (ch, sounds), m.keys.back().second);
+        return;
+    }
     if (plugins != nullptr)
         for (auto& [id, pv] : *plugins)
             pv->liveNoteOff (at, key);
@@ -414,6 +624,8 @@ void VoiceMixer::stopPlugins (double at)
 void VoiceMixer::livePanic (double at)
 {
     stopPlugins (at);
+    for (auto& [id, m] : monos)
+        m.keys.clear();
     for (auto& a : active)
         if (a.liveKey != 0)
             liveOff (a.liveKey, at);

@@ -287,6 +287,7 @@ add_library(bb_model STATIC
     src/model/Project.h
     src/model/SoundCatalog.cpp
     src/model/SoundCatalog.h
+    src/model/Portamento.h
     src/model/Settings.cpp
     src/model/Settings.h
     src/model/ProjectState.cpp
@@ -512,6 +513,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/ConvolverTests.cpp
         tests/unit/BufferSourceTests.cpp
         tests/unit/InstrumentsTests.cpp
+        tests/unit/GlideTests.cpp
         tests/unit/MixerTests.cpp
         tests/unit/SchedulerTests.cpp
         tests/unit/GoldenSoundsTests.cpp

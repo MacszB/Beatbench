@@ -53,6 +53,9 @@ public:
     // buffer sources take it per quantum. Render thread.
     void setLiveBend (double cents) noexcept { bendTarget = cents; }
 
+    // The same, from the start (a note that begins on its way from another one).
+    void startBend (double cents) noexcept { bendNow = bendTarget = cents; }
+
     // Adds the next n (<= quantum) samples of the voice's output to `out`.
     void process (float* out, int n) noexcept;
 

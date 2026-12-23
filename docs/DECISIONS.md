@@ -75,5 +75,8 @@ self-tests and pictures, and written down in this file.
 - A project's recordings are decoded when it loads; others when first played, and those not used make room at 160 MB.
 - MIDI import still picks synthetic sounds, as the web app does. The assistant sees the organic ones marked `*`.
 - A project that uses an organic sound doesn't open with that sound in the web app.
+- Glide (mono, legato, portamento; native only, asked for with a TikTok about it) is one knob per channel, 0 = off =
+  exactly the old sound. Legato is on by itself for sounds that last as long as their note and off for ones that die
+  away (keys, plucks, bells, 808s), as those would fall silent. Plug-ins keep their own glide. The web app ignores it.
 - Everything on the internet stays opt-in: the check for updates runs when it is pressed, and at start only with the
   setting on (off by default). Report a problem only copies text.

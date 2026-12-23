@@ -200,9 +200,15 @@ void VoiceGraph::process (float* out, int n) noexcept
                 break;
             case Kind::bufferSource:
             {
-                float* ch[] = { y };
-                node.src->liveBendCents = static_cast<float> (bendTarget);
-                node.src->process (ch, 1, n);
+                // one speed per call: in short pieces while it bends, so a slide doesn't step
+                const int piece = bendNow != bendTarget ? 16 : n;
+                for (int i = 0; i < n; i += piece)
+                {
+                    float* ch[] = { y + i };
+                    const int k = std::min (piece, n - i);
+                    node.src->liveBendCents = static_cast<float> (bendNow + (bendTarget - bendNow) * (i + k) / n);
+                    node.src->process (ch, 1, k);
+                }
                 break;
             }
             case Kind::biquad:
