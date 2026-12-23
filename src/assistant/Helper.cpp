@@ -1,6 +1,7 @@
 #include "assistant/Helper.h"
 
 #include "assistant/HelperCommands.h"
+#include "assistant/HelperEdits.h"
 #include "assistant/Lesson.h"
 #include "assistant/Prompt.h"
 #include "model/JsValue.h"
@@ -117,7 +118,7 @@ const std::vector<Genre>& genres()
         { L"\\bpop\\b", {}, { "Radio pop", "pop", 112, 0, { { "kick", "x-----x-x-------" }, { "clap", "----x-------x---" }, { "hat", "x-x-x-x-x-x-x-x-" } } } },
         { L"\\b(reggae|dub|one.?drop|ska)\\b", {}, { "One drop", "reggae", 76, .15, { { "kick", "--------x-------" }, { "rim", "--------x-------" }, { "hat", "x-x-x-x-x-x-x-x-" } } } },
         { L"\\b(bossa|samba|brazil(ian)?)\\b", {}, { "Bossa stroll", "bossa nova", 130, 0, { { "kick", "x--xx--xx--xx--x" }, { "rim", "x--x--x---x--x--" }, { "shaker", "x-x-x-x-x-x-x-x-" } } } },
-        { L"\\bjazz(y)?\\b", {}, { "Ride and brush", "jazz", 120, .5, { { "ride", "x---x-x-x---x-x-" }, { "hat", "----x-------x---" }, { "kick", "5-------5-------" } } } },
+        { L"\\bjazz(y)?\\b(?! (piano|keys|chords?|guitar|bass|melody|sax\\w*|trumpet|lead|rhodes|organ))", {}, { "Ride and brush", "jazz", 120, .5, { { "ride", "x---x-x-x---x-x-" }, { "hat", "----x-------x---" }, { "kick", "5-------5-------" } } } },
         { L"\\b(trance|euro.?dance|hard.?style)\\b", {}, { "Uplift", "trance", 138, 0, { { "kick", "x---x---x---x---" }, { "clap", "----x-------x---" }, { "openhat", "--x---x---x---x-" }, { "hat", "xxxxxxxxxxxxxxxx" } } } },
         { L"\\b(ambient|cinematic|film|soundtrack|epic|orchestral)\\b", {}, { "Slow swell", "cinematic", 80, 0, { { "tom", "x-------x--x----" }, { "crash", "x---------------" } } } },
         { L"\\b(d ?(&|n|and) ?b|dnb|drum (and|&|n|'n'?) bass|jungle|break.?beats?|breaks|liquid)\\b", "drum and bass" },
@@ -158,8 +159,8 @@ Beat beatFor (const juce::String& t, juce::Random& rnd)
         }
     std::wsmatch m;
     const std::wstring w (t.toWideCharPointer());
-    if (std::regex_search (w, m, std::wregex (LR"((\d{2,3})\s*bpm)")))
-        b.bpm = juce::jlimit (40, 240, std::stoi (m.str (1)));
+    if (std::regex_search (w, m, std::wregex (LR"((\d{2,3})\s*bpm|\b(?:at|tempo(?: of)?|bpm(?: of)?) (\d{2,3})\b(?! ?(?:%|percent|bars?)))")))
+        b.bpm = juce::jlimit (40, 240, std::stoi (m.str (1).empty() ? m.str (2) : m.str (1)));
     else if (has (t, L"\\b(slow)\\b"))
         b.bpm = std::round (b.bpm * .85);
     else if (has (t, L"\\b(fast|energetic|hype)\\b"))
@@ -190,6 +191,8 @@ struct Request
     juce::String scale = "minor";
     int bars = 0;       // 0: not said
     juce::String sound; // the instrument asked for (a sound's id), if any
+    juce::String lead, chordSound, bass; // and for each part, when several are asked for ("a flute melody and an 808")
+    juce::StringArray without;          // drums left out ("no hats")
     bool sevenths = false, into = false; // into: the pattern that is open, not a new one
     std::vector<Chord> chords;
     juce::String keyName() const { return model::noteNames()[static_cast<size_t> (key)] + " " + scale; }
@@ -272,10 +275,10 @@ Request read (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
     Request r;
     r.t = q.toLowerCase();
-    const auto projScale = js::get (S, "scale").toString();
-    const bool proj = projScale != "off" && model::scaleSteps (projScale) != nullptr;
-    r.key = proj ? static_cast<int> (js::toNumber (S, "key")) % 12 : 9;
-    r.scale = proj ? projScale : juce::String ("minor");
+    const auto heard = songKey (S); // (set, or what the notes there are in)
+    const bool proj = heard.known;
+    r.key = heard.root;
+    r.scale = heard.scale;
     // a mood says major or minor
     const bool sad = has (r.t, L"\\b(sad(der)?|dark(er)?|emotional|melanchol(y|ic)|moody|evil|scary|creepy|angry|aggressive|menacing|mysterious|eerie|lonely|heartbr(eak|oken)|gloomy|haunt(ing|ed)|minor|cold|tense|serious)\\b");
     const bool happy = has (r.t, L"\\b(happy|happier|bright|uplifting|cheerful|joy(ful)?|sunny|fun|euphoric|hopeful|summer|positive|cute|playful|triumphant|major|feel.?good|wholesome)\\b");
@@ -319,12 +322,29 @@ Request read (const juce::String& q, const juce::var& S, juce::Random& rnd)
         { L"\\bbrass\\b", "brass" }, { L"\\b(french )?horns?\\b", "french horn" }, { L"\\bflutes?\\b", "flute" }, { L"\\bclarinets?\\b", "clarinet" }, { L"\\boboes?\\b", "oboe" }, { L"\\bharmonica\\b", "harmonica" },
         { L"\\bmarimba\\b", "marimba" }, { L"\\b(vibraphone|vibes)\\b", "vibraphone" }, { L"\\bxylophone\\b", "xylophone" }, { L"\\bkalimba\\b", "kalimba" }, { L"\\bsteel ?drums?\\b", "steel drum" }, { L"\\bbells?\\b", "bell" },
         { L"\\bharp\\b", "harp" }, { L"\\bukulele\\b", "ukulele" }, { L"\\bbanjo\\b", "banjo" }, { L"\\bplucks?\\b", "pluck" }, { L"\\bchoir\\b", "choir" }, { L"\\bpads?\\b", "pad" }, { L"\\bkeys\\b", "keys" }, { L"\\b(saw|synth)( lead)?\\b", "lead" } };
+    auto left = std::wstring (r.t.toWideCharPointer());
     for (auto& [re, sound] : names)
-        if (has (r.t, re))
-        {
-            r.sound = model::findSound (sound);
-            break;
-        }
+    {
+        std::wsmatch at;
+        if (! std::regex_search (left, at, std::wregex (re)))
+            continue;
+        const auto id = model::findSound (sound);
+        const juce::String before (at.prefix().str().c_str()), after (at.suffix().str().c_str());
+        const juce::String name (sound);
+        if (r.sound.isEmpty())
+            r.sound = id;
+        // what it is to play: "a flute melody", "chords on a rhodes", "an 808"
+        constexpr auto to = L"\\b(on|with|using|played (on|by)|for|from)( an?| the| some)?( \\w+)? *$";
+        const bool on = has (before, to);
+        if (has (after, L"^( \\w+)? *(bass|bass ?line)\\b") || name == "808" || name.contains ("bass") || (on && has (before, L"\\bbass( ?line)?( \\w+)? (on|with|using|played (on|by)|for|from)( an?| the| some)?( \\w+)? *$")))
+            r.bass = r.bass.isEmpty() ? id : r.bass;
+        else if (has (after, L"^( \\w+)? *(chords?|progression|harmon(y|ies)|stabs?)\\b") || (on && has (before, L"\\b(chords?|progression)( \\w+)? (on|with|using|played (on|by)|for|from)( an?| the| some)?( \\w+)? *$")))
+            r.chordSound = r.chordSound.isEmpty() ? id : r.chordSound;
+        else if (r.lead.isEmpty())
+            r.lead = id;
+        for (auto i = at.position (0); i < at.position (0) + at.length (0); ++i) // ("electric piano" isn't also a piano)
+            left[static_cast<size_t> (i)] = L'_';
+    }
     // the chords everything follows
     r.chords = chordsNamed (q, r);
     if (r.chords.empty())
@@ -467,8 +487,54 @@ constexpr auto songWord = L"\\b(songs?|tracks?|full arrangement|arrangement|whol
 constexpr auto writeVerb = L"^(make|write|create|generate|compose|give me|gimme|cook up|cook|come up with|build|design|produce|do|start|get me|need|want|i need|i want|another|new|some|an?|surprise|improvise|freestyle|jam|drop (an?|some)|lay down|add|put|layer|throw in|play me|play an?|play some)\\b";
 
 // `loose`: anything with one of the words will do (nothing else understood it)
-std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce::Random& rnd, bool loose)
+std::optional<LocalReply> make (const juce::String& asked, const juce::var& S, juce::Random& rnd, bool loose)
 {
+    if (has (asked.toLowerCase(), L"^(put|place|add|drop|stick|use)\\b.*\\bpattern\\b.*\\b(song|playlist|arrangement|timeline)\\b"))
+        return std::nullopt; // (a pattern there is, not new notes)
+    // "a drill beat without a snare", "a chill beat, no hats"
+    auto q = asked;
+    juce::StringArray without;
+    bool noDrums = false, noBass = false, noChords = false, noMelody = false;
+    {
+        static const std::wregex no (L"[ ,]*\\b(?:and |but )?(?:without|with no|no|minus|except(?: for)?|leave out|skip)\\b (?:an? |any |the )?(.+?)(?= (?:with|in|at|on|that|and an?|then)\\b|$)", std::regex::ECMAScript | std::regex::icase);
+        std::wstring w (q.toWideCharPointer());
+        std::wsmatch m;
+        for (int i = 0; i < 4 && std::regex_search (w, m, no) && m.position (0) > 0; ++i)
+        {
+            const auto x = juce::String (m.str (1).c_str()).toLowerCase();
+            static const std::vector<std::pair<const wchar_t*, juce::StringArray>> parts { { L"\\bkicks?\\b", { "kick" } }, { L"\\bsnares?\\b", { "snare" } }, { L"\\bclaps?\\b", { "clap" } }, { L"\\bopen ?hats?\\b", { "openhat" } }, { L"\\b(hi.?)?hats?\\b", { "hat", "openhat" } },
+                                                                                          { L"\\b(rims?|snaps?)\\b", { "rim" } }, { L"\\b(perc\\w*|shakers?)\\b", { "shaker", "cowbell", "rim" } }, { L"\\bcowbells?\\b", { "cowbell" } }, { L"\\b(cymbals?|crash(es)?)\\b", { "crash", "ride" } }, { L"\\btoms?\\b", { "tom" } } };
+            bool known = false;
+            for (auto& [re, ids] : parts)
+                if (has (x, re))
+                {
+                    without.addArray (ids);
+                    known = true;
+                }
+            const auto also = [&] (const wchar_t* re, bool& flag) { if (has (x, re)) known = flag = true; };
+            also (L"\\bdrums?\\b", noDrums);
+            also (L"\\b(bass( ?line)?|808s?)\\b", noBass);
+            also (L"\\b(chords?|pads?)\\b", noChords);
+            also (L"\\b(melod(y|ies)|leads?)\\b", noMelody);
+            if (! known)
+                break;
+            w = m.prefix().str() + m.suffix().str();
+        }
+        q = juce::String (w.c_str()).trim();
+    }
+    // "with just a kick and hats"
+    static const std::vector<std::pair<const wchar_t*, juce::StringArray>> kit { { L"\\bkicks?\\b", { "kick" } }, { L"\\bsnares?\\b", { "snare" } }, { L"\\bclaps?\\b", { "clap" } }, { L"\\bopen ?hats?\\b", { "openhat" } }, { L"\\b(hi.?)?hats?\\b", { "hat", "openhat" } }, { L"\\brims?\\b", { "rim" } }, { L"\\b(perc\\w*|shakers?)\\b", { "shaker" } }, { L"\\btoms?\\b", { "tom" } }, { L"\\b(cymbals?|crash(es)?|rides?)\\b", { "crash", "ride" } } };
+    if (const auto only = q.toLowerCase().fromFirstOccurrenceOf (has (q.toLowerCase(), L"\\bwith just\\b") ? "with just" : has (q.toLowerCase(), L"\\bwith only\\b") ? "with only" : "\n", false, false); only.isNotEmpty())
+    {
+        juce::StringArray kept;
+        for (auto& [re, ids] : kit)
+            if (has (only, re))
+                kept.addArray (ids);
+        if (! kept.isEmpty())
+            for (auto* s : { "kick", "snare", "clap", "hat", "openhat", "rim", "shaker", "tom", "crash", "ride", "cowbell" })
+                if (! kept.contains (s))
+                    without.add (s);
+    }
     // ("kick drum" is one drum, not drums)
     const juce::String t (std::regex_replace (std::wstring (q.toLowerCase().toWideCharPointer()), std::wregex (L"\\b(kick|bass|snare|steel|log|tom) ?drums?\\b"), std::wstring (L"$1")).c_str());
     const bool dnb = has (t, L"\\b(drum (and|&|n) bass|bass (house|music))\\b");
@@ -480,6 +546,8 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
     const bool wantArp = has (rest, arpWord);
     if (wantArp)
         wantMelody = wantChords = false;
+    wantBeat = wantBeat && ! noDrums;
+    wantBass = wantBass && ! noBass;
     const bool byName = ! chordsNamed (q, Request()).empty();
     wantChords = wantChords || (byName && ! wantBass && ! wantMelody && ! wantArp);
     const bool verb = has (t, writeVerb), song = has (t, songWord) && verb && ! has (t, L"\\b(to|in|into|on|of) (the|this|my) (song|track)\\b") && ! has (t, L"\\bvocal|audio|sampler\\b");
@@ -504,6 +572,14 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
     }
 
     auto r = read (q, S, rnd);
+    r.without = without;
+    if (r.bass.isNotEmpty() && (wantBeat || wantChords || wantMelody) && ! noBass && ! has (t, L"^(add|put)\\b"))
+        wantBass = true; // "with an 808"
+    if (wantBeat && ! wantMelody && ! wantChords && ! wantArp && has (t, L"\\b(with|and|plus|,)\\b") && has (t, writeVerb) && ! r.into)
+    {
+        wantMelody = r.lead.isNotEmpty(); // "a trap beat with a flute"
+        wantChords = r.chordSound.isNotEmpty();
+    }
     LocalReply out;
     auto& acts = out.actions;
     const auto cur = model::curPat (S);
@@ -527,7 +603,8 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
     const auto drums = [&] (const Beat& b, int length)
     {
         for (auto& [s, st] : b.parts)
-            acts.add (obj ({ { "do", "steps" }, { "channel", s }, { "steps", juce::String::repeatedString (st, (length + 15) / 16) } }));
+            if (! r.without.contains (s.startsWith ("real-") ? (s == "real-hatopen" ? juce::String ("openhat") : s.fromFirstOccurrenceOf ("real-", false, false)) : s))
+                acts.add (obj ({ { "do", "steps" }, { "channel", s }, { "steps", juce::String::repeatedString (st, (length + 15) / 16) } }));
     };
     const auto keyAct = [&] { acts.add (obj ({ { "do", "scale" }, { "key", model::noteNames()[static_cast<size_t> (r.key)] }, { "scale", r.scale } })); };
     const auto finish = [&] (const juce::String& window)
@@ -550,10 +627,10 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
         // several parts that belong together: the same key and chords
         const bool all = song || whole;
         const auto b = beatFor (t, rnd);
-        const bool hasBeat = all || wantBeat, hasChords = all || wantChords, hasBass = all || wantBass, hasMelody = all || wantMelody || wantArp;
-        auto plainReq = r;
-        plainReq.sound = {}; // (an instrument named goes to the melody, or the chords when there is none)
-        const auto chordCh = ! hasMelody ? channelFor (r, "pad") : juce::String ("pad"), leadCh = channelFor (r, "lead");
+        const bool hasBeat = (all || wantBeat) && ! noDrums, hasChords = (all || wantChords) && ! noChords, hasBass = (all || wantBass) && ! noBass, hasMelody = (all || wantMelody || wantArp) && ! noMelody;
+        // (an instrument named goes to the part it was named for, else to the melody, or the chords when there is none)
+        const auto chordCh = r.chordSound.isNotEmpty() ? r.chordSound : ! hasMelody && r.lead.isNotEmpty() ? r.lead : juce::String ("pad"), leadCh = r.lead.isNotEmpty() ? r.lead : juce::String ("lead"),
+                   bassCh = r.bass.isNotEmpty() ? r.bass : juce::String ("bass");
         if (hasBeat)
         {
             acts.add (obj ({ { "do", "tempo" }, { "bpm", b.bpm } }));
@@ -568,7 +645,7 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
             if (hasChords)
                 notesFor (chordCh, chordNotes (r, len));
             if (hasBass)
-                notesFor ("bass", bassNotes (r, len));
+                notesFor (bassCh, bassNotes (r, len));
             if (hasMelody)
                 notesFor (leadCh, mel());
             keyAct();
@@ -577,14 +654,14 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
             if (hasBeat)
                 what.add ("a " + b.tag + " beat at " + juce::String (b.bpm) + " BPM");
             if (hasBass)
-                what.add ("a bass line");
+                what.add (juce::String ("a bass line") + (r.bass.isNotEmpty() ? " on " + soundName (bassCh) : juce::String()));
             if (hasChords)
                 what.add ("the chords " + chordNames());
             if (hasMelody)
-                what.add (juce::String (wantArp ? "an arpeggio" : "a melody") + (r.sound.isNotEmpty() ? " on " + soundName (leadCh) : ""));
+                what.add (juce::String (wantArp ? "an arpeggio" : "a melody") + (r.lead.isNotEmpty() ? " on " + soundName (leadCh) : juce::String()));
             const auto last = what[what.size() - 1];
             what.remove (what.size() - 1);
-            out.say = "Here is " + what.joinIntoString (", ") + " and " + last + ", all in " + r.keyName() + ", " + where + ". Press Space to hear it. Ask again for another take, or tell me what to change (\"mute the melody\", \"make the pad quieter\").";
+            out.say = "Here is " + (what.isEmpty() ? juce::String() : what.joinIntoString (", ") + " and ") + last + ", all in " + r.keyName() + ", " + where + ". Press Space to hear it. Ask again for another take, or tell me what to change (\"mute the melody\", \"make the pad quieter\").";
             return out;
         }
         // a song: a pattern for each part, laid out on the playlist after what is there
@@ -596,22 +673,31 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
         part ("Song chords");
         notesFor (chordCh, chordNotes (r, len));
         place (1, 0, 32);
-        part ("Song drums");
-        drums (b, len);
-        place (2, 4, 12);
-        place (2, 20, 8);
-        part ("Song bass");
-        notesFor ("bass", bassNotes (r, len));
-        place (3, 8, 20);
-        part ("Song melody");
-        notesFor (leadCh, mel());
-        place (4, 8, 8);
-        place (4, 20, 8);
+        if (hasBeat)
+        {
+            part ("Song drums");
+            drums (b, len);
+            place (2, 4, 12);
+            place (2, 20, 8);
+        }
+        if (hasBass)
+        {
+            part ("Song bass");
+            notesFor (bassCh, bassNotes (r, len));
+            place (3, 8, 20);
+        }
+        if (hasMelody)
+        {
+            part ("Song melody");
+            notesFor (leadCh, mel());
+            place (4, 8, 8);
+            place (4, 20, 8);
+        }
         keyAct();
         acts.add (obj ({ { "do", "mode" }, { "value", "song" } }));
         acts.add (obj ({ { "do", "open" }, { "window", "list" } }));
         out.say = "A 32-bar " + b.tag + " song sketch in " + r.keyName() + " at " + juce::String (b.bpm) + " BPM" + (firstBar > 1 ? ", after what you already have, from bar " + juce::String (firstBar) : juce::String())
-                + ": the chords " + chordNames() + " alone, then drums, then bass and melody, a break without drums, everything again, and the chords to end. Each part is a pattern of its own, so change one and it changes everywhere.";
+                + ": the chords " + chordNames() + " alone, then " + (hasBeat ? "drums, then " : "") + (hasBass && hasMelody ? "bass and melody" : hasBass ? "bass" : hasMelody ? "the melody" : "more chords") + (hasBeat ? ", a break without drums, everything again," : ", a quieter stretch, everything again,") + " and the chords to end. Each part is a pattern of its own, so change one and it changes everywhere.";
         return out;
     }
     if (wantBeat)
@@ -640,7 +726,7 @@ std::optional<LocalReply> make (const juce::String& q, const juce::var& S, juce:
     }
     if (wantChords)
     {
-        const auto ch = r.sound.isNotEmpty() ? r.sound : juce::String ("pad");
+        const auto ch = channelFor (r, "pad");
         pattern ("Chords " + r.chords.front().name, len);
         notesFor (ch, chordNotes (r, len));
         if (! byName)
@@ -695,6 +781,46 @@ std::optional<LocalReply> usualTempo (const juce::String& t)
 }
 
 // everything the helper can do with a message, or nothing
+struct Talk
+{
+    std::vector<juce::String> about; // the channels the last message was about: "it"
+    juce::String text;               // what it asked for: "again", "the same for the bass"
+    struct Change
+    {
+        juce::String act, channel, name, field; // the action's word, and where the project keeps it
+        double before, after;
+    };
+    std::vector<Change> changes; // knobs it turned: "a bit more", "too much"
+    std::vector<juce::String> tried; // sounds it put on a channel
+    juce::String last;           // what it said it did
+    juce::String offer;          // what an answer suggested: "yes, do it"
+    std::optional<words::Targets> instead;
+};
+Talk& talk()
+{
+    static Talk t; // (message thread only)
+    return t;
+}
+
+Writer writerFor (juce::Random& rnd)
+{
+    return { rnd,
+             [&rnd] (const juce::String& kind, const juce::String& words, const juce::var& S, int steps)
+             {
+                 const auto r = read (words, S, rnd);
+                 return kind == "chords" ? chordNotes (r, steps) : kind == "bass" ? bassNotes (r, steps) : kind == "arp" ? arpNotes (r, steps) : melodyNotes (r, steps, rnd);
+             },
+             talk().tried,
+             [&rnd] (const juce::String& words) -> std::optional<Groove>
+             {
+                 const auto t = words.toLowerCase();
+                 if (t.isNotEmpty() && std::none_of (genres().begin(), genres().end(), [&t] (auto& g) { return has (t, g.re); }))
+                     return std::nullopt;
+                 const auto b = beatFor (t.isEmpty() ? pick (genres(), rnd).beat.tag : t, rnd);
+                 return Groove { b.name, b.tag, b.bpm, b.swing, b.parts };
+             } };
+}
+
 std::optional<LocalReply> understand (const juce::String& text, const juce::var& S, juce::Random& rnd, bool loose)
 {
     if (auto a = usualTempo (text.toLowerCase()))
@@ -703,15 +829,25 @@ std::optional<LocalReply> understand (const juce::String& text, const juce::var&
         return a;
     if (isQuestion (text))
         return tour (text);
-    const auto maker = [&] (const juce::String& part) { return make (part, S, rnd, false); };
+    // a key named once is for every part: "drums, bass and a melody in F minor"
+    juce::String key;
+    {
+        std::wsmatch m;
+        const std::wstring w (text.toWideCharPointer());
+        if (std::regex_search (w, m, std::wregex (L"\\bin (?:the key of )?([a-gA-G](?:#|b| sharp| flat)? ?(?:minor|major|min|maj|dorian|phrygian|lydian|mixolydian))\\b")))
+            key = juce::String (m.str (1).c_str());
+    }
+    const auto maker = [&] (const juce::String& part, const juce::var& now) { return make (key.isNotEmpty() && ! part.containsIgnoreCase (key) ? part + " in " + key : part, now, rnd, false); };
+    const auto writer = writerFor (rnd);
     // several parts asked for in one go ("a beat with chords and a bass line", "chords Am, F, C, G"): one piece
-    const auto t = text.toLowerCase();
-    const int parts = (has (t, beatWord) ? 1 : 0) + (has (t, chordWord) ? 1 : 0) + (has (t, L"\\bbass ?lines?\\b|\\b(with|and|a|some|,) ?bass\\b") ? 1 : 0) + (has (t, melodyWord) ? 1 : 0);
-    const bool other = has (t, L"\\b(add|turn|mute|solo|pan|tempo|key|open|play|then|called|swap|tune|set)\\b.*\\b(and|then)\\b|\\b(and|then)\\b.*\\b(add|turn|mute|solo|pan|set|open|play|swap|tune|make|tempo)\\b");
-    if ((parts > 1 && ! other) || ! chordsNamed (text, Request()).empty())
-        if (auto m = maker (text))
-            return m;
-    if (auto c = commandFor (text, S, maker))
+    const auto t = words::replaced (text.toLowerCase(), L"\\b(every|each|on|other|first|last|off|down|the \\w+) beats?\\b", L" ");
+    const int parts = (has (t, beatWord) ? 1 : 0) + (has (t, chordWord) ? 1 : 0) + (has (t, L"\\bbass ?lines?\\b|\\b(with|and|a|an|some|,) ?(\\w+ )?bass\\b") ? 1 : 0) + (has (t, melodyWord) ? 1 : 0);
+    const bool other = talk().instead || has (t, L"\\b(change|remove|delete|replace|arrange|make (it|the|that|this)|switch|put (it|this|that))\\b.*\\b(and|then)\\b|\\b(and|then)\\b.*\\b(change|remove|delete|replace|arrange|make (it|the|that|this)|put (it|this|that)|switch)\\b|^(change|copy|remove|delete|clear|arrange|switch|swap|replace|fix|redo|vary)\\b|^(make|let|have) (the|my|it|this|that)\\b|"
+                                 L"\\b(add|turn|mute|solo|pan|tempo|key|open|play|then|called|swap|tune|set)\\b.*\\b(and|then)\\b|\\b(and|then)\\b.*\\b(add|turn|mute|solo|pan|set|open|play|swap|tune|make|tempo)\\b");
+    if (((parts > 1 || (parts == 1 && has (t, beatWord) && has (t, writeVerb) && has (t, L"\\b(with|without|no|at \\d+)\\b"))) && ! other) || ! chordsNamed (text, Request()).empty())
+        if (auto c = commandFor (text, S, { maker, writer, talk().about, {}, true }))
+            return c;
+    if (auto c = commandFor (text, S, { maker, writer, talk().about, talk().instead }))
         return c;
     return loose ? make (text, S, rnd, true) : std::nullopt;
 }
@@ -735,6 +871,8 @@ LocalReply localCore (const juce::String& q, const juce::var& S, juce::Random& r
     for (auto& t : { text, again })
         if (auto r = tour (t))
             return *r;
+    if (auto r = suggestionsFor (again, S))
+        return *r;
     return { juce::String (juce::CharPointer_UTF8 ("I didn't understand that one. I'm the built-in helper: I know a lot of phrases, but I'm not an AI model (you can connect one in Settings, Assistant). "
                                                    "Say \xe2\x80\x9chelp\xe2\x80\x9d for everything I can do, or try \xe2\x80\x9cmake a drill beat\xe2\x80\x9d, \xe2\x80\x9c" "add a real violin\xe2\x80\x9d, "
                                                    "\xe2\x80\x9cthe bass is too loud\xe2\x80\x9d, \xe2\x80\x9csnare on 2 and 4\xe2\x80\x9d or \xe2\x80\x9cwhere is the mixer?\xe2\x80\x9d")),
@@ -790,7 +928,142 @@ std::optional<LocalReply> battle (const juce::String& q)
     return go ("start", "Opening beat-battle.net in your web browser. Start a battle there and press **Download ZIP**: the kit appears under Beatbattles in the browser on the left by itself. Say \"finish the battle\" when you're done.");
 }
 
+// where the project keeps what an action sets
+double valueOf (const juce::var& S, const Talk::Change& c)
+{
+    if (c.channel.isEmpty())
+        return js::toNumber (js::get (S, c.field.toRawUTF8()));
+    const auto ch = model::chan (S, c.channel);
+    if (c.field.startsWith ("eq"))
+        return js::toNumber (js::get (ch, "eq")[c.field.getTrailingIntValue()]);
+    const auto v = js::get (ch, c.field.toRawUTF8());
+    return js::isNullish (v) ? c.before : js::toNumber (v);
+}
+juce::var actionFor (const Talk::Change& c, double v)
+{
+    if (c.act == "tempo")
+        return obj ({ { "do", "tempo" }, { "bpm", v } });
+    if (c.act == "swing")
+        return obj ({ { "do", "swing" }, { "amount", v } });
+    if (c.channel.isEmpty())
+        return obj ({ { "do", "master" }, { c.act.toRawUTF8(), v } });
+    if (c.field.startsWith ("eq"))
+        return obj ({ { "do", "mix" }, { "channel", c.channel }, { "eq", obj ({ { c.act.toRawUTF8(), v } }) } });
+    return obj ({ { "do", "mix" }, { "channel", c.channel }, { c.act.toRawUTF8(), v } });
+}
+struct Knob
+{
+    const char *act, *field, *say;
+    double lo, hi, usual;
+};
+const std::vector<Knob>& knobs()
+{
+    static const std::vector<Knob> k { { "vol", "vol", "volume", 0, 1, .8 }, { "pan", "pan", "pan", -1, 1, 0 }, { "reverb", "rev", "reverb", 0, 1, 0 }, { "delay", "dly", "delay", 0, 1, 0 }, { "tone", "tone", "tone", 0, 1, .6 }, { "drive", "drv", "drive", 0, 1, 0 },
+                                       { "width", "wid", "width", 0, 1, 0 }, { "tune", "tune", "pitch", -24, 24, 0 }, { "attack", "att", "attack", 0, 1, 0 }, { "release", "rel", "length", 0, 1, 1.0 / 3 }, { "low", "eq0", "low end", -12, 12, 0 }, { "mid", "eq1", "mids", -12, 12, 0 }, { "high", "eq2", "highs", -12, 12, 0 } };
+    return k;
+}
+std::vector<Talk::Change> changesIn (const juce::Array<juce::var>& acts, const juce::var& S)
+{
+    std::vector<Talk::Change> out;
+    const auto add = [&] (Talk::Change c, double after)
+    {
+        c.before = valueOf (S, c);
+        c.after = after;
+        for (auto& x : out)
+            if (x.channel == c.channel && x.field == c.field)
+            {
+                x.after = after;
+                return;
+            }
+        out.push_back (c);
+    };
+    for (auto& a : acts)
+    {
+        const auto what = js::get (a, "do").toString();
+        if (what == "tempo")
+            add ({ "tempo", {}, "tempo", "bpm", 0, 0 }, js::toNumber (js::get (a, "bpm")));
+        else if (what == "swing")
+            add ({ "swing", {}, "swing", "swing", 0, 0 }, js::toNumber (js::get (a, "amount")));
+        else if (what == "master" && ! js::isNullish (js::get (a, "vol")))
+            add ({ "vol", {}, "master volume", "master", 0, 0 }, js::toNumber (js::get (a, "vol")));
+        else if (what == "mix")
+        {
+            const auto c = model::chan (S, js::get (a, "channel"));
+            if (! js::truthy (c))
+                continue;
+            const auto eq = js::get (a, "eq");
+            for (auto& k : knobs())
+                if (const auto v = js::get (juce::String (k.field).startsWith ("eq") ? eq : a, k.act); ! js::isNullish (v))
+                    add ({ k.act, js::get (c, "id").toString(), "the " + js::get (c, "name").toString() + "'s " + k.say, k.field, k.usual, 0 }, js::toNumber (v));
+        }
+    }
+    return out;
+}
+
+// "a bit more", "too much": the same knobs further, or part of the way back
+std::optional<LocalReply> further (const juce::String& t, const juce::var& S)
+{
+    auto& k = talk();
+    std::erase_if (k.changes, [&S] (auto& c) { return c.channel.isNotEmpty() && ! js::truthy (model::chan (S, c.channel)); });
+    if (k.changes.empty())
+        return std::nullopt;
+    const bool loudness = std::any_of (k.changes.begin(), k.changes.end(), [] (auto& c) { return c.name.endsWith ("volume"); });
+    const bool rose = k.changes.front().after > k.changes.front().before;
+    constexpr auto much = L"(?:(?:just |only |maybe |even |still |and )*(?:a (?:little |tiny )?(?:bit|touch|tad|hair)|a little|slightly|a lot|much|way|lots|tiny bit)? ?)";
+    const auto is = [&] (const juce::String& words) { return has (t, (L"^" + std::wstring (much) + L"(?:" + words.toWideCharPointer() + L")(?: please| now| still)?$").c_str()); };
+    int way = 0;
+    if (is ("more(?: (?:of )?(?:that|it|this))?|further|again|(?:do )?(?:that|it) (?:again|more)|one more time|once more|keep going|go on|continue|not enough|(?:still |that'?s )?not (?:[a-z]+ )?enough|more than that|double (?:it|that)"))
+        way = 1;
+    else if (is ("less(?: (?:of )?(?:that|it|this))?|too much|(?:that'?s |it'?s )?(?:a (?:little |tiny )?bit |a little |way |far |now )?too much(?: now)?|not (?:so|that|as|this) much|(?:tone|dial) (?:it|that) (?:down|back)|back (?:off|a bit)|halfway back|go back a (?:bit|little)|overdone|over the top"))
+        way = -1;
+    else if (loudness && is (rose ? "louder|up|turn it up" : "quieter|softer|down|turn it down|lower"))
+        way = 1;
+    else if (loudness && is (rose ? "quieter|softer|down|lower|turn it down|not (?:so|that|this) loud|(?:it'?s |that'?s )?(?:now )?too loud(?: now)?" : "louder|up|turn it up|not (?:so|that|this) quiet|(?:it'?s |that'?s )?(?:now )?too quiet(?: now)?"))
+        way = -1;
+    if (way == 0)
+        return std::nullopt;
+    const double much2 = has (t, L"\\b(bit|little|slightly|touch|tad|hair|tiny)\\b") ? .5 : has (t, L"\\b(a lot|much more|way|lots|double)\\b") ? 2 : 1;
+    LocalReply out;
+    juce::StringArray said;
+    for (auto& c : k.changes)
+    {
+        const double now = valueOf (S, c), step = c.after - c.before;
+        double lo = 0, hi = 1;
+        for (auto& x : knobs())
+            if (c.channel.isNotEmpty() && c.field == x.field)
+            {
+                lo = x.lo;
+                hi = x.hi;
+            }
+        if (c.act == "tempo")
+        {
+            lo = 40;
+            hi = 240;
+        }
+        if (c.act == "swing")
+            hi = .6;
+        if (c.field == "master")
+            hi = 1.2;
+        const double by = (juce::exactlyEqual (step, 0.0) ? 0 : step) * (way > 0 ? much2 : -.5 * much2);
+        const double v = juce::jlimit (lo, hi, std::round ((now + by) * 1000) / 1000);
+        if (juce::exactlyEqual (v, now))
+            continue;
+        out.actions.add (actionFor (c, v));
+        c.after = v; // ("a bit more" once more goes on from here, by as much)
+        c.before = v - step;
+        if (said.size() < 3)
+            said.add (c.name + " is at " + (c.act == "tempo" ? juce::String (v) + " BPM" : c.field == "tune" ? juce::String (v, 0) + " semitones" : c.field.startsWith ("eq") ? juce::String (v, 1) + " dB" : juce::String (juce::roundToInt (v / (c.act == "swing" ? .6 : 1.0) * 100)) + "%"));
+    }
+    if (said.isEmpty())
+        return LocalReply { "That's as far as it goes.", {} };
+    const auto s = said.joinIntoString (", ");
+    out.say = juce::String (way > 0 ? "Further: " : "Back a little: ") + s + ".";
+    return out;
+}
+
 } // namespace
+
+void forgetTalk() { talk() = {}; }
 
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
@@ -798,18 +1071,91 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
         return *l;
     if (auto b = battle (q))
         return *b;
-    static juce::String lastWritten; // (message thread only)
+    auto& k = talk();
+    const auto offer = std::exchange (k.offer, juce::String());
+    const auto t = cleaned (q).toLowerCase(), said = q.toLowerCase().trim();
     auto asked = q;
-    if (lastWritten.isNotEmpty() && has (cleaned (q).toLowerCase(), L"^(try again|again|another( one| take| version)?|one more( time)?|something else|a different one|different|redo it|do it again|next)$"))
-        asked = lastWritten;
+    k.instead.reset();
+    const auto remember = [&] (const LocalReply& r)
+    {
+        // an answer that suggests something: "yes, do that"
+        if (r.actions.isEmpty())
+        {
+            const auto rest = r.say.fromFirstOccurrenceOf ("Say \"", false, true);
+            const auto one = rest.upToFirstOccurrenceOf ("\"", false, false);
+            if (one != "help")
+                k.offer = one;
+        }
+        return r;
+    };
+    if (offer.isNotEmpty() && has (said, L"^((yes|yeah|yep|yup|yea|sure|ok(ay)?|alright|please|go ahead|go for it|do (it|that)|let'?s (do (it|that)|go)|sounds good|add (it|that)|try (it|that)|good idea|bet|great|perfect|cool)[ ,.!]*)+$"))
+        asked = offer;
+    else if (auto f = further (t, S))
+        return *f;
+    else if (k.text.isNotEmpty() && has (t, L"^(try again|again|another( one| take| version| try)?|(do|try) (it|that|this) again|one more( time)?|once more|something else|(give me |try )?(a )?different( one)?|different|redo (it|that)|do it again|next( one)?|more|even more|more of that|keep going|a new one|new one|(no|nah),? (another|try again).*|(give me |show me )?(another|something) (one|different))$"))
+        asked = k.text;
+    else if (k.text.isNotEmpty())
+    {
+        // "the same for the bass", "the pad too"
+        std::wsmatch m;
+        const std::wstring w (t.toWideCharPointer());
+        static const std::wregex same (L"^(?:(?:do |and |also |now |make )*(?:the |it )?(?:same|that|this|it)(?: thing)?(?: again)? (?:for|with|to|on)|(?:and|also|now|what about|how about)) (.+?)(?: too| as well| also)?$|^(.+?) (?:too|as well|also)$");
+        if (std::regex_search (w, m, same))
+        {
+            const juce::String name ((m.str (1) + m.str (2)).c_str());
+            if (const auto tg = words::targetsIn (name, S); ! tg.list.empty() && words::besidesNames (name, S).isEmpty())
+            {
+                k.instead = tg;
+                asked = k.text;
+            }
+        }
+    }
+    if (k.text.isEmpty() && has (t, L"^(do|the|now|and|also)? ?(the )?(same|that)( thing)? (for|with|to|on|again)\\b.*|^(do (that|it|this) again|again|once more|one more time)$"))
+        return { "There's nothing to repeat yet in this chat. Ask for something first (\"more reverb on the lead\"), and then \"same for the pad\" or \"again\" does it once more.", {} };
+    if (has (t, L"^((just |maybe |a )*(bit|little|lot|way|much|even|slightly)? ?)*(more|less|too much|not enough|further)$"))
+        return { "More or less of what? Name it once, for example \"more reverb on the lead\", and then \"a bit more\" or \"too much\" is enough.", {} };
+    if (offer.isEmpty() && has (t, L"^(add|do|use|try|make|keep|take) (that|it|this|them)( one)?$"))
+        return { "Which one? Name what you'd like, for example \"add a flute\" or \"change the lead\".", {} };
+    if (k.last.isNotEmpty() && has (t, L"^(what (did|have) you (do|done|change|changed)|what('?s| has) changed|what was that)\\b"))
+        return { "The last thing I did: " + k.last, {} };
+    // "bigger", after the pad was made louder
+    if (asked == q && k.about.size() == 1 && has (t, L"^((a (little |tiny )?bit|a little|much|way|even|more|less|slightly|and|also|too) )*(\\w+er|punchy|dark|bright|soft|hard|wide|warm|simple|boring|busy)$") && ! has (t, L"\\b(faster|slower|another|other|never|whatever|louder|quieter|over|after|under)\\b"))
+        asked = (has (t, L"\\btoo\\b") ? "it's " : "make it ") + words::replaced (t, L"^(and|also) ", L"");
+    const auto wasAbout = k.about;
     auto r = localCore (asked, S, rnd);
+    if (r.actions.isEmpty() && ! k.about.empty() && ! k.instead && t.length() < 40 && r.say.startsWith ("I didn't understand") && ! words::targetsIn (t, S).any())
+    {
+        // "and wider": what was talked about
+        const auto more = localCore ("make it " + words::replaced (t, L"^(and|also|now|but|then|maybe) ", L""), S, rnd);
+        if (! more.actions.isEmpty())
+            r = more;
+    }
+    if (r.actions.isEmpty() && (r.say.startsWith ("I didn't understand") || (has (t, L"^(make|turn|change|give|put|get|let|have|move)\\b") && ! r.say.startsWith ("There"))))
+        if (const auto tg = words::targetsIn (t, S); tg.list.empty() && tg.missing.isNotEmpty())
+            r.say = "There's no " + soundName (tg.missing).toLowerCase() + " in this project. Say \"add a " + soundName (tg.missing).toLowerCase() + "\" to get one.";
+    const bool other = k.instead.has_value();
+    if (k.about.empty() && std::any_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return js::get (a, "do").toString() == "undo"; }))
+        k.about = wasAbout; // ("change it back, and make it higher": still the lead)
+    if (other)
+        k.about.clear();
+    for (auto& c : other ? k.instead->list : std::vector<juce::var>())
+        k.about.push_back (words::idOf (c));
+    k.instead.reset();
+    bool did = false;
     for (auto& a : r.actions)
-        if (const auto what = js::get (a, "do").toString(); what == "newPattern" || what == "notes")
-            lastWritten = asked;
+        if (const auto what = js::get (a, "do").toString(); ! juce::StringArray { "open", "undo", "redo", "play", "stop", "guide", "mode", "startAt", "metronome", "selectPattern", "loop" }.contains (what))
+            did = true;
+    if (did)
+    {
+        if (! other)
+            k.text = asked;
+        k.changes = changesIn (r.actions, S);
+    }
+    k.last = r.actions.isEmpty() ? k.last : r.say;
     // a named artist or song: say what this is instead ("add it to the song" names none)
-    if (researchCue (q) && has (q.toLowerCase(), L"\\b(style of|in the style|inspired|inspiration|sounds? like|vibe of|similar to|remix of|type beat|(beat|drums?|bass|chords?|melody|groove|something|vibe|style) like)\\b")
-        && ! r.actions.isEmpty())
+    if (researchCue (q) && ! has (q.toLowerCase(), L"\\blike an? ") && std::none_of (genres().begin(), genres().end(), [&q] (auto& g) { return has (q.toLowerCase(), g.re); }) && has (q.toLowerCase(), L"\\b(style of|in the style|inspired|inspiration|sounds? like|vibe of|similar to|remix of|type beat|(beat|drums?|bass|chords?|melody|groove|something|vibe|style) like)\\b")
+        && ! r.actions.isEmpty() && std::none_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return js::get (a, "do").toString() == "sound"; }) && ! has (q.toLowerCase(), L"\\b(horror|movie|sad|happy|dream|dark|scary|video ?game|film|a real|a robot|garbage|trash)\\b"))
         r.say = "I can't look up artists and songs without an AI provider (Settings, Assistant), so here's a take of my own. " + r.say;
-    return r;
+    return remember (r);
 }
 } // namespace bb::assistant

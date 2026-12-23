@@ -119,6 +119,14 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             state.commit();
         }
     };
+    int index = -1; // the action's place in the list
+    const auto born = [&] (const juce::var& made)
+    {
+        const auto as = str (acts[index], "as");
+        if (as.isNotEmpty() && ! truthy (model::chan (S, as)) && ! truthy (model::findPat (S, as)))
+            set (made, "id", as);
+        out.made.emplace_back (index, get (made, "id").toString());
+    };
     const auto patOf = [&] (const juce::var& a) -> juce::var
     {
         if (isNullish (get (a, "pattern")))
@@ -143,6 +151,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             return {};
         touch();
         c = model::mkCh (t);
+        born (c);
         const auto n = isNullish (name) ? juce::String() : name.toString();
         // a name of its own, unless it just names the sound ("Kicks: Punchy", "kick")
         static const std::regex catName ("^[^:]{2,30}:.*");
@@ -155,6 +164,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
 
     for (auto a : acts)
     {
+        ++index;
         try
         {
             const auto what = str (a, "do").trim();
@@ -202,6 +212,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     fail ("no sound like " + str (a, "sound"));
                 touch();
                 auto c = model::mkCh (t);
+                born (c);
                 if (truthy (get (a, "name")))
                     set (c, "name", str (a, "name").substring (0, 32));
                 arr (S, "channels").add (c);
@@ -255,11 +266,12 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 {
                     touch();
                     const auto* old = cat.find (get (c, "type").toString());
+                    const auto was = get (c, "name").toString();
                     if (old == nullptr || get (c, "name").toString() == old->name)
                         set (c, "name", soundName (t));
                     set (c, "type", t);
                     set (c, "color", cat.find (t)->color);
-                    out.done.add (get (c, "name").toString() + " now plays " + soundName (t));
+                    out.done.add (was + " now plays " + soundName (t));
                 }
             }
             else if (what == "newPattern")
@@ -268,6 +280,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 const double len = num (a, "length");
                 auto p = model::mkPat ((truthy (get (a, "name")) ? str (a, "name") : "Pattern " + juce::String (arr (S, "patterns").size() + 1)).substring (0, 40),
                                        len == 16 || len == 32 || len == 64 ? len : 16);
+                born (p);
                 arr (S, "patterns").add (p);
                 ctxPat = p;
                 set (S, "cur", get (p, "id"));
@@ -281,6 +294,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 touch();
                 auto copy = js::deepCopy (p);
                 set (copy, "id", model::nid());
+                born (copy);
                 set (copy, "name", truthy (get (a, "name")) ? str (a, "name").substring (0, 40) : get (p, "name").toString() + " 2");
                 arr (S, "patterns").add (copy);
                 ctxPat = copy;
@@ -529,6 +543,43 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 touch();
                 set (S, "clips", juce::Array<juce::var>());
                 out.done.add ("Cleared the playlist");
+            }
+            else if (what == "shiftSong") // room at the start: every block and automation point moves later
+            {
+                const double by = clamp (std::round (num (a, "bars")), 1, 64) * 16;
+                touch();
+                for (auto& k : arr (S, "clips"))
+                    set (k, "s", toNumber (k, "s") + by);
+                for (auto& lane : arr (S, "autos"))
+                    for (auto& pt : arr (lane, "pts"))
+                        set (pt, "s", toNumber (pt, "s") + by);
+                set (S, "bars", toNumber (S, "bars") + by / 16);
+                out.done.add ("Moved the song " + jsNum (by / 16) + " bars later");
+            }
+            else if (what == "repeatSong") // what is in the playlist again, until it is so many bars long
+            {
+                const double to = clamp (std::round (num (a, "bars")), 1, 400) * 16;
+                auto& clips = arr (S, "clips");
+                double end = 0;
+                for (auto& k : clips)
+                    end = std::max (end, toNumber (k, "s") + model::clipLen (S, k));
+                end = std::ceil (end / 16) * 16;
+                if (end < 16)
+                    fail ("the playlist is empty");
+                touch();
+                const auto once = clips;
+                for (double at = end; at < to; at += end)
+                    for (auto& k : once)
+                        if (toNumber (k, "s") + at < to)
+                        {
+                            auto again = js::deepCopy (k);
+                            set (again, "s", toNumber (k, "s") + at);
+                            if (has (again, "id"))
+                                set (again, "id", model::nid());
+                            clips.add (again);
+                        }
+                set (S, "bars", std::max (toNumber (S, "bars"), to / 16 + 4));
+                out.done.add ("The song is " + jsNum (to / 16) + " bars long");
             }
             else if (what == "mix")
             {

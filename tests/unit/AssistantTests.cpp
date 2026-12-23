@@ -177,24 +177,364 @@ struct Told
         return 0;
     }
 };
-std::unique_ptr<Told> tell (const juce::String& text, int seed = 3)
+// the next message of a conversation
+void also (Told& told, const juce::String& text, int seed = 5)
 {
-    auto t = std::make_unique<Told>();
-    t->st.setProject (model::demo());
+    auto* t = &told;
     juce::Random rnd (seed);
     const auto r = assistant::local (text, t->st.project(), rnd);
     t->say = r.say;
+    t->kinds.clear();
     for (auto& a : r.actions)
         t->kinds.addIfNotAlreadyThere (js::get (a, "do").toString());
     assistant::Hooks hooks;
     hooks.setMetronome = [] (bool) {};
+    hooks.undo = [t] (bool redo) { if (redo) t->st.redo(); else t->st.undo(); };
     const auto x = assistant::run (t->st, r.actions, hooks);
     t->done = x.done;
     t->errors = x.errors;
     t->guide = x.guide;
+}
+std::unique_ptr<Told> tell (const juce::String& text, int seed = 3)
+{
+    assistant::forgetTalk();
+    auto t = std::make_unique<Told>();
+    t->st.setProject (model::demo());
+    also (*t, text, seed);
     return t;
 }
 } // namespace
+
+namespace
+{
+juce::String idNamed (Told& t, const char* name)
+{
+    for (auto& c : *js::get (t.st.project(), "channels").getArray())
+        if (js::get (c, "name").toString() == name)
+            return js::get (c, "id").toString();
+    return {};
+}
+juce::Array<juce::var> notesOf (Told& t, const char* pattern, const char* channel)
+{
+    const auto id = idNamed (t, channel);
+    for (auto& p : *js::get (t.st.project(), "patterns").getArray())
+        if (js::get (p, "name").toString() == pattern)
+            if (const auto* a = js::get (js::get (js::get (p, "data"), id), "notes").getArray())
+                return *a;
+    return {};
+}
+juce::String json (const juce::Array<juce::var>& a) // (76 and 76.0 are the same note)
+{
+    juce::String s;
+    for (auto& n : a)
+        for (auto* k : { "p", "s", "l" })
+            s << k << juce::String (js::toNumber (js::get (n, k)), 2) << " ";
+    return s;
+}
+} // namespace
+
+TEST_CASE ("The built-in helper changes a part that is there", "[assistant][helper]")
+{
+    const auto fresh = tell ("hello");
+    const auto was = notesOf (*fresh, "Melody", "Lead");
+    REQUIRE (was.size() == 7);
+    // the ones that weren't understood
+    for (auto* text : { "Change the lead up", "Change lead end", "Change lead", "change the melody", "ok good, now change the lead", "I don't like the lead, change it", "the lead is boring", "rewrite the melody", "reverse the melody", "make the melody simpler", "make the lead higher", "bro the lead sucks fr" })
+      for (int seed : { 1, 2, 3, 4 })
+      {
+        INFO (text << ", seed " << seed);
+        const auto t = tell (text, seed);
+        CHECK (t->errors.isEmpty());
+        CHECK_FALSE (t->say.contains ("didn't"));
+        const auto now = notesOf (*t, "Melody", "Lead");
+        CHECK_FALSE (now.isEmpty());
+        CHECK (json (now) != json (was));
+        CHECK (js::get (t->st.project(), "patterns").size() == js::get (fresh->st.project(), "patterns").size()); // in place
+        CHECK (js::get (t->st.project(), "channels").size() == 7);
+      }
+    // the ending: what comes before it stays
+    {
+        const auto now = notesOf (*tell ("change the ending of the lead"), "Melody", "Lead");
+        for (int i = 0; i < was.size(); ++i)
+            if (js::toNumber (js::get (was[i], "s")) < 12)
+                CHECK (js::toNumber (js::get (now[i], "p")) == js::toNumber (js::get (was[i], "p")));
+    }
+    CHECK (notesOf (*tell ("delete the last note of the lead"), "Melody", "Lead").size() == 6);
+    CHECK (notesOf (*tell ("harmonize the lead"), "Melody", "Lead").size() == 14);
+    CHECK (notesOf (*tell ("add 7ths to the chords"), "Chords", "Pad").size() == 16);
+    CHECK (tell ("what chords are these")->say.contains ("Am"));
+    {
+        auto t = tell ("change the last chord to Dm");
+        also (*t, "what chords are these");
+        CHECK (t->say.contains ("Dm**"));
+    }
+    CHECK (json (notesOf (*tell ("copy the lead to the pad"), "Melody", "Pad")) == json (was));
+    // a part of it that isn't there is no reason to delete the channel
+    for (auto* text : { "delete the second bar of the lead", "delete the weird bit in the lead" })
+        CHECK (js::truthy (tell (text)->ch ("Lead")));
+    CHECK_FALSE (js::truthy (tell ("remove the lead")->ch ("Lead")));
+}
+
+TEST_CASE ("The built-in helper remembers what the talk is about", "[assistant][helper]")
+{
+    const auto rev = [] (Told& t, const char* name) { return js::toNumber (js::get (t.ch (name), "rev")); };
+    auto t = tell ("more reverb on the lead");
+    const double one = rev (*t, "Lead");
+    also (*t, "a bit more");
+    const double two = rev (*t, "Lead");
+    CHECK (two > one);
+    also (*t, "too much");
+    CHECK (rev (*t, "Lead") < two);
+    const double pad = rev (*t, "Pad");
+    also (*t, "same for the pad");
+    CHECK (rev (*t, "Pad") > pad);
+    also (*t, "undo");
+    CHECK (rev (*t, "Pad") == pad);
+
+    t = tell ("change the lead");
+    const auto first = json (notesOf (*t, "Melody", "Lead"));
+    also (*t, "again");
+    const auto second = json (notesOf (*t, "Melody", "Lead"));
+    CHECK (second != first);
+    also (*t, "make it an octave higher and give it some delay");
+    CHECK (js::toNumber (js::get (t->ch ("Lead"), "dly")) > 0);
+
+    t = tell ("what should i add next");
+    also (*t, "yes, do it"); // what it suggested
+    CHECK_FALSE (t->done.isEmpty());
+
+    // nothing said yet: it asks, rather than guess
+    for (auto* text : { "a bit more", "same for the bass", "add that", "too much" })
+    {
+        INFO (text);
+        CHECK (tell (text)->done.isEmpty());
+    }
+    // "another one" doesn't come back to one that was heard
+    t = tell ("change the kick");
+    juce::StringArray heard { "kick" };
+    for (int i = 0; i < 5; ++i)
+    {
+        const auto type = js::get (js::get (t->st.project(), "channels")[0], "type").toString();
+        CHECK_FALSE (heard.contains (type));
+        heard.add (type);
+        also (*t, "nah, another one", 7 + i);
+    }
+}
+
+TEST_CASE ("The built-in helper works on the song as a whole", "[assistant][helper]")
+{
+    const auto bars = [] (Told& t) { return model::songLen (t.st.project()) / 16; };
+    const double was = bars (*tell ("hello"));
+    CHECK (bars (*tell ("arrange it into a song")) == was + 36);
+    CHECK (bars (*tell ("add an intro")) == was + 4);
+    CHECK (bars (*tell ("make an 8 bar intro with just the chords")) == was + 8);
+    CHECK (bars (*tell ("add a verse and a chorus")) == was + 16);
+    CHECK (bars (*tell ("make the song longer")) >= was * 2);
+    CHECK (js::get (model::curPat (tell ("make a new pattern called Verse")->st.project()), "name").toString() == "Verse");
+    // the mood: minor, slower; the style: other drums, the same melody
+    const auto fresh = tell ("hello");
+    auto t = tell ("make it more trap");
+    CHECK (json (notesOf (*t, "Melody", "Lead")) == json (notesOf (*fresh, "Melody", "Lead")));
+    CHECK (js::toNumber (js::get (t->st.project(), "bpm")) == 140);
+    CHECK (js::toNumber (js::get (tell ("make the song sadder")->st.project(), "bpm")) < 122);
+    // what is left out stays out, and each part gets its instrument
+    CHECK (idNamed (*tell ("make a drill beat without a snare"), "Snare").isEmpty());
+    t = tell ("make a dark trap beat in C minor with a flute melody and an 808 at 145");
+    CHECK (js::toNumber (js::get (t->st.project(), "bpm")) == 145);
+    CHECK (idNamed (*t, "Flute").isNotEmpty());
+    CHECK (js::toNumber (js::get (t->st.project(), "key")) == 0);
+}
+
+TEST_CASE ("The built-in helper does what was said, not something near it", "[assistant][helper]")
+{
+    const auto fresh = tell ("hello");
+    const auto low = [] (Told& t, const char* name) { const auto e = js::get (t.ch (name), "eq"); return e.size() > 0 ? js::toNumber (e[0]) : 0.0; };
+    CHECK (low (*tell ("clean the low end"), "Pad") < low (*fresh, "Pad"));
+    CHECK (low (*tell ("clean the low end"), "Kick") <= low (*fresh, "Kick"));
+    CHECK (js::toNumber (js::get (tell ("turn the hats down to 30")->ch ("Closed hat"), "vol")) == .3);
+    {
+        const auto t = tell ("what if the lead was a violin");
+        CHECK (t->done.joinIntoString (" ").containsIgnoreCase ("violin"));
+        CHECK (t->kinds.contains ("sound"));
+    }
+    {
+        const auto t = tell ("write a simple beat with just kick and hats");
+        CHECK (t->steps ("Kick").contains ("x"));
+        CHECK_FALSE (t->steps ("Clap").contains ("x"));
+    }
+    {
+        // the named pattern, not the one that is open
+        const auto t = tell ("put the chords pattern in the song at bar 4");
+        CHECK (t->done.joinIntoString (" ").contains ("Chords"));
+        CHECK (js::get (t->st.project(), "patterns").size() == js::get (fresh->st.project(), "patterns").size());
+    }
+    CHECK (js::get (tell ("delete the chords pattern")->st.project(), "patterns").size() == js::get (fresh->st.project(), "patterns").size() - 1);
+    CHECK_FALSE (tell ("clear this pattern")->steps ("Clap").contains ("x"));
+    // "no open hats": quiet, not gone
+    CHECK (js::truthy (tell ("no open hats")->ch ("Open hat")));
+}
+
+TEST_CASE ("The built-in helper understands how people write", "[assistant][helper]")
+{
+    // text, an action it takes ("" for an answer in words); no line is met with "I didn't understand"
+    static const std::vector<std::pair<const char*, const char*>> lines {
+        { "OK good, now add a lead", "notes" },
+        { "switch up the lead", "notes" },
+        { "spice up the melody", "notes" },
+        { "give me a different melody", "notes" },
+        { "start the lead over", "notes" },
+        { "make the end of the lead different", "notes" },
+        { "the ending of the melody sounds weird", "notes" },
+        { "make the first half of the melody different", "notes" },
+        { "make the melody go down at the end", "notes" },
+        { "fewer notes in the lead", "notes" },
+        { "more notes in the bass", "notes" },
+        { "the melody is too fast", "notes" },
+        { "make the lead notes longer", "notes" },
+        { "make the lead staccato", "notes" },
+        { "shift the bass up 2 steps", "notes" },
+        { "the lead is too high", "notes" },
+        { "arpeggiate the chords", "notes" },
+        { "make the chords play on every beat", "notes" },
+        { "make the bass follow the kick", "notes" },
+        { "can u make the bass hit with the kick", "notes" },
+        { "add a harmony to the melody", "notes" },
+        { "quantize the lead", "notes" },
+        { "make the bassline more funky", "notes" },
+        { "double the hats", "steps" },
+        { "take out some kicks", "steps" },
+        { "simplify the drums", "steps" },
+        { "change the drums", "steps" },
+        { "add a drum fill", "steps" },
+        { "add a hat roll at the end", "steps" },
+        { "shift the clap one step to the right", "steps" },
+        { "move the kick to the first beat", "steps" },
+        { "remove the kick on beat 3", "steps" },
+        { "add a kick on step 11", "steps" },
+        { "put a hat on every step", "steps" },
+        { "make the hats play every 8th note", "steps" },
+        { "swap the clap and the kick", "steps" },
+        { "add trap hats", "steps" },
+        { "make the drums sound like house", "steps" },
+        { "humanize the drums", "steps" },
+        { "add some percussion", "steps" },
+        { "add ghost notes to the snare", "steps" },
+        { "it's boring", "steps" },
+        { "switch it up", "steps" },
+        { "it sounds too robotic", "steps" },
+        { "bro the hats are trash change them", "sound" },
+        { "change the lead's sound", "sound" },
+        { "pick a better kick", "sound" },
+        { "I need a harder kick", "sound" },
+        { "change the lead to something softer", "sound" },
+        { "make the hats sound more real", "sound" },
+        { "put the melody on a guitar", "sound" },
+        { "play the chords on a rhodes", "sound" },
+        { "turn the lead into a trumpet", "sound" },
+        { "make the melody sound like a music box", "sound" },
+        { "the bass is drowning everything out", "mix" },
+        { "i can't hear the melody", "mix" },
+        { "the hats are way too loud bro turn them down", "mix" },
+        { "i want the drums to hit harder and the melody to be softer", "mix" },
+        { "solo the drums and bass", "mix" },
+        { "mute everything but the drums", "mix" },
+        { "make the bass louder than the kick", "mix" },
+        { "turn the bass down by 20%", "mix" },
+        { "kill the reverb on the lead", "mix" },
+        { "i want more bass", "mix" },
+        { "make the lead wider and give it more reverb", "mix" },
+        { "pan the hats left and the clap right", "mix" },
+        { "make it dreamy", "mix" },
+        { "make it more chill", "mix" },
+        { "mix it for me", "mix" },
+        { "bring back the hats", "mix" },
+        { "make the clap sound bigger", "mix" },
+        { "clear the lead", "clear" },
+        { "remove the drums", "clear" },
+        { "keep only the kick and the bass", "clear" },
+        { "delete the bass notes", "clear" },
+        { "give me a version without the drums", "copyPattern" },
+        { "the kick and bass are fighting", "sidechain" },
+        { "fade in the pad", "automate" },
+        { "put the drums in the playlist from bar 5 to 13", "place" },
+        { "add a drop", "place" },
+        { "make a build up", "place" },
+        { "end the song with the chords", "place" },
+        { "put it all together", "place" },
+        { "make it 3 minutes long", "repeatSong" },
+        { "put everything in A minor", "scale" },
+        { "150", "tempo" },
+        { "halve the tempo", "tempo" },
+        { "make it slower and darker", "tempo" },
+        { "write a bass line that follows the kick", "notes" },
+        { "add drums, bass, chords and a melody in F minor at 140 bpm", "notes" },
+        { "make a chill lofi beat with a rhodes and a soft bass, no snare, at 78 bpm", "steps" },
+        { "make the kick louder, the hats quieter and add a flute", "addChannel" },
+        { "I liked it better before", "undo" },
+        { "not like that", "undo" },
+        { "undo the last 3 changes", "undo" },
+        { "what notes is the lead playing", "" },
+        { "which sound is the lead", "" },
+        { "what's in this pattern", "" },
+        { "where is my kick", "" },
+        { "how do i make a drop", "" },
+        { "give me some ideas", "" },
+        { "change the vibe", "" },
+        { "good", "" },
+        { "tell me a joke", "" },
+        { "do you like it", "" },
+        { "add something cool", "" },
+        { "tighten up the drums", "steps" },
+        { "clear this pattern", "clear" },
+        { "what if the lead was a violin", "sound" },
+        { "let's hear it with a piano", "sound" },
+        { "can we try the bass on a saw wave", "sound" },
+        { "the clap sounds cheap", "sound" },
+        { "the lead is piercing", "mix" },
+        { "the kick is too long", "mix" },
+        { "turn the hats down to 30", "mix" },
+        { "clean the low end", "mix" },
+        { "everything sounds messy", "mix" },
+        { "make this sound expensive", "mix" },
+        { "kick up snare down", "mix" },
+        { "no open hats", "mix" },
+        { "put the chords pattern in the song at bar 4", "place" },
+        { "make a second drop", "place" },
+        { "loop the first 8 bars", "loop" },
+        { "i like the lead but the rhythm is off", "notes" },
+        { "the old one was better", "undo" },
+        { "make it in D", "scale" },
+        { "put it in F sharp minor", "scale" },
+        { "drop the tempo by 10", "tempo" },
+        { "i want the hi hats to go crazy", "steps" },
+        { "make the hats quieter on the off beats", "steps" },
+        { "less hats more kick", "steps" },
+        { "can you explain what an arpeggio is", "" },
+        { "how do i delete a channel", "" },
+        { "how do i connect claude", "" },
+        { "does this sound good", "" },
+        { "which channel is the loudest", "" },
+        { "how many bars is the pattern", "" },
+    };
+    for (auto& [text, kind] : lines)
+    {
+        INFO (text);
+        const auto t = tell (text);
+        CHECK (t->errors.isEmpty());
+        CHECK_FALSE (t->say.contains ("I didn't understand"));
+        CHECK_FALSE (t->say.contains ("I didn't get this part"));
+        if (juce::String (kind).isEmpty())
+            CHECK (t->done.isEmpty());
+        else
+            CHECK (t->kinds.contains (kind));
+        // nothing goes unless it's asked for
+        if (! juce::String (text).containsIgnoreCase ("remove") && ! juce::String (text).containsIgnoreCase ("get rid"))
+        {
+            CHECK_FALSE (t->kinds.contains ("deleteChannel"));
+            CHECK_FALSE (t->kinds.contains ("deletePattern"));
+        }
+    }
+}
 
 TEST_CASE ("The built-in helper changes the mix in plain words", "[assistant][helper]")
 {
@@ -348,8 +688,9 @@ TEST_CASE ("The built-in helper writes music", "[assistant][helper]")
     }
     {
         // "another one" writes the same kind of thing again
-        tell ("make a drill beat");
-        CHECK (tell ("another one")->say.contains ("drill"));
+        auto t = tell ("make a drill beat");
+        also (*t, "another one");
+        CHECK (t->say.contains ("drill"));
     }
     CHECK (tell ("make a beat like metro boomin")->say.startsWith ("I can't look up"));
 }
@@ -426,10 +767,14 @@ TEST_CASE ("Helper replies, printed", "[.helperlines]")
 {
     juce::StringArray lines;
     juce::File (juce::SystemStats::getEnvironmentVariable ("BB_HELPER_LINES", {})).readLines (lines);
-    for (auto& l : lines)
+    std::unique_ptr<Told> t;
+    for (auto& l : lines) // ("+ " goes on with the conversation)
         if (l.isNotEmpty())
         {
-            const auto t = tell (l);
+            if (l.startsWith ("+ ") && t != nullptr)
+                also (*t, l.substring (2));
+            else
+                t = tell (l);
             std::cout << "> " << l << "\n   " << t->say.replace ("\n", " ").substring (0, 170) << "\n   [" << t->done.joinIntoString (" | ").substring (0, 200) << "]"
                       << (t->errors.isEmpty() ? juce::String() : " ERRORS " + t->errors.joinIntoString (" | ")) << (t->guide.isEmpty() ? "" : " guide") << "\n";
         }

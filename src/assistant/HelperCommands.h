@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assistant/Helper.h"
+#include "assistant/HelperEdits.h"
 
 #include <functional>
 #include <optional>
@@ -16,7 +17,17 @@ bool isQuestion (const juce::String& cleanedText);
 // facts about the project, the sounds there are, what a word means, what to try
 std::optional<LocalReply> answerFor (const juce::String& cleanedText, const juce::var& project);
 // One or more commands; `make` writes a beat, chords and so on for a part that asks for one.
-std::optional<LocalReply> commandFor (const juce::String& cleanedText, const juce::var& project, const std::function<std::optional<LocalReply> (const juce::String&)>& make);
+struct Told // what a message is told besides its words
+{
+    std::function<std::optional<LocalReply> (const juce::String&, const juce::var& project)> make;
+    const Writer& writer;
+    std::vector<juce::String>& about;       // in: the channels the last message was about; out: this one's
+    std::optional<words::Targets> instead;  // "do the same for the bass"
+    bool whole = false;                     // one thing to write, not several commands
+};
+std::optional<LocalReply> commandFor (const juce::String& cleanedText, const juce::var& project, Told told);
+// nothing understood it, but it names a channel: what can be said about that one
+std::optional<LocalReply> suggestionsFor (const juce::String& cleanedText, const juce::var& project);
 // unknown words close to a known one, spelt as that
 juce::String respelled (const juce::String& text, const juce::var& project);
 } // namespace bb::assistant

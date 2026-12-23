@@ -1,8 +1,12 @@
 #include "assistant/HelperCommands.h"
 
+#include "assistant/Actions.h"
+#include "assistant/HelperEdits.h"
+#include "assistant/HelperWords.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
+#include "model/ProjectState.h"
 #include "model/SoundCatalog.h"
 
 #include <cmath>
@@ -14,311 +18,14 @@ namespace bb::assistant
 {
 namespace
 {
+using namespace words;
 using js::obj;
-using juce::String;
-
-// ---------------------------------------------------------------------------
-// matching words
-const std::wregex& compiled (const wchar_t* re)
-{
-    static std::map<std::wstring, std::wregex> cache; // (message thread only)
-    const auto it = cache.find (re);
-    return it != cache.end() ? it->second : cache.emplace (re, std::wregex (re, std::regex::ECMAScript | std::regex::icase)).first->second;
-}
-bool has (const String& t, const wchar_t* re) { return std::regex_search (std::wstring (t.toWideCharPointer()), compiled (re)); }
-// the groups of the first match (0: all of it); empty when it doesn't match
-juce::StringArray match (const String& t, const wchar_t* re)
-{
-    std::wsmatch m;
-    const std::wstring w (t.toWideCharPointer());
-    juce::StringArray out;
-    if (std::regex_search (w, m, compiled (re)))
-        for (auto& g : m)
-            out.add (String (g.str().c_str()));
-    return out;
-}
-String replaced (const String& t, const wchar_t* re, const wchar_t* with)
-{
-    return String (std::regex_replace (std::wstring (t.toWideCharPointer()), compiled (re), std::wstring (with)).c_str());
-}
-
-// ---------------------------------------------------------------------------
-// what people call the channels
-struct Kind
-{
-    const wchar_t* re;
-    juce::StringArray cats; // the sound categories it means
-    const char* sound;      // the sound to add when there is none
-};
-const std::vector<Kind>& kinds()
-{
-    static const std::vector<Kind> k {
-        { L"\\b(open(ed)?.?hats?|open hi.?hats?)\\b", { "Open Hats" }, "openhat" },
-        { L"\\b(kicks?|kick ?drums?|bass ?drums?)\\b", { "Kicks" }, "kick" },
-        { L"\\b(snares?|snare ?drums?)\\b", { "Snares" }, "snare" },
-        { L"\\b(hand)?claps?\\b", { "Claps" }, "clap" },
-        { L"\\b(rims?|rim ?shots?|snaps?|finger ?snaps?)\\b", { "Rims & Snaps" }, "rim" },
-        { L"\\b(hi.?hats?|high.?hats?|hats?|hh)\\b", { "Hats" }, "hat" },
-        { L"\\b(cymbals?|crash(es)?|rides?)\\b", { "Cymbals" }, "crash" },
-        { L"\\btoms?\\b", { "Toms" }, "tom" },
-        { L"\\b(perc|percs|percussions?|shakers?|tambourines?|congas?|bongos?|cow ?bells?|maracas?)\\b", { "Percussion" }, "shaker" },
-        { L"\\b808s?\\b", { "808s", "Bass" }, "808" },
-        { L"\\b(bass|basses|bass ?lines?|sub|sub ?bass|low ?end)\\b", { "Bass", "808s" }, "bass" },
-        { L"\\b(leads?|synths?|melod(y|ies)|top ?lines?|hooks?|riffs?)\\b", { "Leads", "Plucks", "Mallets & Bells", "Strings & Brass" }, "lead" },
-        { L"\\b(plucks?|guitars?|harps?|banjos?|ukuleles?)\\b", { "Plucks" }, "pluck" },
-        { L"\\b(keys|keyboards?|pianos?|organs?|rhodes|electric pianos?|e.?pianos?)\\b", { "Keys" }, "keys" },
-        { L"\\b(pads?|atmospheres?|ambien(ce|t)s?)\\b", { "Pads" }, "pad" },
-        { L"\\b(chords?|harmon(y|ies)|progressions?)\\b", { "Pads", "Keys", "Chords & Stabs" }, "pad" },
-        { L"\\b(bells?|mallets?|marimbas?|vibraphones?|xylophones?|kalimbas?)\\b", { "Mallets & Bells" }, "bell" },
-        { L"\\b(strings|violins?|cellos?|violas?|orchestras?|brass|trumpets?|trombones?|horns?|sax(es|ophones?)?|flutes?|clarinets?)\\b", { "Strings & Brass" }, "strings" },
-        { L"\\b(vox|choirs?|vocal chops?)\\b", { "Vox" }, "vox" },
-        { L"\\b(fx|sfx|risers?|sweeps?|impacts?|sound effects?)\\b", { "FX" }, "riser" },
-    };
-    return k;
-}
-using Cats = juce::StringArray;
-const juce::StringArray& drumCats()
-{
-    static const juce::StringArray d { "Kicks", "Snares", "Claps", "Rims & Snaps", "Hats", "Open Hats", "Percussion", "Toms", "Cymbals" };
-    return d;
-}
-constexpr auto drumsRe = L"\\b(drums?|drum ?kits?|drum ?beats?|the beat|percussion section)\\b";
-constexpr auto allRe = L"\\b(everything|every channel|all (of )?(the )?(channels?|tracks?|sounds?|instruments?|of (it|them))|all of (it|them)|the lot)\\b";
-constexpr auto masterRe = L"\\b(master|the (whole |entire |full )?(song|mix|track|project)|overall|whole thing|main volume|total volume)\\b";
-constexpr auto itRe = L"\\b(it|its|it's|that|this|them|those|these|same)\\b";
-
-String catOf (const juce::var& ch)
-{
-    const auto* s = model::SoundCatalog::builtIn().find (js::get (ch, "type").toString());
-    return s != nullptr ? s->cat : String();
-}
-String plain (const String& s) { return replaced (s.toLowerCase(), L"[^a-z0-9#]+", L" ").trim(); }
-String nameOf (const juce::var& ch) { return js::get (ch, "name").toString(); }
-String idOf (const juce::var& ch) { return js::get (ch, "id").toString(); }
-
-struct Targets
-{
-    std::vector<juce::var> list;
-    bool master = false, all = false, drums = false;
-    String missing; // a kind of sound that was named, but the project has none
-    bool any() const { return master || ! list.empty(); }
-    String names() const
-    {
-        if (master)
-            return "the whole song";
-        if (all)
-            return "every channel";
-        if (drums)
-            return "the drums";
-        juce::StringArray n;
-        for (auto& c : list)
-            n.add ("the " + nameOf (c));
-        if (n.size() > 3)
-            return String (n.size()) + " channels";
-        const auto last = n[n.size() - 1];
-        n.remove (n.size() - 1);
-        return n.isEmpty() ? last : n.joinIntoString (", ") + " and " + last;
-    }
-};
-
-// The channels a text names: by their own names first, else by the kind of sound.
-Targets targetsIn (const String& text, const juce::var& S)
-{
-    Targets r;
-    const auto* chans = js::get (S, "channels").getArray();
-    if (chans == nullptr)
-        return r;
-    auto t = " " + plain (text) + " ";
-    const auto addOnce = [&r] (const juce::var& c)
-    {
-        for (auto& x : r.list)
-            if (idOf (x) == idOf (c))
-                return;
-        r.list.push_back (c);
-    };
-    if (has (t, allRe))
-    {
-        r.all = true;
-        for (auto& c : *chans)
-            r.list.push_back (c);
-        return r;
-    }
-    // the longest names first, so "Bass Drum" isn't also "Bass"
-    std::vector<juce::var> byLength (chans->begin(), chans->end());
-    std::stable_sort (byLength.begin(), byLength.end(), [] (auto& a, auto& b) { return nameOf (a).length() > nameOf (b).length(); });
-    for (auto& c : byLength)
-    {
-        const auto n = plain (nameOf (c));
-        if (n.length() < 2)
-            continue;
-        for (const auto& form : { n, n + "s", n.endsWith ("s") ? n.dropLastCharacters (1) : n })
-            if (t.contains (" " + form + " "))
-            {
-                t = t.replace (" " + form + " ", "  ");
-                addOnce (c);
-                break;
-            }
-    }
-    for (auto& k : kinds())
-    {
-        if (! has (t, k.re))
-            continue;
-        t = replaced (t, k.re, L" ");
-        // the first category it means that the project has
-        bool found = false;
-        for (auto& cat : k.cats)
-        {
-            for (auto& c : *chans)
-                if (catOf (c) == cat)
-                {
-                    addOnce (c);
-                    found = true;
-                }
-            if (found)
-                break;
-        }
-        if (! found && r.missing.isEmpty())
-            r.missing = k.sound;
-    }
-    if (has (t, L"\\b(vocals?|voices?|singing|vox)\\b"))
-        for (auto& c : *chans)
-            if (js::get (c, "type").toString() == "vocal")
-                addOnce (c);
-    if (r.list.empty() && r.missing.isEmpty() && has (t, L"\\b(vocals?|voices?|singing)\\b"))
-        r.missing = "vocal";
-    if (r.list.empty() && has (t, drumsRe))
-    {
-        for (auto& c : *chans)
-            if (drumCats().contains (catOf (c)))
-                r.list.push_back (c);
-        r.drums = ! r.list.empty();
-    }
-    if (r.list.empty() && r.missing.isEmpty() && has (t, masterRe))
-        r.master = true;
-    return r;
-}
-
-// what a text says besides naming channels
-String besidesNames (const String& text, const juce::var& S)
-{
-    auto t = " " + plain (text) + " ";
-    if (const auto* chans = js::get (S, "channels").getArray())
-        for (auto& c : *chans)
-            if (const auto n = plain (nameOf (c)); n.length() > 1)
-                t = t.replace (" " + n + " ", "  ").replace (" " + n + "s ", "  ");
-    for (auto& k : kinds())
-        t = replaced (t, k.re, L" ");
-    t = replaced (replaced (t, drumsRe, L" "), allRe, L" ");
-    return replaced (t, L"\\b(the|my|a|an|some|both|on|to|of|for|in|vocals?|voice|channel|track|sound|master|song|mix|it|that|this)\\b", L" ").trim();
-}
-
-// a sound of the library by a description ("a real piano", "dark pad"); empty: none like that
-String soundFor (const String& what)
-{
-    auto q = replaced (what.toLowerCase(), L"\\b(an?|the|some|my|of|kind|sort|nice|good|cool|new|another|more|little|sounds?|instruments?|channels?|tracks?|one|please|called|for|me|in|to|here|there|well)\\b", L" ");
-    const bool organic = has (q, L"\\b(real|live|acoustic|organic|natural|recorded|human)\\b");
-    const bool synthetic = has (q, L"\\b(synthetic|electronic|digital|fake)\\b");
-    q = replaced (q, L"\\b(real|live|acoustic|organic|natural|recorded|human|synthetic|electronic|digital|fake)\\b", L" ");
-    q = replaced (q, L"\\bsaxophones?\\b", L"sax").trim();
-    if (q.length() < 2)
-        return {};
-    const auto& cat = model::SoundCatalog::builtIn();
-    if (! synthetic && has (q, L"^(grand )?pianos?$") && cat.contains ("real-grand"))
-        return "real-grand";
-    if (organic || synthetic)
-        if (const auto r = cat.search (q, 1, organic ? model::SoundNature::organic : model::SoundNature::synthetic); ! r.empty())
-            return r.front()->id;
-    return model::findSound (q);
-}
-String soundNameOf (const String& id)
-{
-    const auto* s = model::SoundCatalog::builtIn().find (id);
-    return s != nullptr ? s->name : id;
-}
-
-// ---------------------------------------------------------------------------
-struct Reply
-{
-    juce::StringArray say;
-    juce::Array<juce::var> acts;
-    void act (std::initializer_list<std::pair<const char*, juce::var>> f)
-    {
-        auto o = js::object();
-        for (auto& [k, v] : f)
-            js::set (o, k, v);
-        acts.add (o);
-    }
-};
-
-struct Context
-{
-    const juce::var& S;
-    std::vector<String> last;                 // the channels the last part was about ("it")
-    std::map<String, double> now {};          // values already changed in this message: "chId.key"
-    std::optional<Targets> instead {};        // the last command again, for these
-    double value (const juce::var& ch, const char* key, double dflt)
-    {
-        if (const auto it = now.find (idOf (ch) + "." + key); it != now.end())
-            return it->second;
-        const auto v = js::get (ch, key);
-        return js::isNullish (v) ? dflt : js::toNumber (v);
-    }
-    // what a part is about: what it names, "it" (the last one, or the selected channel), else nothing
-    Targets resolve (const String& t, bool orSelected)
-    {
-        if (instead)
-            return *instead;
-        auto r = targetsIn (t, S);
-        if (r.any() || r.missing.isNotEmpty())
-            return r;
-        if (! last.empty())
-        {
-            for (auto& id : last)
-                if (const auto c = model::chan (S, id); js::truthy (c))
-                    r.list.push_back (c);
-        }
-        else if (orSelected || has (t, itRe))
-            if (const auto c = model::chan (S, js::get (S, "sel")); js::truthy (c))
-                r.list.push_back (c);
-        return r;
-    }
-    void about (const Targets& t)
-    {
-        last.clear();
-        for (auto& c : t.list)
-            last.push_back (idOf (c));
-    }
-};
-
-constexpr auto upRe = L"\\b(more|up|increase|raise|boost|add|louder|extra|crank|higher|bigger|give|put|some|heavier|stronger|bump|pump up|push)\\b";
-constexpr auto downRe = L"\\b(less|down|decrease|reduce|lower|cut|quieter|softer|tame|smaller|lighter|weaker|drop|tone down|pull|back off|too (much|loud|high))\\b";
-constexpr auto offRe = L"\\b(no|remove|without|kill|get rid of|take (off|out|away)|turn off|off|zero|dry|none|delete|clear|stop)\\b";
-
-double amountOf (const String& t)
-{
-    if (has (t, L"\\b(a lot|lots|much|way|really|super|tons|heaps|very|massively?|loads|huge|far|completely)\\b"))
-        return 2;
-    if (has (t, L"\\b(slight(ly)?|a (little|tiny)? ?(bit|touch|tad|hair)|a little|tiny|subtle|gently|somewhat)\\b"))
-        return .5;
-    return 1;
-}
-std::optional<double> percentIn (const String& t)
-{
-    if (const auto m = match (t, L"(\\d+(?:\\.\\d+)?) ?(%|percent)"); ! m.isEmpty())
-        return m[1].getDoubleValue() / 100;
-    if (has (t, L"\\b(max|maximum|full|all the way up)\\b"))
-        return 1.0;
-    if (has (t, L"\\b(half|halfway)\\b"))
-        return .5;
-    return std::nullopt;
-}
-String pct (double v) { return String (juce::roundToInt (v * 100)) + "%"; }
 
 // ---------------------------------------------------------------------------
 // "mute the kick", "more reverb on the lead", "the bass is too loud", "pan the hats left"
 bool mixCommand (const String& t, Context& cx, Reply& r)
 {
-    const double amt = amountOf (t);
+    double amt = amountOf (t);
     const auto setAll = [&] (const Targets& tg, const char* act, const char* key, double dflt, double lo, double hi, const std::function<double (double)>& f, juce::Array<double>& got)
     {
         for (auto& c : tg.list)
@@ -350,7 +57,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
             return mixCommand ((on ? "unmute " : "mute ") + what.trim(), cx, r);
     }
     // --- mute and solo
-    if (const auto m = match (t, L"\\b(unmute|un.?mute|mute|silence|kill|unsolo|un.?solo|solo|isolate|only (hear|play)|just (hear|play))\\b"); ! m.isEmpty())
+    if (const auto m = match (t, L"\\b(unmute|un.?mute|mute|silence|kill|unsolo|un.?solo|solo(?! (melody|line|part))|isolate|only (hear|play)|just (hear|play))\\b"); ! m.isEmpty())
     {
         const auto w = m[1];
         const bool solo = w.contains ("solo") || w == "isolate" || w.startsWith ("only") || w.startsWith ("just");
@@ -375,10 +82,10 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
         double dflt, step;
     };
     static const std::vector<Fx> fx {
-        { L"\\b(reverb|verb|spacious|roomy|wetter|room sound|hall|cathedral|space|distant|far away)\\b", "reverb", "rev", "reverb", 0, .2 },
-        { L"\\b(delay|echo(es|ey)?|ping.?pong)\\b", "delay", "dly", "delay", 0, .2 },
+        { L"\\b(reverb|verb|spacious|roomy|wet(ter)?|dr(y|ier)|room sound|hall|cathedral|space|distant|far(ther|ther away| away)|washed.?out)\\b", "reverb", "rev", "reverb", 0, .2 },
+        { L"\\b(delays?|delayed|echo(es|ey|y)?|ping.?pong|repeats)\\b", "delay", "dly", "delay", 0, .2 },
         { L"\\b(distort(ion|ed)?|overdrive|drive|saturat(e|ed|ion)|grit|gritt(y|ier)|crunch(y|ier)?|dirt(y|ier)?|fuzz(y)?|warm(er|th)?)\\b", "drive", "drv", "drive", 0, .2 },
-        { L"\\b(wid(e|er|th)|stereo|narrow(er)?|mono)\\b", "width", "wid", "stereo width", 0, .25 },
+        { L"\\b(wid(e|er|en|th)|stereo|narrow(er)?|mono|spread)\\b", "width", "wid", "stereo width", 0, .25 },
     };
     const bool eqWords = has (t, L"\\b(eq|equali[sz]e|low ?end|lows|low (freq|frequenc)|mids?|mid.?range|highs|treble|top ?end|air|airy|muddy|mud|boomy|boxy|harsh|shrill|tinny|sibilan(t|ce)|thin|fat(ter)?|thick(er)?|full(er)?|crisp(er)?|sparkle)\\b");
 
@@ -397,7 +104,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
         if (! tg.any())
             return tg.missing.isNotEmpty() && noSuch (tg);
         const String key (f.key);
-        const bool nobody = ! cx.instead && cx.last.empty() && ! has (t, itRe) && targetsIn (rest, cx.S).list.empty();
+        const bool nobody = ! cx.instead && cx.last.empty() && (! has (t, itRe) || cx.earlier.empty()) && targetsIn (rest, cx.S).list.empty();
         const bool less = has (t, downRe) || has (t, L"\\b(narrow(er)?)\\b"), off = has (t, offRe) || has (t, L"\\bmono\\b");
         const auto want = percentIn (rest);
         if (tg.master && key == "wid")
@@ -472,7 +179,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
     }
 
     // --- EQ and tone
-    const bool bassBand = has (t, L"\\b(more|less|add|boost|cut|some) (low |deep )?bass (in|to|on|from|for)\\b");
+    const bool bassBand = has (t, L"^(more|less|too much|not enough) bass$|\\b(more|less|add|boost|cut|some) (low |deep )?bass (in|to|on|from|for)\\b");
     if (eqWords || bassBand)
     {
         struct Band
@@ -489,7 +196,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
             { L"\\b(harsh|shrill|tinny|sibilan(t|ce))\\b", "high", 2, -4, "Took the edge off the highs of " },
             { L"\\b(thin|fat(ter)?|thick(er)?|full(er)?)\\b", "low", 0, 3, "Added low end to " },
             { L"\\b(crisp(er)?|sparkle|air|airy)\\b", "high", 2, 3, "Added highs to " },
-            { L"\\b(low ?end|lows|low (freq|frequenc)|bass (in|to|on|from|for))\\b", "low", 0, 0, "the low end of " },
+            { L"\\b(low ?end|lows|low (freq|frequenc)|bass (in|to|on|from|for))\\b|^(more|less|too much|not enough) bass$", "low", 0, 0, "the low end of " },
             { L"\\b(mids?|mid.?range)\\b", "mid", 1, 0, "the mids of " },
             { L"\\b(highs|treble|top ?end)\\b", "high", 2, 0, "the highs of " },
         };
@@ -500,7 +207,9 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
             const auto rest = replaced (replaced (t, b.re, L" "), L"\\b(bass (in|to|on|from|for)|low ?end)\\b", L" ");
             auto tg = cx.instead ? *cx.instead : targetsIn (rest, cx.S);
             if (! tg.any() && tg.missing.isEmpty())
-                tg = cx.resolve (rest, true);
+                tg = cx.resolve (rest, false);
+            if (! tg.any() && tg.missing.isEmpty()) // the whole song's: lows belong to the kick and bass
+                tg = targetsIn (b.index == 0 && ! has (t, L"\\b(muddy|mud|boomy)\\b") ? "kick and bass" : "everything", cx.S);
             if (! tg.any())
                 return tg.missing.isNotEmpty() && noSuch (tg);
             if (tg.master)
@@ -531,7 +240,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
         return true;
     }
 
-    if (has (t, L"\\b(punch(y|ier)?|snapp(y|ier)|hits? (hard(er)?|weak(ly)?)|weak|knocks?|slaps?)\\b"))
+    if (has (t, L"\\b(punch(y|ier)?|snapp(y|ier)|hits? (hard(er)?|weak(ly)?)|weak|knocks?|slaps?|thump(y|ier)?|big(ger)?|huge|massive|power(ful)?|strong(er)?|beef(y|ier)|impact)\\b") && ! has (t, L"\\b(room|space|song|mix|picture)\\b"))
     {
         const auto tg = cx.resolve (t, true);
         if (! tg.any() || tg.master)
@@ -545,7 +254,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
     }
     // --- shape
     if (has (t, L"\\b(short(er)?|longer|sustain(ed)?|tight(er)?|soft(er)? attack|slow(er)? attack|fade in slower|release|ring out)\\b")
-        && ! has (t, L"\\b(song|pattern|loop|bars?|clip|notes?)\\b"))
+        && ! has (t, L"\\b(song|pattern|loop|bars?|clip|notes?|intro|outro|verse|chorus|bridge|drop|break ?down|build.?up|ending)\\b"))
     {
         const auto tg = cx.resolve (t, true);
         if (! tg.any() || tg.master)
@@ -566,22 +275,25 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
     }
 
     // --- loudness (last: "turn up the reverb" is above)
-    const bool loud = has (t, L"\\b(loud(er)?|quiet(er)?|soft(er)?|volume|level|gain|turn(ed)? .*\\b(up|down)|turn (up|down)|too (loud|quiet|soft|low|high)|can'?t hear|cannot hear|can barely hear|buried|drowned|crank|overpowering|(bring|pull|push|move) .*\\b(up|down|back|forward|out))\\b");
+    const bool loud = has (t, L"\\b(loud(er)?|quiet(er)?|soft(er)?|volume|level|gain|annoying|drown(s|ing)?|cover(s|ing) (up )?|overwhelm(s|ing)?|dominat(es|ing)|st(icks?|ands?) out|cut(s|ting)? through|lost in|hidden|invisible|in the (back(ground)?|front)|(further|farther|sit|more) (back|behind)|turn(ed)? .*\\b(up|down)|turn (up|down)|too (loud|quiet|soft|low|high)|can'?t hear|cannot hear|can barely hear|buried|drowned|crank|overpowering|(bring|pull|push|move) .*\\b(up|down|back|forward|out))\\b");
     // "the hats at 50%"
     const bool level = percentIn (t).has_value() && besidesNames (replaced (t, L"\\d+(\\.\\d+)? ?(%|percent)|\\b(at|set|put|half|max|full)\\b", L" "), cx.S).isEmpty();
     const bool moreOf = has (t, L"^(more|less|boost|lower|raise|reduce)\\b") && besidesNames (replaced (t, L"^\\w+|\\b(a (little )?(bit|lot|touch)|much|slightly|\\d+ ?(%|percent)?)\\b", L" "), cx.S).isEmpty();
     if (loud || moreOf || level)
     {
-        auto tg = cx.resolve (t, false);
-        if (loud && ! cx.instead && cx.last.empty() && tg.missing.isEmpty() && targetsIn (t, cx.S).list.empty())
+        auto tg = cx.resolve (replaced (t, L"\\bin the mix\\b", L" "), false);
+        if (loud && ! cx.instead && cx.last.empty() && (cx.earlier.empty() || ! has (t, itRe)) && ! has (t, L"\\b(bass|lows?)\\b") && tg.missing.isEmpty() && targetsIn (replaced (t, L"\\bin the mix\\b", L" "), cx.S).list.empty())
         {
             tg.list.clear(); // "louder", "turn it down"
             tg.master = true;
         }
         if (! tg.any())
             return tg.missing.isNotEmpty() && noSuch (tg);
-        const bool down = has (t, L"\\b(too (loud|high|much)|overpowering)\\b") || (has (t, L"\\b(quiet(er)?|soft(er)?|down|lower|less|reduce|decrease|back)\\b") && ! has (t, L"\\btoo (quiet|soft|low)\\b"));
-        const auto want = percentIn (t);
+        const bool down = has (t, L"\\b(too (loud|high|much|strong|hot)|overpowering|annoying|drown(s|ing)?|cover(s|ing)|overwhelm(s|ing)?|dominat(es|ing)|(sticks?|stands?) out too|in the back(ground)?|(further|farther|sit|more) (back|behind)|(not|less) so loud|not (as|that) loud)\\b") || (has (t, L"\\b(quiet(er)?|soft(er)?|down|lower|less|reduce|decrease|back)\\b") && ! has (t, L"\\btoo (quiet|soft|low)\\b|\\b(buried|drowned|lost|can'?t (even )?hear|barely hear|hidden)\\b"));
+        const bool relative = has (t, L"\\bby (about )?\\d+ ?(%|percent)");
+        const auto want = relative ? std::nullopt : percentIn (t);
+        if (relative)
+            amt = percentIn (t).value_or (.12) / .12; // "down by 20%"
         if (tg.master || (tg.all && want))
         {
             const double was = cx.now.count ("master") != 0 ? cx.now["master"] : js::toNumber (js::get (cx.S, "master"));
@@ -604,55 +316,7 @@ bool mixCommand (const String& t, Context& cx, Reply& r)
 }
 
 // ---------------------------------------------------------------------------
-// "kick on every beat", "snare on 2 and 4", "hats on the offbeats", "hat roll at the end"
-std::optional<std::pair<String, String>> stepsIn (const String& t)
-{
-    const auto fill = [] (std::function<bool (int)> f)
-    {
-        String s;
-        for (int i = 0; i < 16; ++i)
-            s << (f (i) ? "x" : "-");
-        return s;
-    };
-    if (has (t, L"\\bevery (other|second|2nd) beat\\b"))
-        return std::pair { fill ([] (int i) { return i % 8 == 0; }), String ("on every other beat") };
-    if (has (t, L"\\b((on )?(every|each) beats?|on the beat|(four|4) (on|to) the floor|quarter ?notes?|(1/4|4th) ?notes?|quarters)\\b"))
-        return std::pair { fill ([] (int i) { return i % 4 == 0; }), String ("on every beat") };
-    if (has (t, L"\\b(off.?beats?|up.?beats?|in between the beats)\\b"))
-        return std::pair { fill ([] (int i) { return i % 4 == 2; }), String ("on the offbeats") };
-    if (has (t, L"\\b(at|on) the (very )?(start|beginning)\\b|\\bon the (downbeat|one|first beat)\\b") && ! has (t, L"\\b(song|playlist)\\b"))
-        return std::pair { fill ([] (int i) { return i == 0; }), String ("on the first beat") };
-    if (has (t, L"\\bback.?beats?\\b"))
-        return std::pair { fill ([] (int i) { return i == 4 || i == 12; }), String ("on beats 2 and 4") };
-    if (has (t, L"\\b(every (other|second|2nd) step|8th ?(notes?)?|eighth ?(notes?)?|eighths|1/8)\\b"))
-        return std::pair { fill ([] (int i) { return i % 2 == 0; }), String ("on every other step") };
-    if (has (t, L"\\b(every (single )?step|(all|each) (the )?steps?|16th ?(notes?)?|sixteenth ?(notes?)?|sixteenths|1/16)\\b"))
-        return std::pair { fill ([] (int) { return true; }), String ("on every step") };
-    if (const auto m = match (t, L"\\bevery (\\d+)(st|nd|rd|th)? steps?\\b"); ! m.isEmpty() && m[1].getIntValue() > 0)
-        return std::pair { fill ([n = m[1].getIntValue()] (int i) { return i % n == 0; }), "every " + m[1] + " steps" };
-    if (has (t, L"\\brolls?\\b") && has (t, L"\\bhats?\\b"))
-        return std::pair { String ("x-x-x-xxx-x-xxxx"), String ("in a rolling pattern") };
-    if (const auto m = match (t, L"\\b(?:on|at|to)\\s+(?:the\\s+)?(beats?|steps?|counts?)?\\s*((?:\\d+(?:st|nd|rd|th)?(?:\\s*(?:,|and|&|\\+)?\\s*)?)+)\\s*(beats?|steps?|counts?)?"); ! m.isEmpty())
-    {
-        std::set<int> n;
-        juce::StringArray said;
-        const std::wstring w (m[2].toWideCharPointer());
-        for (auto it = std::wsregex_iterator (w.begin(), w.end(), compiled (L"\\d+")); it != std::wsregex_iterator(); ++it)
-        {
-            n.insert (std::stoi (it->str()));
-            said.add (String (it->str().c_str()));
-        }
-        const bool steps = m[1].startsWith ("step") || m[3].startsWith ("step") || *n.rbegin() > 4;
-        if (*n.begin() < 1 || *n.rbegin() > 16)
-            return std::nullopt;
-        const auto last = said[said.size() - 1];
-        said.remove (said.size() - 1);
-        return std::pair { fill ([&] (int i) { return steps ? n.count (i + 1) != 0 : i % 4 == 0 && n.count (i / 4 + 1) != 0; }),
-                           String (steps ? "on step" : "on beat") + (said.isEmpty() ? " " + last : "s " + said.joinIntoString (", ") + " and " + last) };
-    }
-    return std::nullopt;
-}
-
+// "kick on every beat", "snare on 2 and 4"
 bool stepsCommand (const String& t, Context& cx, Reply& r)
 {
     const auto st = stepsIn (t);
@@ -769,7 +433,7 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
         }
     }
     // --- swing
-    if (has (t, L"\\b(swing|swung|shuffle|bounce|bouncier|groovier|straight (timing|feel|beat|time)|play straight)\\b") && ! has (t, L"\\b(beat|bass|melody|chords?)\\b.*\\b(with|and)\\b") && ! has (t, L"\\b(make|write|give).*\\b(beat|groove|bass ?line)\\b"))
+    if (has (t, L"\\b(swing|swung|shuffle|bounce|bouncy|bouncier|groovy|groovier|straight (timing|feel|beat|time)|play straight)\\b") && ! has (t, L"\\b(an?|some) (\\w+ )?(bouncy|groovy)\\b") && ! has (t, L"\\b(beat|bass|melody|chords?)\\b.*\\b(with|and)\\b") && ! has (t, L"\\b(make|write|give).*\\b(beat|groove|bass ?line)\\b"))
     {
         const double was = js::toNumber (js::get (S, "swing"));
         const auto want = percentIn (t);
@@ -838,7 +502,7 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
         return true;
     }
     // --- fuller, and a polish: what usually helps, done in one go
-    if (has (t, L"^(make|get|let)\\b.*\\b(fuller|bigger|thicker|richer|wider|less (thin|empty|bare)|more full|huge|massive)\\b") && ! targetsIn (t, S).any())
+    if (has (t, L"^(make|get|let)\\b.*\\b(fuller|bigger|thicker|richer|wider|less (thin|empty|bare)|more full|huge|massive)\\b") && ! targetsIn (t, S).any() && cx.last.empty() && ! (cx.earlier.size() == 1 && has (t, itRe)))
     {
         juce::StringArray wide;
         juce::var most;
@@ -916,11 +580,14 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
         return true;
     }
     // --- undo
-    if (const auto m = match (t, L"^(undo|redo|go back|revert|never ?mind|take (that|it) back|undo (that|it|this)|i don'?t like (it|that|this))\\b"); ! m.isEmpty())
+    if (const auto m = match (t, L"^(undo|redo|go back|revert|rollback|roll back|never ?mind|nvm|take (that|it) back|i don'?t like (it|that|this)$|wrong$|(no|nah|nope),? (not|that|wrong|i (meant|didn)).*|not (like )?(that|this|what i).*|put (it|that) back|change it back|bring (it|that) back|(i )?liked? (it )?(better )?(before|how it was).*|(it|that) (was|sounded) better before.*|"
+                                  L"(it|that) (sounds|is) worse.*|that'?s (worse|wrong|not (it|right|what i.*))|you (messed|ruined|broke) (it|that).*|i didn'?t (want|mean|ask).*|get rid of that$|remove that$)"); ! m.isEmpty())
     {
         const bool redo = t.startsWith ("redo");
-        r.act ({ { "do", redo ? "redo" : "undo" } });
-        r.say.add (redo ? "Done again." : "Took back the last change (Ctrl+Z). Say \"redo\" to get it back.");
+        const auto times = match (t, L"\\b(\\d+)\\b");
+        for (int i = times.isEmpty() ? 1 : std::clamp (times[1].getIntValue(), 1, 20); --i >= 0;)
+            r.act ({ { "do", redo ? "redo" : "undo" } });
+        r.say.add (redo ? "Done again." : ! times.isEmpty() && times[1].getIntValue() > 1 ? "Took back the last " + times[1] + " changes. Say \"redo\" to get one back." : "Took back the last change (Ctrl+Z). Say \"redo\" to get it back.");
         return true;
     }
     // --- looping
@@ -961,7 +628,7 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
         r.say.add ("The song plays from bar " + String (bar) + " now. You can also drag the line in the playlist.");
         return true;
     }
-    if (! has (t, L"^play (me )?(an?|some)\\b") && has (t, L"^(play|start|resume|hit play|press play|let me hear|listen)\\b") && ! has (t, L"\\b(on every|on the|on beat|piano roll|recording|marker)\\b"))
+    if (! has (t, L"^play (me )?(an?|some)\\b") && has (t, L"^(play|start( (it|playing|the (song|beat|music|pattern|playback)))?$|start (playing|from|at)|resume|hit play|press play|let me hear|listen)\\b") && ! has (t, L"\\b(on an?|with|then|twice|half as|fast(er)?|slow(er)?|higher|lower|octave|backwards|together)\\b") && ! has (t, L"\\b(on every|on the|on beat|piano roll|recording|marker)\\b"))
     {
         if (has (t, L"\\b(song|arrangement|whole thing|everything|track)\\b"))
             r.act ({ { "do", "mode" }, { "value", "song" } });
@@ -981,8 +648,11 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
     if (const auto m = match (t, L"\\bfade\\W?(in|out)\\b"); ! m.isEmpty() && ! has (t, L"\\b(sample|clip|sampler)\\b"))
     {
         const bool out = m[1].equalsIgnoreCase ("out");
-        const auto [lo, hi] = model::paramRange ("master");
-        const double full = std::clamp ((js::toNumber (js::get (S, "master")) - lo) / (hi - lo), 0.0, 1.0), bars = model::songLen (S) / 16;
+        auto who = targetsIn (t, S); // "fade in the pad"
+        if (who.all || who.drums || who.list.size() > 3)
+            who.list.clear();
+        const auto [lo, hi] = model::paramRange (who.list.empty() ? "master" : "vol");
+        const double full = std::clamp (((who.list.empty() ? js::toNumber (js::get (S, "master")) : cx.value (who.list.front(), "vol", .8)) - lo) / (hi - lo), 0.0, 1.0), bars = model::songLen (S) / 16;
         juce::Array<juce::var> pts;
         if (out)
         {
@@ -993,6 +663,15 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
         {
             pts.add (juce::Array<juce::var> { 1, 0.0 });
             pts.add (juce::Array<juce::var> { std::min (5.0, bars + 1), full });
+        }
+        if (! who.list.empty())
+        {
+            for (auto& c : who.list)
+                r.act ({ { "do", "automate" }, { "channel", idOf (c) }, { "param", "vol" }, { "points", pts } });
+            r.act ({ { "do", "open" }, { "window", "list" } });
+            cx.about (who);
+            r.say.add (who.names().substring (0, 1).toUpperCase() + who.names().substring (1) + String (out ? " fades out over the last four bars" : " fades in over the first four bars") + " of the song: an automation lane at the bottom of the playlist, where you can drag its points. Song mode plays it.");
+            return true;
         }
         r.act ({ { "do", "automate" }, { "channel", "master" }, { "points", pts } });
         r.act ({ { "do", "open" }, { "window", "list" } });
@@ -1120,7 +799,7 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
                                                  : js::get (model::curPat (S), "name").toString() + " is " + String (std::ceil (len / 16), 0) + (len > 16 ? " bars" : " bar") + " long now" + (len > was ? ", with what was in it repeated." : "."));
         return true;
     }
-    if (has (t, L"^(delete|remove|clear|reset|erase|wipe) (everything|it all|all|the (whole )?(project|song and everything))$|^(start over|start fresh|new project|start a new project)$"))
+    if (has (t, L"^(delete|remove|clear|reset|erase|wipe) (everything|it all|all|the (whole )?(project|song and everything))$|^(start (all )?over|start fresh|start from scratch|new project|new song|start a new (project|song)|reset)$"))
     {
         r.say.add ("To start over, open the Project menu and choose New. To empty only this pattern, say \"clear the pattern\"; to empty the playlist, say \"clear the playlist\".");
         return true;
@@ -1143,7 +822,10 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
     // --- into the song
     if (has (t, L"\\b(add|put|place|drop|stick|use)\\b.*\\b(pattern|it|this|that)\\b.*\\b(song|playlist|arrangement|timeline)\\b"))
     {
-        const auto p = model::curPat (S);
+        // "put the chords pattern in the song": the one that is named, else the open one
+        const auto called = match (raw, L"^\\w+ (?:the |my )?(.+?) pattern\\b");
+        const auto named = called.isEmpty() ? juce::var() : model::findPat (S, called[1]);
+        const auto p = js::truthy (named) ? named : js::truthy (numbered (t)) ? numbered (t) : model::curPat (S);
         const auto id = js::get (p, "id").toString();
         const double len = std::max (16.0, js::toNumber (js::get (p, "len")));
         // on the track it already has, after its last clip; else on the first free track
@@ -1212,7 +894,25 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
             return true;
         }
         auto tg = cx.resolve (t, false);
-        if (has (t, L"\\b(pattern|everything|steps|notes)\\b") && (! tg.any() || tg.master || tg.all))
+        const auto plays = [&S] (const juce::var& c, const juce::var& pat)
+        {
+            const auto cell = js::get (js::get (pat, "data"), idOf (c));
+            const auto* st = js::get (cell, "steps").getArray();
+            const auto* ns = js::get (cell, "notes").getArray();
+            return (ns != nullptr && ! ns->isEmpty()) || (st != nullptr && std::any_of (st->begin(), st->end(), [] (auto& v) { return js::toNumber (v) > 0; }));
+        };
+        // (one that plays nothing here but does in another pattern: that one)
+        if (tg.list.size() == 1 && ! plays (tg.list.front(), model::curPat (S)))
+            if (const auto* pats = js::get (S, "patterns").getArray())
+                for (auto& p : *pats)
+                    if (plays (tg.list.front(), p))
+                    {
+                        r.act ({ { "do", "clear" }, { "channel", idOf (tg.list.front()) }, { "pattern", js::get (p, "id") } });
+                        cx.about (tg);
+                        r.say.add ("Cleared the " + nameOf (tg.list.front()) + " in the pattern " + js::get (p, "name").toString() + ". Say \"undo\" to get it back.");
+                        return true;
+                    }
+        if (has (t, L"\\b(pattern|everything|steps|notes)\\b") && (! tg.any() || tg.master || tg.all || has (t, L"^\\w+( out)?( all of)? (this|the|my|the whole|this whole|the current) (pattern|beat|loop)$")))
             tg = targetsIn ("everything", S);
         if (tg.list.empty())
             return false;
@@ -1223,9 +923,18 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
         r.say.add ("Cleared " + tg.names() + " in this pattern.");
         return true;
     }
-    if (has (t, L"^(delete|remove|get rid of|take (out|away)|lose|throw (out|away))\\b") && ! has (t, L"\\b(octaves?|semi.?tones?|volume|reverb|delay|echo|drive|distortion|swing|highs|lows|mids|low ?end|from the)\\b"))
+    if (has (t, L"^(delete|remove|get rid of|take (out|away|off)|lose|throw (out|away)|cut out|drop the|leave out|erase)\\b") && ! has (t, L"\\b(octaves?|semi.?tones?|volume|reverb|delay|echo|drive|distortion|swing|highs|lows|mids|low ?end|from the)\\b"))
     {
         auto tg = cx.resolve (t, false);
+        if (tg.drums && besidesNames (replaced (t, L"^\\w+|\\b(rid of|out|away|off|all|from|this|pattern|beat|please)\\b", L" "), S).isEmpty())
+        {
+            for (auto& c : tg.list)
+                r.act ({ { "do", "clear" }, { "channel", idOf (c) } });
+            r.act ({ { "do", "open" }, { "window", "rack" } });
+            cx.about (tg);
+            r.say.add ("The drums play nothing in this pattern now. Their channels are still in the rack; say \"remove the kick\" and so on to delete one, or \"undo\".");
+            return true;
+        }
         if (tg.all || tg.master || tg.drums || tg.list.empty())
         {
             if (tg.missing.isNotEmpty())
@@ -1235,6 +944,12 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
             }
             return false;
         }
+        if (const auto more = besidesNames (replaced (t, L"^(delete|remove|get rid of|take|lose|throw|cut|drop|leave|erase)\\b( (out|away|off))?|\\b(out|away|off|channels?|tracks?|completely|entirely|altogether|all|again|also|too|both|from|project|rack|beat|sounds?|instruments?|one|please|now|just)\\b", L" "), S); more.isNotEmpty())
+        {
+            // "delete the bar with the odd note in the lead" isn't a wish to lose the lead
+            r.say.add ("I'm not sure what to take out (\"" + more + "\"?), so I've left it alone. \"Remove " + tg.names() + "\" deletes the channel, \"clear " + tg.names() + "\" empties it, and \"delete the last note of " + tg.names() + "\" takes out a bit.");
+            return true;
+        }
         for (auto& c : tg.list)
             r.act ({ { "do", "deleteChannel" }, { "channel", idOf (c) } });
         r.say.add ("Removed " + tg.names() + ". Undo under this message brings " + (tg.list.size() > 1 ? "them" : "it") + " back.");
@@ -1243,7 +958,7 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
     }
     // --- another sound on a channel
     {
-        auto m = match (t, L"^(?:change|swap|switch|replace|turn|exchange)\\s+(?:out\\s+)?(.+?)\\s+(?:to|with|for|into)\\s+(.+)$");
+        auto m = match (t, L"^(?:change|swap|switch|replace|turn|exchange|trade|convert|transform)\\s+(?:out\\s+)?(.+?)\\s+(?:to|with|for|into)\\s+(.+)$");
         if (m.isEmpty())
             m = match (t, L"^make\\s+(.+?)\\s+(?:sound like|into|play|be|an?)\\s+(.+)$");
         String what = m[1], to = m[2];
@@ -1253,9 +968,9 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
                 what = u[2];
                 to = u[1];
             }
-        if (to.isNotEmpty() && ! has (what, L"^(me|an?|some)\\b") && ! has (to, L"\\b(beat|louder|quieter|faster|slower|bit|chords?|melody|bpm)\\b"))
+        if (to.isNotEmpty() && ! has (what, L"^(me|an?|some)\\b") && ! has (to, L"\\b(the same|together|\\d+ ?%|percent|every|octaves?|semi.?tones?|higher|lower|beats?|steps?|\\d+th|notes?|times?|bars?|left|right|centre|center|middle|louder|quieter|faster|slower|bit|chords?|melody|bpm)\\b"))
         {
-            auto tg = targetsIn (what, S);
+            auto tg = cx.instead ? *cx.instead : targetsIn (what, S);
             if (tg.list.empty() && has (what, itRe))
                 tg = cx.resolve (what, true);
             if (tg.list.size() == 1 && js::get (tg.list.front(), "type").toString() != "vocal")
@@ -1271,9 +986,9 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
         }
     }
     // --- a new channel
-    if (const auto m = match (t, L"^(?:add|insert|include|bring in|put in|throw in|load|get me|give me|i need|i want|need|want|get)\\s+(?:in\\s+)?(?:me\\s+)?(?:(an?|some|another|the|more|new)\\s+)?(.+)$"); ! m.isEmpty())
+    if (const auto m = match (t, L"^(?:add|insert|include|introduce|bring in|put in|put|throw in|load|get me|give me|find me|i need|i want|need|want|get|use|try)\\s+(?:in\\s+)?(?:me\\s+)?(?:(an?|some|another|the|more|new)\\s+)?(.+)$"); ! m.isEmpty())
     {
-        auto what = replaced (m[2], L"\\b(to|on|in) (the |this |my )?(song|beat|project|rack|channel rack|mix|track|pattern)\\b", L" ").trim();
+        auto what = replaced (m[2], L"\\b(to|on|in) (the |this |my )?(song|beat|project|rack|channel rack|mix|track|pattern)\\b|\\b(before|after|at|into|under|during|from) (the |every |each |bar )?\\w+( bars?)?$", L" ").trim();
         what = replaced (what, L"\\b(kick|bass|snare|steel|log|tom) ?drums?\\b", L"$1").trim(); // (one drum, not drums)
         if (has (what, L"^(new )?(sampler|sample channel)( channel)?$"))
         {
@@ -1300,7 +1015,7 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
             return false;
         const auto snd = soundFor (what);
         if (snd.isEmpty())
-            return t.startsWith ("add") || t.startsWith ("load") ? noSound (what) : false;
+            return t.startsWith ("add") || t.startsWith ("load") || t.startsWith ("find") ? noSound (what) : false;
         r.act ({ { "do", "addChannel" }, { "sound", snd } });
         const auto* s = model::SoundCatalog::builtIn().find (snd);
         r.say.add ("Added " + soundNameOf (snd) + " to the channel rack. " + (s != nullptr && s->kind == "drum" ? "Click its squares, or tell me when it should hit (\"on beats 2 and 4\")."
@@ -1325,6 +1040,7 @@ const std::vector<std::pair<const wchar_t*, const char*>>& glossary()
         { L"(a )?(melody|lead|top ?line|hook|riff)", "The melody is the line you'd hum. Keep it to a few notes from the key, repeat it, and change its ending. Say \"write a melody\" for an idea." },
         { L"(an )?arpeggio|arp", "An arpeggio plays a chord's notes one after another instead of together. Say \"make an arp in A minor\"." },
         { L"(an? )?808s?", "An 808 is a deep, long bass drum from the Roland TR-808, played as a bass line in trap and hip hop. Turn up Glide on its channel to make its notes slide." },
+        { L"(the )?groove", "Groove is how loosely the hits sit around the beat. The Groove menu in the channel rack sets it for a pattern, or say \"make it more human\"." },
         { L"reverb", "Reverb is the sound of a room around something. A little puts it in a space, a lot pushes it far away. Keep it off the kick and bass. Try \"more reverb on the lead\"." },
         { L"delay|echo", "Delay repeats a sound like an echo, in time with the song. It fills gaps after vocals and melodies. Try \"add delay to the lead\"." },
         { L"(an? )?eq|equali[sz](er|ation)|equali[sz]er", "EQ turns ranges of a sound up or down: lows (boom), mids (body), highs (sparkle). Cutting lows from everything except the kick and bass clears up most mixes. Each strip in the mixer (F9) has one." },
@@ -1362,6 +1078,8 @@ const std::vector<std::pair<const wchar_t*, const char*>>& glossary()
 const std::vector<std::pair<const wchar_t*, const char*>>& advice()
 {
     static const std::vector<std::pair<const wchar_t*, const char*>> a {
+        { L"\\b(delete|remove|get rid of)\\b.*\\b(channel|sound|instrument|track)\\b", "Right-click the channel in the channel rack (F6) and choose Delete, or tell me: \"remove the pad\". Undo brings it back." },
+        { L"\\b(connect|set ?up|use|add|link|log ?in)\\b.*\\b(claude|gemini|ai|api|key|provider|model|chat ?gpt)\\b", "Open Settings, Assistant, pick a provider (Gemini has a free key, Claude needs an API key, or a model on your own computer) and paste the key there. It is kept in Windows Credential Manager. Don't type a key into this chat." },
         { L"\\b(mudd?y|mud|boomy|unclear|messy)\\b", "Mud is too many sounds in the lows. In the mixer (F9), turn the EQ's low band down on everything except the kick and bass, and take the reverb off both. You can also tell me: \"cut the lows on the pad\"." },
         { L"\\b(too quiet|loud enough)\\b", "I can't hear it, but your ears can: turn the volume low and check that the kick, the snare and the lead are still there. If one isn't, tell me: \"turn up the drums\"." },
         { L"\\b(chords?|progressions?)\\b", "Four that always work: **Am F C G** (wistful), **C G Am F** (bright), **Dm G C Am** (jazzy) and **Fm C# G# D#** (dark). Say \"chords Am F C G\" to hear one, or \"sad chords in E minor\" and I'll pick." },
@@ -1394,6 +1112,8 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
     const auto* chans = js::get (S, "channels").getArray();
     const auto* pats = js::get (S, "patterns").getArray();
 
+    if (auto a = partAnswer (t, S))
+        return a;
     // --- small talk
     if (has (t, L"^(hi|hey|hello|yo|sup|hiya|howdy|good (morning|afternoon|evening)|what'?s up|wassup)( there| beatbench| man| dude| bro)?[!. ]*$"))
         return say ("Hi! Tell me what you'd like: \"make a trap beat\", \"add a real piano\", \"more reverb on the lead\". Or ask how something works.");
@@ -1407,11 +1127,14 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
         return say ("Here is what I understand. Several at once works too (\"add a flute and make it quieter\").\n\n"
                     "**Learn:** teach me to make a house beat (a tutorial: you do it, I show where)\n"
                     "**Write:** make a drill beat, chords in D minor, chords Am F C G, a sad piano melody, a bass line, an arp, make me something, make a song\n"
-                    "**Drums:** kick on every beat, snare on 2 and 4, hats on the offbeats, hat roll\n"
-                    "**Sounds:** add a real violin, swap the clap for a snare, remove the pad, rename the lead to Hook, what flutes do you have?\n"
+                    "**Change:** change the lead, change the lead up, change the ending, make the melody simpler, busier or higher, reverse it, add a harmony, make the bass follow the chords, copy the lead to the pad\n"
+                    "**Drums:** kick on every beat, snare on 2 and 4, hats on the offbeats, a hat roll at the end, add a drum fill, fewer kicks, trap hats, change the drums\n"
+                    "**Sounds:** add a real violin, change the lead's sound, a softer pad, swap the clap for a snare, remove the pad, rename the lead to Hook, what flutes do you have?\n"
                     "**Mix:** polish it, make it fuller, layer the lead with strings, the bass is too loud, mute the hats, more reverb on the lead, pan the hats right, make the pad darker, tune the lead up an octave, sidechain the bass to the kick\n"
-                    "**Song:** tempo 140, faster, key of F minor, more swing, put this pattern in the song 4 times, loop bars 5 to 8, fade out, play, stop, undo\n"
-                    "**Ask:** where is the mixer, what is sidechain, why is my mix muddy, what's the tempo, what should I add next?");
+                    "**Mood:** make it sadder, darker, happier, dreamier or more chill, turn it into drill\n"
+                    "**Song:** arrange it into a song, add an intro, add a drop, make it 3 minutes long, tempo 140, faster, key of F minor, more swing, put this pattern in the song 4 times, loop bars 5 to 8, fade out, play, stop, undo\n"
+                    "**Ask:** where is the mixer, what is sidechain, why is my mix muddy, what's the tempo, what should I add next?\n"
+                    "**Then go on:** a bit more, too much, again, same for the bass, not like that, undo the last 3 changes");
 
     // --- the project
     const bool q = has (t, L"^(what|which|how|is|are|do|does|tell me|show me|list|am)\\b");
@@ -1420,7 +1143,9 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
     if (q && has (t, L"\\b(what|which|tell me)\\b.*\\b(key|scale)\\b.*\\b(in|this|song|current|my|using|on|are we)\\b"))
     {
         const auto sc = js::get (S, "scale").toString();
-        return say (sc == "off" || sc.isEmpty() ? String ("No key is set, so I use A minor when I write. Say \"set the key to C major\" to pick one.")
+        const auto heard = songKey (S);
+        return say (sc == "off" || sc.isEmpty() ? heard.known ? "No key is set, but your notes fit " + model::noteNames()[static_cast<size_t> (heard.root)] + " " + heard.scale + ", so I write in that. Say \"set the key to C major\" to pick one."
+                                                              : String ("No key is set, so I use A minor when I write. Say \"set the key to C major\" to pick one.")
                                                 : "The song's key is " + model::noteNames()[static_cast<size_t> (static_cast<int> (js::toNumber (js::get (S, "key"))) % 12)] + " " + sc + ".");
     }
     if (q && has (t, L"\\b(how many|what|which|list)\\b.*\\b(channels?|instruments?|tracks?)\\b.*\\b(have|there|are|in|using|got|my)\\b") && chans != nullptr && ! has (t, L"\\b(how do|what is|what are) (a |an )?channels?$"))
@@ -1455,7 +1180,7 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
             return say ("For \"" + what + "\" there is " + list (n, 10) + ". Say \"add " + n[0].toLowerCase() + "\", or search the browser on the left to hear them.");
     }
     // --- what next
-    if (has (t, L"\\bwhat (should|could|can|do) i (add|do|make|try|put)( next| now| here| in)?|what'?s (next|missing)|what (does|is) (it|this|my (beat|song)) (need|missing)|any (ideas|suggestions)|suggest\\b"))
+    if (has (t, L"\\bwhat (should|could|can|do) i (add|do|make|try|put)( next| now| here| in)?|what'?s (next|missing)|what (does|is) (it|this|my (beat|song)) (need|missing)|any (ideas|suggestions)|suggest\\b|(give me|need|got|want) (some |any |an |more )?(ideas?|suggestions?|inspiration)|i'?m stuck|inspire me|out of ideas|what (would|should) (you|we|i) (change|add|do|improve)|no idea what to do|don'?t know what to (do|add)"))
     {
         const auto hasKind = [&] (std::initializer_list<const char*> cats)
         {
@@ -1512,10 +1237,36 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
                 return say ("These chords fit " + key + ": **" + n.joinIntoString (", ") + "**. Say \"chords " + n[0] + " " + n[5] + " " + n[2] + " " + n[6] + "\" to hear four of them.");
             }
         }
+    if (has (t, L"^(what|which|list) (the )?(sounds|instruments|samples)\\b.*\\b(i|my|this|we|song|project|using|used)\\b"))
+    {
+        juce::StringArray n;
+        if (const auto* all = js::get (S, "channels").getArray())
+            for (auto& c : *all)
+                n.add (nameOf (c) + ": " + (js::get (c, "type").toString() == "vocal" ? String ("vocals") : soundNameOf (js::get (c, "type").toString())));
+        return say ("Your channels and their sounds: " + n.joinIntoString (", ") + ".");
+    }
+    if (const auto m = match (t, L"\\bhow (?:do|can|should) (?:i|you|we) (?:make|build|add|do|create|write) (?:an? |the |some |good |better )*(drops?|build.?ups?|intros?|outros?|break ?downs?|choruse?s?|verses?|bridges?)$"); ! m.isEmpty())
+    {
+        const auto w = m[1].trimCharactersAtEnd ("s");
+        return say ((w.startsWith ("drop")    ? String ("A drop works because of what comes before it: take the kick and bass out for 4 bars, let a roll or riser build, leave half a beat of silence, then bring everything in at once.")
+                     : w.startsWith ("build") ? String ("A build-up gets faster and louder over 4 or 8 bars: a snare on every beat, then every half beat, then every step, with the bass gone and the highs opening up.")
+                     : w.startsWith ("intro") ? String ("An intro shows one idea and holds back the drums: the chords or the melody alone for 4 or 8 bars.")
+                     : w.startsWith ("outro") ? String ("An outro takes things away in the opposite order: melody first, then drums, and the chords ring out.")
+                     : w.startsWith ("break") ? String ("A breakdown drops the drums and bass for 4 or 8 bars so the melody can breathe, and what follows hits harder.")
+                     : w.startsWith ("chor")  ? String ("A chorus is the fullest part: all the drums, the bass, the chords and your best melody, 8 bars long.")
+                                              : String ("A verse is thinner than the chorus: drums, bass and chords, with room for a voice."))
+                    + " Say \"add " + (w.startsWith ("intro") || w.startsWith ("outro") ? "an " : "a ") + w + "\" and I'll put one in the playlist from what you have.");
+    }
+    if (has (t, L"^(change|switch|fix) (the |this )?(vibe|mood|feel|feeling|genre|style)$"))
+        return say ("Which way? Say \"make it darker\", \"happier\", \"dreamier\", \"more chill\" or \"more aggressive\", or name a style: \"turn it into drill\".");
+    if (has (t, L"\\bjoke\\b"))
+        return say ("Why did the kick break up with the bass? It needed some headroom. Now: a beat, a bass line or a melody?");
+    if (has (t, L"^(does|do|is|are|was) (it|this|that|my|the)\\b.*\\b(good|ok(ay)?|right|bad|fine|too (loud|quiet|high|low|fast|slow|much|busy))$|\\b(can|do) you (hear|listen|see)\\b|\\bdo you (like|love|think)\\b|\\bwhat do you think\\b|\\bis (it|this|my \\w+) (any )?good\\b"))
+        return say ("I can't hear, I only see the notes and settings, so that's for your ears to judge. If something bothers you, tell me what: \"the lead is too loud\", \"it's too busy\", \"the ending sounds weird\".");
     // --- small talk that is no command
-    if (has (t, L"^(ok(ay)?|yes|yep|yeah|sure|alright|k|got it|no|nope|nah|lol|haha+|hm+|idk|i don'?t know|nothing|never ?mind)[!. ]*$"))
+    if (has (t, L"^(ok(ay)?|yes|yep|yeah|sure|alright|k|got it|no|nope|nah|lol|haha+|hm+|idk|good|great|nice|cool|perfect|awesome|sick|dope|fire|love it|(that|this|it)('s| is| sounds) (good|great|nice|cool|perfect|fire|dope|sick|better|awesome)|sounds (good|great)|not bad|i don'?t know|nothing|never ?mind)[!. ]*$"))
         return say ("Alright. Say \"help\" for everything I can do, or \"make me something\" for a loop to start from.");
-    if (has (t, L"\\b(bored|you suck|you'?re (bad|stupid|dumb|useless)|(this|that) (sucks|is (bad|trash|ass|terrible))|joke)\\b"))
+    if (has (t, L"\\b(bored|you suck|you'?re (bad|stupid|dumb|useless)|(this|that) (sucks|is (bad|trash|ass|terrible))|i hate (this|it))\\b"))
         return say ("Fair enough. Try \"undo\" if I got something wrong, or \"surprise me\" and I'll write a new loop.");
     if (has (t, L"\\bwho (made|created|built|wrote) (you|this|beatbench)\\b"))
         return say ("Beatbench is a free, open source project. The About window in Settings has the details, and the Discord is where its community is.");
@@ -1527,7 +1278,7 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
             if (has (m[1].trim(), (std::wstring (L"^(?:the )?(?:") + re + L")$").c_str()))
                 return say (String (juce::CharPointer_UTF8 (text)));
     // --- advice
-    if (has (t, L"^(why|is (my|the)|are (my|the)|what key|which key|what'?s a good|what is a good|what are (some )?good|good|how (do|can|to|should|would)|what makes|tips|any tips|advice|help)\\b|\\b(i'?m stuck|sounds? (bad|muddy|thin|empty|boring|weak|distorted|crunchy)|is (boring|repetitive|bland|empty)|writer'?s block|no ideas?)\\b") && (isQuestion (t) || t.startsWith ("tips") || t.startsWith ("any ") || t.startsWith ("advice") || t.startsWith ("help") || has (t, L"\\bis (boring|repetitive|bland|empty)\\b") || targetsIn (t, S).list.empty()))
+    if (has (t, L"^(why|is (my|the)|are (my|the)|what key|which key|what'?s a good|what is a good|what are (some )?good|good|how (do|can|to|should|would)|what makes|tips|any tips|advice|help)\\b|\\b(i'?m stuck|sounds? (bad|muddy|thin|empty|boring|weak|distorted|crunchy)|is (boring|repetitive|bland|empty)|writer'?s block|no ideas?)\\b") && (isQuestion (t) || t.startsWith ("tips") || t.startsWith ("any ") || t.startsWith ("advice") || t.startsWith ("help") || targetsIn (t, S).list.empty()))
         for (auto& [re, text] : advice())
             if (has (t, re) && ! has (t, L"\\b(record|import|export|save|open|metronome|undo|my (own )?samples?)\\b"))
                 return say (String (juce::CharPointer_UTF8 (text)));
@@ -1546,17 +1297,87 @@ String digits (String t)
 } // namespace
 
 // ---------------------------------------------------------------------------
+// said on its own it asks for nothing: "ok good", "cool", "love it"
+constexpr auto fillerRe = L"^((oh yeah|got it|ok(ay)?|good|great|nice|cool|perfect|awesome|sick|dope|amazing|fire|lit|love (it|that|this)|(that'?s|this is|it'?s|that is) (good|great|nice|cool|perfect|fire|dope|sick|better|awesome|it)|yes|yeah|yep|yup|alright|right|well|thanks|thank you|bro|bruh|dude|man|yo|hey|"
+                          L"wow|oh|now|next|please|pls|one|job|much better|better|not bad|sounds? (good|great|nice|sick|fire|better)|i like (it|that|this)|really|so|very|a lot|too)[ ,.!]*)+$";
+
 String cleaned (const String& question)
 {
     auto t = question.replace (String (juce::CharPointer_UTF8 ("\xe2\x80\x99")), "'").replace (String (juce::CharPointer_UTF8 ("\xe2\x80\x9c")), "\"").replace (String (juce::CharPointer_UTF8 ("\xe2\x80\x9d")), "\"");
     t = digits (replaced (t, L"\\s+", L" ").trim());
+    {
+        static const std::vector<std::pair<const wchar_t*, int>> nth { { L"(?:first|1st)", 1 }, { L"(?:second|2nd)", 2 }, { L"(?:third|3rd)", 3 }, { L"(?:fourth|4th)", 4 } };
+        if (has (t, L"\\b(beats?|steps?)\\b"))
+            for (auto& [a, x] : nth)
+                for (auto& [b, y] : nth)
+                    if (x != y)
+                        t = replaced (t, (std::wstring (L"\\b(?:the )?") + a + L" (?:and|&) (?:the )?" + b + L" (beat|step)s?\\b").c_str(), (L"$1s " + std::to_wstring (x) + L" and " + std::to_wstring (y)).c_str());
+    }
+    // how people write in a chat (but names stay as they are typed)
+    if (! has (t, L"\\b(rename|call|called|named?)\\b"))
+    {
+        static const std::vector<std::pair<const wchar_t*, const wchar_t*>> chat {
+            { L"\\b(fuck(ing|in)?|fuckin'|fckin|freaking|frickin|damn|goddamn|bloody|tf|the (hell|fuck)( out of)?|asf|af|hella)\\b ?", L"" }, { L"\\bshit(ty|ter)?\\b", L"bad" },
+            { L"\\bw/o\\b", L"without" }, { L"\\bw/ ?", L"with " }, { L"\\bwanna\\b", L"want to" }, { L"\\bgonna\\b", L"going to" }, { L"\\bgimme\\b", L"give me" }, { L"\\b(lemme|let me) (get|have|hear)\\b", L"give me" },
+            { L"\\bhit me with\\b", L"give me" }, { L"\\bmelo(s)?\\b", L"melody" }, { L"\\bvol\\b", L"volume" }, { L"\\bverb\\b", L"reverb" }, { L"\\b(u|ya)\\b", L"you" }, { L"\\bur\\b", L"your" }, { L"\\bthx\\b", L"thanks" },
+            { L"\\b(sumn|smth|sth|somethin|some thing)\\b", L"something" }, { L"\\b(diff)\\b", L"different" }, { L"\\b(lil|lil'|lill|litle)\\b", L"little" }, { L"\\b(rly|rlly)\\b", L"really" }, { L"\\bidk\\b,? ?(?=\\S)", L"" }, { L"\\bbasslines?\\b", L"bass line" },
+            { L"\\b([a-g]) sharp\\b(?= (minor|major|min|maj)|$)", L"$1#" }, { L"\\b([a-g]) flat\\b(?= (minor|major|min|maj)|$)", L"$1b" }, { L"^(put|make|move|change|get) (it|this|everything|the (?:song|beat|track)) (?:in|to|into) ([a-g][#b]?)$", L"change the key to $3" },
+            { L"^(drop|reduce|decrease|cut|bring down|take down) the (tempo|bpm|speed) by", L"lower the tempo by" }, { L"\\b(an?|some|another) ((?:\\w+ )?)solo\\b", L"$1 $2melody" },
+            { L"^(write|play|make|compose|create|give) (?:me )?something ((?:\\w+ )*?)(?:on|with|for) (?:the |an? )?(\\w+)$", L"write a $2melody on $3" },
+            { L"^(?:the |my )?(?!speed|slow|turn|calm|tone|volume|more|less|hurry|shut|lock|break|build|back|go|cheer|mix|switch|it|that|this|pitch|octaves?|tempo|way|bit|move|spice|shift|change|bring|take|sit|come|one|step|steps|an|a)(\\w+(?: hats?)?) (up|down)( a (?:bit|little|lot|touch))?$", L"turn the $1 $2$3" },
+            { L"^(everything|it|this|it all|the mix|my mix) (sounds?|is|feels?) (so |really |too |a bit |kinda |very )*(messy|rough|unbalanced|amateur|cheap)$", L"mix it for me" }, { L"^make (it|this) (sound )?(more )?(expensive|clean|crisp|big and clean)$", L"mix it for me" }, { L"^make (it|this) (more )?(danceable|dancey|dance|bang|slap|knock)$", L"make it more energetic" },
+            { L"^(explain|tell me|describe|do you know) what (?:an? |the )?(.+?) (is|are|means|does)$", L"what is $2" }, { L"\\bi want it to (feel|sound|be) ", L"make it " },
+            { L"\\bsaw ?(wave|tooth)( wave)?\\b", L"supersaw" }, { L"^(can|could) you (?=explain|describe|tell me)", L"" }, { L"^explain what (?:an? |the )?(.+?) (is|are|means|does)$", L"what is $1" },
+            { L"^clean( up)? (the |my )?(low ?end|lows|bass frequencies|mud|muddiness|mix|frequencies)( up)?$", L"mix it for me" },
+            { L"^(tighten|line|clean)( up)? (the |my )?(drums|beat|timing|groove|hits)( up)?$", L"quantize the drums" },
+            { L"^(?:can (?:we|i|you) |could (?:we|i|you) )?(?:let'?s try|try|what if|what about|how about|see how|hear)(?: we (?:make|made|put|had|play|played|try|tried|use|used)| you (?:make|made))? (?:the |my )?(\\w+(?: hats?)?) (?:on|as|with|was|were|is|played by|playing) (?:the |an? |some )?((?!\\d|more|less|not|beats?|steps?|the|louder|quieter|softer|lower|higher|every)[a-z][\\w ]*)$", L"play the $1 on a $2" }, { L"^(?:let'?s |i want to |can (?:i|we) )?(?:hear|try|play|have) it (?:with|on|as) (?:an? |some )?((?!\\d|more|less|the )[a-z][\\w ]*)$", L"play the melody on a $1" },
+            { L"^i (?:like|love|liked) (?:the|this|that|my) (\\w+),? but (?:the |its |it's )?(rhythm|timing|notes?|tune|ending|end)( is| are|'s|s)? .*", L"change the $2 of the $1" },
+            { L"^(the|my) (\\w+(?: hats?)?) (?:is|are) (?:way |a bit |far |much )?too (long|short)$", L"make the $2 $3-er" }, { L"\\blong-er\\b", L"shorter" }, { L"\\bshort-er\\b", L"longer" },
+            { L"^(the|my) (\\w+(?: hats?)?) (?:sounds?|is|are|feels?) (?:so |really |too |a bit |kinda |very |way )*(cheap|fake|cheesy|lame|ugly|horrible|awful|terrible|amateur|weird)$", L"change the $2's sound" },
+            { L"\\b(piercing|ear.?splitting|hurts my ears|hurting my ears|ice.?pick)\\b", L"harsh" },
+            { L"^(the|that|my) (old|previous|last|first|original|other) (one|version|\\w+) (was|sounded|is|sounds) (much |way |a lot )?better$", L"undo" },
+            { L"^(turn|bring|set|put|pull) (?:the |my )?(\\w+(?: hats?)?) (?:up |down )?(?:to|at) (\\d{1,3})$", L"set the volume of the $2 to $3%" },
+            { L"^(loop|repeat|play) (?:only |just )?(?:the )?first (\\d+) bars$", L"loop bars 1 to $2" }, { L"^(add|make|create|put) (?:me )?(?:a |an |the )?(?:second|third|2nd|3rd|2|3) (drop|verse|chorus|breakdown|break|bridge|build.?up)$", L"add a $2" },
+            { L"^(\\d{2,3})$", L"tempo $1" }, { L"^make it (really |very |super )?slow$", L"slower" }, { L"^make it (really |very |super )?fast$", L"faster" }, { L"^(change|switch|set|turn) (the )?(genre|style|vibe|mood|feel|feeling)( of (it|this|the \\w+))? (to|into) (an? )?(something )?", L"make it " },
+            { L"^put (it|this|that|them|everything) (all )?together( into a song)?$", L"arrange it into a song" }, { L"^(\\w+(?: hats?)?) (?:hard |more |a bit )?(left|right)$", L"pan $1 $2" }, { L"^(\\w+) \\+ ?\\d+( ?db)?$", L"$1 louder" }, { L"^(\\w+) - ?\\d+( ?db)?$", L"$1 quieter" },
+            { L"^(which|what) notes (sound good|fit|work|go|are good).*", L"what key is this in" }, { L"^(it |this |the (song|beat) )?(needs|is missing|'?s missing|could use|lacks)( some| a bit of| a little)? (something|more|spice)( else| more| extra)?$|^(it|this|that)'s missing something$|^add (something|more|stuff|more stuff|more instruments|more sounds|more things|anything)( (cool|nice|else|to (it|this|the \\w+)))?$|^add to (it|this)$", L"what should i add next" },
+            { L"^(it |this |the (song|beat|track) )?(needs|wants|could use) (more |some )?(energy|hype|power)$", L"make it more energetic" }, { L"^add (some |more |a bit of )?perc(ussion|s)?$", L"put a shaker on the offbeats" },
+            { L"^(delete|remove|erase|get rid of|wipe) (all |all of )?(the |its )?(notes|steps|hits) (in|on|of|from) (the|my) ", L"clear the " }, { L"^(delete|remove|erase|get rid of|wipe) (all |all of )?(the |my )(?!last|first|few|other|same|wrong|bad|extra|high|low)(\\w+(?: hat)?) (notes|steps|hits)$", L"clear the $4" },
+            { L"^(swap|switch|exchange|trade) (?:the |my )?(\\w+(?: hats?)?) (?:and|&) (?:the |my )?(\\w+(?: hats?)?)( sounds?| patterns?| steps| hits)?$", L"swap $2 with $3$4" },
+            { L"^(?:way |far )?too many (notes|hits)$", L"fewer $1 in it" }, { L"^(more|fewer|less) (notes|hits)$", L"$1 $2 in it" }, { L"^(master|finish mixing|polish) (the |my |this )?(song|track|mix|beat|it)\\b|^(balance|fix) (the |my )?(levels|mix|volumes)$|^make (it|this|the (song|beat|mix|track)) (sound )?(more |ready for |all )?(professional|polished|tiktok|radio|radio.?ready|release|studio.?quality|spotify|youtube)\\b.*", L"mix it for me" },
+            { L"\\b(the |my )?kick (and|&) (the |my )?(bass|808)( are| is| to| do| both)?( not)? (clash|fight|compet|overlap|mush)\\w*.*|\\b(the |my )?(bass|808) (and|&) (the |my )?kick( are| is| to| do| both)?( not)? (clash|fight|compet|overlap|mush)\\w*.*", L"sidechain the bass to the kick" }, { L"^(make|stop) sidechain", L"sidechain" },
+            { L"^(end|finish|close) (the song|it|the track|this) with (just |only )?", L"add an outro with just " }, { L"^(start|open|begin) (the song |it |the track |this )?with (just |only )", L"add an intro with just " },
+            { L"^(halve|half) the (tempo|speed|bpm)$", L"make it half time" }, { L"\\ba whole (step|tone)\\b", L"2 semitones" }, { L"\\ba half (step|tone)\\b", L"1 semitone" }, { L"^(transpose|pitch|tune|move) (the (whole )?(song|track|beat)|it all) ", L"$1 everything " },
+            { L"^(put|move|transpose|change|get|make|play) (everything|it|this|it all|the (?:whole )?(?:song|track|beat)|all of it) (?:in|into|to|in the key of) ([a-gA-G](?:#|b)? ?(?:minor|major|min|maj|dorian|phrygian|lydian|mixolydian))$", L"change the key to $3" },
+            { L"^what does (the |a |an )?(\\w+)( knob| button| slider| control)? do$", L"what is $2" }, { L"\\bcompress(ion on|or on)? (the|my)\\b", L"punchier $2" }, { L"^add (some |more |a few )*(notes|hits) (between|in between|to|in|on) (the|my)\\b", L"more $2 in the" },
+            { L"^(make|let|have) (the |my )?(.+?) (play|hit|go|be) (on )?(every|each) ", L"$3 on every " }, { L"^(write|make|create|give me|add) (an? |some )?(\\w+ )?bass ?lines? (that |which |to )(follows?|match(es)?|locks? (in )?(with|to)|goes with|hits? with|plays? with) (the \\w+)", L"make the bass follow $9" },
+            { L"\\b(melody|lead|bass ?line|hook|riff|tune)( \\w+)? (over|on top of|for|to go with|that fits|that goes with|to fit|under|to match) (the|my|this|these) (chords?|beat|drums|bass ?line|bass|melody|song|track|progression|pattern)\\b", L"$1$2" }, { L"\\b(melody|lead|bass ?line|hook|riff|tune|chords) that (fits?|works|matches|goes with it)$", L"$1" },
+            { L"\\b(kill|cut|lose|turn off|disable|drop|no more|get rid of|remove) (the |all (the )?)?(reverb|delay|echo|distortion|drive|width|swing|glide)\\b", L"take off the $4" },
+            { L"^(turn|switch|shut) off (the|my) (?!metronome|reverb|delay|echo|swing|scale|loop|side|glide|snap|click|drive|auto|limiter|clipper)", L"mute $2 " }, { L"^(turn|switch|shut) (the|my) (?!metronome|reverb|delay|echo|swing|scale|loop|side|glide|snap|click|drive|auto|limiter|clipper)(\\w+( \\w+)?) off\\b", L"mute $2 $3" },
+            { L"^bring back (the|my)\\b|^bring (the|my) (?=\\w+( \\w+)? back in?$)", L"unmute the" }, { L"^(unmute the .*) back( in)?$", L"$1" },
+            { L"\\b(?:i )?(?:want|need|would like) ((?:the|my|it|this|that)\\b(?:(?! and | to ).)*) to (?:be |sound |feel |have |get )?(?=\\w)", L"make $1 " }, { L"\\band ((?:the|my) \\w+(?: \\w+)?) to (?:be|sound|feel|get) ", L"and make $1 " }, { L"\\b((?:the|my) \\w+(?: \\w+)?|it|this|that) (?:should|needs to|has to|could|must|gotta|has gotta|ought to) (?:be|sound|feel|get) ", L"make $1 " },
+            { L"^(make .*?) (?:sound|feel|be) (?!like\\b)(?=\\w)", L"$1 " }, { L"^make (.+?) (?:an?|1|one) octave (higher|up)$", L"move $1 up an octave" }, { L"^make (.+?) (?:an?|1|one) octave (lower|down|deeper)$", L"move $1 down an octave" },
+            { L",?( but)? not too (much|many|loud|hard|crazy|heavy)$", L" a little" }, { L"^(?:i want |i need |needs? |it needs |add |a little |a bit |some )*(more|less) bass$", L"$1 bass" },
+            { L"\\bcan (we|i) (get|have|hear)\\b|\\bcould (we|i) (get|have|hear)\\b|\\bi'?d love\\b", L"give me" }, { L"^(how|what) (about|bout|abt) (adding |putting |using )?(?=an? |some )", L"add " }, { L"^(how|what) (about|bout|abt) (?=\\w+ing )", L"" }, { L"^what if (we|you|it|i)( were to| had)? ", L"" },
+            { L"\\bthere(?:'?s| is) (?:way |far |just )?too much\\b", L"less" }, { L"\\bthere(?:'?s| is| are) (?:way |far |just )?too many\\b", L"fewer" }, { L"\\bthere(?:'?s| is) not enough\\b|\\bthere isn'?t enough\\b", L"more" },
+            { L"^(ditch|scrap|yeet|axe|nuke|toss|dump|bin|trash|nix)\\b", L"remove" }, { L"^(slap|toss|chuck|stick|drop|throw|pop|sprinkle|whack|sneak) (in|on|down) ?(?=an? |some |another )", L"add " }, { L"^(slap|chuck|stick|throw|pop|sprinkle|toss) (?=an? |some |another )", L"add " },
+            { L"\\bswap out\\b", L"swap" }, { L"\\btake (\\S+ ?\\S*) (off|out) (of )?(the )?(beat|song|mix|project)\\b", L"remove $1" }, { L"\\badding (?=an? |some )", L"add " }, { L"\\bmaking (?=it|the|this)", L"make " }, { L"\\bteh\\b", L"the" }, { L"\\bsoudn", L"sound" },
+        };
+        for (auto& [from, to] : chat)
+            t = replaced (t, from, to);
+        t = t.trim();
+    }
     // politeness and run-ups say nothing about what is wanted ("hi hat" isn't a greeting)
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < 10; ++i)
     {
         const auto was = t;
-        t = replaced (t, L"^(?:hey|hi(?=[ ,]+(?!hats?\\b))|hello(?= ?,)|yo|ok(?:ay)?|alright|so|um+|well|please|pls|plz|now|also|and|then|just|beatbench|(?:can|could|would|will) (?:you|u|we|ya)(?: please)?|"
-                         L"i(?:'d| would) (?:like|love)(?: (?:you|it if you))?(?: to)?|i (?:want|need) (?:you )?to|i wanna|i'm trying to|help me(?: to)?(?= \\w)|let'?s|lets|go ahead and|try (?:to|and)|maybe|actually|quickly)\\b[ ,]*(?=\\S)", L"").trim();
-        t = replaced (t, L"[ ,]*\\b(?:please|pls|plz|thanks|thank you|thx|for me|right now|if you can|if possible|bro|man|dude)[ .!?]*$", L"").trim();
+        t = replaced (t, L"^(?:hey|hi(?=[ ,]+(?!hats?\\b))|hello(?= ?,)|yo|ok(?:ay)?|alright|so|um+|uh+|well|please|pls|plz|now|next|also|and|then|but|just|beatbench|(?:can|could|would|will|can't|couldn't) (?:you|u|we|ya)(?: please| maybe| just)?|"
+                         L"i(?:'d| would) (?:like|love)(?: (?:you|it if you))?(?: to)?|i (?:want|need|wish) (?:you )?(?:to|would)|i wanna|i'm trying to|i think you should|you should|we should|we need to|you need to|help me(?: to)?(?= \\w)|let'?s|lets|go ahead and|try (?:to|and)|maybe|actually|quickly|"
+                         L"do me a favou?r and|feel free to|would you mind|is it possible to|i was wondering if you could|for (?:me|now))\\b[ ,]*(?=\\S)", L"").trim();
+        // "ok good, now add a lead": a word of praise before the request
+        t = replaced (t, L"^(?:good|great|nice|cool|perfect|awesome|sick|dope|amazing|fire|lit|love (?:it|that|this)|(?:that'?s|this is|it'?s|that is|sounds?) (?:really |so |pretty )?(?:good|great|nice|cool|perfect|fire|dope|sick|better|awesome|it)|yes|yeah|yep|yup|yea|right|thanks|thank you|hm+|nah|no|nope|bro|bruh|"
+                         L"dude|man|fam|fr|ngl|tbh|lol|lmao|wow|oh|ah|wait|got it|sounds good|not bad|much better|good job|well done|i like (?:it|that|this))(?:[,.!;:]+\\s*|\\s+(?=(?:now|but|so|and|then|can|could|please|let'?s|next|add|make|change|turn|put|give|mute|try|also|the|bro|good|great|nice|thanks|job|man|just)\\b))(?=\\S)", L"").trim();
+        t = replaced (t, L"[ ,]*\\b(?:please|pls|plz|thanks|thank you|thx|for me|right now|if (?:you|u) can|if possible|bro|bruh|man|dude|fam|fr|tho|though|rn|asap|ngl|tbh|lol|lmao|haha|no cap|on god|real quick|for now|will you|would you|can you|ok|okay|and stuff|or something|or whatever)[ .!?]*$", L"").trim();
         if (t == was || t.isEmpty())
             break;
     }
@@ -1570,84 +1391,191 @@ bool isQuestion (const String& text)
 
 std::optional<LocalReply> answerFor (const String& text, const juce::var& project) { return answer (text.toLowerCase(), project); }
 
-std::optional<LocalReply> commandFor (const String& text, const juce::var& project, const std::function<std::optional<LocalReply> (const String&)>& make)
+std::optional<LocalReply> commandFor (const String& question, const juce::var& project, Told told)
 {
+    auto text = question;
+    // "everything but the drums" is one thing; "I don't like the lead, change it" asks once
+    text = replaced (text, L"\\b(everything|everyone|every channel|all( of (it|them))?|anything) (but|except|besides|apart from|other than|minus)( for)?\\b", L"everything except");
+    text = replaced (text, L"^take (this|the|my) (current |open )?(pattern|beat|loop),? and\\b", L"");
+    text = replaced (text, L"\\b(don'?t like|hate|trash|garbage|sucks?|bad|boring|awful|terrible|annoying|weird|off|wrong|ass|mid|lame)\\b(\\s*[,.;]|\\s+(so|and))*\\s*((please|can you|could you|just)\\s+)*(change|fix|switch|replace|redo|swap) (it|them|that|this)\\b( up| out)?", L"$1, change");
+    text = replaced (text, L"\\b(don'?t like|hate|trash|garbage|sucks?|bad|boring|awful|terrible|annoying|weird|off|wrong|ass|mid|lame), change$", L"$1");
+    // the bass is what is too loud there, not everything
+    text = replaced (text, L"\\b(drown(?:s|ing)?|cover(?:s|ing)?|overpower(?:s|ing)?|overwhelm(?:s|ing)?|dominat(?:es|ing)|mask(?:s|ing)?)( out| up)?( everything| all| the rest| the (other|whole)| the \\w+| other)( \\w+)?( out| up| else)*$", L"too loud");
+    // "play the chords on a rhodes": the instrument it plays
+    text = replaced (text, L"^(?:put|play|move|do|have|switch|let) (?:the |my )(lead|melody|chords|chord|pads?|bass|bass ?line|arp|riff|notes|tune)(?: play(?:ed)?)? (?:on|with|using|by|over to) (an? (?!loop|track|new|pattern|copy|bar|beat))", L"change the $1 to $2");
+    if (has (text, L"\\bsong\\b")) // (a song has those)
+        text = replaced (text, L",? (?:with|that has|including|containing) (?:(?:an?|the|some|its|all|\\d+) )?(?:intros?|verses?|chorus(?:es)?|hooks?|bridges?|drops?|outros?|break ?downs?|build.?ups?|sections)(?:[ ,]*(?:and|an?|the|then|\\d+|intros?|verses?|chorus(?:es)?|hooks?|bridges?|drops?|outros?|break ?downs?|build.?ups?|everything|sections)\\b)*", L"");
+    // "less hats more kick", "kick up snare down"
+    text = replaced (text, L"^((?:more|less|fewer) \\w+(?: hats?)?) (?=(?:more|less|fewer) \\w+(?: hats?)?$)", L"$1, ");
+    text = replaced (text, L"^(\\w+) (up|down)[ ,]+(?:and )?(\\w+) (up|down)$", L"turn the $1 $2, turn the $3 $4");
+    // "no open hats", "i don't want the clap": it goes quiet, nothing is deleted
+    if (const auto m = match (text, L"^(?:i )?(?:don'?t want|do not want|don'?t need|no|without) (?:the |any |an? )?(\\w+(?: hats?)?)(?: (?:any ?more|in it|in this|please))?$"); ! m.isEmpty() && targetsIn (m[1], project).any() && besidesNames (m[1], project).isEmpty())
+        text = "mute the " + m[1];
     // the parts of a message: "add a flute and make it quieter, then mute the hats" ("2 and 4" stays together)
     juce::StringArray parts;
     {
-        auto w = replaced (text, L"\\s*(?:;|[.!](?=\\s)|,?\\s*\\b(?:and then|then|and also|also|plus|but)\\b)\\s*", L"\n");
-        w = replaced (w, L"\\s*(?:,|&|\\band\\b)(?!\\s*(?:and\\s+)?\\d)\\s*(?:and\\s+)?", L"\n");
-        parts = juce::StringArray::fromLines (w);
+        auto t = replaced (text, L"\\s*(?:;|[.!?](?=\\s)|,?\\s*\\b(?:and then|after that|then|and also|also|plus|but|while you'?re at it|as well as|followed by)\\b)\\s*", L"\n");
+        t = replaced (t, L"\\s*(?:,|&|\\band\\b)(?!\\s*(?:and\\s+)?(?:\\d|(?:no|without|with no)\\b))\\s*(?:and\\s+)?", L"\n");
+        parts = juce::StringArray::fromLines (t);
         parts.trim();
         parts.removeEmptyStrings();
     }
-    Context cx { project, {} };
+    // only names, no verb: "the kick", "snare", "my bass"
+    const auto bare = [&] (const String& p)
+    {
+        const auto t = targetsIn (p, project);
+        return (t.any() || t.missing.isNotEmpty()) && besidesNames (p, project).isEmpty();
+    };
+    static constexpr auto addRe = L"^(?:add|insert|include|bring in|put in|throw in|load|get me|give me|i need|i want|need|want|get)\\b";
+    for (int i = 1; i < parts.size();) // "mute the kick and the snare": one command for both
+        if (bare (cleaned (parts[i])) && has (cleaned (parts[i - 1]), L"^(mute|unmute|solo|unsolo|only|just|isolate|pan|clear|delete|remove|get rid of|turn|make|lower|raise|boost|silence|bring|cut|keep|only|leave)\\b") && targetsIn (parts[i - 1], project).any()
+            && ! has (parts[i - 1], L"\\b(an?|some|beat|song|chords|bass ?line|melody)\\b") && ! words::stepsIn (parts[i - 1].toLowerCase()))
+        {
+            parts.set (i - 1, parts[i - 1] + " and " + cleaned (parts[i]));
+            parts.remove (i);
+        }
+        else
+            ++i;
+
+    if (told.whole)
+        parts = juce::StringArray (text);
+    // tried out on a copy as it goes, so each part sees what the ones before it did
+    model::ProjectState copy;
+    copy.setProject (js::deepCopy (project));
+    const auto& S = copy.project();
+    Context cx { S, {} };
+    cx.earlier = told.about;
+    cx.instead = told.instead;
     LocalReply out;
     juce::StringArray said, lost;
     String before, lastCommand;
     int understood = 0;
-    const auto run = [&] (const String& raw, Reply& r)
+    const auto take = [&] (const juce::Array<juce::var>& acts, const juce::StringArray& say, const String& command)
+    {
+        const auto wasLast = cx.last;
+        Hooks none;
+        const auto did = assistant::run (copy, acts, none);
+        for (auto& [i, id] : did.made) // the same ids when it is done for real
+            js::set (acts[i], "as", id);
+        out.actions.addArray (acts);
+        said.addArray (say);
+        lastCommand = command;
+        ++understood;
+        // "it" is what was just added or written
+        if (cx.last == wasLast || cx.last.empty())
+            for (auto& a : acts)
+                if (const auto what = js::get (a, "do").toString(); what == "addChannel" || what == "notes" || what == "sampler")
+                    cx.last = { js::get (S, "sel").toString() };
+    };
+    const auto command = [&] (const String& raw)
     {
         const auto t = raw.toLowerCase();
-        return stepsCommand (t, cx, r) || projectCommand (t, raw, cx, r) || (structureCommand (t, raw, cx, r)) || mixCommand (t, cx, r);
-    };
-    // only names, no verb: "the kick", "snare", "my bass"
-    const auto bare = [&] (const String& p)
-    {
-        return targetsIn (p, project).any() && besidesNames (p, project).isEmpty();
+        if (told.whole)
+        {
+            const auto m = told.make (raw, S);
+            if (m)
+                take (m->actions, { m->say }, raw);
+            return m.has_value();
+        }
+        {
+            Reply r;
+            if (songCommand (t, cx, r, told.writer) || editCommand (t, raw, cx, r, told.writer))
+            {
+                take (r.acts, r.say, raw);
+                return true;
+            }
+        }
+        Reply r;
+        const bool writing = has (raw, L"^(make|write|create|generate|give|compose|cook|build)\\b"), hearing = has (raw, L"^((un)?solo|(un)?mute|only|isolate|silence|just (the|play))\\b");
+        const bool steps = ! writing && stepsCommand (t, cx, r); // "put a snare on beat 3" isn't a beat to write
+        if (! steps && ! cx.instead && ! hearing)
+            if (const auto m = told.make (raw, S)) // (it writes something)
+            {
+                cx.last.clear();
+                take (m->actions, { m->say }, raw);
+                return true;
+            }
+        if (steps || projectCommand (t, raw, cx, r) || structureCommand (t, raw, cx, r) || mixCommand (t, cx, r))
+        {
+            take (r.acts, r.say, raw);
+            return true;
+        }
+        return false;
     };
     for (auto part : parts)
     {
-        part = cleaned (part);
-        if (bare (part))
+        part = told.whole ? part : cleaned (part);
+        if (has (part, fillerRe) && ! told.whole)
+            continue;
+        if (understood > 0 && has (part, L"^(keep|leave) (the|my|it|everything|all)\\b")) // (nothing touched it)
+            continue;
+        // "add some reverb", in a talk about the flute
+        if (cx.last.empty() && cx.earlier.size() == 1 && ! cx.instead && has (part.toLowerCase(), L"^(add|give it|needs?|more|less|some|put|maybe|with|remove|no|take off)\\b.*\\b(reverb|delay|echo|distortion|drive|width|saturation|glide|highs|lows|mids|treble|low end)$") && ! targetsIn (replaced (part, L"\\blow end\\b", L" "), S).any() && ! has (part, itRe))
+            part << " on it";
+        // "I don't like the lead. Change it": the complaint did
+        if (understood > 0 && has (part, L"^((change|fix|switch|replace|redo|swap|improve|do something about|spice|mix|liven|vary|shake) (it|them|that|this)( up| out)?( a (bit|little))?|change( up| out)?( a (bit|little))?|make (it|them) (better|different|more (interesting|exciting|fun)|less (boring|repetitive)))$") && has (lastCommand, L"\\b(don'?t like|hate|trash|garbage|sucks?|bad|boring|repetitive|dull|awful|terrible|annoying|weird|off|wrong|ass|mid|lame|too \\w+)\\b"))
+            continue;
+        if (bare (part) && ! cx.instead)
         {
             if (lastCommand.isEmpty())
             {
                 before << (before.isEmpty() ? "" : " and ") << part; // "the kick and the snare are too loud"
                 continue;
             }
-            cx.instead = targetsIn (part, project); // "mute the kick and the snare": the same again
-            Reply r;
-            const bool ok = run (lastCommand, r);
+            if (has (lastCommand, addRe) && command ("add " + part)) // "add a kick, snare and hats"
+                continue;
+            cx.instead = targetsIn (part, S); // the same again
+            const bool ok = ! cx.instead->list.empty() && command (lastCommand);
             cx.instead.reset();
             if (ok)
-            {
-                out.actions.addArray (r.acts);
-                said.addArray (r.say);
-                ++understood;
                 continue;
-            }
         }
-        const auto whole = before.isEmpty() ? part : before + " and " + part;
+        auto whole = before.isEmpty() ? part : before + " and " + part;
         before.clear();
-        Reply r;
-        const bool writing = has (whole, L"^(make|write|create|generate|give|compose|cook|build)\\b");
-        const bool steps = ! writing && stepsCommand (whole.toLowerCase(), cx, r); // "put a snare on beat 3" isn't a beat to write
-        if (const auto m = steps ? std::nullopt : make (whole)) // (it writes something)
-        {
-            out.actions.addArray (m->actions);
-            said.add (m->say);
-            lastCommand.clear();
-            ++understood;
+        // "make it slower and darker": the second is about the same thing
+        if (has (lastCommand, L"^make\\b") && has (whole, L"^((a (little |tiny )?bit|a little|much|way|more|less|slightly|even|very|really) )*\\w+$") && targetsIn (whole, S).list.empty() && ! has (whole, L"^(play|stop|undo|redo|more|less|again|loop|save|export|faster|slower)$"))
+            whole = "make it " + whole;
+        if (command (whole))
             continue;
-        }
-        if (steps || run (whole, r))
+        // what the verb of the last part leaves out: "add a verse and a chorus", "make the kick louder and shorter"
+        if (const auto verb = match (lastCommand, L"^(add|insert|put|give me|write|remove|delete|clear|mute|solo|turn (?:up|down)|make|pan|set|tune|pitch|move|change|give|turn|swap|raise|lower)\\b"); ! verb.isEmpty() && ! has (whole, L"^(make|add|turn|put|set|remove|delete|write|give|change|play|stop)\\b"))
         {
-            out.actions.addArray (r.acts);
-            said.addArray (r.say);
-            lastCommand = whole;
-            ++understood;
-            continue;
+            if (verb[1] == "make" ? ! cx.last.empty() && command ("make it " + whole) : command (verb[1] + " " + whole))
+                continue;
         }
         lost.add (whole);
     }
+    if (before.isNotEmpty())
+        lost.add (before);
     if (understood == 0 || (! lost.isEmpty() && parts.size() > 1 && understood < lost.size()))
         return std::nullopt;
+    told.about = cx.last;
     // (one window at the end is enough)
+    for (int i = out.actions.size() - 1, seen = 0; i >= 0; --i)
+        if (js::get (out.actions[i], "do").toString() == "open" && seen++ > 0)
+            out.actions.remove (i);
     out.say = said.joinIntoString (" ");
     if (! lost.isEmpty())
         out.say << " I didn't get this part: \"" << lost.joinIntoString ("\", \"") << "\".";
     return out;
+}
+
+std::optional<LocalReply> suggestionsFor (const String& text, const juce::var& project)
+{
+    const auto tg = targetsIn (text, project);
+    if (tg.list.empty() || tg.all || isQuestion (text))
+        return std::nullopt;
+    const auto& c = tg.list.front();
+    const auto n = "the " + (tg.drums ? String ("drums") : nameOf (c).toLowerCase());
+    const bool drum = tg.drums || drumCats().contains (catOf (c));
+    juce::StringArray say { "make " + n + " louder", "change " + n, "more reverb on " + n };
+    if (tg.drums)
+        say.addArray ({ "make the drums busier", "add a drum fill" });
+    else if (drum)
+        say.addArray ({ n.substring (4) + " on every beat", "add a roll at the end of " + n, "pick a different " + n.substring (4) });
+    else
+        say.addArray ({ "change the ending of " + n, "make " + n + " simpler", "move " + n + " up an octave", "change the sound of " + n });
+    return LocalReply { "I see it's about " + n + ", but not what to do with it. You could say:\n- " + say.joinIntoString ("\n- ") + "\n\nSay \"help\" for everything I can do.", {} };
 }
 
 // ---------------------------------------------------------------------------
@@ -1662,6 +1590,7 @@ String respelled (const String& text, const juce::var& project)
                              "lead synth arpeggio hook riff song loop trap house techno drill phonk lofi reggaeton afrobeats jungle garage dubstep disco funk rock synthwave amapiano hyperpop ambient "
                              "happy dark dreamy emotional uplifting jazzy energetic aggressive kick snare clap hihat hats cymbal crash percussion shaker tambourine cowbell guitar violin cello trumpet trombone "
                              "saxophone flute clarinet organ strings brass marimba kalimba ukulele banjo harp choir octave semitone transpose brighter darker punchier offbeat offbeats every another "
+                             "reverse reversed ending beginning different simpler busier longer shorter higher lower variation interesting harmony humanize arrange intro outro verse chorus bridge breakdown buildup battle fill ghost notes sadder darker happier softer harder punchy boring repetitive "
                              "instrument sound sounds sample record recording settings automation velocity quantize equalizer compressor compression saturation arrangement bars tutorial" })
             for (auto& w : juce::StringArray::fromTokens (words, " ", ""))
                 k.insert (w);

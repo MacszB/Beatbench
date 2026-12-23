@@ -205,6 +205,10 @@ add_library(bb_assistant STATIC
     src/assistant/Lesson.h
     src/assistant/HelperCommands.cpp
     src/assistant/HelperCommands.h
+    src/assistant/HelperEdits.cpp
+    src/assistant/HelperEdits.h
+    src/assistant/HelperWords.cpp
+    src/assistant/HelperWords.h
     src/assistant/Providers.cpp
     src/assistant/Providers.h
     src/platform/KeyStore.h

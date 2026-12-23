@@ -498,6 +498,7 @@ void AssistantDock::stop()
 
 void AssistantDock::clear()
 {
+    assistant::forgetTalk();
     stop();
     hist.clear();
     list.removeAllChildren();

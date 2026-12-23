@@ -39,6 +39,7 @@ struct Result
     juce::StringArray done, errors;
     juce::Array<juce::var> guide;   // tour steps {target, text}
     juce::String before;            // the project before the changes (empty: nothing changed)
+    std::vector<std::pair<int, juce::String>> made; // which action made a channel or pattern, and its id (an action's "as" sets it)
     juce::String openVoc, openSmp;  // a channel to show in the vocal studio or the sampler
 };
 

@@ -13,4 +13,5 @@ struct LocalReply
     juce::Array<juce::var> actions;
 };
 LocalReply local (const juce::String& question, const juce::var& project, juce::Random& random);
+void forgetTalk(); // a new conversation: "it", "again" and "a bit more" mean nothing yet
 } // namespace bb::assistant

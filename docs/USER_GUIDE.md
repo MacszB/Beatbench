@@ -202,7 +202,23 @@ Assistant** you can connect Gemini (free key), Claude or a local model, which re
 you name. The built-in helper understands everyday requests: sounds and volumes ("make the kick louder", "swap the
 snare"), steps and notes, tempo and key, effects, patterns, the song, layering ("layer the melody"), "make it
 fuller", and "polish it", which cleans up the low end, balances the mix and adds a soft clipper, then lists what it
-changed. Say "help" for the list. Only your messages and a summary of the project go to the provider you pick; keys stay in
+changed. Say "help" for the list.
+
+It also works on what you already have, and you can write to it as you would to a person:
+
+- **A part:** "change the lead" writes other notes in the same place, "change the lead up" keeps the tune and varies it,
+  "change the ending" touches only the end. Also simpler, busier, higher, faster, reversed, with a harmony, "make the
+  bass follow the chords", "copy the lead to the pad". "Change the lead's sound" keeps the notes.
+- **Drums:** "add a drum fill", "a hat roll at the end", "fewer kicks", "trap hats", "change the drums".
+- **Mood and style:** "make it sadder", "darker", "more chill", "turn it into drill" (your melodies stay).
+- **The song:** "arrange it into a song", "add an intro", "add a drop", "make it 3 minutes long".
+- **Going on from there:** "a bit more", "too much", "again", "same for the bass", "not like that", "undo the last 3
+  changes". Several requests in one message work too: "make the kick louder, the hats quieter and add a flute".
+
+When it isn't sure what to take out, it asks instead of deleting. It is a list of phrases and rules, not an AI model, so
+some sentences will still miss; connect a provider for free conversation.
+
+Only your messages and a summary of the project go to the provider you pick; keys stay in
 Windows Credential Manager.
 
 ## Projects, export and settings

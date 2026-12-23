@@ -108,3 +108,13 @@ self-tests and pictures, and written down in this file.
 - A battle's sounds are a library of their own (`battle` folder), separate from My sounds. Finishing removes them from
   the browser; the samples are deleted at the next start, and only those no song in the autosave, no backup and no
   library uses. Undo and the open song therefore never lose a sound. Project files carry their own samples.
+
+## The built-in helper's vocabulary (2026-12-23, asked for by the user)
+
+- It stays a set of rules on this computer: no model is shipped or downloaded. `HelperWords` knows the names of things,
+  `HelperEdits` changes parts and the song, `HelperCommands` has the mix, the project and how a message is split.
+- A message with several requests is tried out on a copy of the project, so each request sees what the ones before it did.
+- "Change the lead" means other notes, not another sound; the reply says how to get the other. A part is edited in the
+  pattern that has it, not in the one that is open.
+- It deletes a channel only when the message says nothing else; otherwise it asks. A test holds this for every phrase.
+- What a chat is about is kept only while the chat is open, and New chat forgets it.
