@@ -69,6 +69,10 @@ public:
     // for the self-test: what the window would do with a click at a position (0..1) of the sample
     void listenAt (double frac);
     double dragSlicePitchForTest (int slice, int up);
+    bool slideForTest (const juce::String& setting, double value);  // its slider moved there
+    juce::String pressKeyForTest (int key, bool keep);              // a key clicked; the Keep button's text (then pressed)
+    void setRoot (int key);
+    void keepKey (int key);
     juce::Point<int> cardsForTest() const { return { cards.getHeight(), cardsView.getHeight() }; } // how high the tab is, and the room for it
 
     class Wave;
@@ -126,13 +130,17 @@ private:
     int tab = 0;
     int slice = 0;          // the slice picked in the Chop tab (from 0)
     bool playSlice = false; // a change to a slice's pitch is heard on that slice
+    std::pair<juce::String, int> played { {}, -1 }; // the last key clicked, and its channel
+    bool standIn = false;   // the note playing began before its fit to the tempo was ready
+    bool canKeep (int key) const;
+    void showKeep();
     void pickSlice (int i);
     void pitchSlice (int i, double semitones);
 
     juce::ComboBox channelBox;
     juce::TextButton newButton { "+ Sampler" }, prevButton { "<" }, nameButton, nextButton { ">" }, loadButton { "Load file..." }, saveButton { "Keep in My sounds" },
         playButton { "Play" };
-    juce::TextButton hearButton { "Hear changes" }, resetButton { "Reset changes" }, saveNewButton { "Save to new channel" };
+    juce::TextButton hearButton { "Hear changes" }, resetButton { "Reset changes" }, saveNewButton { "Save to new channel" }, keepButton { "Keep" };
     ChoiceSwitch tabs { { "Trim", "Pitch & tempo", "Volume", "Filter", "Loop", "Chop" } };
     juce::Rectangle<int> aboutArea, footArea;
     juce::TextButton zoomOut { "-" }, zoomIn { "+" }, zoomPart { "Part" }, zoomAll { "All" };

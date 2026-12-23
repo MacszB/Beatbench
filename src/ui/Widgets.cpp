@@ -70,10 +70,36 @@ void TempoLcd::change (double v)
         onChange (v);
 }
 
+namespace
+{
+// While a value is dragged the pointer is hidden and the drag has no end (it doesn't stop at the edge of
+// the screen); let go, and the pointer is where it was picked up, as in FL Studio.
+void hideWhileDragging (const juce::MouseEvent& e)
+{
+    auto source = e.source;
+    if (source.isMouse() && ! source.isUnboundedMouseMovementEnabled() && e.mouseWasDraggedSinceMouseDown())
+        source.enableUnboundedMouseMovement (true, false);
+}
+bool isHidden (const juce::MouseEvent& e) { return e.source.isUnboundedMouseMovementEnabled(); }
+void showAgain (const juce::MouseEvent& e)
+{
+    auto source = e.source;
+    source.enableUnboundedMouseMovement (false);
+    source.setScreenPosition (source.getLastMouseDownPosition());
+}
+} // namespace
+
 void TempoLcd::mouseDown (const juce::MouseEvent&) { dragStart = value; }
+
+void TempoLcd::mouseUp (const juce::MouseEvent& e)
+{
+    if (isHidden (e))
+        showAgain (e);
+}
 
 void TempoLcd::mouseDrag (const juce::MouseEvent& e)
 {
+    hideWhileDragging (e);
     const double perPixel = e.mods.isShiftDown() ? 0.05 : 0.5; // Shift for fine
     change (dragStart - e.getDistanceFromDragStartY() * perPixel);
 }
@@ -105,6 +131,7 @@ void TempoLcd::mouseDoubleClick (const juce::MouseEvent&)
 Knob::Knob (double min, double max, double def, const juce::String& label)
     : juce::Slider (juce::Slider::RotaryVerticalDrag, juce::Slider::NoTextBox)
 {
+    setVelocityModeParameters (1.0, 1, 0.0, false); // (Ctrl doesn't switch to another way of dragging halfway)
     setRange (min, max);
     setValue (def, juce::dontSendNotification);
     setDoubleClickReturnValue (true, def);
@@ -152,8 +179,17 @@ juce::String Knob::getTooltip()
     return (head.isEmpty() ? value : head + (head.containsChar (':') ? dot : juce::String (": ")) + value) + dot + "drag, scroll or double-click to reset";
 }
 
+void Knob::mouseUp (const juce::MouseEvent& e)
+{
+    const bool hidden = isHidden (e);
+    juce::Slider::mouseUp (e);
+    if (hidden)
+        showAgain (e);
+}
+
 void Knob::mouseDrag (const juce::MouseEvent& e)
 {
+    hideWhileDragging (e);
     juce::Slider::setMouseDragSensitivity (e.mods.isShiftDown() ? normalSensitivity * 6 : normalSensitivity); // Shift for fine
     juce::Slider::mouseDrag (e);
 }

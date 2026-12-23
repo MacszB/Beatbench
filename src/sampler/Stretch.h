@@ -23,11 +23,12 @@ public:
     struct Result
     {
         double k = 1;
+        double tempo = 1; // how much of k fits it to the tempo (the rest makes up for the pitch)
         std::vector<std::shared_ptr<const dsp::AudioData>> channels;
         double seconds = 0;
     };
     // the stretch if it is ready; otherwise it is asked for (made in the background) and null comes back
-    std::shared_ptr<const Result> get (const Sample& s, bool reversed, double k);
+    std::shared_ptr<const Result> get (const Sample& s, bool reversed, double k, double tempo = 0); // (tempo 0: all of k)
     // the same for one part of it (samples [from, to)): a slice with a pitch of its own
     std::shared_ptr<const Result> getPart (const Sample& s, bool reversed, double k, int from, int to);
     // the ready stretch of this sample whose k is nearest, or null
@@ -48,7 +49,7 @@ private:
     std::vector<juce::String> order; // oldest first
     std::map<juce::String, std::shared_ptr<const Result>> parts;
     std::vector<juce::String> partOrder;
-    std::shared_ptr<const Result> find (std::map<juce::String, std::shared_ptr<const Result>>&, const juce::String& key, const Sample&, bool reversed, double k, int from, int to);
+    std::shared_ptr<const Result> find (std::map<juce::String, std::shared_ptr<const Result>>&, const juce::String& key, const Sample&, bool reversed, double k, int from, int to, double tempo = 0);
     std::set<juce::String> pending;
     juce::ThreadPool pool { juce::ThreadPoolOptions{}.withNumberOfThreads (1).withThreadName ("Stretch") };
 };

@@ -34,6 +34,7 @@ public:
     double bpm() const noexcept { return value; }
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
 
@@ -48,6 +49,7 @@ class Knob final : public juce::Slider
 public:
     Knob (double min, double max, double def, const juce::String& label);
     void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
     void setMouseDragSensitivity (int s) { normalSensitivity = s; juce::Slider::setMouseDragSensitivity (s); }
     // shell.js: the hint over a knob is its name, its value and how to change it (plus its own tooltip)
     juce::String getTooltip() override;

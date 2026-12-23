@@ -117,32 +117,37 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
     const double s = num (m, "s", 0), en = num (m, "e", 1), lb = num (m, "lb", en);
     double la = num (m, "la", s);
     const double dur0 = e->seconds(), reg0 = std::max (1e-3, (en - s) * dur0), beats = fitBeats (m, reg0, bpm);
-    double k = 1, rate0 = 1;
+    double k = 1, rate0 = 1, tempo = 1;
     if (beats > 0)
     {
         const double want = beats * 60 / (bpm > 0 ? bpm : 120);
         if (js::get (js::get (m, "fit"), "mode").toString() == "resample")
             rate0 = reg0 / want;
         else
-            k = std::clamp (want / reg0 * std::pow (2.0, (num (ch, "tune", 0) + num (m, "fine", 0) / 100) / 12), .25, 4.0);
+        {
+            const double up = std::pow (2.0, (num (ch, "tune", 0) + num (m, "fine", 0) / 100) / 12);
+            k = std::clamp (want / reg0 * up, .25, 4.0);
+            tempo = k / up;
+        }
     }
     const auto sl = js::get (m, "sl");
     const bool sliced = js::truthy (js::get (sl, "on"));
     Play P;
     // stretched to fit (it keeps the pitch); while that is being made, a stretch for a nearby tempo
-    // sped up or slowed down a little, or the sample itself resampled to fit (samples.js smpPlay)
+    // sped up or slowed down a little, or the sample itself resampled to fit (samples.js smpPlay). The
+    // pitch asked for is heard at once: only the length is off until the stretch is ready
     auto chans = e->channels;
     double D = e->seconds();
     juce::String variant = e->sid + (rev ? "|1" : "|0");
     if (std::abs (k - 1) >= 1e-4)
     {
         auto& sc = StretchCache::shared();
-        auto st = sc.get (*e, rev, k);
+        auto st = sc.get (*e, rev, k, tempo);
         if (st == nullptr)
             if (auto near = sc.nearest (e->sid, rev, k))
             {
                 st = near;
-                rate0 = near->k / k;
+                rate0 = near->tempo / tempo;
                 k = near->k;
             }
         if (st != nullptr)
@@ -153,7 +158,7 @@ std::optional<Play> smpPlay (const juce::var& ch, double bpm, SampleStore& store
         }
         else
         {
-            rate0 = 1 / k;
+            rate0 = 1 / tempo;
             k = 1;
         }
     }

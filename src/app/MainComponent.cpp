@@ -1330,6 +1330,123 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --smppitch-selftest: a 440 Hz tone in the sampler; its Pitch slider, the keys, Keep, the
+    // root note and Save, with and without a fit to the tempo: the pitch of all that is played is measured.
+    // Reported in %TEMP%\\beatbench-smppitch-selftest.txt.
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--smppitch-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        struct Run
+        {
+            juce::String rep, id;
+            int step = 0;
+        };
+        auto run = std::make_shared<Run>();
+        const auto pitchOf = [] (const std::vector<float>& x, double sr)
+        {
+            // upward zero crossings between .1 and .4 s, or as much as there is
+            const auto a = static_cast<size_t> (.1 * sr), b = std::min (x.size(), static_cast<size_t> (.4 * sr));
+            int n = 0;
+            double first = 0, last = 0;
+            for (size_t i = a + 1; i < b; ++i)
+                if (x[i - 1] < 0 && x[i] >= 0)
+                {
+                    const double t = static_cast<double> (i) - static_cast<double> (x[i]) / static_cast<double> (x[i] - x[i - 1]);
+                    if (n++ == 0)
+                        first = t;
+                    last = t;
+                }
+            return n > 1 ? (n - 1) * sr / (last - first) : 0.0;
+        };
+        const auto heard = samplerView.onPlay;
+        samplerView.onPlay = [self, run, heard, pitchOf] (const juce::var& ch, std::optional<double> p, double dur, const sampler::NoteOptions& o, double skip)
+        {
+            const double sr = self->engine.getSampleRate();
+            const auto y = sampler::renderNote (ch, p, dur, .85, sr, static_cast<double> (js::get (self->state.project(), "bpm")), o, sampler::SampleStore::shared(), nullptr);
+            run->rep << "    played: " << juce::String (pitchOf (y.first, sr), 1) << " Hz, " << juce::String (static_cast<double> (y.first.size()) / sr, 2) << " s" << (skip > 0 ? " (goes on)" : "") << "\n";
+            return heard (ch, p, dur, o, skip);
+        };
+        const auto channelPitch = [self, pitchOf] (const juce::String& id)
+        {
+            // the channel's first step in the rack, as the song engine plays it
+            auto S = js::deepCopy (self->state.project());
+            auto c = model::cell (model::curPat (S), id);
+            js::set (c, "notes", juce::Array<juce::var>());
+            js::get (c, "steps").getArray()->set (0, 1);
+            for (auto& x : *js::get (S, "channels").getArray())
+                js::set (x, "mute", js::get (x, "id").toString() != id);
+            engine::SongRenderOptions o;
+            o.what = "pattern";
+            o.sampleRate = 48000;
+            o.tail = false;
+            return juce::String (pitchOf (engine::renderSong (S, o).left, 48000), 1) + " Hz";
+        };
+        std::vector<std::function<void()>> steps;
+        const auto say = [run] (const juce::String& t) { run->rep << t << "\n"; };
+        const auto slide = [self, say] (double v) { say ("Pitch slider to " + juce::String (v) + (self->samplerView.slideForTest ("tune", v) ? "" : ": NO SLIDER")); };
+        steps.push_back ([self, run]
+        {
+            std::vector<float> x (96000);
+            for (size_t i = 0; i < x.size(); ++i)
+                x[i] = .5f * static_cast<float> (std::sin (2 * juce::MathConstants<double>::pi * 440 * static_cast<double> (i) / 48000));
+            const auto sid = sampler::SampleStore::shared().store ({ x }, 48000, "Tone 440");
+            self->library.addItem (sid, "Tone 440", {}, 2, 1);
+            self->addSampler (sid, "Tone 440", 60, true);
+            run->id = js::get (self->state.project(), "sel").toString();
+            self->rack.onOpenSampler (run->id);
+            self->samplerView.showTab (1);
+        });
+        for (const juce::String mode : { "as it is", "fitted, keeping the pitch", "fitted, like a record" })
+        {
+            steps.push_back ([self, run, say, mode]
+            {
+                say ("== " + mode);
+                auto fit = js::get (js::get (model::chan (self->state.project(), run->id), "smp"), "fit");
+                js::set (fit, "beats", mode == "as it is" ? 0 : 5); // (2.5 s at 120)
+                js::set (fit, "mode", mode.contains ("record") ? "resample" : "stretch");
+                self->state.changed();
+            });
+            steps.push_back ([slide] { slide (7); });
+            steps.push_back ([slide] { slide (-12); });
+            steps.push_back ([say, run, channelPitch] { say ("a step in the rack: " + channelPitch (run->id)); });
+            steps.push_back ([slide] { slide (0); });
+        }
+        steps.push_back ([self, run]
+        {
+            js::set (js::get (js::get (model::chan (self->state.project(), run->id), "smp"), "fit"), "beats", 0);
+            self->state.changed();
+        });
+        steps.push_back ([self, say] { say ("== keys"); say ("C6 clicked, the button says: " + self->samplerView.pressKeyForTest (84, true)); });
+        steps.push_back ([self, say, run, channelPitch]
+        {
+            say ("kept: pitch " + js::get (model::chan (self->state.project(), run->id), "tune").toString() + ", a step in the rack: " + channelPitch (run->id));
+            self->samplerView.play();
+        });
+        steps.push_back ([self, say, run, channelPitch]
+        {
+            const auto made = self->samplerView.saveToNewChannel();
+            say ("saved to a new channel: its step " + channelPitch (made) + ", its pitch setting " + js::get (model::chan (self->state.project(), made), "tune").toString() + ", the first one's step "
+                 + channelPitch (run->id));
+            self->undo (false);
+            self->samplerView.showChannel (run->id);
+            say ("E5 clicked, the button says: " + self->samplerView.pressKeyForTest (76, false));
+        });
+        steps.push_back ([slide] { slide (0); });
+        steps.push_back ([self, say] { say ("== root note C4 to C5"); self->samplerView.setRoot (72); });
+        steps.push_back ([self, run]
+        {
+            const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            self->samplerView.pressKeyForTest (84, false);
+            juce::FileOutputStream w (tmp.getChildFile ("beatbench-smppitch.png"));
+            w.setPosition (0);
+            w.truncate();
+            juce::PNGImageFormat().writeImageToStream (shotOf (self->samplerView), w);
+            tmp.getChildFile ("beatbench-smppitch-selftest.txt").replaceWithText (run->rep);
+            juce::JUCEApplicationBase::quit();
+        });
+        for (size_t i = 0; i < steps.size(); ++i)
+            juce::Timer::callAfterDelay (1500 + static_cast<int> (i) * 600, [self, f = steps[i]] { if (self != nullptr) f(); });
+    }
     // Beatbench.exe --seek-selftest: the song plays, the playlist's playhead is dragged (silent meanwhile)
     // and let go, then the start marker; then a long sound from My sounds is previewed and stopped three
     // ways. Reported in %TEMP%\\beatbench-seek-selftest.txt, pictured in beatbench-seek-*.png.

@@ -200,6 +200,14 @@ TEST_CASE ("a sample fitted to the tempo is stretched to the beats", "[sampler]"
     REQUIRE (ready.has_value());
     CHECK (std::abs (ready->D - 2) < .01);
     CHECK (std::abs (ready->rate0 - 1) < 1e-9);
+    // a new pitch while its stretch is being made: heard at once, at the speed of the tempo (only the
+    // length waits for the stretch)
+    const auto second = [&] (double bpm) { auto n = sampler::makeNote (ch, 0, 60.0, 1, .85, 0, std::nullopt, 0, 44100, bpm, {}, t.store); REQUIRE (n.has_value()); return n->rate; };
+    js::set (ch, "tune", 12);
+    CHECK (std::abs (second (120) - 2) < 1e-6);
+    sampler::StretchCache::shared().waitForAll();
+    CHECK (std::abs (second (120) - 2) < 1e-6);
+    js::set (ch, "tune", 0);
     // resample mode needs no stretch: the speed fits it
     js::set (js::get (smp, "fit"), "mode", "resample");
     auto rs = sampler::smpPlay (ch, 120, t.store);

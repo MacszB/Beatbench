@@ -52,8 +52,8 @@ std::vector<std::vector<float>> StretchCache::stretch (const std::vector<const s
 class StretchCache::Job final : public juce::ThreadPoolJob
 {
 public:
-    Job (StretchCache& c, std::shared_ptr<const Sample> s, double kk, juce::String key, int a, int b)
-        : juce::ThreadPoolJob ("stretch"), cache (c), sample (std::move (s)), k (kk), id (std::move (key)), from (a), to (b) {}
+    Job (StretchCache& c, std::shared_ptr<const Sample> s, double kk, juce::String key, int a, int b, double t)
+        : juce::ThreadPoolJob ("stretch"), cache (c), sample (std::move (s)), k (kk), id (std::move (key)), from (a), to (b), tempo (t > 0 ? t : kk) {}
     JobStatus runJob() override
     {
         std::vector<const std::vector<float>*> chs;
@@ -67,6 +67,7 @@ public:
         auto out = stretch (chs, k, sample->sampleRate);
         auto r = std::make_shared<Result>();
         r->k = k;
+        r->tempo = tempo;
         for (auto& c : out)
         {
             auto d = std::make_shared<dsp::AudioData>();
@@ -93,11 +94,12 @@ public:
     double k;
     juce::String id;
     int from, to; // the part of the sample (-1: all of it)
+    double tempo;
 };
 
-std::shared_ptr<const StretchCache::Result> StretchCache::get (const Sample& s, bool rev, double k)
+std::shared_ptr<const StretchCache::Result> StretchCache::get (const Sample& s, bool rev, double k, double tempo)
 {
-    return find (ready, keyOf (s.sid, rev, k), s, rev, k, -1, -1);
+    return find (ready, keyOf (s.sid, rev, k), s, rev, k, -1, -1, tempo);
 }
 
 std::shared_ptr<const StretchCache::Result> StretchCache::getPart (const Sample& s, bool rev, double k, int from, int to)
@@ -107,7 +109,7 @@ std::shared_ptr<const StretchCache::Result> StretchCache::getPart (const Sample&
     return find (parts, keyOf (s.sid, rev, k) + "|" + juce::String (from) + "-" + juce::String (to), s, rev, k, from, to);
 }
 
-std::shared_ptr<const StretchCache::Result> StretchCache::find (std::map<juce::String, std::shared_ptr<const Result>>& made, const juce::String& key, const Sample& s, bool rev, double k, int from, int to)
+std::shared_ptr<const StretchCache::Result> StretchCache::find (std::map<juce::String, std::shared_ptr<const Result>>& made, const juce::String& key, const Sample& s, bool rev, double k, int from, int to, double tempo)
 {
     std::lock_guard<std::mutex> g (lock);
     if (auto it = made.find (key); it != made.end())
@@ -118,7 +120,7 @@ std::shared_ptr<const StretchCache::Result> StretchCache::find (std::map<juce::S
         auto keep = SampleStore::shared().find (s.sid, rev);
         if (keep == nullptr || keep.get() != &s)
             keep = std::make_shared<Sample> (s);
-        pool.addJob (new Job (*this, keep, std::stod (juce::String (k, 4).toStdString()), key, from, to), true);
+        pool.addJob (new Job (*this, keep, std::stod (juce::String (k, 4).toStdString()), key, from, to, tempo), true);
     }
     return nullptr;
 }

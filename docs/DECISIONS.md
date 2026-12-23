@@ -87,6 +87,10 @@ self-tests and pictures, and written down in this file.
   edited channel goes on with its own settings.
 - Pitch slice (native only) is a pitch per slice, as in FL Studio's slicer, stored as `sl.pitch` and `sl.keep`. Both
   are written only when used, so other projects are still exactly what the web app writes; the web app ignores them.
+- While a stretch is being made its stand-in has the right pitch and, after a pitch change, the wrong length (it was
+  the other way round: a new pitch sounded like the old one). A tempo change alone sounds as in the web app.
+- A new root note is demonstrated on the key that was the root: the root itself always sounds the same.
+- Knobs and the BPM box hide the pointer while dragged (JUCE's unbounded mode) and put it back.
 - The tutorial (assistant/Lesson, ui/LessonPanel) checks the project, not the clicks: any sound or rhythm ticks a
   line off. It points at the button of a closed window instead of opening it, so people learn where things are.
 - Automatic sidechain switches in the mixer and the assistant wrote to the project's root instead of `asc`

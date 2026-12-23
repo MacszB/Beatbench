@@ -4,6 +4,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "sampler/SamplerTools.h"
+#include "sampler/Stretch.h"
 #include "ui/Guide.h"
 
 #include <cmath>
@@ -99,7 +100,7 @@ const std::vector<SliderDef>& sliderDefs()
           [] (double reg, double) { return sq (std::max (.002, std::min (5.0, reg))); }, 0, fmtS },
         { "gain", "Volume", "Turns the sample up or down before the channel volume", false, [] (double, double) { return lin (-24, 24); }, .1,
           [] (double v) { return signedText (v, 1, " dB"); } },
-        { "tune", "Tune", "Moves every note up or down in semitones (the same as the Tune knob under the channel rack)", true, [] (double, double) { return lin (-24, 24); }, 1,
+        { "tune", "Pitch", "How many semitones higher or lower the sample plays, on every note (the same as the Tune knob under the channel rack)", true, [] (double, double) { return lin (-24, 24); }, 1,
           [] (double v) { return signedText (v, 0, " semitones"); } },
         { "fine", "Fine tune", "Small pitch corrections, in hundredths of a semitone. Detect sets it for you.", false, [] (double, double) { return lin (-100, 100); }, 1,
           [] (double v) { return signedText (v, 0, " cents"); } },
@@ -189,6 +190,14 @@ public:
         g.drawText (d.fmt (value()), getWidth() - 140, 2, 140, 16, juce::Justification::centredRight, false);
     }
     void resized() override { slider.setBounds (0, 18, getWidth(), 18); }
+    bool moveForTest (const juce::String& k, double v)
+    {
+        if (k != key)
+            return false;
+        const auto [reg, loop] = getSpans();
+        slider.setValue (std::round (defOf (key).map (reg, loop).first (v) * 1000), juce::sendNotificationSync);
+        return true;
+    }
 
 private:
     void sliderValueChanged (juce::Slider*) override
@@ -961,7 +970,8 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// The little keyboard: play the channel, see the root note and the slices (Alt-click sets the root).
+// The little keyboard: play the channel, see the root note and the slices (Alt-click sets the root). The
+// last key played can be kept as the sample's pitch.
 class SamplerView::Keys final : public juce::Component
 {
 public:
@@ -1054,18 +1064,23 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const auto ch = owner.channel();
-        if (owner.sample() == nullptr || e.mods.isPopupMenu())
+        if (owner.sample() == nullptr)
             return;
         const int p = keyAt (e.position);
         if (p < 0)
             return;
-        if (e.mods.isAltDown())
+        if (e.mods.isPopupMenu())
         {
-            owner.commitThen ([p] (juce::var& smp, juce::var&) { js::set (smp, "root", p); });
-            if (owner.onToast)
-                owner.onToast ("Root note: " + noteName (p), {});
+            juce::PopupMenu menu;
+            menu.addSectionHeader (noteName (p));
+            const juce::Component::SafePointer<SamplerView> view (&owner);
+            menu.addItem ("Keep this pitch for the sample", owner.canKeep (p), false, [view, p] { if (view != nullptr) view->keepKey (p); });
+            menu.addItem ("Make this the root note", [view, p] { if (view != nullptr) view->setRoot (p); });
+            menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
             return;
         }
+        if (e.mods.isAltDown())
+            return owner.setRoot (p);
         press (p);
     }
     void mouseDrag (const juce::MouseEvent& e) override
@@ -1087,6 +1102,8 @@ public:
             if (const int i = p - static_cast<int> (num (m, "root", 60)); i >= 0 && i <= js::get (js::get (m, "sl"), "pts").size())
                 owner.pickSlice (i);
         held = p;
+        owner.played = { owner.channelId(), p };
+        owner.showKeep();
         sampler::NoteOptions o;
         o.hold = gated;
         live = owner.onKey && owner.onKey (owner.channelId(), p, true);
@@ -1169,6 +1186,9 @@ SamplerView::SamplerView (model::ProjectState& st, model::SoundLibrary& lib) : s
     saveNewButton.setTooltip ("Saves the sound the way it is now as a new file in My sounds, on a new channel in the channel rack. The original file, and this channel, go back to how they were.");
     saveNewButton.getProperties().set ("primary", true);
     saveNewButton.onClick = [this] { saveToNewChannel(); };
+    addChildComponent (keepButton);
+    keepButton.setTooltip ("Keep the pitch of the key you just played: the sample plays like that from now on, on Play and in the channel rack");
+    keepButton.onClick = [this] { keepKey (played.second); };
     resetButton.setTooltip ("Undo everything you changed on this sample since you opened it here");
     resetButton.onClick = [this] { resetChanges(); };
     tabs.setTooltip ("One job per tab. A dot marks the tabs that change the sound.");
@@ -1342,6 +1362,59 @@ void SamplerView::gestureThen (const std::function<void (juce::var&, juce::var&)
     state.changed();
 }
 
+// a key's pitch as the sample's own: from now on the root note, Play and the channel rack's steps sound
+// the way that key did
+bool SamplerView::canKeep (int key) const
+{
+    const auto m = js::get (channel(), "smp");
+    return sample() != nullptr && ! js::truthy (js::get (js::get (m, "sl"), "on")) && key >= 0 && key != static_cast<int> (num (m, "root", 60));
+}
+
+void SamplerView::keepKey (int key)
+{
+    if (! canKeep (key))
+        return;
+    const double want = num (channel(), "tune", 0) + key - num (js::get (channel(), "smp"), "root", 60), pitch = std::clamp (want, -24.0, 24.0);
+    played = {};
+    commitThen ([pitch] (juce::var&, juce::var& ch) { js::set (ch, "tune", pitch); });
+    if (onToast)
+        onToast ((juce::exactlyEqual (want, pitch) ? juce::String ("Kept: the sample plays ") : juce::String ("That is as far as it goes: the sample plays "))
+                     + signedText (pitch, 0, " semitones") + " now", {});
+}
+
+void SamplerView::showKeep()
+{
+    const int key = played.first == channelId() ? played.second : -1;
+    const bool can = canKeep (key);
+    if (can)
+        keepButton.setButtonText ("Keep " + noteName (key) + " (" + signedText (key - num (js::get (channel(), "smp"), "root", 60), 0, "") + ")");
+    if (can || keepButton.isVisible())
+    {
+        keepButton.setVisible (can);
+        resized();
+        repaint (footArea);
+    }
+}
+
+void SamplerView::setRoot (int key)
+{
+    const int was = static_cast<int> (num (js::get (channel(), "smp"), "root", 60));
+    if (sample() == nullptr || key == was)
+        return;
+    const bool sliced = js::truthy (js::get (js::get (js::get (channel(), "smp"), "sl"), "on"));
+    played = {};
+    commitThen ([key] (juce::var& smp, juce::var&) { js::set (smp, "root", key); });
+    if (onToast)
+        onToast ("Root note: " + noteName (key) + (sliced ? juce::String() : ". You hear " + noteName (was) + ", which plays " + signedText (was - key, 0, " semitones") + " now"), {});
+    // the key that played it as it is until now, so the change is heard (the root itself always sounds the same)
+    sampler::NoteOptions o;
+    o.max = 1.5;
+    o.solo = true;
+    if (hear && ! (isSongPlaying && isSongPlaying()))
+        playNote (sliced ? key : was, .3, o);
+    dirty = false;
+}
+
 void SamplerView::playNote (std::optional<double> pitch, double dur, const sampler::NoteOptions& o, double skip)
 {
     dirty = false;
@@ -1353,6 +1426,7 @@ void SamplerView::playNote (std::optional<double> pitch, double dur, const sampl
     last = { pitch, dur, o, skip };
     renderedAt = juce::Time::getMillisecondCounterHiRes();
     renderMs = renderedAt - t0;
+    standIn = sampler::StretchCache::shared().busy (js::get (js::get (channel(), "smp"), "sid").toString());
 }
 
 std::optional<sampler::NoteInfo> SamplerView::infoOf (std::optional<double> pitch, double dur, const sampler::NoteOptions& o) const
@@ -1370,6 +1444,25 @@ double SamplerView::playSeconds() const
     o.whole = true;
     const auto n = infoOf (std::nullopt, .3, o);
     return n ? (n->parts.empty() ? (n->b - n->a) / n->rate : n->end - n->t) + .05 : 1;
+}
+
+bool SamplerView::slideForTest (const juce::String& k, double value)
+{
+    for (auto& c : cardList)
+        for (auto& r : c->rows)
+            if (auto* sl = dynamic_cast<SliderRow*> (r.get()); sl != nullptr && sl->moveForTest (k, value))
+                return true;
+    return false;
+}
+
+juce::String SamplerView::pressKeyForTest (int key, bool keep)
+{
+    keys->press (key);
+    keys->letGo();
+    const auto text = keepButton.isVisible() ? keepButton.getButtonText() : juce::String ("none");
+    if (keep)
+        keepButton.onClick();
+    return text;
 }
 
 double SamplerView::dragSlicePitchForTest (int i, int up)
@@ -2051,31 +2144,15 @@ void SamplerView::rebuildCards()
         addCard (std::move (c));
     }
     // 1 Pitch & tempo
-    if (auto c = page (1, "Which note it is"))
-    {
-        std::vector<std::pair<double, juce::String>> roots;
-        for (int n = 0; n <= 127; ++n)
-            roots.emplace_back (n, noteName (n));
-        c->add (std::make_unique<ComboRow> ("Root note", "The note at which the sample plays at its own pitch. A step in the channel rack plays this note.", roots,
-                                            num (m, "root", 60), [this] (double v)
-                                            {
-                                                commitThen ([v] (juce::var& mm, juce::var&) { js::set (mm, "root", v); });
-                                                sampler::NoteOptions o;
-                                                o.max = 1.5;
-                                                playNote (v, .3, o);
-                                            },
-                                            Bs { { "Detect", "Listen for the sample's note and set the root note and fine tune", [this] { act ("detect"); } } }));
-        c->add (note ([this]
-        {
-            const int root = static_cast<int> (num (js::get (channel(), "smp"), "root", 60));
-            return "Piano roll notes on " + noteName (root) + " play it as it is; higher notes play it higher and faster. Detect finds the note for you.";
-        }, 52));
-        addCard (std::move (c));
-    }
-    if (auto c = page (1, "Tuning"))
+    if (auto c = page (1, "Pitch", std::abs (num (ch, "tune", 0)) > 0 || std::abs (num (m, "fine", 0)) > 0))
     {
         c->add (slider ("tune"));
         c->add (slider ("fine"));
+        c->add (note ([this]
+        {
+            return js::truthy (js::get (js::get (js::get (channel(), "smp"), "sl"), "on")) ? juce::String ("Moves every slice. For one slice, use Chop, Pitch slices.")
+                                                                                          : juce::String ("Or click a key above to try a pitch, then press Keep at the bottom.");
+        }));
         addCard (std::move (c));
     }
     if (auto c = page (1, "Fit to the tempo", num (fit, "beats", 0) != 0))
@@ -2106,6 +2183,24 @@ void SamplerView::rebuildCards()
             const juce::String what = b >= 4 && std::fmod (b, 4) == 0 ? juce::String (b / 4) + (b > 4 ? " bars" : " bar") : juce::String (b) + (b == 1 ? " beat" : " beats");
             return fmtS (regSec()) + " becomes " + what + " (" + fmtS (b * 60 / bpm) + " at " + juce::String (bpm) + " BPM)";
         }, 48));
+        addCard (std::move (c));
+    }
+    if (auto c = page (1, "Root note"))
+    {
+        std::vector<std::pair<double, juce::String>> roots;
+        for (int n = 0; n <= 127; ++n)
+            roots.emplace_back (n, noteName (n));
+        c->add (std::make_unique<ComboRow> ("Key", "The key that plays the sample at its own pitch. A step in the channel rack plays this key.", roots,
+                                            num (m, "root", 60), [this] (double v)
+                                            {
+                                                setRoot (static_cast<int> (v));
+                                            },
+                                            Bs { { "Detect", "Listen for the sample's note and set the root note and fine tune", [this] { act ("detect"); } } }));
+        c->add (note ([this]
+        {
+            const int root = static_cast<int> (num (js::get (channel(), "smp"), "root", 60));
+            return "The key that plays the sample as it is. It moves where your notes sit on the keyboard, not the sound of " + noteName (root) + " itself: use Pitch for that.";
+        }, 52));
         addCard (std::move (c));
     }
     // 2 Volume
@@ -2333,6 +2428,7 @@ void SamplerView::refresh()
     saveNewButton.setEnabled (s != nullptr);
     resetButton.setEnabled (isEdited());
     tabs.setDots (tabsInUse());
+    showKeep();
     saveButton.setVisible (sid.isNotEmpty() && s != nullptr && it == nullptr);
     // the empty states
     for (auto* b : { &emptyA, &emptyB, &emptyC })
@@ -2413,6 +2509,13 @@ void SamplerView::timerCallback()
             hearChange();
         }
     }
+    // it began with a stand-in while it was being fitted to the tempo: the real one takes over
+    if (standIn && ! sampler::StretchCache::shared().busy (js::get (js::get (channel(), "smp"), "sid").toString()))
+    {
+        standIn = false;
+        if (keyAt < 0 && lastNote && isNotePlaying && isNotePlaying())
+            hearChange();
+    }
     // the playhead of the note you hear (sampler.js ph)
     double ph = -1;
     bool clip = false;
@@ -2473,7 +2576,7 @@ void SamplerView::paint (juce::Graphics& g)
     g.fillRect (0, footArea.getY(), getWidth(), 1);
     // what this tab is for, and what happens to the file
     static const char* about[] = { "Choose which part of the sample plays: drag Start and End on the wave, or drag across it.",
-                                   "Say which note the sample is, tune it, or make a loop fit the song's tempo.",
+                                   "Play the sample higher or lower, or make a loop fit the song's tempo.",
                                    "How loud it is, and what a note does when you hold it and let it go.",
                                    "Take away the highs for a darker sound, or the lows for a thinner one.",
                                    "Keep a held note sounding by repeating a piece of the sample.",
@@ -2486,7 +2589,7 @@ void SamplerView::paint (juce::Graphics& g)
         g.setColour (isEdited() ? colours::ink : colours::dim);
         g.setFont (font (Face::interRegular, 12));
         g.drawFittedText (isEdited() ? "Edited on this channel. The original file is not changed." : "What you change here is heard on this channel. The original file is never changed.",
-                          footArea.withTrimmedLeft (12).withTrimmedRight (getWidth() - resetButton.getX() + 10), juce::Justification::centredLeft, 2, 1.0f);
+                          footArea.withTrimmedLeft (12).withTrimmedRight (getWidth() - (keepButton.isVisible() ? keepButton : resetButton).getX() + 10), juce::Justification::centredLeft, 2, 1.0f);
     }
     g.setColour (juce::Colour (0xff1b1f26));
     g.fillRect (overview->getBounds().getUnion (zoomAll.getBounds()).withX (0).withWidth (getWidth()).expanded (0, 4));
@@ -2552,6 +2655,9 @@ void SamplerView::resized()
     saveNewButton.setBounds (foot.removeFromRight (wide (saveNewButton) + 8));
     foot.removeFromRight (6);
     resetButton.setBounds (foot.removeFromRight (wide (resetButton)));
+    foot.removeFromRight (6);
+    if (keepButton.isVisible())
+        keepButton.setBounds (foot.removeFromRight (wide (keepButton)));
 
     // the tabs and their page; the wave gets the rest
     const bool narrow = getWidth() < 640;

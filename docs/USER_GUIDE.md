@@ -75,6 +75,9 @@ bass, melody, layering, mixing and arranging.
 
 ## Mixer (F9)
 
+Dragging a knob, or the BPM box in the toolbar, hides the mouse pointer; it is back where it was when you let go.
+Hold Shift for fine steps.
+
 Faders, pan, on/off and solo per channel, with left and right meters. Click a strip for its effects: a
 live spectrum with the EQ curve on top (low, mid, high), drive, width, tone, reverb and delay sends, and
 the channel's own **sidechain** (dip when another channel plays: amount and release). The master has
@@ -129,7 +132,10 @@ The **Sampler** (the waveform button) edits a sample without touching the origin
 and **Reset changes** undoes everything since you opened it. Its pages, each with a line on what it does:
 
 - **Trim:** the part that plays (drag Start and End on the wave, or drag across it), fades and reverse.
-- **Pitch & tempo:** the note the sample is (**Detect** finds it), tuning, and fitting a loop to the song's tempo.
+- **Pitch & tempo:** **Pitch** plays the whole sample higher or lower. Or click a key on the little keyboard to try
+  a pitch, then press **Keep** at the bottom (it shows the key, such as Keep C6) and the sample plays like that
+  from now on. A loop can be fitted to the song's tempo. The **root note** is the key that plays the sample as it
+  is: it moves where your notes sit on the keyboard, not the sound (**Detect** finds it).
 - **Volume, Filter, Loop:** loudness and how notes start and end, a filter, and a loop for held notes.
 - **Chop:** four steps. Cut the sample into equal parts, beats or at every hit; click slices to hear them and
   drag the cuts; give each slice a pitch of its own (**pitch slice**: drag the number on a slice up or down); then **Make a pattern** to play the slices from the piano roll. **Keep length** keeps
