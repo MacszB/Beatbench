@@ -11,6 +11,10 @@ if (-not $iscc) { throw 'Inno Setup 6 is not installed (winget install JRSoftwar
 
 . .\tools\devshell.ps1 *> $null
 cmake --preset win-release | Out-Null
+# (JUCE doesn't write the exe's version details again when only the version changed)
+$rc = 'build\win-release\BeatbenchNative_artefacts\JuceLibraryCode\BeatbenchNative_resources.rc'
+$now = (Select-String -Path CMakeLists.txt -Pattern 'project\(BeatbenchNative VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+if ((Test-Path $rc) -and -not (Select-String -Path $rc -SimpleMatch "$now\0" -Quiet)) { Remove-Item $rc }
 cmake --build --preset win-release
 if ($LASTEXITCODE -ne 0) { throw 'The build failed' }
 
