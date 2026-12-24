@@ -174,6 +174,8 @@ add_library(bb_engine STATIC
     src/sampler/Stretch.h
     src/midi/LiveMidiInput.cpp
     src/midi/LiveMidiInput.h
+    src/mix/Finish.cpp
+    src/mix/Finish.h
     src/sidechain/Autopilot.cpp
     src/sidechain/Autopilot.h
     src/vocals/Feedback.cpp
@@ -239,6 +241,8 @@ add_library(bb_io STATIC
     src/platform/windows/Loopback.cpp
     src/io/UpdateCheck.cpp
     src/io/Download.cpp
+    src/io/PluginInstall.cpp
+    src/io/PluginInstall.h
     src/io/Download.h
     src/io/UpdateCheck.h
     src/platform/CrashDump.h
@@ -266,6 +270,10 @@ add_library(bb_dsp STATIC
     src/dsp/Compressor.cpp
     src/dsp/Compressor.h
     src/dsp/Convolver.cpp
+    src/dsp/Loudness.cpp
+    src/dsp/Loudness.h
+    src/dsp/MasterStage.cpp
+    src/dsp/MasterStage.h
     src/dsp/Convolver.h
     src/dsp/BufferSource.cpp
     src/dsp/BufferSource.h
@@ -302,7 +310,7 @@ juce_add_binary_data(bb_notices
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
-    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt)
+    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt data/plugins.json)
 
 add_library(bb_model STATIC
     src/model/JsValue.cpp
@@ -319,6 +327,8 @@ add_library(bb_model STATIC
     src/model/ProjectStore.h
     src/model/SoundLibrary.cpp
     src/model/SoundLibrary.h
+    src/model/FreePlugins.cpp
+    src/model/FreePlugins.h
     src/model/Battle.cpp
     src/model/Battle.h
     src/model/Lookup.cpp
@@ -390,6 +400,10 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/AssistantDock.h
     src/ui/SettingsPanel.cpp
     src/ui/PluginsPanel.cpp
+    src/ui/FreePluginsWindow.cpp
+    src/ui/FreePluginsWindow.h
+    src/ui/FinishWindow.cpp
+    src/ui/FinishWindow.h
     src/ui/PluginsPanel.h
     src/ui/SettingsPanel.h
     src/ui/ChannelRack.cpp
@@ -429,6 +443,9 @@ add_custom_command(TARGET BeatbenchNative POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/licenses" "$<TARGET_FILE_DIR:BeatbenchNative>/licenses"
     VERBATIM)
 bb_embed_instruments(BeatbenchNative)
+if(MSVC)
+    set_source_files_properties(src/app/MainComponent.cpp PROPERTIES COMPILE_OPTIONS "/bigobj") # (the self-tests live in it)
+endif()
 target_link_libraries(BeatbenchNative PRIVATE bb_notices bb_assistant bb_engine bb_io bb_fonts bb_ui_logic bb_plugins bb_warnings)
 # the plug-in scanner sits next to Beatbench.exe
 add_dependencies(BeatbenchNative bb-plugin-scan)
@@ -512,7 +529,9 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SoundLibraryTests.cpp
         tests/unit/BattleTests.cpp
         tests/unit/HelperBench.cpp
-    tests/unit/OfflineAiTests.cpp
+        tests/unit/OfflineAiTests.cpp
+        tests/unit/FreePluginsTests.cpp
+        tests/unit/FinishTests.cpp
         tests/unit/SongFeelTests.cpp
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp

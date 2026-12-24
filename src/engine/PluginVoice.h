@@ -26,6 +26,7 @@ public:
     void liveNoteOff (double t, juce::uint32 key);
     void liveBend (double t, double cents);
     void allNotesOff (double t); // Stop and Panic
+    void reset(); // before another render: nothing sounds, nothing is waiting
     bool holds (juce::uint32 key) const { return liveKeys.count (key) != 0; }
     // the quantum from t0: plays the events due in it and adds the output into l / r
     void process (double t0, double sampleRate, float* l, float* r, int n);

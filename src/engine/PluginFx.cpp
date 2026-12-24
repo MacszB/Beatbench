@@ -12,6 +12,13 @@ PluginFx::PluginFx (std::unique_ptr<juce::AudioPluginInstance> inst) : plugin (s
     dryR.assign (1 << 15, 0.0f);
 }
 
+void PluginFx::reset()
+{
+    std::fill (dryL.begin(), dryL.end(), 0.0f);
+    std::fill (dryR.begin(), dryR.end(), 0.0f);
+    plugin->reset();
+}
+
 void PluginFx::process (float* l, float* r, int n) noexcept
 {
     // the dry sound always goes through the delay line, so switching bypass on and off never jumps

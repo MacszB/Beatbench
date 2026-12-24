@@ -393,8 +393,9 @@ void AssistantDock::send (const juce::String& raw)
     input.clear();
     auto& b = add (false, {});
     b.waiting = true;
-    // (a song to listen to, or a link to one, is for the app itself, whoever answers otherwise)
-    const bool ours = assistant::aboutListening (text);
+    // (a song to listen to, or a link to one, is for the app itself, whoever answers otherwise; so are the free plug-ins
+    // when the offline AI answers, which knows none of them)
+    const bool ours = assistant::aboutListening (text) || (offlineOn() && assistant::aboutFreePlugins (text));
     if (! ours && offlineOn())
     {
         askOffline (b, text);
@@ -701,6 +702,7 @@ void AssistantDock::startHearing (const juce::String& say, std::function<assista
                     };
                     bubble->offer ("Make a beat like it", "A new pattern with that tempo, key and feel", [ask] { ask ("make a beat like it"); });
                     bubble->offer ("Give my beat this feel", "Your notes stay; the drums, sounds, tempo and swing change", [ask] { ask ("make my beat sound like it"); });
+                    bubble->offer ("Mix mine like it", "Balances and masters your song towards its tone and loudness", [ask] { ask ("mix and master my song like that song"); });
                     hist.push_back ({ "user", "(I had you listen to a song" + (f.name.isNotEmpty() ? ": " + f.name : juce::String()) + ".)" });
                     hist.push_back ({ "assistant", f.about() + (f.kick.isNotEmpty() ? "\n- Kick steps: " + f.kick : juce::String()) + (f.snare.isNotEmpty() ? "\n- Snare steps: " + f.snare : juce::String()) });
                 }

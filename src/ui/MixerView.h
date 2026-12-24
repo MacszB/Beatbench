@@ -28,6 +28,7 @@ public:
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
     std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
+    std::function<void()> onFinish; // the Finish the song window
     void select (const juce::String& stripId) { selected = stripId; refresh(); } // a channel's strip (or "master")
     void refresh();
 
@@ -78,7 +79,7 @@ private:
     std::vector<FxKnob> fx;
     juce::String selected = "master", fxFor;
     int quietTicks = 0; // timer ticks the tap has been silent (the spectrum stops redrawing)
-    juce::TextButton effectsBtn { "Plug-in effects" };
+    juce::TextButton effectsBtn { "Plug-in effects" }, finishBtn { "Finish the song..." };
     juce::ComboBox clipMode;
 };
 // The mixer in a scroll view (the window can be shorter than the strips and the effects below them).

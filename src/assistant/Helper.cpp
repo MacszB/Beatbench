@@ -2,6 +2,7 @@
 
 #include "assistant/Actions.h"
 #include "assistant/HelperCommands.h"
+#include "model/FreePlugins.h"
 #include "model/ProjectState.h"
 #include "assistant/HelperMeaning.h"
 #include "assistant/HelperEdits.h"
@@ -1405,7 +1406,7 @@ LocalReply localCore (const juce::String& said, const juce::var& S, juce::Random
     const auto fine = [&] (const LocalReply& r)
     {
         const auto any = [&r] (const juce::StringArray& what) { return std::any_of (r.actions.begin(), r.actions.end(), [&what] (auto& a) { return what.contains (js::get (a, "do").toString()); }); };
-        if (asks && ! r.actions.isEmpty() && ! std::all_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return juce::StringArray { "guide", "open", "lesson", "play", "stop", "undo", "redo", "hear" }.contains (js::get (a, "do").toString()); }))
+        if (asks && ! r.actions.isEmpty() && ! std::all_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return juce::StringArray { "guide", "open", "lesson", "play", "stop", "undo", "redo", "hear", "plugins" }.contains (js::get (a, "do").toString()); }))
             return false;
         return length < 7 || makes || ! any ({ "newPattern" });
     };
@@ -1449,6 +1450,67 @@ LocalReply localCore (const juce::String& said, const juce::var& S, juce::Random
                                                    "\xe2\x80\x9cthe bass is too loud\xe2\x80\x9d, \xe2\x80\x9csnare on 2 and 4\xe2\x80\x9d or \xe2\x80\x9cwhere is the mixer?\xe2\x80\x9d")),
              {} };
 }
+// what kind of free plug-in a sentence is about ("a free reverb"), or empty
+juce::String pluginKindIn (const juce::String& t)
+{
+    static const std::pair<const wchar_t*, const char*> kinds[] {
+        { L"\\breverbs?\\b", "reverb" }, { L"\\b(delays?|echo(es)?)\\b", "delay" }, { L"\\b(eqs?|equali[sz]ers?)\\b", "eq" }, { L"\\bcompressors?\\b", "compressor" }, { L"\\b(limiters?|clippers?|maximi[sz]ers?)\\b", "limiter" },
+        { L"\\b(distortions?|saturators?|saturation|overdrives?)\\b", "distortion" }, { L"\\b(auto.?tune|pitch|tuning)\\b", "pitch" }, { L"\\b(chorus(es)?|flangers?|phasers?)\\b", "modulation" }, { L"\\bfilters?\\b", "filter" },
+        { L"\\b(synths?|synthesi[sz]ers?|serum)\\b", "synth" }, { L"\\bsamplers?\\b", "sampler" }, { L"\\b(guitars?|amps?)\\b", "guitar" }, { L"\\b(pianos?|keys|keyboards?|organs?)\\b", "keys" }, { L"\\b(drums?|drum machines?|drum kits?)\\b", "drums" },
+        { L"\\b(808s?|bass(es)?)\\b", "bass" }, { L"\\b(strings|orchestras?|violins?|brass)\\b", "orchestral" }, { L"\\b(tape|vinyl|lo.?fi|bit.?crush(ers?|ing)?)\\b", "lofi" }, { L"\\b(vocoders?|de.?essers?)\\b", "vocal" },
+        { L"\\b(meters?|loudness|analy[sz]ers?|spectrum)\\b", "meter" }, { L"\\b(wider|width|stereo)\\b", "stereo" }, { L"\\b(side.?chain|duck(ing|er)?|gates?)\\b", "sidechain" }
+    };
+    for (auto& [re, k] : kinds)
+        if (has (t, re))
+            return k;
+    return {};
+}
+
+// the library of free plug-ins: "which plugins should I use for drill?", "a good free reverb", "find plugins"
+std::optional<LocalReply> freePlugins (const juce::String& q)
+{
+    const auto t = q.toLowerCase().trim();
+    if (! aboutFreePlugins (t))
+        return std::nullopt;
+    const auto& lib = model::FreePlugins::builtIn();
+    const auto go = [] (const juce::String& set, const juce::String& search, const juce::String& say) { return LocalReply { say, { js::obj ({ { "do", "plugins" }, { "set", set }, { "search", search } }) } }; };
+    const auto bullet = juce::String (juce::CharPointer_UTF8 ("\n\xe2\x80\xa2 "));
+    const auto kind = pluginKindIn (t.replace ("drum and bass", " ").replace ("drum & bass", " ").replace ("drum n bass", " ").replace ("lofi", " ").replace ("lo-fi", " "));
+    const auto* set = lib.setIn (t);
+    juce::String say;
+    if (kind.isNotEmpty())
+    {
+        // the ones Beatbench picks most often come first, for this genre above all
+        std::vector<std::pair<int, const model::FreePlugin*>> best;
+        for (auto* p : lib.search ({}, kind))
+        {
+            int n = 0;
+            for (auto& s : lib.sets())
+                if (std::any_of (s.picks.begin(), s.picks.end(), [p] (auto& k) { return k.id == p->id; }))
+                    n += s.id == (set != nullptr ? set->id : juce::String ("start")) ? 10 : 1;
+            if (set != nullptr && p->genres.contains (set->genre))
+                n += 2;
+            best.emplace_back (n, p);
+        }
+        std::stable_sort (best.begin(), best.end(), [] (auto& a, auto& b) { return a.first > b.first; });
+        const auto title = model::FreePlugins::kindTitle (kind);
+        say << (title == "EQ" ? title : title.toLowerCase()) << " plug-ins that are free and good" << (set != nullptr && set->genre.isNotEmpty() ? " for " + set->title : juce::String()) << ":";
+        say = say.substring (0, 1).toUpperCase() + say.substring (1);
+        for (size_t i = 0; i < std::min<size_t> (4, best.size()); ++i)
+            say << bullet << "**" << best[i].second->name << "**: " << best[i].second->what.trimCharactersAtEnd (".") << (best[i].second->canInstall() ? " (installs from here)" : "");
+        return go ({}, title.upToFirstOccurrenceOf (" ", false, false).toLowerCase(), say + "\nThe window that just opened has all " + juce::String (static_cast<int> (best.size())) + ", with where to get them.");
+    }
+    const bool general = set == nullptr;
+    if (general)
+        set = lib.set ("start");
+    say << (general ? juce::String ("These free plug-ins are good in every song:") : set->genre.isNotEmpty() ? "My picks for " + set->title + ", all free:" : set->title + ", all free:");
+    for (size_t i = 0; i < std::min<size_t> (6, set->picks.size()); ++i)
+        if (auto* p = lib.find (set->picks[i].id))
+            say << bullet << "**" << p->name << "** (" << (model::FreePlugins::kindTitle (p->kind) == "EQ" ? juce::String ("EQ") : model::FreePlugins::kindTitle (p->kind).toLowerCase()) << "): " << set->picks[i].why;
+    say << "\nThe window that just opened has the rest and where to get them." << (general ? " Tell me a genre (\"plugins for drill\") for picks that fit it." : "");
+    return go (set->id, {}, say);
+}
+
 // the tutorial: "teach me to make a drill beat", "tutorial", "stop the tutorial"
 std::optional<LocalReply> lesson (const juce::String& q)
 {
@@ -1655,13 +1717,21 @@ std::optional<LocalReply> further (const juce::String& t, const juce::var& S)
     return out;
 }
 
+std::optional<SongFeel>& heardFeel()
+{
+    static std::optional<SongFeel> f;
+    return f;
+}
 } // namespace
+
+const std::optional<SongFeel>& lastHeard() { return heardFeel(); }
 
 void forgetTalk()
 {
     talk() = {};
     usedSounds().clear();
     heardStyle().reset();
+    heardFeel().reset();
 }
 
 juce::String heard (const SongFeel& f)
@@ -1672,6 +1742,7 @@ juce::String heard (const SongFeel& f)
     const auto known = f.name.isNotEmpty() ? exampleIn ("a beat like " + f.name) : std::nullopt;
     auto style = f.style (known && known->style.id != "heard" ? &known->style : nullptr);
     heardStyle() = style;
+    heardFeel() = f;
     talk().offer = "make a beat like it";
     return f.about() + "\n\nThis is an estimate from listening, so correct me if the tempo or key is off. I can make something new with that feel (its own melody and bass line, my own sounds). Say \"make a beat like it\", or \"make my beat sound like it\" to change what you have.";
 }
@@ -1714,10 +1785,74 @@ LocalReply carryOut (const juce::StringArray& commands, const juce::var& S, juce
     return out;
 }
 
+bool aboutFreePlugins (const juce::String& text)
+{
+    const auto t = text.toLowerCase();
+    const bool named = has (t, L"\\b(plug.?ins?|vsts?|vst ?3s?)\\b");
+    const bool freeOne = has (t, L"\\b(free|good|best) (\\w+ ){0,2}(synths?|reverbs?|eqs?|compressors?|limiters?|auto.?tune|vocoders?|samplers?|serum)\\b") && has (t, L"\\bfree\\b");
+    if (! named && ! freeOne)
+        return false;
+    // (not how to load, scan or remove one, nor what a plug-in is)
+    if (has (t, L"\\b(scan(ning)?|crash\\w*|broken|remove|delete|uninstall|bypass|automate|missing|load(ing)?|window|where (is|are|do) my|my plug.?ins?)\\b") || has (t, L"^(what('s| is| are) (a |an )?(vst|plug.?in)s?\\W*$|what does)") || has (t, L"\\bhow (do|can|to|would)\\b.*\\b(add|use|open|put|install)\\b"))
+        return false;
+    return freeOne || has (t, L"\\b(which|what|best|good|great|recommend\\w*|suggest\\w*|free|need|should|find|show|library|list|download|get|any|for|more|essential|must.?have|cool)\\b") || has (t, L"^(open |the )*(free )?(plug.?ins?|vsts?)\\W*$");
+}
+
+// mixing and mastering by ear (mix/Finish): "master my song", "make it as loud as real songs", "mix it like that song"
+std::optional<LocalReply> finishing (const juce::String& q)
+{
+    auto t = q.toLowerCase().trim().trimCharactersAtEnd (".!? ");
+    for (auto* polite : { "please ", "hey ", "now ", "ok ", "okay ", "can you ", "could you ", "would you ", "please ", "just ", "i want you to ", "i want to ", "i'd like to ", "let's ", "help me " })
+        if (t.startsWith (polite))
+            t = t.substring (juce::String (polite).length()).trimStart();
+    if (t.endsWith (" please"))
+        t = t.dropLastCharacters (7);
+    const auto act = [] (bool balance, bool master, const char* loud, bool like, const juce::String& say)
+    {
+        auto a = js::obj ({ { "do", "finish" }, { "balance", balance }, { "master", master }, { "loud", loud } });
+        if (like)
+            js::set (a, "like", "song");
+        return LocalReply { say, { a } };
+    };
+    const juce::String undo = " When it's done you can switch between before and after, and one undo takes it back.";
+    if (has (t, L"^(turn|switch|take|remove|get rid of)\\b.*\\b(finish|mastering|master (stage|chain|effect))\\b( off| again)*$|^(unmaster|un-master)\\b"))
+        return LocalReply { "The finish is off: the master is as loud as the mix itself again. The channels stay as they are.", { js::obj ({ { "do", "finish" }, { "off", true } }) } };
+    if (has (t, L"^(how|what|why|when|where|which|who|is|are|do|does|did|should|will|tell me|explain)\\b"))
+        return std::nullopt;
+    const bool verb = has (t, L"^(make|get|bring|master|mix|finish|match|want|i want|i need|need|have|let|turn|give|prepare|balance|set|eq)\\b");
+    const bool club = has (t, L"\\bclubs?\\b"), stream = has (t, L"\\b(spotify|apple music|streaming|stream|youtube|tidal|deezer)\\b");
+    const char* loud = club ? "very" : stream ? "streaming" : "loud";
+    if (verb && has (t, L"\\b(master\\w*|mix(ed|ing)?|loud(er|ness)?|tone|balance|eq|sonics?)\\b") && has (t, L"\\b(like|as|match\\w*|same|to|of)\\b.{0,24}\\b(that|this|the|my) (other |last )?(song|track|reference|file|mp3|one i (sent|dropped|played)|record)\\b|\\b(like|as|match) (that|it|that one)$")
+        && ! has (t, L"\\b(kick|snare|hats?|bass|808|lead|pad|melody|vocals?|drums?|chords?|clap)\\b"))
+    {
+        if (lastHeard())
+            return act (true, true, "loud", true, "I'm mixing and mastering it towards " + (lastHeard()->name.isNotEmpty() ? "\"" + lastHeard()->name + "\"" : juce::String ("the song you played")) + ": its balance of bass, mids and treble"
+                                                     + (lastHeard()->sound.valid() ? ", and how loud it is." : ".") + undo);
+        if (has (t, L"\\b(song|track|reference|file|mp3|record)\\b"))
+            return LocalReply { "I haven't heard a song yet. In the window I opened, press \"Choose a song...\" and pick the one to sound like, then press Finish the song.", { js::obj ({ { "do", "finish" }, { "open", true } }) } };
+    }
+    const bool likeReal = verb && has (t, L"\\b(loud|louder|volume|quality|sound|sounds?|finished|full|professional)\\b") && has (t, L"\\b(as|like|than)\\b.*\\b(real|other|released?|professional|pro|finished|commercial|radio|normal|spotify|famous|major label) (\\w+ )?(songs?|tracks?|music|ones|records?|releases?|beats?)\\b|\\bas loud as (other|real|everyone|everything|songs|music)");
+    const bool ready = has (t, L"\\b(ready|master\\w*|mix\\w*|loud enough|prepare)\\b.{0,30}\\bfor (spotify|apple music|streaming|youtube|soundcloud|tiktok|instagram|release|releasing|radio|(the )?clubs?|upload\\w*|posting)\\b") && verb;
+    const bool master = has (t, L"^(mix(ing)? and |mixdown and |mix & )?master(ing)?( (it|this|that|up|my|the|our|whole|full|beat|song|track|mix|loop|thing|properly|for me|now|professionally))*$|^(do|start|run|apply) (the |a |some )?(mix and |mixing and )?master(ing)?( .{0,12})?$");
+    const bool finish = has (t, L"^finish (up )?(mixing|the mix|the mixing|my mix|the sound|mixing and mastering)( .{0,16})?$|^(auto|automatic(ally)?) (mix|master)\\b");
+    const bool balance = has (t, L"^(balance|even out|level out|fix|set|sort out) (out )?((all )?(the |my )?)(levels|volumes|channel volumes|channels|balance|mix balance)( .{0,16})?$|^balance (the |my )?(mix|song|beat|track|it)$");
+    if (balance)
+        return act (true, false, loud, false, "I'm listening to every channel now, then I'll set how loud each one is and where it sits." + undo);
+    if (master && ! has (t, L"^(mix|do|start|run|apply)"))
+        return act (false, true, loud, false, "I'm listening to the whole song now, then I'll set its tone and make it as loud as " + juce::String (club ? "a club track" : stream ? "streaming services play it" : "released songs") + ", without crackle." + undo);
+    if (likeReal || ready || master || finish)
+        return act (true, true, loud, false, "I'm listening to your song now. I'll balance the channels, set the tone and make it as loud as " + juce::String (club ? "a club track" : stream ? "streaming services play it (-14 LUFS)" : "released songs") + ", without crackle." + undo);
+    return std::nullopt;
+}
+
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
+    if (auto f = finishing (q))
+        return *f;
     if (auto h = listening (q)) // ("can you learn from a song" isn't "teach me")
         return *h;
+    if (auto p = freePlugins (q))
+        return *p;
     if (auto l = lesson (q))
         return *l;
     if (auto b = battle (q))

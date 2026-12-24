@@ -252,6 +252,16 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (hooks.lesson)
                     hooks.lesson (str (a, "genre"));
             }
+            else if (what == "plugins") // the library of free plug-ins
+            {
+                if (hooks.plugins)
+                    hooks.plugins (str (a, "set"), str (a, "search"));
+            }
+            else if (what == "finish") // listen to the song, balance and master it
+            {
+                if (hooks.finish)
+                    hooks.finish (a);
+            }
             else if (what == "battle")
             {
                 if (hooks.battle)

@@ -534,42 +534,8 @@ bool projectCommand (const String& t, const String& raw, Context& cx, Reply& r)
     if ((has (t, L"\\b(sounds?|be|it|this|beat|song|track|mix) (sound )?(better|nicer|good|professional|pro|cleaner|clean|polished|finished|cool(er)?)\\b") && has (t, L"^(make|get|fix|improve)\\b"))
         || has (t, L"^(polish|clean up|master|mix|improve|fix)( (it|this|that|up|my|the|beat|song|track|mix|whole|thing))*$"))
     {
-        juce::StringArray lows, mids, drums;
-        const Cats melodic { "Leads", "Pads", "Keys", "Plucks", "Mallets & Bells", "Strings & Brass", "Chords & Stabs", "Vox" };
-        if (auto* chans = js::get (S, "channels").getArray())
-            for (auto& c : *chans)
-            {
-                const auto cat = catOf (c);
-                const auto eq = js::get (c, "eq");
-                if (melodic.contains (cat))
-                {
-                    r.act ({ { "do", "mix" }, { "channel", idOf (c) }, { "eq", js::obj ({ { "low", std::min (-7.0, js::toNumber (eq[0])) } }) }, { "reverb", std::clamp (cx.value (c, "rev", 0), .15, .5) },
-                             { "width", std::max (cat == "Pads" ? .5 : .25, cx.value (c, "wid", 0)) } });
-                    mids.add (nameOf (c));
-                }
-                else if (cat == "808s" || cat == "Bass" || cat == "Kicks")
-                {
-                    r.act ({ { "do", "mix" }, { "channel", idOf (c) }, { "reverb", 0 }, { "width", 0 }, { "pan", 0 } });
-                    lows.add (nameOf (c));
-                }
-                else if (cat == "Hats" || cat == "Open Hats" || cat == "Percussion")
-                {
-                    r.act ({ { "do", "mix" }, { "channel", idOf (c) }, { "eq", js::obj ({ { "low", std::min (-8.0, js::toNumber (eq[0])) } }) }, { "vol", std::min (.6, cx.value (c, "vol", .8)) } });
-                    drums.add (nameOf (c));
-                }
-            }
-        const auto clip = js::get (js::get (S, "clip"), "mode").toString();
-        if (clip != "soft" && clip != "hard")
-            r.act ({ { "do", "master" }, { "clip", "soft" }, { "clipDrive", .25 } });
-        String list;
-        if (! mids.isEmpty())
-            list << "\n- Took the low end out of " << mids.joinIntoString (", ") << " and gave it some space";
-        if (! lows.isEmpty())
-            list << "\n- Kept " << lows.joinIntoString (", ") << " dry and in the middle";
-        if (! drums.isEmpty())
-            list << "\n- Kept " << drums.joinIntoString (", ") << " light, so nothing hisses over the rest";
-        list << "\n- The master has a soft clipper, so peaks don't crackle";
-        r.say.add ("I can't hear it, but this is what usually helps:" + list + "\n\nPress Space to compare, and say \"undo\" if you liked it better before. If something still bothers you, name it: \"the bass is too loud\", \"the pad sounds muddy\".");
+        r.act ({ { "do", "finish" }, { "balance", true }, { "master", true }, { "loud", "loud" } });
+        r.say.add ("I'm listening to your song now. I'll balance the channels, set the tone and make it as loud as released songs, without crackle. When it's done you can switch between before and after, and one undo takes it back. If something still bothers you, name it: \"the bass is too loud\", \"the pad sounds muddy\".");
         return true;
     }
     // --- the metronome
@@ -1097,7 +1063,7 @@ const std::vector<std::pair<const wchar_t*, const char*>>& advice()
         { L"\\b(chords?|progressions?)\\b", "Four that always work: **Am F C G** (wistful), **C G Am F** (bright), **Dm G C Am** (jazzy) and **Fm C# G# D#** (dark). Say \"chords Am F C G\" to hear one, or \"sad chords in E minor\" and I'll pick." },
         { L"\\b(too loud|clipp?ing|in the red|peaking)\\b", "The meter on the Master strip in the mixer (F9) tells: if it goes into the red, turn the loudest channels down rather than the master. Or tell me which one it is: \"the kick is too loud\"." },
         { L"\\bkey\\b", "Pick one that suits the singer or your samples; if there are none, A minor and F minor are common for dark songs, C major and G major for bright ones. Say \"set the key to F minor\" and the piano roll shows its notes." },
-        { L"\\b(loud(er)?|loudness|as loud)\\b", "For a louder song: get the kick and bass sitting right first, turn down anything that isn't needed, then select Master in the mixer and use the soft clipper with a little drive. Turning everything up only makes it distort." },
+        { L"\\b(loud(er)?|loudness|as loud)\\b", "Say \"master my song\", or open the mixer (F9), choose Master and press Finish the song. Beatbench listens to the whole song, sets its tone and brings it to the loudness of released songs, without crackle. Turning everything up yourself only makes it distort." },
         { L"\\b(punch(y|ier)?|hit(s)? hard(er)?|knock|slap)\\b", "To make drums hit: pick a stronger sample first, layer a clap on the snare, sidechain the bass to the kick, and leave space around the hits. A little drive on the drums helps. Try \"sidechain the bass to the kick\"." },
         { L"\\b(professional|pro|better|good|nice|cleaner|quality)\\b", "What helps most, in order: good sounds, few of them, a clear balance (kick, bass and lead loudest), lows only in the kick and bass, some width on pads, and a change every 4 or 8 bars. Listen next to a song you like at the same volume." },
         { L"\\b(empty|bare|full(er)?|thin|missing|boring|repetitive|same|bland|dry)\\b", "To fill a thin beat: add a pad playing the chords quietly, a counter melody an octave up, a shaker on the offbeats, and some reverb on the melody. If it feels repetitive, take something out for a bar every eight." },
@@ -1106,7 +1072,7 @@ const std::vector<std::pair<const wchar_t*, const char*>>& advice()
         { L"\\bpattern (longer|shorter)|length of (a|the|my) pattern|pattern length\\b", "The length box at the top of the channel rack (F6) sets it: one, two or four bars. Or say \"make this pattern longer\"." },
         { L"\\b(finish|arrange|structure|full song|whole song|longer)\\b", "To turn a loop into a song: copy it across 32 bars in the playlist (F5), then take things away. Intro without drums, verse without the melody, everything in the chorus. Say \"make a song\" to see an example." },
         { L"\\b(vocals?|voice|sing(ing)?|rap(ping)?) (sound|sit|better|clear)", "For clear vocals: record close to the mic with the count-in on so noise cancel learns the room, turn on auto-tune lightly, then a little compression and reverb. Turn the melody down while someone sings." },
-        { L"\\b(mix|balance)\\b", "Mix in this order: pull every fader down, bring up the kick, then the bass, then the vocal or melody, then the rest until you just notice each one. Then pan, then EQ out lows you don't need, then reverb." },
+        { L"\\b(mix|balance)\\b", "The quick way: say \"mix it for me\" and Beatbench listens to every channel and balances them. By hand, mix in this order: pull every fader down, bring up the kick, then the bass, then the vocal or melody, then the rest until you just notice each one. Then pan, then EQ out lows you don't need, then reverb." },
     };
     return a;
 }
@@ -1646,7 +1612,7 @@ String respelled (const String& text, const juce::var& project)
         for (auto& w : juce::StringArray::fromTokens ("about after again also been being best both could does done down each even ever find from getting give good have hear help here into just keep kind know like little "
                                                       "long look made many more most much must need next nice only open other over please pretty really same should show some something still sure take than that them then "
                                                       "there these they thing things think this those through time turn under until very want well were what when where which while will with without work would your "
-                                                      "place bring drop change party store phone money friend water world people great small large black white green where's could've computer", " ", ""))
+                                                      "boom place bring drop change party store phone money friend water world people great small large black white green where's could've computer", " ", ""))
             k.insert (w);
         return k;
     }();

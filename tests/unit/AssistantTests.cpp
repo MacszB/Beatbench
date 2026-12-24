@@ -491,7 +491,14 @@ TEST_CASE ("The built-in helper does what was said, not something near it", "[as
 {
     const auto fresh = tell ("hello");
     const auto low = [] (Told& t, const char* name) { const auto e = js::get (t.ch (name), "eq"); return e.size() > 0 ? js::toNumber (e[0]) : 0.0; };
-    CHECK (low (*tell ("clean the low end"), "Pad") < low (*fresh, "Pad"));
+    {
+        // (the app listens to each channel for this one: mix/Finish)
+        juce::Random r2 (1);
+        const auto r = assistant::local ("clean the low end", fresh->st.project(), r2);
+        REQUIRE (r.actions.size() == 1);
+        CHECK (js::get (r.actions[0], "do").toString() == "finish");
+        CHECK (js::truthy (js::get (r.actions[0], "balance")));
+    }
     CHECK (low (*tell ("clean the low end"), "Kick") <= low (*fresh, "Kick"));
     CHECK (js::toNumber (js::get (tell ("turn the hats down to 30")->ch ("Closed hat"), "vol")) == .3);
     {
@@ -595,7 +602,7 @@ TEST_CASE ("The built-in helper understands how people write", "[assistant][help
         { "pan the hats left and the clap right", "mix" },
         { "make it dreamy", "mix" },
         { "make it more chill", "mix" },
-        { "mix it for me", "mix" },
+        { "mix it for me", "finish" },
         { "bring back the hats", "mix" },
         { "make the clap sound bigger", "mix" },
         { "clear the lead", "clear" },
@@ -642,9 +649,9 @@ TEST_CASE ("The built-in helper understands how people write", "[assistant][help
         { "the lead is piercing", "mix" },
         { "the kick is too long", "mix" },
         { "turn the hats down to 30", "mix" },
-        { "clean the low end", "mix" },
-        { "everything sounds messy", "mix" },
-        { "make this sound expensive", "mix" },
+        { "clean the low end", "finish" },
+        { "everything sounds messy", "finish" },
+        { "make this sound expensive", "finish" },
         { "kick up snare down", "mix" },
         { "no open hats", "mix" },
         { "put the chords pattern in the song at bar 4", "place" },
@@ -1050,6 +1057,8 @@ TEST_CASE ("Layering, a fuller sound and a polish", "[assistant][layer]")
     st.setProject (model::blank (16, 120));
     juce::Random rnd (4);
     assistant::Hooks hooks;
+    juce::String finished;
+    hooks.finish = [&finished] (const juce::var& a) { finished = js::get (a, "loud").toString(); };
     const auto say = [&] (const char* q) { const auto r = assistant::local (q, st.project(), rnd); return assistant::run (st, r.actions, hooks); };
     REQUIRE (say ("add a piano").errors.isEmpty());
     auto piano = model::chan (st.project(), js::get (st.project(), "sel"));
@@ -1069,8 +1078,7 @@ TEST_CASE ("Layering, a fuller sound and a polish", "[assistant][layer]")
 
     const auto p = say ("make it sound professional");
     CHECK (p.errors.isEmpty());
-    CHECK (js::toNumber (js::get (model::chan (st.project(), id), "eq")[0]) <= -7);
-    CHECK (js::get (js::get (st.project(), "clip"), "mode").toString() == "soft");
+    CHECK (finished == "loud"); // (the app listens to the song: mix/Finish)
     const int n = js::get (st.project(), "channels").size();
     CHECK (say ("make it fuller").errors.isEmpty());
     CHECK (js::get (st.project(), "channels").size() == n + 1);

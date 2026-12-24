@@ -20,8 +20,10 @@ LocalReply local (const juce::String& question, const juce::var& project, juce::
 LocalReply carryOut (const juce::StringArray& commands, const juce::var& project, juce::Random& random, juce::StringArray* missed = nullptr);
 // It has listened to a song: what it says about it. "Make a beat like it" and "yes" work from then on.
 juce::String heard (const SongFeel& f);
+const std::optional<SongFeel>& lastHeard(); // the song it listened to last
 // A link to a song on YouTube, Spotify and the like (they can't be downloaded from: listen instead).
 bool isSongLink (const juce::String& text);
 bool aboutListening (const juce::String& text); // asks it to listen to a song, or is such a link
+bool aboutFreePlugins (const juce::String& text); // asks which plug-ins to use or get
 void forgetTalk(); // a new conversation: "it", "again" and "a bit more" mean nothing yet
 } // namespace bb::assistant

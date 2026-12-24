@@ -19,6 +19,7 @@ public:
         std::function<void (bool full)> scan;
         std::function<bool()> scanning;
         std::function<juce::String()> status;
+        std::function<void()> findFree; // the window with the free plug-ins
     };
     PluginsPanel (model::Settings& settings, Host host);
     ~PluginsPanel() override;
@@ -33,7 +34,7 @@ private:
     juce::StringArray folders() const; // yours (the usual ones are always searched)
     model::Settings& settings;
     Host host;
-    juce::TextButton scan { "Scan for plug-ins" }, full { "Full rescan" }, addFolder { "Add folder..." };
+    juce::TextButton scan { "Scan for plug-ins" }, full { "Full rescan" }, addFolder { "Add folder..." }, free { "Find free plug-ins..." };
     juce::OwnedArray<juce::TextButton> removeButtons;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::StringArray lines; // what the list shows

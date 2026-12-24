@@ -727,6 +727,7 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     Mixer mixer;
     mixer.prepare (sr, 0.0, cx.random);
     mixer.bypassDynamics = o.bypassDynamics;
+    mixer.rawMaster = o.rawMaster;
     cx.noise = VoiceContext::makeNoise (sr, cx.random);
 
     Scheduler scheduler (sounds);
@@ -743,14 +744,22 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
             (id == "master" ? master : strips) = std::max (id == "master" ? master : strips, ch.latency());
         fxDelay = strips + master;
     }
-    const auto length = static_cast<size_t> (std::ceil (r.seconds * sr)) + static_cast<size_t> (fxDelay);
-
     // audio.js: syncE(true), then every strip's dk gain = base
     mixer.sync (S, 0, true);
     if (const auto* channels = js::get (S, "channels").getArray())
         for (auto& c : *channels)
             if (auto* s = mixer.findStrip (js::get (c, "id").toString()))
                 s->dk.setValue (static_cast<float> (s->base()));
+
+    if (o.probes != nullptr)
+        mixer.forEachStrip ([&] (const juce::String& id, Strip& strip)
+        {
+            auto& p = (*o.probes)[id];
+            p = std::make_unique<dsp::LoudnessMeter> (sr, false);
+            strip.probe = p.get();
+        });
+    fxDelay += mixer.finishLatency();
+    const auto length = static_cast<size_t> (std::ceil (r.seconds * sr)) + static_cast<size_t> (fxDelay);
 
     VoiceMixer voices (mixer, cx, sounds);
     voices.setProject (S);
@@ -762,7 +771,7 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     r.right.assign (length, 0.0f);
     float* out[] = { r.left.data(), r.right.data() };
     size_t lastReport = 0;
-    for (size_t offset = 0; offset < length; offset += dsp::quantum)
+    for (size_t offset = 0; offset < length && ! (o.stop != nullptr && *o.stop); offset += dsp::quantum)
     {
         const auto t0 = juce::Time::getHighResolutionTicks();
         const int n = static_cast<int> (std::min<size_t> (dsp::quantum, length - offset));

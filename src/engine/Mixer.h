@@ -6,6 +6,8 @@
 #include "engine/VocalChain.h"
 #include "dsp/Convolver.h"
 #include "dsp/JsRandom.h"
+#include "dsp/Loudness.h"
+#include "dsp/MasterStage.h"
 #include "dsp/Primitives.h"
 #include "engine/Scheduler.h"
 
@@ -58,6 +60,7 @@ public:
     // metering (render thread): the output's peaks since they were last taken, the last quantum (mid)
     float peakL = 0, peakR = 0;
     float lastOut[dsp::quantum] {};
+    dsp::LoudnessMeter* probe = nullptr; // measures the output while a render balances the channels
 
     dsp::Biquad lo, mid, hi;
     dsp::WaveShaper drive;
@@ -160,6 +163,11 @@ public:
 
     // Diagnostics: leave the glue compressor and the limiter out.
     bool bypassDynamics = false;
+    // the last step of a finished song (the project's "finish"), in place of the plain limiter
+    bool finishing() const noexcept { return finishOn; }
+    int finishLatency() const noexcept { return finishOn && ! rawMaster ? finish.latency() : 0; }
+    float finishReductionDb() const noexcept { return finishOn ? finish.reductionDb() : 0.0f; }
+    bool rawMaster = false; // a render to work out the finish: neither it nor the limiter
 
 private:
     void processQuantum (float* const* out, int offset, int n) noexcept;
@@ -174,6 +182,8 @@ private:
     dsp::Convolver reverb;
     dsp::Compressor glue, limiter;
     dsp::WaveShaper clipper;
+    dsp::MasterStage finish;
+    bool finishOn = false;
     juce::String clipMode;
 
     void ascSync (const juce::var& S, double t);

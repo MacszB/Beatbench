@@ -24,6 +24,9 @@ struct SongRenderOptions
     double sampleRate = 44100;
     unsigned seed = 1;          // noise and the reverb impulse (Math.random in the web app)
     bool bypassDynamics = false; // diagnostics
+    bool rawMaster = false;      // before the finish and the limiter (mix/Finish works them out from it)
+    std::map<juce::String, std::unique_ptr<dsp::LoudnessMeter>>* probes = nullptr; // filled: each channel as it is in the mix
+    const std::atomic<bool>* stop = nullptr; // ends it early (what is there so far)
     std::function<void (double)> onProgress;
     std::vector<float>* quantumMs = nullptr; // the performance test: each quantum's render time
     std::vector<float>* buildMs = nullptr;   // and the part of it spent making the voices that start in it

@@ -61,6 +61,13 @@ void PluginVoice::liveBend (double t, double cents)
     add (t, juce::MidiMessage::pitchWheel (1, juce::jlimit (0, 16383, 8192 + juce::roundToInt (std::clamp (cents / 200, -1.0, 1.0) * 8191))));
 }
 
+void PluginVoice::reset()
+{
+    events.clear();
+    liveKeys.clear();
+    plugin->reset();
+}
+
 void PluginVoice::allNotesOff (double t)
 {
     // what is not started yet goes; what sounds stops

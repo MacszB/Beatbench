@@ -194,11 +194,15 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
         peakL = std::max (peakL, std::abs (l));
         peakR = std::max (peakR, std::abs (rr));
         lastOut[i] = .5f * (l + rr);
+        input.l[i] = l;
+        input.r[i] = rr;
         reverb.l[i] += l * r[i];
         reverb.r[i] += rr * r[i];
         delay.l[i] += l * d[i];
         delay.r[i] += rr * d[i];
     }
+    if (probe != nullptr)
+        probe->add (input.l, input.r, n);
     input.clear (n);
 }
 
@@ -233,6 +237,8 @@ void Mixer::prepare (double sampleRate, double startTime, dsp::JsRandom& random)
     limiter.attack.setValue (.002f);
     limiter.release.setValue (.08f);
     limiter.knee.setValue (0);
+    finish.prepare (sampleRate);
+    finishOn = false;
 
     bq (revHp, dsp::Biquad::Type::highpass, 220);
     bq (revLp, dsp::Biquad::Type::lowpass, 6500);
@@ -313,6 +319,27 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
     RR.setTargetAtTime (static_cast<float> (a), t, .02);
     LR.setTargetAtTime (static_cast<float> (b), t, .02);
     RL.setTargetAtTime (static_cast<float> (b), t, .02);
+
+    {
+        const auto f = get (S, "finish");
+        const bool on = js::truthy (f) && js::truthy (get (f, "on"));
+        if (on)
+        {
+            dsp::MasterStage::Settings m;
+            const auto eq = get (f, "eq");
+            for (int i = 0; i < 4 && i < eq.size(); ++i)
+                if (const double v = toNumber (eq[i]); std::isfinite (v))
+                    m.eq[static_cast<size_t> (i)] = juce::jlimit (-12.0, 12.0, v);
+            m.gain = juce::jlimit (-24.0, 30.0, numOr0 (f, "gain"));
+            m.ceiling = js::isNullish (get (f, "ceil")) ? -1.0 : juce::jlimit (-12.0, 0.0, numOr0 (f, "ceil"));
+            finish.set (m, t, finishOn);
+            if (! finishOn)
+                finish.reset();
+        }
+        else if (finishOn)
+            limiter.reset();
+        finishOn = on;
+    }
 
     const auto clip = get (S, "clip");
     const juce::String cm = js::truthy (clip) ? get (clip, "mode").toString() : juce::String ("off");
@@ -637,9 +664,21 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
         scratch.r[i] *= g[i];
     }
     clipper.process (scratch.channels(), scratch.channels(), 2, n);
-    if (! bypassDynamics)
-        limiter.process (scratch.channels(), scratch.channels(), 2, n);
     master.process (g, n);
+    if (finishOn && ! rawMaster)
+    {
+        // (a master volume above 1 goes in before the finish, so nothing gets over its ceiling)
+        for (int i = 0; i < n; ++i)
+        {
+            const float up = std::max (1.0f, g[i]);
+            scratch.l[i] *= up;
+            scratch.r[i] *= up;
+            g[i] = std::min (1.0f, g[i]);
+        }
+        finish.process (scratch.l, scratch.r, n);
+    }
+    else if (! bypassDynamics && ! rawMaster)
+        limiter.process (scratch.channels(), scratch.channels(), 2, n);
     for (int i = 0; i < n; ++i)
     {
         out[0][offset + i] = scratch.l[i] * g[i];

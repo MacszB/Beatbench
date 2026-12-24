@@ -3,6 +3,8 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include "vocals/Feedback.h"
+#include "ui/FinishWindow.h"
+#include "ui/FreePluginsWindow.h"
 #include "ui/ViewportPan.h"
 #include "app/SoundAbPanel.h"
 #include "app/StutterWatch.h"
@@ -265,6 +267,10 @@ private:
     std::atomic<bool> pluginScanning { false };
     juce::String pluginScanStatus;
     void scanPlugins (bool full);
+    std::unique_ptr<ui::PluginInstaller> pluginInstaller; // the free plug-ins Beatbench installs itself
+    ui::FreePluginsHost freePluginsHost();
+    void finishSong (const ui::FinishAsk& ask = {}); // balance and master the song (ui/FinishWindow)
+    void freePlugins (const juce::String& set = {}, const juce::String& search = {});
     juce::StringArray pluginFolders() const;
     // the channels' VST3 instruments: made on the message thread, kept in step with the project
     juce::VST3PluginFormat vst3;

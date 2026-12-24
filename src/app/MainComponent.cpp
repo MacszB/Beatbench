@@ -1,5 +1,7 @@
 #include "app/MainComponent.h"
+
 #include "app/StartupMarks.h"
+#include "assistant/Helper.h"
 
 #include "engine/DemoVocal.h"
 #include "engine/Instruments.h"
@@ -433,6 +435,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                          [this, id = d.createIdentifierString()] { addPluginChannel (id); });
         if (! ins.empty())
             sub.addSeparator();
+        sub.addItem ("Find free plug-ins...", [this] { freePlugins(); });
         sub.addItem (ins.empty() ? "Scan for plug-ins..." : "Plug-in settings...", [this] { settingsPanel.showSection ("plug"); settingsPanel.setVisible (true); settingsPanel.toFront (true); });
         m.addSeparator();
         m.addSubMenu ("Plug-ins", sub);
@@ -452,6 +455,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     mixerView.readTap = [this] (float* d, int n) { return live.readTap (d, n); };
     mixerView.onToast = [this] (const juce::String& t) { toast.show (t); };
     mixerView.onLearn = [this] (const juce::String& t) { midiLearnMenu (t); };
+    mixerView.onFinish = [this] { finishSong(); };
     mixerView.onOpenSidechain = [this] { if (! workspace.layout().win ("sc").open) workspace.toggle ("sc"); };
     mixerView.onHint = [this] (const juce::String& t) { toolbar.setHint (t); };
     mixerView.onOpenVocal = [this] (const juce::String& id)
@@ -560,6 +564,14 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     app::startupMark ("before library");
     library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
     pluginCatalog = std::make_shared<plugins::Catalog> (persist ? platform::getAppDataFile ("plugins.xml") : selfTestData.getChildFile ("plugins.xml"));
+    pluginInstaller = std::make_unique<ui::PluginInstaller> (persist ? io::pluginInstallFolder() : selfTestData.getChildFile ("VST3"),
+                                                             persist ? platform::getAppDataFile ("installed-plugins.json") : selfTestData.getChildFile ("installed-plugins.json"));
+    pluginInstaller->onInstalled = [this] (const juce::String& name)
+    {
+        toast.show (name + " is installed");
+        if (persist) // (a self-test never loads one)
+            scanPlugins (false);
+    };
     pluginCatalog->load();
     app::startupMark ("library and plug-in list");
     library.onChange = [this] { browser.refresh(); };
@@ -673,6 +685,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     settingsPanel.onCheckUpdates = [this] { checkForUpdates (true); };
     settingsPanel.pluginHost.catalog = pluginCatalog.get();
     settingsPanel.pluginHost.scan = [this] (bool full) { scanPlugins (full); };
+    settingsPanel.pluginHost.findFree = [this] { freePlugins(); };
     settingsPanel.pluginHost.scanning = [this] { return pluginScanning.load(); };
     settingsPanel.pluginHost.status = [this] { return pluginScanStatus; };
     addChildComponent (midiDialog);
@@ -2972,6 +2985,110 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             });
         });
     }
+    // Beatbench.exe --freeplug-selftest: the free plug-ins window at a genre, a search and a small size, and one real
+    // install into the self-test's own folder (unpacked, never loaded). %TEMP%\beatbench-freeplug-*.png, .txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--freeplug-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            const auto shot = [temp] (juce::Component* v, const juce::String& n)
+            {
+                const auto f = temp.getChildFile ("beatbench-freeplug-" + n + ".png");
+                f.deleteFile();
+                juce::FileOutputStream out (f);
+                juce::PNGImageFormat().writeImageToStream (v->createComponentSnapshot (v->getLocalBounds()), out);
+            };
+            auto* v = ui::showFreePlugins (self.getComponent(), self->freePluginsHost(), "drill");
+            shot (v, "drill");
+            ui::showFreePlugins (self.getComponent(), self->freePluginsHost(), {}, "tape echo");
+            shot (v, "search");
+            v->setSize (760, 480);
+            ui::showFreePlugins (self.getComponent(), self->freePluginsHost(), "start");
+            shot (v, "small");
+            v->setSize (1060, 700);
+            ui::showFreePlugins (self.getComponent(), self->freePluginsHost(), {}, "filt-r");
+            const auto* p = model::FreePlugins::builtIn().find ("filt-r");
+            self->pluginInstaller->install (*p);
+            auto tries = std::make_shared<int> (0);
+            auto wait = std::make_shared<std::function<void()>>();
+            *wait = [self, wait, tries, shot, temp, v = juce::Component::SafePointer<juce::Component> (v)]
+            {
+                if (self == nullptr)
+                    return;
+                if (self->pluginInstaller->state ("filt-r").isNotEmpty() && ++*tries < 120)
+                {
+                    juce::Timer::callAfterDelay (500, *wait);
+                    return;
+                }
+                if (v != nullptr)
+                    juce::Timer::callAfterDelay (700, [self, shot, temp, v]
+                    {
+                        if (v != nullptr)
+                            shot (v, "installed");
+                        juce::String rep;
+                        rep << "installed: " << (self->pluginInstaller->installedHere ("filt-r") ? "yes" : "no") << " (" << self->pluginInstaller->versionHere ("filt-r") << ") " << self->pluginInstaller->failure ("filt-r") << "\n";
+                        rep << "removed: " << (self->pluginInstaller->remove ("filt-r").wasOk() ? "yes" : "no") << ", still there: " << (self->pluginInstaller->installedHere ("filt-r") ? "yes" : "no") << "\n";
+                        temp.getChildFile ("beatbench-freeplug-selftest.txt").replaceWithText (rep);
+                        juce::JUCEApplicationBase::quit();
+                    });
+            };
+            (*wait)();
+        });
+    }
+    // Beatbench.exe --finish-selftest: a beat balanced and mastered in the Finish the song window, before, during and
+    // after, and the mixer's Master. %TEMP%\beatbench-finish-*.png, .txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--finish-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            const auto shot = [temp] (juce::Component* v, const juce::String& n)
+            {
+                const auto f = temp.getChildFile ("beatbench-finish-" + n + ".png");
+                f.deleteFile();
+                juce::FileOutputStream out (f);
+                juce::PNGImageFormat().writeImageToStream (v->createComponentSnapshot (v->getLocalBounds()), out);
+            };
+            self->finishSong();
+            juce::Component::SafePointer<juce::Component> v (ui::showFinish (self.getComponent(), { &self->state, {}, {}, {}, {} }));
+            shot (v, "open");
+            const auto was = self->state.snap();
+            self->finishSong ({ true });
+            juce::Timer::callAfterDelay (400, [v, shot] { if (v != nullptr) shot (v, "working"); });
+            auto tries = std::make_shared<int> (0);
+            auto wait = std::make_shared<std::function<void()>>();
+            *wait = [self, wait, tries, shot, temp, v, was]
+            {
+                if (self == nullptr || v == nullptr)
+                    return;
+                if (ui::finishBusy() && ++*tries < 400)
+                {
+                    juce::Timer::callAfterDelay (250, *wait);
+                    return;
+                }
+                shot (v, "done");
+                juce::String rep;
+                const auto f = js::get (self->state.project(), "finish");
+                rep << "took about " << juce::String (*tries * .25, 1) << " s\nfinish: " << juce::JSON::toString (f, true) << "\nchanged: " << (self->state.snap() != was ? "yes" : "no") << "\n";
+                self->mixerView.select ("master");
+                if (! self->workspace.layout().win ("mix").open)
+                    self->workspace.toggle ("mix");
+                shot (&self->mixerView, "mixer");
+                self->undo (false);
+                rep << "undone: " << (self->state.snap() == was ? "yes" : "no") << "\n";
+                temp.getChildFile ("beatbench-finish-selftest.txt").replaceWithText (rep);
+                juce::JUCEApplicationBase::quit();
+            };
+            (*wait)();
+        });
+    }
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
     {
@@ -4511,7 +4628,26 @@ void MainComponent::wireAssistant()
     assistant.refreshMode();
 
     // the tutorial: what its card sees and does
+    h.plugins = [this] (const juce::String& set, const juce::String& search) { freePlugins (set, search); };
     h.lesson = [this] (const juce::String& genre) { lesson (genre); };
+    h.finish = [this] (const juce::var& a)
+    {
+        if (js::truthy (js::get (a, "off")))
+        {
+            js::set (state.project(), "finish", juce::var());
+            return;
+        }
+        ui::FinishAsk k;
+        k.start = ! js::truthy (js::get (a, "open"));
+        const auto flag = [&a] (const char* n) { const auto v = js::get (a, n); return js::isNullish (v) || js::truthy (v); };
+        k.balance = flag ("balance");
+        k.master = flag ("master");
+        const auto l = js::get (a, "loud").toString();
+        k.lufs = l == "streaming" ? -14 : l == "very" ? -7.5 : -9;
+        k.likeHeard = js::get (a, "like").toString().isNotEmpty();
+        // (after the reply's other changes are in)
+        juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), k] { if (self != nullptr) self->finishSong (k); });
+    };
     h.hear = [this] (const juce::String& what)
     {
         if (what == "file")
@@ -5552,6 +5688,11 @@ void MainComponent::showExportMenu()
 {
     // export.js: the song, the loop range or the current pattern (MP3 comes with LAME)
     juce::PopupMenu m;
+    if (! js::truthy (js::get (js::get (state.project(), "finish"), "on")))
+    {
+        m.addItem ("Finish the song first (mix and loudness)...", [this] { finishSong(); });
+        m.addSeparator();
+    }
     for (auto [what, label] : { std::pair<const char*, const char*> { "song", "the song" }, { "loop", "the loop range" }, { "pattern", "the current pattern" } })
     {
         juce::PopupMenu sub;
@@ -6755,6 +6896,7 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
         add.addItem (d.name + (d.manufacturerName.isNotEmpty() ? "  (" + d.manufacturerName + ")" : juce::String()), [this, stripId, pid = d.createIdentifierString()] { addEffect (stripId, pid); });
     if (! fx.empty())
         add.addSeparator();
+    add.addItem ("Find free plug-ins...", [this] { freePlugins(); });
     add.addItem (fx.empty() ? "Scan for plug-ins..." : "Plug-in settings...", [this] { settingsPanel.showSection ("plug"); settingsPanel.setVisible (true); settingsPanel.toFront (true); });
     if (n > 0)
         m.addSeparator();
@@ -6856,6 +6998,53 @@ void MainComponent::showPluginWindow (const juce::String& chId)
     w->setVisible (true);
     pluginWindows[chId] = std::move (w);
 }
+
+ui::FreePluginsHost MainComponent::freePluginsHost()
+{
+    ui::FreePluginsHost h;
+    h.catalog = pluginCatalog.get();
+    h.installer = pluginInstaller.get();
+    h.rescan = [self = juce::Component::SafePointer<MainComponent> (this)] { if (self != nullptr) self->scanPlugins (false); };
+    h.scanning = [self = juce::Component::SafePointer<MainComponent> (this)] { return self != nullptr && self->pluginScanning.load(); };
+    h.add = [self = juce::Component::SafePointer<MainComponent> (this)] (const juce::String& id, bool instrument)
+    {
+        if (self == nullptr)
+            return;
+        if (instrument)
+        {
+            self->addPluginChannel (id);
+            return;
+        }
+        // an effect: on which channel?
+        juce::PopupMenu m;
+        m.addItem ("The whole song (master)", [self, id] { if (self != nullptr) self->addEffect ("master", id); });
+        m.addSeparator();
+        if (auto* chans = js::get (self->state.project(), "channels").getArray())
+            for (auto& c : *chans)
+                m.addItem (js::get (c, "name").toString(), [self, id, ch = js::get (c, "id").toString()] { if (self != nullptr) self->addEffect (ch, id); });
+        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+    };
+    return h;
+}
+
+void MainComponent::finishSong (const ui::FinishAsk& ask)
+{
+    ui::FinishHost h;
+    h.state = &state;
+    h.renderPlugins = [self = juce::Component::SafePointer<MainComponent> (this)] (double rate)
+    {
+        return self != nullptr ? self->makeRenderPlugins (rate) : decltype (self->makeRenderPlugins (rate)) {};
+    };
+    h.prepare = [] (const juce::var& project) { sampler::prepareStretches (project, true); };
+    if (const auto& f = assistant::lastHeard())
+    {
+        h.heard = f->sound;
+        h.heardName = f->name;
+    }
+    ui::showFinish (this, h, ask);
+}
+
+void MainComponent::freePlugins (const juce::String& set, const juce::String& search) { ui::showFreePlugins (this, freePluginsHost(), set, search); }
 
 juce::StringArray MainComponent::pluginFolders() const
 {
@@ -7007,6 +7196,7 @@ void MainComponent::showHelpMenu()
 {
     juce::PopupMenu m;
     m.addItem ("Learn to make a beat (tutorial)...", [this] { lesson ({}); });
+    m.addItem ("Free plug-ins...", [this] { freePlugins(); });
     m.addSeparator();
     m.addItem ("Report a problem...", [this] { ui::showReport (this, reportText(), [this] { toast.show ("Copied. Paste it (Ctrl+V) in the bug reports channel."); }); });
     m.addItem ("Join the Discord", [] { juce::URL (ui::discordInvite).launchInDefaultBrowser(); });

@@ -21,6 +21,9 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
     effectsBtn.setTooltip ("VST3 effects on the selected strip (or the master), after its EQ: add, bypass, reorder, open their windows");
     effectsBtn.onClick = [this] { if (onEffects) onEffects (selected, &effectsBtn); };
     addAndMakeVisible (effectsBtn);
+    finishBtn.setTooltip ("Listens to your song, balances the channels and masters it, as loud as released songs");
+    finishBtn.onClick = [this] { if (onFinish) onFinish(); };
+    addChildComponent (finishBtn);
     clipMode.addItem ("Out (no clipper)", 1);
     clipMode.addItem ("Soft clip", 2);
     clipMode.addItem ("Hard clip", 3);
@@ -316,6 +319,8 @@ void MixerView::rebuildFx()
     }
     // the side: a channel's sidechain, or the master's clipper and automatic sidechain
     clipMode.setVisible (master);
+    finishBtn.setVisible (master);
+    finishBtn.getProperties().set ("primary", true);
     const auto mode = js::get (js::get (S, "clip"), "mode").toString();
     clipMode.setSelectedId (mode == "soft" ? 2 : mode == "hard" ? 3 : 1, juce::dontSendNotification);
     for (auto* c : std::initializer_list<juce::Component*> { &duckSrc, damt.get(), drel.get() })
@@ -428,6 +433,7 @@ void MixerView::resized()
     const int x0 = 16, y1 = stripH + 24 + 8 + 26;
     eqBox = { x0, y1, 250, 110 };
     effectsBtn.setBounds (x0, y1 + 118, 250, 26);
+    finishBtn.setBounds (x0 + 266, y1 + 74, 190, 30);
     for (size_t i = 0; i < fx.size(); ++i)
         fx[i].knob->setBounds (x0 + 266 + static_cast<int> (i % 5) * 64 + 14, y1 + static_cast<int> (i / 5) * 64, 36, 36);
     sideArea = { x0 + 266 + 5 * 64 + 16, y1 - 26, std::max (260, getWidth() - (x0 + 266 + 5 * 64 + 16) - 16), 260 };

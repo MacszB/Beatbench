@@ -504,6 +504,9 @@ SongFeel songFeel (const std::vector<std::vector<float>>& channels, double sampl
         for (auto& v : x)
             v = std::isfinite (v) ? v / top : 0.0f;
     }
+    out.sound = mix::measure (channels[0], channels.size() > 1 ? channels[1] : channels[0], sampleRate, stop, false);
+    if (name.isEmpty())
+        out.sound.lufs = -100;
     const auto s = onsets (x, stop);
     const auto h = harmonyOf (x, stop);
     if ((stop != nullptr && *stop) || s.all.size() < static_cast<size_t> (frameRate * 5))

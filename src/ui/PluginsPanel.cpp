@@ -28,7 +28,9 @@ PluginsPanel::PluginsPanel (model::Settings& s, Host h) : settings (s), host (st
             refresh();
         });
     };
-    for (auto* b : { &scan, &full, &addFolder })
+    free.setTooltip ("Hundreds of free plug-ins, with picks for each genre");
+    free.onClick = [this] { if (host.findFree) host.findFree(); };
+    for (auto* b : { &free, &scan, &full, &addFolder })
         addAndMakeVisible (b);
     refresh();
     startTimerHz (5);
@@ -152,7 +154,7 @@ void PluginsPanel::paint (juce::Graphics& g)
 void PluginsPanel::resized()
 {
     int x = 0;
-    for (auto* b : { &scan, &full, &addFolder })
+    for (auto* b : { &free, &scan, &full, &addFolder })
     {
         const int w = juce::GlyphArrangement::getStringWidthInt (font (Face::interMedium, 13), b->getButtonText()) + 28;
         b->setBounds (x, 88, w, 28);

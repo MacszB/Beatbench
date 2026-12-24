@@ -21,6 +21,7 @@ public:
     int latency() const noexcept { return plugin->getLatencySamples(); }
     // n <= 128 samples, in place
     void process (float* l, float* r, int n) noexcept;
+    void reset(); // before another render: no tail left
 
 private:
     std::unique_ptr<juce::AudioPluginInstance> plugin;

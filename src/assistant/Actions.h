@@ -23,6 +23,8 @@ struct Hooks
     std::function<void (bool)> setMetronome;
     std::function<void (const juce::String& what)> hear;   // a song to learn from: "listen", "stop" or "file"
     std::function<void (const juce::String& genre)> lesson; // the tutorial (Lesson.h): a genre, "", "continue" or "stop"
+    std::function<void (const juce::String& set, const juce::String& search)> plugins; // the free plug-ins window, at a set of picks or a search
+    std::function<void (const juce::var& ask)> finish; // balance and master the song: {balance, master, loud: "streaming"|"loud"|"very", like: "song", off}
     std::function<void (const juce::String& what)> battle; // Beatbattles: "start", "import", "add" (its sounds to the rack) or "finish"
     std::function<void (bool redo)> undo; // the app's Undo or Redo, after the reply's other changes
     std::function<void (bool fresh)> runAutopilot;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assistant/HelperStyles.h"
+#include "mix/Finish.h"
 
 #include <atomic>
 #include <functional>
@@ -27,6 +28,7 @@ struct SongFeel
     double busy = 0;         // onsets for each beat
     std::vector<float> energy; // for every 4 bars, 0 .. 1
     juce::String genre;      // the style of the table it's closest to
+    mix::Sound sound;        // its tone, and its loudness (only from a file: what the PC plays may be turned down)
     juce::StringArray shape; // "starts quietly", "gets big at 0:32" ...
 
     bool valid() const { return bpm > 0 || key >= 0; }
