@@ -202,7 +202,7 @@ void VoiceMixer::buildVoices (int n)
                 for (auto& s : samplers)
                     if (s.channelId == note.channelId && s.note.t < note.time - 1e-4 && s.note.end > note.time)
                         sampler::cutNote (s.note, note.time, false);
-            samplers.push_back ({ note.channelId, std::move (*sn), &mixer.strip (note.channelId) });
+            samplers.push_back ({ note.channelId, std::move (*sn), mixer.hold (note.channelId) });
             if (slide != nullptr)
                 for (auto& g : samplers.back().note.graphs)
                     g->startBend ((slide->p0 - slide->base) * 100);
@@ -212,7 +212,7 @@ void VoiceMixer::buildVoices (int n)
         }
         if (auto voice = makeVoice (ch, note, now, cx, sounds))
         {
-            active.push_back ({ std::move (voice), &mixer.strip (note.channelId) });
+            active.push_back ({ std::move (voice), mixer.hold (note.channelId) });
             if (slide != nullptr)
             {
                 active.back().voice->startBend ((slide->p0 - slide->base) * 100);
@@ -375,7 +375,10 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
         }
         for (auto& [id, buf] : byChannel)
         {
-            auto& strip = mixer.strip (id);
+            auto* const its = mixer.findStrip (id);
+            if (its == nullptr)
+                continue; // (its track was deleted)
+            auto& strip = *its;
             const auto& side = sideOf[id];
             for (int i = 0; i < n; ++i)
             {
@@ -467,7 +470,7 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
             for (auto& s : samplers)
                 if (s.channelId == id && s.note.t < now - 1e-4 && s.note.end > now)
                     sampler::cutNote (s.note, now, false);
-        SamplerActive a { id, std::move (*sn), &mixer.strip (id) };
+        SamplerActive a { id, std::move (*sn), mixer.hold (id) };
         a.liveKey = key;
         a.bendKey = key;
         a.gated = gated;
@@ -493,7 +496,7 @@ void VoiceMixer::liveOn (const juce::var& ch, int note, double vel, juce::uint32
     t.step = false;
     if (auto voice = makeVoice (ch, t, now, cx, sounds))
     {
-        Active a { std::move (voice), &mixer.strip (id) };
+        Active a { std::move (voice), mixer.hold (id) };
         a.liveKey = synth ? key : 0; // a drum rings out whatever the key does
         a.bendKey = a.liveKey;
         a.releaseLen = releaseOf (ch);

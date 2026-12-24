@@ -130,6 +130,7 @@ private:
     void undo (bool redo);
     void togglePlay();
     void showProjectMenu();
+    void newProject(); // an empty one; one undo brings the old one back
     void saveProject (bool askForFile);
     void openProject (const juce::File& file);
     void autosaveNow();

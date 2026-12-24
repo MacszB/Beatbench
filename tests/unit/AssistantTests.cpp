@@ -930,6 +930,98 @@ TEST_CASE ("The built-in helper answers questions and forgives spelling", "[assi
     CHECK (t->done.isEmpty());
 }
 
+TEST_CASE ("Helper: several sounds at once, and a pattern for them", "[assistant]")
+{
+    const auto count = [] (const juce::var& S, const char* cat)
+    {
+        int n = 0;
+        for (auto& c : *js::get (S, "channels").getArray())
+            if (const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString()); s != nullptr && s->cat == cat)
+                ++n;
+        return n;
+    };
+    const auto hits = [] (const juce::var& S, const juce::var& c)
+    {
+        const auto cell = js::get (js::get (model::curPat (S), "data"), js::get (c, "id").toString());
+        juce::String s;
+        if (const auto* st = js::get (cell, "steps").getArray())
+            for (auto& x : *st)
+                s << (js::toNumber (x) > 0 ? "x" : "-");
+        return s;
+    };
+    {
+        const auto t = tell ("Add 5 different snares and make a pattern for them");
+        const auto& S = t->st.project();
+        CHECK (t->errors.isEmpty());
+        CHECK (count (S, "Snares") == 5);
+        // each is another sound and has its own hits, in a new pattern
+        std::set<juce::String> sounds, parts;
+        for (auto& c : *js::get (S, "channels").getArray())
+            if (const auto* s = model::SoundCatalog::builtIn().find (js::get (c, "type").toString()); s->cat == "Snares")
+            {
+                sounds.insert (s->id);
+                parts.insert (hits (S, c));
+                CHECK (hits (S, c).containsChar ('x'));
+            }
+        CHECK (sounds.size() == 5);
+        CHECK (parts.size() == 5);
+    }
+    CHECK (count (tell ("add three kicks")->st.project(), "Kicks") == 4); // (and the one that was there)
+    CHECK (count (tell ("make a pattern using 3 different claps")->st.project(), "Claps") == 4);
+    {
+        const auto t = tell ("add a violin, a trumpet and two pads");
+        CHECK (count (t->st.project(), "Strings & Brass") == 2);
+        CHECK (count (t->st.project(), "Pads") == 3);
+        also (*t, "make them quieter");
+        CHECK (t->done.joinIntoString (" ").contains ("Violin"));
+        CHECK_FALSE (t->done.joinIntoString (" ").contains ("Kick"));
+    }
+    // "them" is what was added, never the kick that was there
+    for (auto* q : { "add 3 kicks then delete them", "add 3 kicks and a snare then delete them" })
+    {
+        const auto t = tell (q);
+        CHECK (t->ch ("Kick").isObject());
+        CHECK (count (t->st.project(), "Kicks") == 1);
+    }
+    // "808" is a sound, not a number of them
+    CHECK (count (tell ("make the 808 slide more")->st.project(), "808s") == count (model::demo(), "808s"));
+}
+
+TEST_CASE ("Helper: long messages, one request after the other", "[assistant]")
+{
+    const auto did = [] (const juce::String& message, const juce::StringArray& wanted)
+    {
+        const auto t = tell (message);
+        const auto all = t->done.joinIntoString (" | ");
+        INFO (message << "\n" << all << "\n" << t->say);
+        CHECK (t->errors.isEmpty());
+        for (auto& w : wanted)
+        {
+            INFO (w);
+            CHECK (all.contains (w));
+        }
+        return all;
+    };
+    const auto intro = did ("slow it down to 90, take the hats out of the intro, make the bass louder and add some reverb to the lead", { "Tempo 90", "left out of the song", "Mix for Bass", "Mix for Lead" });
+    CHECK_FALSE (intro.contains ("Deleted"));
+    did ("change the lead to a piano, move it up an octave, add some reverb and make it a little quieter", { "Lead now plays Concert Grand", "Mix for Concert Grand" });
+    did ("first mute the pad, then make the bass follow the kick, and after that write a new melody", { "Mix for Pad", "notes for Bass", "notes for Lead" });
+    did ("i think the hats are too busy and the clap is way too loud, also the whole thing feels a little slow so speed it up a bit", { "Closed hat steps", "Mix for Clap", "Tempo" });
+    // what is to stay as it is stays
+    const auto drums = did ("make the drums louder but keep the kick where it is, then add an intro and an outro", { "Mix for Clap", "Mix for Closed hat", "Moved the song" });
+    CHECK_FALSE (drums.contains ("Mix for Kick"));
+    // "off" isn't more of it
+    const auto t = tell ("take the reverb off the lead");
+    for (auto& c : *js::get (t->st.project(), "channels").getArray())
+        if (js::get (c, "name").toString() == "Lead")
+            CHECK (js::toNumber (js::get (c, "rev")) == 0);
+    // an effect isn't a sound ("Reverb Clap" is one)
+    CHECK (tell ("put some reverb on the lead")->ch ("Lead").isObject());
+    CHECK (tell ("put some reverb on the lead")->value ("Lead", "rev") > model::findCh (model::demo(), "Lead")["rev"].operator double());
+    // what isn't understood is said, not left out in silence
+    CHECK (tell ("mute the clap, turn the bass up and make the flurb more zonky")->say.contains ("flurb"));
+}
+
 // prints what the helper does with each line of the file in BB_HELPER_LINES (not part of the normal run)
 TEST_CASE ("Helper replies, printed", "[.helperlines]")
 {
@@ -946,6 +1038,37 @@ TEST_CASE ("Helper replies, printed", "[.helperlines]")
             std::cout << "> " << l << "\n   " << t->say.replace ("\n", " ").substring (0, 170) << "\n   [" << t->done.joinIntoString (" | ").substring (0, 200) << "]"
                       << (t->errors.isEmpty() ? juce::String() : " ERRORS " + t->errors.joinIntoString (" | ")) << (t->guide.isEmpty() ? "" : " guide") << "\n";
         }
+}
+
+TEST_CASE ("Helper: how long an answer takes", "[.helperspeed]")
+{
+    // the first time through (nothing compiled yet) and the second, in ms per sentence
+    juce::StringArray lines;
+    juce::File (juce::SystemStats::getEnvironmentVariable ("BB_HELPER_LINES", {})).readLines (lines);
+    lines.removeEmptyStrings();
+    const auto S = model::demo();
+    for (int round = 0; round < 2; ++round)
+    {
+        double sum = 0, worst = 0;
+        juce::String worstLine;
+        for (auto& l : lines)
+        {
+            assistant::forgetTalk();
+            juce::Random rnd (1);
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            (void) assistant::local (l, S, rnd);
+            const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+            if (round == 0 && &l < lines.begin() + 12)
+                std::cout << "  " << ms << " ms: " << l << "\n";
+            sum += ms;
+            if (ms > worst)
+            {
+                worst = ms;
+                worstLine = l;
+            }
+        }
+        std::cout << (round == 0 ? "first: " : "again: ") << sum / lines.size() << " ms on average, at most " << worst << " (" << worstLine << ")\n";
+    }
 }
 
 TEST_CASE ("Tutorial: every genre's example does every part, and nothing is done before it", "[assistant][lesson]")

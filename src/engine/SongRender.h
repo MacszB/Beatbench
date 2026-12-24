@@ -131,7 +131,7 @@ private:
     struct Active
     {
         std::unique_ptr<VoiceGraph> voice;
-        Strip* strip;
+        std::shared_ptr<Strip> strip;
         juce::uint32 liveKey = 0;             // a live note's key (0: a song note)
         juce::uint32 bendKey = 0;             // the same, kept after the key is let go
         double releaseAt = 1e300, releaseLen = 0; // a live note let go: it fades out from releaseAt
@@ -154,7 +154,7 @@ private:
     {
         juce::String channelId;
         sampler::SamplerNote note;
-        Strip* strip;
+        std::shared_ptr<Strip> strip;
         juce::uint32 liveKey = 0, bendKey = 0;
         bool gated = false; // its envelope or loop follows the key
         double rel = .012;

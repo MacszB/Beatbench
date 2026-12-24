@@ -371,6 +371,17 @@ Meaning songMeaning (const String& sentence, const juce::var& S)
                 leaveOut (nearest.any() ? nearest : who, 1, bar, "until bar " + String (bar));
                 return m;
             }
+        // "take the hats out of the intro": its first bars (a song has no named parts, but it does have a start and an end)
+        if (const auto part = match (t, L"\\b(?:in|from|during|of|for|off|until after|till after) (?:the |my )?(intro|beginning|start|outro|ending)\\b"); ! part.isEmpty() && end >= 4
+            && has (t, L"\\b(out|no|without|remove|delete|mute|silence|drop|cut|lose|leave out|keep .* out|don'?t (?:want|need|play)|not play|stay out|skip|wait)\\b") && ! has (t, L"\\b(add|make|write|create|an) (an? )?(\\w+ )?(intro|outro)\\b"))
+        {
+            const int bars = std::min (4, end / 2);
+            if (has (part[1], L"outro|ending"))
+                leaveOut (who, end - bars + 1, end + 1, "for the last " + String (bars) + " bars");
+            else
+                leaveOut (who, 1, bars + 1, "for the first " + String (bars) + " bars");
+            return m;
+        }
         // "no chords in the opening bars"
         if (has (t, L"\\b(no|without|leave out|skip|hold back)\\b.*\\b(opening|first few|first couple of|early) bars\\b"))
         {
@@ -683,7 +694,7 @@ StringArray soundWishes (const String& core, const juce::var& S, const juce::var
             out.add ("clean the low end");
             continue;
         }
-        if (String (f.wish->what) == "delete" && has (c, L"\\b(bars?|notes?|bits?|part of|half|hits?|steps?|beats?|end|ending|start|beginning)\\b"))
+        if (String (f.wish->what) == "delete" && has (c, L"\\b(bars?|notes?|bits?|part of|half|hits?|steps?|beats?|end|ending|start|beginning|intro|outro|verse|chorus|bridge|drop)\\b"))
             continue;
         if (f.who.master || (f.who.all && level && f.who.but.isEmpty()))
         {

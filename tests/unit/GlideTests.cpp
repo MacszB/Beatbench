@@ -265,3 +265,47 @@ TEST_CASE ("Glide: an 808 and a sampler start each note anew, on the way from th
     store.setFolder (before);
     dir.deleteRecursively();
 }
+
+TEST_CASE ("Voices: a channel deleted while it sounds rings out safely, and then its strip goes", "[engine][mixer]")
+{
+    // (a new empty project or a deleted channel used to free the strip under its last notes: a crash)
+    auto S = song ("lead", {}, 50);
+    const auto ch = js::get (S, "channels")[0];
+    const auto id = js::get (ch, "id").toString();
+    bb::engine::VoiceContext cx;
+    cx.sampleRate = sr;
+    bb::engine::Mixer mixer;
+    mixer.prepare (sr, 0.0, cx.random);
+    cx.noise = bb::engine::VoiceContext::makeNoise (sr, cx.random);
+    mixer.sync (S, 0, true);
+    bb::engine::VoiceMixer voices (mixer, cx, bb::model::SoundCatalog::builtIn());
+    voices.setProject (S);
+    std::vector<float> l (static_cast<size_t> (sr * 4)), r (l.size());
+    int pos = 0;
+    const auto run = [&] (double seconds)
+    {
+        const int end = pos + static_cast<int> (sr * seconds);
+        float* out[] = { l.data(), r.data() };
+        for (; pos < end; pos += bb::dsp::quantum)
+            voices.renderQuantum (out, pos, bb::dsp::quantum);
+    };
+    run (.3); // (a new strip's sends settle: a note in its first moment would still be in the echo)
+    voices.liveOn (ch, 60, .8, 1, mixer.time());
+    run (.3);
+    REQUIRE (voices.activeVoices() == 1);
+    auto empty = js::deepCopy (S);
+    js::get (empty, "channels").getArray()->clear();
+    voices.setProject (empty);
+    mixer.sync (empty, mixer.time(), true);
+    CHECK (mixer.findStrip (id) != nullptr); // its note still sounds into it
+    run (.3);
+    float late = 0;
+    for (int i = pos - static_cast<int> (sr * .05); i < pos; ++i)
+        late = std::max (late, std::abs (l[static_cast<size_t> (i)]));
+    CHECK (late < 1e-3f); // faded out
+    voices.liveOff (1, mixer.time());
+    run (1.5);
+    REQUIRE (voices.activeVoices() == 0);
+    mixer.sync (empty, mixer.time(), true);
+    CHECK (mixer.findStrip (id) == nullptr); // and gone
+}

@@ -208,6 +208,8 @@ add_library(bb_assistant STATIC
     src/assistant/HelperCommands.cpp
     src/assistant/HelperCommands.h
     src/assistant/HelperEdits.cpp
+    src/assistant/HelperSeveral.cpp
+    src/assistant/HelperSeveral.h
     src/assistant/HelperStyles.cpp
     src/assistant/HelperMeaning.cpp
     src/assistant/HelperMeaning.h

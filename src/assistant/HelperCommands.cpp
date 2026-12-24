@@ -1,4 +1,5 @@
 #include "assistant/HelperCommands.h"
+#include "assistant/HelperSeveral.h"
 
 #include "assistant/Actions.h"
 #include "assistant/HelperEdits.h"
@@ -766,6 +767,23 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
                                                  : js::get (model::curPat (S), "name").toString() + " is " + String (std::ceil (len / 16), 0) + (len > 16 ? " bars" : " bar") + " long now" + (len > was ? ", with what was in it repeated." : "."));
         return true;
     }
+    if (has (t, L"^(delete|remove|clear|empty|reset|erase|wipe|get rid of)( out| off| away)? ((everything|all( of)?( the)? (channels|sounds|instruments|tracks)?) ?(in|on|from|off) )?(the |my |this )?(whole |entire |full )?(channel ?)?rack( out| completely| entirely| totally)?$"
+                  L"|^(delete|remove|erase|wipe|get rid of) (every (channel|instrument|track)|all( of)? ?(the |my )?(channels|instruments|tracks))$"))
+    {
+        const auto* chans = js::get (S, "channels").getArray();
+        const int n = chans != nullptr ? chans->size() : 0;
+        if (n == 0)
+        {
+            r.say.add ("The channel rack is empty already. Ask me for a beat, or press **+ Add channel**.");
+            return true;
+        }
+        for (auto& c : *chans)
+            r.act ({ { "do", "deleteChannel" }, { "channel", js::get (c, "id") } });
+        r.act ({ { "do", "open" }, { "window", "rack" } });
+        r.say.add ("The channel rack is empty now: " + String (n) + (n == 1 ? " channel is" : " channels are") + " gone, with what " + (n == 1 ? "it" : "they") + " played. Undo under this message brings " + (n == 1 ? "it" : "them") + " back.");
+        cx.last.clear();
+        return true;
+    }
     if (has (t, L"^(delete|remove|clear|reset|erase|wipe) (everything|it all|all|the (whole )?(project|song and everything))$|^(start (all )?over|start fresh|start from scratch|new project|new song|start a new (project|song)|reset)$"))
     {
         r.say.add ("To start over, open the Project menu and choose New. To empty only this pattern, say \"clear the pattern\"; to empty the playlist, say \"clear the playlist\".");
@@ -911,7 +929,9 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
             }
             return false;
         }
-        if (const auto more = besidesNames (replaced (t, L"^(delete|remove|get rid of|take|lose|throw|cut|drop|leave|erase)\\b( (out|away|off))?|\\b(out|away|off|channels?|tracks?|completely|entirely|altogether|all|again|also|too|both|from|project|rack|beat|sounds?|instruments?|one|please|now|just)\\b", L" "), S); more.isNotEmpty())
+        if (has (t, L"\\b(out of|from|in|off|during|for) (the |my )?((intro|outro|verse|chorus|hook|bridge|drop|break ?down|beginning|start|ending)|(first|last|opening) (\\d+ |few |couple of )?bars?)\\b"))
+            return false; // (out of a part of the song, not out of the project)
+        if (const auto more = besidesNames (replaced (t, L"^(delete|remove|get rid of|take|lose|throw|cut|drop|leave|erase)\\b( (out|away|off))?|\\b(out|away|off|them|these|those|both|it|of|channels?|tracks?|completely|entirely|altogether|all|again|also|too|both|from|project|rack|beat|sounds?|instruments?|one|please|now|just)\\b", L" "), S); more.isNotEmpty())
         {
             // "delete the bar with the odd note in the lead" isn't a wish to lose the lead
             r.say.add ("I'm not sure what to take out (\"" + more + "\"?), so I've left it alone. \"Remove " + tg.names() + "\" deletes the channel, \"clear " + tg.names() + "\" empties it, and \"delete the last note of " + tg.names() + "\" takes out a bit.");
@@ -935,7 +955,9 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
                 what = u[2];
                 to = u[1];
             }
-        if (to.isNotEmpty() && ! has (what, L"^(me|an?|some)\\b") && ! has (to, L"\\b(the same|together|\\d+ ?%|percent|every|octaves?|semi.?tones?|higher|lower|beats?|steps?|\\d+th|notes?|times?|bars?|left|right|centre|center|middle|louder|quieter|faster|slower|bit|chords?|melody|bpm)\\b"))
+        // ("put some reverb on the lead" isn't swapping it for a Reverb Clap)
+        const bool effect = has (to, L"^(?:(?:some|more|a|the|a (?:bit|little|touch|lot) of|lots of|less|no|light|heavy|big|long|short|nice|\\w+y) )*(?:reverb|delay|echo|distortion|drive|saturation|width|swing|eq|compression|bass boost|glide|effects?)$");
+        if (to.isNotEmpty() && ! effect && ! has (what, L"^(me|an?|some)\\b") && ! has (to, L"\\b(the same|together|\\d+ ?%|percent|every|octaves?|semi.?tones?|higher|lower|beats?|steps?|\\d+th|notes?|times?|bars?|left|right|centre|center|middle|louder|quieter|faster|slower|bit|chords?|melody|bpm)\\b"))
         {
             auto tg = cx.instead ? *cx.instead : targetsIn (what, S);
             if (tg.list.empty() && has (what, itRe))
@@ -972,6 +994,8 @@ bool structureCommand (const String& t, const String& raw, Context& cx, Reply& r
         if ((m[1] == "the" && has (t, L"^(make|get|need|want|i need|i want)\\b"))
             || has (what, L"\\b(delay|reverb|echo|distortion|drive|saturation|width|stereo|swing|eq|lows|mids|highs|treble|low ?end|top ?end|bass (to|on|in)|sparkle|warmth|volume|glide|punch|attack|release|louder|quieter|wider|"
                           L"narrower|brighter|darker|softer|shorter|longer|tighter|warmer|slower|faster|higher|deeper|sidechain)\\b"))
+            return false;
+        if (has (what, L"\\b\\d+ (bars?|beats?|octaves?|steps?|patterns?|semi.?tones?)\\b")) // ("add 4 bars" is no sound)
             return false;
         // (what is written rather than added: the makers' work)
         if (has (what, L"\\b(beats?|grooves?|rhythm|drums?|patterns?|chords?|progression|harmony|melod(y|ies)|bass ?lines?|riffs?|hooks?|arp(eggio)?s?|tune|song|loop|idea|variation|fill|vocals?|energy|bounce|effects?|automation|channel|instrument|sounds?|everything|something)$"))
@@ -1268,7 +1292,7 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
 String digits (String t)
 {
     static const std::vector<std::pair<const wchar_t*, const wchar_t*>> n { { L"\\btwo\\b", L"2" }, { L"\\bthree\\b", L"3" }, { L"\\bfour\\b", L"4" }, { L"\\bfive\\b", L"5" }, { L"\\bsix\\b", L"6" },
-                                                                            { L"\\bseven\\b", L"7" }, { L"\\beight\\b", L"8" }, { L"\\btwelve\\b", L"12" }, { L"\\bsixteen\\b", L"16" } };
+                                                                            { L"\\bseven\\b", L"7" }, { L"\\beight\\b", L"8" }, { L"\\bnine\\b", L"9" }, { L"\\bten\\b", L"10" }, { L"\\btwelve\\b", L"12" }, { L"\\bsixteen\\b", L"16" } };
     for (auto& [w, d] : n)
         t = replaced (t, w, d);
     return t;
@@ -1424,7 +1448,7 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
     juce::StringArray parts;
     {
         auto t = replaced (text, L"\\s*(?:;|[.!?](?=\\s)|,?\\s*\\b(?:and then|after that|then|and also|also|plus|but|while you'?re at it|as well as|followed by)\\b)\\s*", L"\n");
-        t = replaced (t, L"\\s*(?:,|&|\\band\\b)(?!\\s*(?:and\\s+)?(?:\\d|(?:no|without|with no)\\b))\\s*(?:and\\s+)?", L"\n");
+        t = replaced (t, L"\\s*(?:,|&|\\band\\b)(?!\\s*(?:and\\s+)?(?:\\d+\\b(?! (?:(?:more|new|different|other|good|nice) )*(?:kicks|snares|claps|rims|snaps|hats|hi.?hats|open hats|closed hats|toms|cymbals|crashes|shakers|percs?|percussions?|808s|bass(?:es)?|leads|synths|plucks|guitars|pianos|keys|pads|bells|strings|violins|flutes|horns|vocals|sounds)\\b)|(?:no|without|with no)\\b))\\s*(?:and\\s+)?", L"\n");
         parts = juce::StringArray::fromLines (t);
         parts.trim();
         parts.removeEmptyStrings();
@@ -1455,6 +1479,8 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
     Context cx { S, {} };
     cx.earlier = told.about;
     cx.instead = told.instead;
+    if (told.group != nullptr)
+        cx.group = *told.group;
     LocalReply out;
     juce::StringArray said, lost;
     String before, lastCommand;
@@ -1470,6 +1496,20 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
         said.addArray (say);
         lastCommand = command;
         ++understood;
+        std::vector<String> added;
+        for (auto& [i, id] : did.made)
+            if (js::get (acts[i], "do").toString() == "addChannel")
+                added.push_back (id);
+        if (! added.empty())
+        {
+            if (told.fresh == nullptr || std::exchange (*told.fresh, false))
+                cx.group.clear();
+            cx.group.insert (cx.group.end(), added.begin(), added.end());
+            if (told.group != nullptr)
+                *told.group = cx.group;
+        }
+        if (added.size() > 1 && cx.last == wasLast)
+            cx.last = added;
         // "it" is what was just added or written
         if (cx.last == wasLast || cx.last.empty())
             for (auto& a : acts)
@@ -1485,6 +1525,14 @@ std::optional<LocalReply> commandFor (const String& question, const juce::var& p
             if (m)
                 take (m->actions, { m->say }, raw);
             return m.has_value();
+        }
+        {
+            Reply r;
+            if (severalCommand (t, cx, r, told.writer))
+            {
+                take (r.acts, r.say, raw);
+                return true;
+            }
         }
         {
             Reply r;
@@ -1600,7 +1648,7 @@ String respelled (const String& text, const juce::var& project)
                              "happy dark dreamy emotional uplifting jazzy energetic aggressive kick snare clap hihat hats cymbal crash percussion shaker tambourine cowbell guitar violin cello trumpet trombone "
                              "saxophone flute clarinet organ strings brass marimba kalimba ukulele banjo harp choir octave semitone transpose brighter darker punchier offbeat offbeats every another "
                              "reverse reversed ending beginning different simpler busier longer shorter higher lower variation interesting harmony humanize arrange intro outro verse chorus bridge breakdown buildup battle fill ghost notes sadder darker happier softer harder punchy boring repetitive "
-                             "instrument sound sounds sample record recording settings automation velocity quantize equalizer compressor compression saturation arrangement bars tutorial" })
+                             "snares claps kicks shakers basses leads pads bells pianos guitars instrument sound sounds sample record recording settings automation velocity quantize equalizer compressor compression saturation arrangement bars tutorial" })
             for (auto& w : juce::StringArray::fromTokens (words, " ", ""))
                 k.insert (w);
         return k;

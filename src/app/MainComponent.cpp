@@ -3039,6 +3039,90 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             (*wait)();
         });
     }
+    // Beatbench.exe --new-selftest: a new empty project from every kind of moment: each window open, stopped and playing,
+    // the song finished or not, a sampler, a vocal track; undone and done again. %TEMP%\beatbench-new-selftest.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--new-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        const auto report = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-new-selftest.txt");
+        report.replaceWithText ({});
+        auto next = std::make_shared<std::function<void (int)>>();
+        *next = [self, next, report] (int i)
+        {
+            if (self == nullptr)
+                return;
+            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc" };
+            if (i >= 42)
+            {
+                report.appendText ("done\n");
+                juce::JUCEApplicationBase::quit();
+                return;
+            }
+            const auto* w = windows[i % 7];
+            const bool play = (i / 7) % 2 == 1, finished = i / 14 == 1, clear = i >= 28; // (the last rounds: Clear all in the rack instead)
+            report.appendText (juce::String (i) + ": " + w + (play ? ", playing" : "") + (finished ? ", finished" : "") + (clear ? ", clear all" : "") + "... "); // (written first: the last line tells where it ended)
+            auto S = model::demo();
+            if (finished)
+                js::set (S, "finish", js::obj ({ { "on", true }, { "eq", juce::Array<juce::var> { 1.0, 0.0, 0.0, -1.0 } }, { "gain", 6.0 }, { "ceil", -1.0 } }));
+            self->state.restore (model::projectToJson (S));
+            juce::Array<juce::var> more { js::obj ({ { "do", "sampler" }, { "sample", "Kicks: Kick" }, { "name", "Mine" } }), js::obj ({ { "do", "vocalTrack" }, { "name", "Voice" } }) };
+            self->state.commit();
+            assistant::run (self->state, more, self->assistant.hooks);
+            self->state.changed();
+            if (! self->workspace.layout().win (w).open)
+                self->workspace.toggle (w);
+            if (play)
+                self->live.play();
+            juce::Timer::callAfterDelay (350, [self, next, report, i, play, clear]
+            {
+                if (self == nullptr)
+                    return;
+                const auto before = js::get (self->state.project(), "channels").size();
+                if (clear)
+                    self->rack.clearAll();
+                else
+                    self->newProject();
+                if (play)
+                    self->live.play();
+                juce::Timer::callAfterDelay (150, [self, next, report, i, clear, before]
+                {
+                    if (self == nullptr)
+                        return;
+                    if (i == 28)
+                        if (juce::PNGImageFormat png; true)
+                        {
+                            auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-new-cleared.png");
+                            f.deleteFile();
+                            if (auto o = f.createOutputStream())
+                                png.writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), *o);
+                        }
+                    const auto gone = js::get (self->state.project(), "channels").size();
+                    self->undo (false);
+                    const auto back = js::get (self->state.project(), "channels").size();
+                    if (clear)
+                        report.appendText (juce::String (before) + " > " + juce::String (gone) + " > " + juce::String (back) + " ");
+                    if (i == 28)
+                        if (juce::PNGImageFormat png; true)
+                        {
+                            auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-new-back.png"); // (the rack with its Clear all button)
+                            f.deleteFile();
+                            if (auto o = f.createOutputStream())
+                                png.writeImageToStream (self->rack.createComponentSnapshot (self->rack.getLocalBounds()), *o);
+                        }
+                    self->undo (true);
+                    juce::Timer::callAfterDelay (150, [self, next, report, i]
+                    {
+                        if (self == nullptr)
+                            return;
+                        self->live.stop();
+                        report.appendText ("fine\n");
+                        (*next) (i + 1);
+                    });
+                });
+            });
+        };
+        juce::Timer::callAfterDelay (1500, [next] { (*next) (0); });
+    }
     // Beatbench.exe --finish-selftest: a beat balanced and mastered in the Finish the song window, before, during and
     // after, and the mixer's Master. %TEMP%\beatbench-finish-*.png, .txt
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--finish-selftest"))
@@ -5918,19 +6002,21 @@ void MainComponent::saveProject (bool askForFile)
     });
 }
 
+void MainComponent::newProject()
+{
+    // undoable: Ctrl+Z brings the old project back (B.restore)
+    live.stop();
+    state.restore (model::projectToJson (model::blank (16, static_cast<double> (settings.get ("newBpm")))));
+    projectFile = juce::File();
+    settings.set ("lastProject", juce::String());
+    markSaved();
+    toast.show ("New empty project", [this] { undo (false); });
+}
+
 void MainComponent::showProjectMenu()
 {
     juce::PopupMenu m;
-    m.addItem ("New empty project", [this]
-    {
-        // undoable: Ctrl+Z brings the old project back (B.restore)
-        live.stop();
-        state.restore (model::projectToJson (model::blank (16, static_cast<double> (settings.get ("newBpm")))));
-        projectFile = juce::File();
-        settings.set ("lastProject", juce::String());
-        markSaved();
-        toast.show ("New empty project", [this] { undo (false); });
-    });
+    m.addItem ("New empty project", [this] { newProject(); });
     m.addItem ("Open...", [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Open a Beatbench project", projectFile != juce::File() ? projectFile.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),

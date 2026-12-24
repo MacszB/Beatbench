@@ -70,6 +70,7 @@ public:
     static constexpr int rowHeight = 36, barHeight = 44;
 
     void deleteChannel (const juce::String& id); // rack.js delCh
+    void clearAll(); // every channel out of the project, in one undo step
     void scrollRows (int px); // down by px (the wheel; the self-test)
     // rack.js keys, while the rack is in front: Ctrl C / V copy and paste the selected channel's steps,
     // Alt Up / Down move it, Delete deletes it, Up / Down pick the channel above or below
@@ -139,7 +140,7 @@ private:
     // inspector they are cut off like the rest of the row (they used to vanish whole, before the row did)
     juce::Component knobLayer;
     void placeRowKnobs(); // (scrolling moves only these, not the whole layout)
-    juce::TextButton prevPat { "<" }, nextPat { ">" }, patName, newPat { "New" }, addChannel { "+ Add channel" };
+    juce::TextButton prevPat { "<" }, nextPat { ">" }, patName, newPat { "New" }, addChannel { "+ Add channel" }, clearBtn { "Clear all" };
     // the inspector (rack.js insp): the selected channel's sound, flipped through its category with the arrows
     // (heard in the beat while it plays) or picked from the list; its step tools; Delete
     juce::TextButton soundPrev { "<" }, soundName, soundNext { ">" }, stepToolsBtn { "Step tools" }, deleteBtn { "Delete" };

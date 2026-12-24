@@ -30,7 +30,9 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     nextPat.onClick = [this] { changePattern (1); };
     newPat.onClick = [this] { newPattern(); };
     addChannel.onClick = [this] { addChannelMenu(); };
-    for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel, &clonePat, &renamePat })
+    clearBtn.setTooltip ("Delete every channel, with its steps and notes. Ctrl+Z brings them back");
+    clearBtn.onClick = [this] { clearAll(); };
+    for (auto* b : { &prevPat, &nextPat, &patName, &newPat, &addChannel, &clearBtn, &clonePat, &renamePat })
         addAndMakeVisible (b);
     clonePat.setTooltip ("Copy this pattern into a new one");
     for (auto* b : { &soundPrev, &soundName, &soundNext, &stepToolsBtn, &deleteBtn })
@@ -266,6 +268,8 @@ std::vector<juce::Rectangle<int>> ChannelRack::spotsFor (const juce::String& id,
         return of (*swingKnob);
     if (id == "rack-add")
         return of (addChannel);
+    if (id == "rack-clear")
+        return of (clearBtn);
     if (id == "rack-inspector")
         return { getLocalBounds().removeFromBottom (inspHeight) };
     const auto kind = id.upToFirstOccurrenceOf (":", false, false), rest = id.fromFirstOccurrenceOf (":", false, false);
@@ -320,6 +324,14 @@ void ChannelRack::resized()
     // the groove box, and the groove and swing hide only when even a small groove box can't fit
     addChannel.setBounds (bar.removeFromRight (124));
     bar.removeFromRight (8);
+    // Clear all, where everything else still fits (a channel's right-click menu has it too)
+    const bool showClear = bar.getWidth() >= 440 + 82;
+    clearBtn.setVisible (showClear);
+    if (showClear)
+    {
+        clearBtn.setBounds (bar.removeFromRight (74));
+        bar.removeFromRight (8);
+    }
     // (narrower still: Clone and Rename, then New, leave; the pattern's own menu has them. The length stays)
     const bool showNew = bar.getWidth() >= 302, showMore = bar.getWidth() >= 440;
     newPat.setVisible (showNew);
@@ -1137,6 +1149,7 @@ void ChannelRack::channelMenu (int r)
         repaint();
     });
     m.addItem ("Delete", [this, id] { deleteChannel (id); });
+    m.addItem ("Delete all channels", rows.size() > 1, false, [this] { clearAll(); });
     const auto every = [] (int n) { return [n] (juce::Array<juce::var>& a) { for (int i = 0; i < a.size(); ++i) a.set (i, i % n == 0 ? 1.0 : 0.0); }; };
     steps.addItem ("Shift left", [this, id] { stepTool (id, [] (auto& a) { if (! a.isEmpty()) { auto v = a.removeAndReturn (0); a.add (v); } }); });
     steps.addItem ("Shift right", [this, id] { stepTool (id, [] (auto& a) { if (! a.isEmpty()) { auto v = a.removeAndReturn (a.size() - 1); a.insert (0, v); } }); });
@@ -1207,6 +1220,7 @@ void ChannelRack::syncInspector()
             k.label = synth ? "Release" : "Decay";
     }
     repaint (getLocalBounds().removeFromBottom (inspHeight));
+    clearBtn.setEnabled (! rows.empty());
     stepToolsBtn.setVisible (js::truthy (ch) && stepToolsBtn.getWidth() > 0);
     deleteBtn.setVisible (js::truthy (ch) && deleteBtn.getWidth() > 0);
 }
@@ -1406,9 +1420,31 @@ void ChannelRack::deleteChannel (const juce::String& id)
             if (js::get (autos->getReference (i), "ch").toString() == id)
                 autos->remove (i);
     js::set (S, "sel", chans->isEmpty() ? juce::var() : js::get (chans->getReference (0), "id"));
+    if (batch)
+        return; // (the group action tells, once)
     state.changed();
     if (onToast)
         onToast (name + " deleted: Ctrl+Z brings it back");
+}
+
+void ChannelRack::clearAll()
+{
+    juce::StringArray ids;
+    if (const auto* chans = js::get (state.project(), "channels").getArray())
+        for (auto& c : *chans)
+            ids.add (js::get (c, "id").toString());
+    if (ids.isEmpty())
+        return;
+    state.commit();
+    batch = true;
+    for (auto& id : ids)
+        deleteChannel (id);
+    batch = false;
+    picked.clear();
+    state.changed();
+    repaint();
+    if (onToast)
+        onToast (ids.size() == 1 ? juce::String ("The channel is deleted: Ctrl+Z brings it back") : juce::String (ids.size()) + " channels deleted: Ctrl+Z brings them back");
 }
 
 void ChannelRack::addChannelMenu()
@@ -1525,11 +1561,14 @@ bool ChannelRack::handleKey (const juce::KeyPress& key)
     {
         state.commit();
         batch = true;
+        const auto n = picked.size();
         for (auto id : picked)
             deleteChannel (id);
         batch = false;
         picked.clear();
         state.changed();
+        if (onToast)
+            onToast (juce::String (n) + " channels deleted: Ctrl+Z brings them back");
         return true;
     }
     if (picked.size() > 1 && mods.isAltDown() && (key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)))

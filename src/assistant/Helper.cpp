@@ -5,6 +5,7 @@
 #include "model/FreePlugins.h"
 #include "model/ProjectState.h"
 #include "assistant/HelperMeaning.h"
+#include "assistant/HelperSeveral.h"
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperStyles.h"
 #include "assistant/HelperWords.h"
@@ -1140,6 +1141,8 @@ struct Talk
     juce::String last;           // what it said it did
     juce::String offer;          // what an answer suggested: "yes, do it"
     std::optional<words::Targets> instead;
+    std::vector<juce::String> group; // the channels it added, one after the other: "them"
+    bool fresh = true;               // this message hasn't added one yet
 };
 Talk& talk()
 {
@@ -1193,10 +1196,12 @@ std::optional<LocalReply> understand (const juce::String& text, const juce::var&
     const int parts = (has (t, beatWord) ? 1 : 0) + (has (t, chordWord) ? 1 : 0) + (has (t, L"\\bbass ?lines?\\b|\\b(with|and|a|an|some|,) ?(\\w+ )?bass\\b") ? 1 : 0) + (has (t, melodyWord) ? 1 : 0);
     const bool other = talk().instead || has (t, L"\\b(change|remove|delete|replace|arrange|make (it|the|that|this)|switch|put (it|this|that))\\b.*\\b(and|then)\\b|\\b(and|then)\\b.*\\b(change|remove|delete|replace|arrange|make (it|the|that|this)|put (it|this|that)|switch)\\b|^(change|copy|remove|delete|clear|arrange|switch|swap|replace|fix|redo|vary)\\b|^(make|let|have) (the|my|it|this|that)\\b|"
                                  L"\\b(add|turn|mute|solo|pan|tempo|key|open|play|then|called|swap|tune|set)\\b.*\\b(and|then)\\b|\\b(and|then)\\b.*\\b(add|turn|mute|solo|pan|set|open|play|swap|tune|make|tempo)\\b");
-    if (((parts > 1 || (parts == 1 && has (t, beatWord) && has (t, writeVerb) && has (t, L"\\b(with|without|no|at \\d+)\\b"))) && ! other) || ! chordsNamed (text, Request()).empty())
-        if (auto c = commandFor (text, S, { maker, writer, talk().about, {}, true }))
+    // ("add 4 percussion sounds and make a rhythm with them" is no new beat)
+    const bool forThem = has (t, L"\\b(for|with|using|on|from) (them|these|those|each)\\b");
+    if (! forThem && ((parts > 1 || (parts == 1 && has (t, beatWord) && has (t, writeVerb) && has (t, L"\\b(with|without|no|at \\d+)\\b"))) && ! other) || ! chordsNamed (text, Request()).empty())
+        if (auto c = commandFor (text, S, { maker, writer, talk().about, {}, true, &talk().group, &talk().fresh }))
             return c;
-    if (auto c = commandFor (text, S, { maker, writer, talk().about, talk().instead }))
+    if (auto c = commandFor (text, S, { maker, writer, talk().about, talk().instead, false, &talk().group, &talk().fresh }))
         return c;
     return loose ? make (text, S, rnd, true) : std::nullopt;
 }
@@ -1366,7 +1371,7 @@ std::optional<LocalReply> meant (const juce::String& q, const juce::var& S, juce
     {
         const auto maker = [&] (const juce::String& part, const juce::var& now) { return make (part, now, rnd, false); };
         const auto writer = writerFor (rnd);
-        if (auto r = commandFor (m.commands.joinIntoString ("; "), S, { maker, writer, talk().about, {} }))
+        if (auto r = commandFor (m.commands.joinIntoString ("; "), S, { maker, writer, talk().about, {}, false, &talk().group, &talk().fresh }))
             out = *r;
         if (out.actions.isEmpty() && m.direct.say.isEmpty())
             return std::nullopt;
@@ -1376,10 +1381,152 @@ std::optional<LocalReply> meant (const juce::String& q, const juce::var& S, juce
     return out;
 }
 
-LocalReply localCore (const juce::String& said, const juce::var& S, juce::Random& rnd)
+LocalReply localCore (const juce::String& said, const juce::var& S, juce::Random& rnd);
+
+// Commands or requests one after the other, on a copy as it goes, so each sees what the ones before it did
+LocalReply carry (const juce::StringArray& commands, const juce::var& S, juce::Random& rnd, juce::StringArray& missed, juce::StringArray& said, const std::vector<bool>* asked = nullptr)
 {
-    const auto q = withoutNicknames (said, S);
-    const auto text = cleaned (q);
+    model::ProjectState copy;
+    copy.setProject (js::deepCopy (S));
+    LocalReply out;
+    std::vector<std::pair<juce::String, juce::String>> renamed; // ("change the lead to a piano, move it up": it has another name now)
+    const auto names = [&copy]
+    {
+        std::map<juce::String, juce::String> m;
+        if (const auto* chans = js::get (copy.project(), "channels").getArray())
+            for (auto& ch : *chans)
+                m[js::get (ch, "id").toString()] = js::get (ch, "name").toString();
+        return m;
+    };
+    for (int n = 0; n < commands.size(); ++n)
+    {
+        auto c = commands[n];
+        for (auto& [was, is] : renamed)
+            if (const int at = c.toLowerCase().indexOf ("the " + was.toLowerCase()); at >= 0 && ! juce::CharacterFunctions::isLetter (c[at + 4 + was.length()]))
+                c = c.replaceSection (at + 4, was.length(), is);
+        const auto before = names();
+        auto r = localCore (c, copy.project(), rnd);
+        // (talk around the requests may say what is wrong, but it doesn't make or remove anything)
+        if (asked != nullptr && ! (*asked)[static_cast<size_t> (n)])
+            if (r.actions.isEmpty() || std::any_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return ! juce::StringArray { "mix", "tempo", "swing", "key" }.contains (js::get (a, "do").toString()); }))
+                continue;
+        if (r.actions.isEmpty() || std::all_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return js::get (a, "do").toString() == "guide"; }))
+        {
+            missed.add (c);
+            continue;
+        }
+        Hooks none;
+        const auto did = run (copy, r.actions, none);
+        for (auto& [i, id] : did.made) // (the same ids when it is done for real)
+            js::set (r.actions[i], "as", id);
+        for (auto& [id, name] : names())
+            if (const auto it = before.find (id); it != before.end() && it->second != name)
+                renamed.emplace_back (it->second, name);
+        // "make them quieter", next: what was added just now
+        std::vector<juce::String> added;
+        for (auto& [i, id] : did.made)
+            if (js::get (r.actions[i], "do").toString() == "addChannel")
+                added.push_back (id);
+        if (! added.empty())
+        {
+            auto& g = talk().group;
+            if (std::none_of (added.begin(), added.end(), [&g] (auto& id) { return std::find (g.begin(), g.end(), id) != g.end(); }))
+                g = added;
+            talk().about = g;
+        }
+        out.actions.addArray (r.actions);
+        said.addIfNotAlreadyThere (r.say);
+    }
+    // one window at the end is enough
+    for (int i = out.actions.size() - 1, seen = 0; i >= 0; --i)
+        if (js::get (out.actions[i], "do").toString() == "open" && seen++ > 0)
+            out.actions.remove (i);
+    return out;
+}
+
+// A long message that asks for several things: each on its own, so none is lost among the others
+std::optional<LocalReply> oneByOne (const juce::String& message, const juce::var& S, juce::Random& rnd)
+{
+    static bool inside = false; // (message thread only)
+    if (inside || wantsToKnow (message))
+        return std::nullopt;
+    auto requests = requestsIn (message, S);
+    if (requests.list.empty())
+        requests = requestsIn (plainer (respelled (message, S)), S); // ("trun up the kick, turn down the hats")
+    if (requests.list.empty())
+        return std::nullopt;
+    const auto was = talk();
+    const juce::ScopedValueSetter<bool> in (inside, true);
+    juce::StringArray missed, said, all;
+    std::vector<bool> asked;
+    for (auto& r : requests.list)
+    {
+        all.add (r.text);
+        asked.push_back (r.asked);
+    }
+    auto out = carry (all, S, rnd, missed, said, &asked);
+    const auto wanted = std::count (asked.begin(), asked.end(), true);
+    if (out.actions.isEmpty() || (missed.size() > 0 && missed.size() * 2 >= wanted)) // (not a list after all: the sentence as a whole)
+    {
+        talk() = was;
+        return std::nullopt;
+    }
+    if (requests.alone.isNotEmpty())
+    {
+        const auto keep = words::targetsIn (requests.alone, S);
+        juce::StringArray kept;
+        for (auto& c : keep.list)
+        {
+            const auto id = js::get (c, "id").toString();
+            if (out.actions.removeIf ([&id] (const juce::var& a) { return js::get (a, "channel").toString() == id && ! juce::StringArray { "steps", "notes" }.contains (js::get (a, "do").toString()); }) > 0)
+                kept.add (js::get (c, "name").toString());
+        }
+        if (out.actions.isEmpty())
+        {
+            talk() = was;
+            return std::nullopt;
+        }
+        if (! kept.isEmpty())
+            said.add ("The " + kept.joinIntoString (" and the ") + (kept.size() > 1 ? " are" : " is") + " as before.");
+    }
+    if (said.size() < 3)
+        out.say = said.joinIntoString (" ");
+    else // what was done, without the tips after each
+        for (auto& s : said)
+        {
+            const auto first = s.upToFirstOccurrenceOf ("\n", false, false).upToFirstOccurrenceOf (". ", false, false);
+            out.say << (out.say.isEmpty() ? "" : "\n") << juce::String (juce::CharPointer_UTF8 ("\xe2\x80\xa2 ")) << first << (first.endsWithChar ('.') ? "" : ".");
+        }
+    if (! missed.isEmpty())
+        out.say << (said.size() < 3 ? " " : "\n") << "I didn't get this part: \"" << missed.joinIntoString ("\", \"") << "\".";
+    return out;
+}
+
+LocalReply localCore (const juce::String& message, const juce::var& S, juce::Random& rnd)
+{
+    const auto said = plainer (message);
+    if (auto r = oneByOne (said, S, rnd))
+        return *r;
+    auto q = withoutNicknames (said, S);
+    auto text = cleaned (q);
+    if (const auto two = withPatternLast (text); two != text) // ("a pattern with 5 snares": add them, then the pattern)
+        q = text = two;
+    for (auto& t : { text, said, plainer (respelled (said, S)) })
+        if (auto r = listOfSounds (t, S, rnd))
+        {
+            // (tried out on a copy, for the ids they'll have: "write a melody for them" comes next)
+            model::ProjectState copy;
+            copy.setProject (js::deepCopy (S));
+            Hooks none;
+            talk().group.clear();
+            for (auto& [i, id] : run (copy, r->actions, none).made)
+            {
+                js::set (r->actions[i], "as", id);
+                talk().group.push_back (id);
+            }
+            talk().about = talk().group;
+            return *r;
+        }
     auto ex = exampleIn (text);
     if (! ex)
         ex = exampleIn (q);
@@ -1756,31 +1903,10 @@ bool aboutListening (const juce::String& text) { return listening (text).has_val
 
 LocalReply carryOut (const juce::StringArray& commands, const juce::var& S, juce::Random& rnd, juce::StringArray* missed)
 {
-    // on a copy as it goes, so each command sees what the ones before it did
-    model::ProjectState copy;
-    copy.setProject (js::deepCopy (S));
-    LocalReply out;
-    juce::StringArray said;
-    for (auto& c : commands)
-    {
-        auto r = localCore (c, copy.project(), rnd);
-        if (r.actions.isEmpty())
-        {
-            if (missed != nullptr)
-                missed->add (c);
-            continue;
-        }
-        Hooks none;
-        const auto did = run (copy, r.actions, none);
-        for (auto& [i, id] : did.made) // (the same ids when it is done for real)
-            js::set (r.actions[i], "as", id);
-        out.actions.addArray (r.actions);
-        said.addIfNotAlreadyThere (r.say);
-    }
-    // one window at the end is enough
-    for (int i = out.actions.size() - 1, seen = 0; i >= 0; --i)
-        if (js::get (out.actions[i], "do").toString() == "open" && seen++ > 0)
-            out.actions.remove (i);
+    juce::StringArray lost, said;
+    auto out = carry (commands, S, rnd, lost, said);
+    if (missed != nullptr)
+        missed->addArray (lost);
     out.say = said.joinIntoString (" ");
     return out;
 }
@@ -1859,6 +1985,7 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
         return *b;
     auto& k = talk();
     const auto offer = std::exchange (k.offer, juce::String());
+    k.fresh = true;
     const auto t = cleaned (q).toLowerCase(), said = q.toLowerCase().trim();
     auto asked = q;
     k.instead.reset();

@@ -121,6 +121,8 @@ public:
     // The strip for a channel id, created on first use (audio.js `strip`; allocates).
     Strip& strip (const juce::String& channelId);
     Strip* findStrip (const juce::String& channelId) noexcept;
+    // for a voice: its channel may be deleted while it still sounds, and the strip stays until the last voice let go
+    std::shared_ptr<Strip> hold (const juce::String& channelId) { strip (channelId); return strips[channelId]; }
     template <typename F>
     void forEachStrip (F&& f)
     {
@@ -174,7 +176,7 @@ private:
 
     double sr = 48000.0, now = 0.0, startSeconds = 0.0;
     long long samplesDone = 0;
-    std::map<juce::String, std::unique_ptr<Strip>> strips;
+    std::map<juce::String, std::shared_ptr<Strip>> strips;
 
     StereoBlock masterIn, revIn, dlyIn, scratch, scratch2;
     float clickIn[dsp::quantum] {};

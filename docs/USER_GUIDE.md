@@ -28,6 +28,7 @@ bass, melody, layering, mixing and arranging.
   such as a grand piano, guitars, strings, brass, woodwinds, a drum kit and hand percussion. Organic sounds
   have a leaf instead of a dot, and the sound menus list them first under their own heading.
 - **Channel rack (F6):** click squares to switch steps on, drag across to paint, right-click to erase.
+  **Clear all** deletes every channel (one undo brings them back).
   Turn the knobs to set pan and volume. Scroll over a lit step to change its velocity (Shift-click for a
   soft hit); right-click a channel name for step tools. While it plays, the playing step is outlined.
   Ctrl-click names to pick several channels (Shift-click for a range, Ctrl+A for all): Alt+Up/Down moves
@@ -227,7 +228,7 @@ drill?" to get suggestions. Say "help" for the list.
 
 **The offline AI** is a real AI model (Qwen3.5 4B) that runs on your own PC: no account, no limits, no internet after the
 download. Choose **Offline AI** in Settings > Assistant and press **Download** (2.8 GB, once; it goes on where it stopped).
-It understands free sentences better than the built-in helper: 122 of 150 test sentences right, against 91. It needs about
+It understands free sentences better than the built-in helper: 122 of 150 test sentences right, against 95. It needs about
 4 GB of free memory while it is awake, and wakes up at your first question (up to 15 seconds). With a graphics card it
 answers almost at once, without one in a few seconds. It is a small model and can be wrong; Undo is under every change.
 
@@ -252,6 +253,11 @@ key, chords, drums and where the song grows, on your computer, and you can keep 
 beat like it**, or say "give my beat that feel". **Mix mine like it** mixes and masters your own song towards its tone. No file? Play the song in your browser and press **Listen**: it hears the
 PC's sound (not Beatbench's own) for about 20 seconds. A file is more exact, as it hears the whole song. These are good
 guesses, not a transcription: now and then the tempo comes out half or double, or the key is a neighbour of the real one.
+
+**Several things in one message.** Write them one after the other: "slow it down to 90, take the hats out of the intro and add
+some reverb to the lead". It does them in order and tells you if it didn't get a part. "Add 5 different snares and make
+a pattern for them" gives each snare its own place in a new pattern. "Them" is what was added last, and "but leave the
+kick alone" keeps the kick as it is.
 
 When it isn't sure what to take out, it asks instead of deleting. The built-in helper is a set of rules, not an AI model:
 it gets most everyday requests, but long or unusual sentences still miss about four times in ten. Shorter ones work

@@ -148,3 +148,9 @@ self-tests and pictures, and written down in this file.
   the plain limiter. Projects without it sound exactly as before (the golden tests hold this).
   The levels for each kind of sound and the tone for each genre are our own starting values, not taken from a study.
 - A song heard through Listen gives its tone only: the PC may be turned down, so its loudness means nothing.
+- **Mixer strips are shared** (`Mixer::hold`): a note still ringing keeps the strip of a deleted channel until it has faded.
+  Before, the strip was freed under it, which crashed on a new project (found with AddressSanitizer).
+- **Long messages** (`assistant/HelperSeveral`): split into requests, each run on a copy that has the ones before it. When less
+  than half of them make sense, the sentence is read as a whole, as before. Measured on sentences written by someone who
+  hadn't seen the rules: 16 of 30 right (13 before), the offline AI 18; those were studied afterwards, so a new
+  measurement needs new sentences.

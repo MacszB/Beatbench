@@ -20,6 +20,10 @@ Finish the song (dsp/Loudness, dsp/MasterStage, mix/Finish, ui/FinishWindow). Se
 Not done: nobody has judged the finish, the vocals or the new styles by ear yet. None of the free plug-ins has been loaded
 in Beatbench (the 61 one-click ones were downloaded, checked and unpacked only).
 
+After the first 0.1.8 installer (not released): the new-project crash (Mixer strips are shared, `--new-selftest`), Clear all in the
+rack, and the helper's longer requests (assistant/HelperSeveral). `[.helperspeed]` prints how long answers take. The Discord
+setup script sends Discord's join messages to #welcome.
+
 ### 2026-12-24 (0.1.7)
 
 The assistant: styles of artists and songs (assistant/HelperStyles), sounds that vary with the style, learning from a song

@@ -259,6 +259,11 @@ def build(api, guild_id, say=print):
                         say(f"The plain {name} channel has messages: kept as old-{name}")
             ids[name] = there["id"]
 
+    # "X just joined" goes to welcome (a new server sends it to general)
+    if guild.get("system_channel_id") != ids["welcome"]:
+        api("PATCH", f"/guilds/{guild_id}", {"system_channel_id": ids["welcome"]})
+        say("Discord's own welcome messages: in welcome from now on")
+
     # the sections a new server starts with, once nothing is left in them
     for name in STARTER_SECTIONS:
         old = find(name, CATEGORY)

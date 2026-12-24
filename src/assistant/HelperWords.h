@@ -65,6 +65,7 @@ struct Context
     std::vector<String> earlier {};           // and the last message
     std::map<String, double> now {};          // values already changed in this message: "chId.key"
     std::optional<Targets> instead {};        // the last command again, for these
+    std::vector<String> group {};             // the channels it added one after the other: "them"
     double value (const juce::var& ch, const char* key, double dflt);
     // what a part is about: what it names, "it" (the last one, or the selected channel), else nothing
     Targets resolve (const String& t, bool orSelected);

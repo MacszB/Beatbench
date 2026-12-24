@@ -26,6 +26,8 @@ struct Told // what a message is told besides its words
     std::vector<juce::String>& about;       // in: the channels the last message was about; out: this one's
     std::optional<words::Targets> instead;  // "do the same for the bass"
     bool whole = false;                     // one thing to write, not several commands
+    std::vector<juce::String>* group = nullptr; // the channels added last, one after the other: "them"
+    bool* fresh = nullptr;                  // nothing was added yet in this message
 };
 std::optional<LocalReply> commandFor (const juce::String& cleanedText, const juce::var& project, Told told);
 // nothing understood it, but it names a channel: what can be said about that one

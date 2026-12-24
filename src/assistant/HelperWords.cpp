@@ -176,9 +176,14 @@ Targets targetsIn (const String& text, const juce::var& S)
         bool found = false;
         for (auto& cat : k.cats)
         {
-            const bool one = std::any_of (chans->begin(), chans->end(), [&] (auto& c) { return catOf (c) == cat && heard (c); });
+            // ("the violin", with a flute there as well: both are strings and brass, but only one is a violin)
+            const auto alone = word.trim().trimCharactersAtEnd ("s");
+            const auto called = [&] (const juce::var& c) { return alone.length() > 3 && (plain (nameOf (c)) + " " + plain (soundNameOf (js::get (c, "type").toString()))).contains (alone); };
+            const bool mixed = cat == "Strings & Brass" || cat == "Percussion";
+            const bool byName = mixed && std::any_of (chans->begin(), chans->end(), [&] (auto& c) { return catOf (c) == cat && called (c); });
+            const bool one = ! byName && std::any_of (chans->begin(), chans->end(), [&] (auto& c) { return catOf (c) == cat && heard (c); });
             for (auto& c : *chans)
-                if (catOf (c) == cat && (! one || heard (c)))
+                if (catOf (c) == cat && (byName ? called (c) : ! one || heard (c)))
                 {
                     addOnce (c);
                     found = true;
@@ -191,9 +196,19 @@ Targets targetsIn (const String& text, const juce::var& S)
             r.missing = k.sound;
             // ("a cowbell" isn't any percussion)
             const auto named = word.trimCharactersAtEnd ("s").trim();
-            for (auto* s : model::SoundCatalog::builtIn().search (word, 12, model::SoundNature::all))
-                if (String (k.sound) != "bass" && String (k.sound) != "lead" && k.cats.contains (s->cat) && s->name.equalsIgnoreCase (named))
-                    r.missing = s->id;
+            // (looking through the library takes a while, and a message asks this dozens of times: once per word is enough)
+            static std::map<String, String> looked; // (message thread only)
+            auto it = looked.find (word);
+            if (it == looked.end())
+            {
+                String id;
+                for (auto* s : model::SoundCatalog::builtIn().search (word, 12, model::SoundNature::all))
+                    if (String (k.sound) != "bass" && String (k.sound) != "lead" && k.cats.contains (s->cat) && s->name.equalsIgnoreCase (named))
+                        id = s->id;
+                it = looked.emplace (word, id).first;
+            }
+            if (it->second.isNotEmpty())
+                r.missing = it->second;
         }
     }
     if (has (t, L"\\b(vocals?|voices?|singing|vox)\\b"))
@@ -247,7 +262,9 @@ String soundFor (const String& what)
     if (organic || synthetic)
         if (const auto r = cat.search (q, 1, organic ? model::SoundNature::organic : model::SoundNature::synthetic); ! r.empty())
             return r.front()->id;
-    return model::findSound (q);
+    static std::map<String, String> found; // (message thread only)
+    const auto it = found.find (q);
+    return it != found.end() ? it->second : found.emplace (q, model::findSound (q)).first->second;
 }
 String soundNameOf (const String& id)
 {
@@ -287,6 +304,14 @@ Targets Context::resolve (const String& t, bool orSelected)
     auto r = targetsIn (t, S);
     if (r.any() || r.missing.isNotEmpty())
         return r;
+    // "add a flute and a violin, make them quieter": both (when they are what this is about)
+    if (group.size() > 1 && has (t, L"\\b(them|these|those|both)\\b") && std::all_of (last.begin(), last.end(), [this] (auto& id) { return std::find (group.begin(), group.end(), id) != group.end(); }))
+    {
+        for (auto& id : group)
+            if (const auto c = model::chan (S, id); js::truthy (c))
+                r.list.push_back (c);
+        return r;
+    }
     const auto from = ! last.empty() ? last : has (t, itRe) ? earlier : std::vector<String>();
     for (auto& id : from)
         if (const auto c = model::chan (S, id); js::truthy (c))

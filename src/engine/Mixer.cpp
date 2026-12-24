@@ -257,7 +257,7 @@ Strip& Mixer::strip (const juce::String& id)
 {
     auto& s = strips[id];
     if (s == nullptr)
-        s = std::make_unique<Strip> (sr, now);
+        s = std::make_shared<Strip> (sr, now);
     return *s;
 }
 
@@ -281,7 +281,21 @@ void Mixer::sync (const juce::var& S, double t, bool isPlaying)
         ids.insert (get (c, "id").toString());
     }
     for (auto it = strips.begin(); it != strips.end();)
-        it = ids.count (it->first) == 0 && ! it->first.startsWith ("_") ? strips.erase (it) : std::next (it);
+    {
+        if (ids.count (it->first) != 0 || it->first.startsWith ("_"))
+            ++it;
+        else if (it->second.use_count() == 1)
+            it = strips.erase (it);
+        else
+        {
+            // a deleted channel (or a new project) with notes still ringing: they fade out, and a later sync removes it
+            auto& s = *it->second;
+            s.out.setTargetAtTime (0, t, .015);
+            s.rs.setTargetAtTime (0, t, .015);
+            s.ds.setTargetAtTime (0, t, .015);
+            ++it;
+        }
+    }
 
     for (auto& c : *channels)
     {
