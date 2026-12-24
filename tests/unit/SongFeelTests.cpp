@@ -244,6 +244,8 @@ TEST_CASE ("The helper makes something with the feel of a song it heard", "[assi
     // asking it to listen
     const auto hear = [&] (const char* q) { return js::get (find (assistant::local (q, st.project(), rnd), "hear"), "what").toString(); };
     CHECK (hear ("listen to a song") == "listen");
+    CHECK (hear ("can you learn from a song") == "file"); // (not the tutorial)
+    CHECK (juce::String (assistant::local ("is it possible to learn from a song", st.project(), rnd).say).startsWith ("Yes."));
     CHECK (hear ("can you listen to the song in my browser") == "listen");
     CHECK (hear ("analyze this mp3") == "file");
     CHECK (hear ("stop listening") == "stop");

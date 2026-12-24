@@ -215,11 +215,26 @@ It also works on what you already have, and you can write to it as you would to 
 - **Going on from there:** "a bit more", "too much", "again", "same for the bass", "not like that", "undo the last 3
   changes". Several requests in one message work too: "make the kick louder, the hats quieter and add a flute".
 
-When it isn't sure what to take out, it asks instead of deleting. It is a list of phrases and rules, not an AI model, so
-some sentences will still miss; connect a provider for free conversation.
+- **In your own words:** say what bothers you ("the kick gets lost as soon as the bass comes in", "the lead hurts my
+  ears") or what you'd like ("hold the melody back until bar 5"). It works out who is meant and what would help.
+- **In the style of:** "a beat like Metro Boomin", "make it sound like Blinding Lights". It knows the feel (tempo, drums,
+  chords, sounds) of 78 artists and 68 songs, and makes something new with it rather than a copy.
 
-Only your messages and a summary of the project go to the provider you pick; keys stay in
-Windows Credential Manager.
+**Learning from a song you like.** Drop an MP3, M4A, MP4, WAV, FLAC or Ogg file on the assistant. It works out the tempo, swing,
+key, chords, drums and where the song grows, on your computer, and you can keep working meanwhile. Then press **Make a
+beat like it**, or say "give my beat that feel". No file? Play the song in your browser and press **Listen**: it hears the
+PC's sound (not Beatbench's own) for about 20 seconds. A file is more exact, as it hears the whole song. These are good
+guesses, not a transcription: now and then the tempo comes out half or double, or the key is a neighbour of the real one.
+
+When it isn't sure what to take out, it asks instead of deleting. The built-in helper is a set of rules, not an AI model:
+it gets most everyday requests, but long or unusual sentences still miss about four times in ten. Shorter ones work
+best, and a connected provider can hold a free conversation.
+
+**Gemini's free plan** answers and makes changes, but has no web research; Beatbench then goes by what the model already
+knows about an artist. When Google is busy it tries again by itself.
+
+Only your messages, a summary of the project and, if you had the assistant hear a song, its name and that short
+description go to the provider you pick; never the song itself. Keys stay in Windows Credential Manager.
 
 ## Projects, export and settings
 

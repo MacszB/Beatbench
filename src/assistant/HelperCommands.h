@@ -16,6 +16,8 @@ juce::String cleaned (const juce::String& question);
 bool isQuestion (const juce::String& cleanedText);
 // facts about the project, the sounds there are, what a word means, what to try
 std::optional<LocalReply> answerFor (const juce::String& cleanedText, const juce::var& project);
+// what the music words in a text mean, in the order they come
+juce::StringArray explanations (const juce::String& text);
 // One or more commands; `make` writes a beat, chords and so on for a part that asks for one.
 struct Told // what a message is told besides its words
 {

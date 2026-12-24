@@ -1116,3 +1116,79 @@ TEST_CASE ("The built-in helper starts and finishes a beat battle", "[assistant]
     CHECK (tell ("how do beat battles work?")->guide.size() == 1);
     CHECK (what ("make a trap beat").isEmpty());
 }
+
+TEST_CASE ("The built-in helper understands a wish however it is put", "[assistant][helper][meaning]")
+{
+    const auto num = [] (Told& t, const char* ch, const char* knob) { return js::toNumber (js::get (t.ch (ch), knob)); };
+    const auto fresh = tell ("help");
+    // what's wrong, and about whom
+    CHECK (num (*tell ("the kick gets lost as soon as the bass comes in"), "Kick", "vol") > num (*fresh, "Kick", "vol"));
+    CHECK (num (*tell ("The bass is drowning out the lead whenever they play together."), "Bass", "vol") < num (*fresh, "Bass", "vol"));
+    CHECK (num (*tell ("The bass is drowning out the lead whenever they play together."), "Lead", "vol") == num (*fresh, "Lead", "vol"));
+    // what's wrong, then what to do: only what to do
+    {
+        const auto t = tell ("The lead is completely dry at the moment, could it have an echo trailing off behind each note?");
+        CHECK (num (*t, "Lead", "dly") > num (*fresh, "Lead", "dly"));
+        CHECK (num (*t, "Lead", "rev") == num (*fresh, "Lead", "rev"));
+    }
+    // two wishes, two channels
+    {
+        const auto t = tell ("I'd like the pad to sit further back, and the clap could do with being a good deal louder than it is");
+        CHECK (num (*t, "Pad", "vol") < num (*fresh, "Pad", "vol"));
+        CHECK (num (*t, "Clap", "vol") > num (*fresh, "Clap", "vol"));
+    }
+    // questions, and sentences that only mention something, change nothing
+    for (auto* text : { "is my kick too loud", "What's the actual difference between reverb and delay?", "why is the bass so important in a beat?" })
+    {
+        INFO (text);
+        auto t = tell (text);
+        for (auto& kind : t->kinds)
+            CHECK (juce::StringArray { "guide", "open", "lesson" }.contains (kind));
+    }
+    CHECK (tell ("What's the actual difference between reverb and delay?")->say.containsIgnoreCase ("in short"));
+    // a sound that isn't there is no reason to touch another
+    CHECK (js::truthy (tell ("take the snare out and put a clap there instead")->ch ("Clap")));
+}
+
+TEST_CASE ("Channels can stay out of a part of the song", "[assistant][meaning]")
+{
+    model::ProjectState st;
+    st.setProject (model::demo());
+    const auto id = [&st] (const char* name) { return js::get (model::findCh (st.project(), name), "id").toString(); };
+    // where in the song a channel plays, in steps
+    const auto where = [&st] (const juce::String& ch)
+    {
+        std::set<int> at;
+        for (auto& k : *js::get (st.project(), "clips").getArray())
+        {
+            const auto p = model::findPat (st.project(), js::get (k, "p"));
+            const auto* steps = js::get (js::get (js::get (p, "data"), ch), "steps").getArray();
+            const int s = static_cast<int> (js::toNumber (js::get (k, "s"))), n = static_cast<int> (model::clipLen (st.project(), k)), len = static_cast<int> (js::toNumber (js::get (p, "len")));
+            const int off = js::isNullish (js::get (k, "off")) ? 0 : static_cast<int> (js::toNumber (js::get (k, "off")));
+            for (int i = 0; steps != nullptr && i < n; ++i)
+                if (js::toNumber ((*steps)[(i + off) % len]) > 0)
+                    at.insert (s + i);
+        }
+        return at;
+    };
+    const auto kick = id ("Kick"), clap = id ("Clap");
+    const auto kicks = where (kick), claps = where (clap);
+    REQUIRE (kicks.size() > 4);
+    assistant::Hooks hooks;
+    // from the middle of a clip to the middle of another
+    const auto r = assistant::run (st, { js::obj ({ { "do", "leaveOut" }, { "channels", juce::Array<juce::var> { kick } }, { "from", 2 }, { "to", 4 } }) }, hooks);
+    CHECK (r.errors.isEmpty());
+    std::set<int> left;
+    for (int s : kicks)
+        if (s < 16 || s >= 48)
+            left.insert (s);
+    CHECK (left.size() < kicks.size());
+    CHECK (where (kick) == left);
+    CHECK (where (clap) == claps); // the rest plays as before
+    st.restore (r.before);
+    CHECK (where (kick) == kicks);
+    // said in words
+    const auto said = tell ("I want the drums to be silent for one bar right before the end");
+    CHECK (said->kinds.contains ("leaveOut"));
+    CHECK (tell ("the lead should wait until bar 8 of the song before it comes in")->kinds.contains ("leaveOut"));
+}

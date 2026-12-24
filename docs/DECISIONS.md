@@ -118,3 +118,19 @@ self-tests and pictures, and written down in this file.
   pattern that has it, not in the one that is open.
 - It deletes a channel only when the message says nothing else; otherwise it asks. A test holds this for every phrase.
 - What a chat is about is kept only while the chat is open, and New chat forgets it.
+
+## The assistant, second round (2026-12-24, 0.1.7, asked for by the user)
+
+- The helper looks at a sentence in two ways. Short direct commands go to the phrases (`HelperCommands`) first; anything
+  longer goes to `HelperMeaning` first, which works out who is meant, what is wrong or wished, and what is only a reason,
+  a comparison or a question, and then says it in the phrases' own words.
+- A long sentence in which only one word is known changes nothing: saying "I didn't get that" beats a wrong guess.
+- `tests/unit/HelperBench.cpp` scores it on sentences with the changes that would be right (`BB_HELPER_BENCH=<file>`).
+  A part of the sentences was never read while working on it: 70 of 150 right in 0.1.6, 91 of 150 now.
+- Artists and songs are described by feel (`HelperStyles`: tempo, drums, chords, sounds). No melody or recording of theirs
+  is stored or rebuilt.
+- A song is analysed on this computer (`SongFeel`) and only a short description is kept. Beatbench doesn't download
+  from links: sites such as YouTube don't allow it. Listen (`platform/Loopback`) records what the PC plays, without
+  Beatbench's own sound, only after a press.
+- Web research isn't part of Gemini's free plan, so asking for it made every message that named an artist fail. The app
+  now goes on without it.

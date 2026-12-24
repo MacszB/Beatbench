@@ -1139,6 +1139,7 @@ std::optional<LocalReply> answer (const String& t, const juce::var& S)
         return say ("Here is what I understand. Several at once works too (\"add a flute and make it quieter\").\n\n"
                     "**Learn:** teach me to make a house beat (a tutorial: you do it, I show where)\n"
                     "**Write:** make a drill beat, chords in D minor, chords Am F C G, a sad piano melody, a bass line, an arp, make me something, make a song\n"
+                    "**In the style of:** a beat like Metro Boomin, make it sound like Blinding Lights. Or give me a song: drop its file here, or play it and press Listen\n"
                     "**Change:** change the lead, change the lead up, change the ending, make the melody simpler, busier or higher, reverse it, add a harmony, make the bass follow the chords, copy the lead to the pad\n"
                     "**Drums:** kick on every beat, snare on 2 and 4, hats on the offbeats, a hat roll at the end, add a drum fill, fewer kicks, trap hats, change the drums\n"
                     "**Sounds:** add a real violin, change the lead's sound, a softer pad, swap the clap for a snare, remove the pad, rename the lead to Hook, what flutes do you have?\n"
@@ -1412,6 +1413,23 @@ bool isQuestion (const String& text)
 }
 
 std::optional<LocalReply> answerFor (const String& text, const juce::var& project) { return answer (text.toLowerCase(), project); }
+
+juce::StringArray explanations (const String& text)
+{
+    std::vector<std::pair<int, String>> at;
+    const std::wstring w (text.toWideCharPointer());
+    for (auto& [re, say] : glossary())
+    {
+        std::wsmatch m;
+        if (std::regex_search (w, m, std::wregex (L"\\b(?:" + std::wstring (re) + L")\\b")))
+            at.emplace_back (static_cast<int> (m.position (0)), String::fromUTF8 (say));
+    }
+    std::stable_sort (at.begin(), at.end(), [] (auto& a, auto& b) { return a.first < b.first; });
+    juce::StringArray out;
+    for (auto& a : at)
+        out.add (a.second);
+    return out;
+}
 
 std::optional<LocalReply> commandFor (const String& question, const juce::var& project, Told told)
 {

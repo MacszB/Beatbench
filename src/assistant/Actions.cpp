@@ -561,6 +561,78 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 set (S, "bars", toNumber (S, "bars") + by / 16);
                 out.done.add ("Moved the song " + jsNum (by / 16) + " bars later");
             }
+            else if (what == "leaveOut") // some channels rest from one bar of the song to another
+            {
+                juce::StringArray ids, names;
+                if (const auto* list = get (a, "channels").getArray())
+                    for (auto& x : *list)
+                        if (const auto c = model::findCh (S, x); truthy (c))
+                        {
+                            ids.add (get (c, "id").toString());
+                            names.add (get (c, "name").toString());
+                        }
+                const double from = (std::max (1.0, num (a, "from")) - 1) * 16, to = (num (a, "to") - 1) * 16;
+                if (ids.isEmpty() || ! (to > from))
+                    fail ("nothing to leave out");
+                const auto plays = [] (const juce::var& p, const juce::String& id)
+                {
+                    const auto cell = get (get (p, "data"), id.toRawUTF8());
+                    const auto* st = get (cell, "steps").getArray();
+                    return get (cell, "notes").size() > 0 || (st != nullptr && std::any_of (st->begin(), st->end(), [] (auto& v) { return toNumber (v) > 0; }));
+                };
+                touch();
+                std::map<juce::String, juce::String> without; // a pattern, and it without them ("": nothing is left)
+                auto& clips = arr (S, "clips");
+                int changed = 0;
+                for (int i = clips.size(); --i >= 0;)
+                {
+                    const auto k = clips[i];
+                    const auto p = model::findPat (S, get (k, "p"));
+                    if (truthy (get (k, "a")) || ! truthy (p))
+                        continue;
+                    const double s = toNumber (k, "s"), len = model::clipLen (S, k), plen = std::max (1.0, toNumber (p, "len")), was = has (k, "off") ? toNumber (k, "off") : 0;
+                    const double x = std::max (s, from), y = std::min (s + len, to);
+                    if (y <= x || std::none_of (ids.begin(), ids.end(), [&] (auto& id) { return plays (p, id); }))
+                        continue;
+                    const auto pid = get (p, "id").toString();
+                    if (without.count (pid) == 0)
+                    {
+                        bool rest = false;
+                        for (auto& c : arr (S, "channels"))
+                            rest = rest || (! ids.contains (get (c, "id").toString()) && plays (p, get (c, "id").toString()));
+                        if (! rest)
+                            without[pid] = {};
+                        else
+                        {
+                            auto copy = js::deepCopy (p);
+                            set (copy, "id", model::nid());
+                            born (copy);
+                            set (copy, "name", (get (p, "name").toString() + " without " + (names.size() > 2 ? juce::String ("some") : names.joinIntoString (", "))).substring (0, 40));
+                            for (auto& id : ids)
+                                js::remove (get (copy, "data"), id.toRawUTF8());
+                            arr (S, "patterns").add (copy);
+                            without[pid] = get (copy, "id").toString();
+                        }
+                    }
+                    const auto piece = [&] (double a0, double a1, const juce::String& of)
+                    {
+                        if (a1 <= a0 || of.isEmpty())
+                            return;
+                        auto n = js::obj ({ { "t", get (k, "t") }, { "s", a0 }, { "p", of }, { "len", a1 - a0 } });
+                        if (const double off = std::fmod (was + a0 - s, plen); off > 0)
+                            set (n, "off", off);
+                        clips.add (n);
+                    };
+                    clips.remove (i);
+                    piece (s, x, pid);
+                    piece (x, y, without[pid]);
+                    piece (y, s + len, pid);
+                    ++changed;
+                }
+                if (changed == 0)
+                    fail (names.joinIntoString (", ") + " doesn't play there in the song");
+                out.done.add (names.joinIntoString (", ") + " left out of the song from bar " + jsNum (from / 16 + 1) + " to " + jsNum (to / 16));
+            }
             else if (what == "repeatSong") // what is in the playlist again, until it is so many bars long
             {
                 const double to = clamp (std::round (num (a, "bars")), 1, 400) * 16;

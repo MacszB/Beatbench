@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Beatbench, version 0.1 and later. Last updated: 23 December 2026.*
+*Beatbench, version 0.1 and later. Last updated: 24 December 2026.*
 
 Beatbench is a desktop app that runs on your own PC. It has no accounts, no analytics, no ads and no
 tracking, and it does not contact anyone on its own: everything it does on the internet is something you
@@ -13,6 +13,10 @@ turn on or press.
   you save project files and exports.
 - **Microphone and audio input** are used only while you record or monitor, and what you record is
   saved only on your PC.
+- **Songs you give the assistant**: a file you drop on it is read on your PC and not copied. **Listen** hears the
+  sound your PC is playing (not the microphone) for about 20 seconds after you press it, and stops by itself or when you
+  press Stop. The sound is not saved and never sent; only a short description (tempo, key, drums and so on) is kept while
+  the chat is open.
 - **Crash reports**: if Beatbench crashes, it writes a report and a crash dump to your temporary folder
   (`%TEMP%\beatbench-crash.txt` and `.dmp`). They are never sent anywhere; you can share them yourself
   if you want help with a crash.
@@ -32,6 +36,8 @@ for updates**.
   and privacy policies apply; links to them are shown in Settings, Assistant:
   - Anthropic: https://www.anthropic.com/legal/privacy
   - Google: https://policies.google.com/privacy
+- If the assistant heard a song in that chat, its name and the short description go along with your messages. The song
+  or its sound never does.
 - If you turn on **web research**, the chosen provider may search the web for artists or songs you
   mention, on its side.
 - If you choose a **local model** (Ollama, LM Studio and the like), messages go to the address you

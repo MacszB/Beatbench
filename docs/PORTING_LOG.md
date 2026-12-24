@@ -11,6 +11,14 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
+### 2026-12-24 (0.1.7)
+
+The assistant: styles of artists and songs (assistant/HelperStyles), sounds that vary with the style, learning from a song
+(assistant/SongFeel, platform/Loopback, dropped on ui/AssistantDock or with Listen), whole sentences
+(assistant/HelperMeaning), channels that stay out of a part of the song (`leaveOut`), and Gemini on the free plan.
+Self-test: --hear-selftest <song>. Scoring: tests/unit/HelperBench.cpp.
+Not done: nobody has judged the new styles by ear yet, tried Listen with a song in a browser, or used a real Gemini key.
+
 ### 2026-12-23 (0.1.6)
 
 Sampler reworked (pages, Save to new channel, pitch slice, ui/SamplerView), playhead drag in the playlist, stopping

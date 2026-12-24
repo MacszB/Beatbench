@@ -1,6 +1,7 @@
 #include "assistant/Helper.h"
 
 #include "assistant/HelperCommands.h"
+#include "assistant/HelperMeaning.h"
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperStyles.h"
 #include "assistant/HelperWords.h"
@@ -1351,8 +1352,30 @@ std::optional<LocalReply> likeThat (const juce::String& text, const Example& ex,
     return std::nullopt;
 }
 
-LocalReply localCore (const juce::String& q, const juce::var& S, juce::Random& rnd)
+// The sentence as a whole, when it isn't one of the short commands the phrases below know.
+std::optional<LocalReply> meant (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
+    const auto m = meaningOf (q, S);
+    if (! m.any())
+        return std::nullopt;
+    LocalReply out;
+    if (! m.commands.isEmpty())
+    {
+        const auto maker = [&] (const juce::String& part, const juce::var& now) { return make (part, now, rnd, false); };
+        const auto writer = writerFor (rnd);
+        if (auto r = commandFor (m.commands.joinIntoString ("; "), S, { maker, writer, talk().about, {} }))
+            out = *r;
+        if (out.actions.isEmpty() && m.direct.say.isEmpty())
+            return std::nullopt;
+    }
+    out.actions.addArray (m.direct.actions);
+    out.say = out.say.isEmpty() ? m.direct.say : m.direct.say.isEmpty() ? out.say : out.say + " " + m.direct.say;
+    return out;
+}
+
+LocalReply localCore (const juce::String& said, const juce::var& S, juce::Random& rnd)
+{
+    const auto q = withoutNicknames (said, S);
     const auto text = cleaned (q);
     auto ex = exampleIn (text);
     if (! ex)
@@ -1374,13 +1397,49 @@ LocalReply localCore (const juce::String& q, const juce::var& S, juce::Random& r
     if (again != text && style (again) && ! style (text)) // "a tecno beat" is a beat either way, but of which kind?
         if (auto r = understand (again, S, rnd, true))
             return *r;
+    const int length = juce::StringArray::fromTokens (said.trim(), " ", "").size();
+    // (a long sentence that only mentions drums or a song doesn't ask for new ones; a question changes nothing)
+    const bool asks = wantsToKnow (q), makes = asksToMake (q);
+    const auto fine = [&] (const LocalReply& r)
+    {
+        const auto any = [&r] (const juce::StringArray& what) { return std::any_of (r.actions.begin(), r.actions.end(), [&what] (auto& a) { return what.contains (js::get (a, "do").toString()); }); };
+        if (asks && ! r.actions.isEmpty() && ! std::all_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return juce::StringArray { "guide", "open", "lesson", "play", "stop", "undo", "redo", "hear" }.contains (js::get (a, "do").toString()); }))
+            return false;
+        return length < 7 || makes || ! any ({ "newPattern" });
+    };
+    // a short, direct command ("mute the kick") is for the phrases first; anything longer is looked at as a whole
+    // ("mute the hats, solo the lead and set the tempo to 90" is three short ones)
+    const auto low = q.toLowerCase();
+    const auto pieces = juce::StringArray::fromTokens (words::replaced (low, L"\\s*(,|;|\\band\\b|\\bthen\\b)+\\s*", L"\n"), "\n", "").size();
+    const bool direct = has (low, L"^(please |can you |could you |now )?(add|make|turn|set|mute|unmute|solo|pan|put|change|swap|replace|remove|delete|clear|write|create|give|raise|lower|boost|cut|tune|move|copy|start|build|arrange|shift|loop|double|play|sidechain|harmoni[sz]e|layer|transpose|end|drop|more|less|speed|slow|only use|sync|quantize|lead on)\\b") && ! has (low, L"^start with (only|just)\\b.*\\b(joins?|later|comes? in|enters?)\\b|\\b(it'?s|its too|that way|so (that|it|the)|because|since|while|instead|like (it|they)|i'?d|i want|should)\\b|[.!?] ") && length <= pieces * 8;
+    // (what is wrong, how it feels: that's for the whole sentence)
+    // ("jazzy chords in D minor", "let's hear it with a piano")
+    const bool plain = has (low, L"^\\w+( \\w+)? on (every|the|\\d)") || (length < 9 && (has (low, L"^(an? |some )?(?!how |what |i |this |that |more |less |the |my )([\\w-]+ ){0,5}(chords?|progression|melody|bass ?line|loop|song|track|drums|beat)( (in|at|with|for|like) .*)?$") || has (low, L"\\bhear (it|this) (with|on|as)\\b")));
+    if ((direct || plain || (length <= 4 && ! has (low, L"\\bas\\b"))) && ! asks)
+        for (auto& t : { text, again })
+            if (auto r = understand (t, S, rnd, false); r && ! r->actions.isEmpty() && fine (*r))
+            {
+                const auto does = [&r] (const char* what) { return std::any_of (r->actions.begin(), r->actions.end(), [what] (auto& a) { return js::get (a, "do").toString() == what; }); };
+                // (a new beat because of one word, or a tour because of another: only if it means nothing else)
+                if (does ("guide") || r->say.contains ("I didn't get this part") || r->say.contains ("I'm not sure what to take out") || (does ("newPattern") && ! has (low, L"\\b(make|write|create|give|generate|build|cook|start|do|produce|program|another|new|beat|random|surprise)\\b") && ! plain))
+                    if (auto m = meant (q, S, rnd))
+                        return *m;
+                return *r;
+            }
+    for (auto& t : { q, again })
+        if (auto r = meant (t, S, rnd))
+            return *r;
+    // (one word it knows in a long sentence is no reason to change something: better to say so)
+    const bool guess = length > 11 && ! direct && ! asks && ! has (low, L"\\b(make|write|create|generate|give me|add|compose|build|cook|produce|come up with|start me)\\b.*\\b(beat|songs?|chords?|progression|melod(y|ies)|hook|riff|bass ?line|808|track|drums?|loop|groove|arp|fill|pattern)\\b") && ! has (low, L"\\b\\w+ (type beat|vibes?)\\b");
     for (bool loose : { false, true })
         for (auto& t : { text, again })
-            if (auto r = understand (t, S, rnd, loose))
+            if (auto r = understand (t, S, rnd, loose); r && fine (*r) && (! guess || r->actions.isEmpty()))
                 return *r;
-    for (auto& t : { text, again })
-        if (auto r = tour (t))
-            return *r;
+    // (a tour is for who asks where or how, not for any sentence with "notes" in it)
+    if (length <= 4 || asks || isQuestion (text) || has (low, L"\\b(where|how|show me|find|open|window|help)\\b"))
+        for (auto& t : { text, again })
+            if (auto r = tour (t))
+                return *r;
     if (auto r = suggestionsFor (again, S))
         return *r;
     return { juce::String (juce::CharPointer_UTF8 ("I didn't understand that one. I'm the built-in helper: I know a lot of phrases, but I'm not an AI model (you can connect one in Settings, Assistant). "
@@ -1447,6 +1506,8 @@ std::optional<LocalReply> listening (const juce::String& q)
     const auto go = [] (const char* what, const juce::String& say) { return LocalReply { say, { js::obj ({ { "do", "hear" }, { "what", what } }) } }; };
     if (isSongLink (q))
         return LocalReply { "I can't take songs from links, those sites don't allow it. But I can listen: open the song in your browser, press play, then press **Listen** below. After about 20 seconds I know its tempo, key, chords and drums. You can keep working meanwhile. If you have the song as a file, drop it here: that's even quicker.", {} };
+    if (has (q.toLowerCase().trim(), L"^(do you|will|how (?:do|can|would)|is it possible)\\b.*\\b(learn from|learn a|analy[sz]e|copy the feel of|understand|work out)\\b.*\\b(an?|the|my|real|other|whole|existing|favou?rite) (\\w+ )?(songs?|tracks?|mp3s?|audio)\\b") && ! has (t, L"\\b(arrange|write|make|mix|structure)\\b"))
+        return LocalReply { "Yes. Drop the song's file on this panel (MP3, M4A, MP4, WAV, FLAC or Ogg), or play it in your browser and press **Listen** below. I work out its tempo, swing, key, chords, drums and where it grows, on this computer, while you keep working. Then I can make something new with that feel, or give it to your beat.", {} };
     const bool song = has (t, L"\\b(songs?|tracks?|mp3s?|mp4s?|m4as?|wavs?|music|tunes?|audio( file)?|recording|browser|youtube|spotify|computer|pc)\\b");
     if (has (t, L"\\b(stop|quit|cancel) listening\\b"))
         return go ("stop", "Stopped listening.");
@@ -1622,12 +1683,12 @@ bool aboutListening (const juce::String& text) { return listening (text).has_val
 
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
+    if (auto h = listening (q)) // ("can you learn from a song" isn't "teach me")
+        return *h;
     if (auto l = lesson (q))
         return *l;
     if (auto b = battle (q))
         return *b;
-    if (auto h = listening (q))
-        return *h;
     auto& k = talk();
     const auto offer = std::exchange (k.offer, juce::String());
     const auto t = cleaned (q).toLowerCase(), said = q.toLowerCase().trim();
@@ -1712,7 +1773,7 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
     }
     k.last = r.actions.isEmpty() ? k.last : r.say;
     // a named artist or song: say what this is instead ("add it to the song" names none)
-    if (researchCue (q) && ! exampleIn (cleaned (q)) && ! has (q.toLowerCase(), L"\\blike an? ") && std::none_of (genres().begin(), genres().end(), [&q] (auto& g) { return has (q.toLowerCase(), g.re); }) && has (q.toLowerCase(), L"\\b(style of|in the style|inspired|inspiration|sounds? like|vibe of|similar to|remix of|type beat|(beat|drums?|bass|chords?|melody|groove|something|vibe|style) like)\\b")
+    if (researchCue (q) && ! exampleIn (cleaned (q)) && ! has (q.toLowerCase(), L"\\blike (an?|it'?s?|they('?re)?|that|this|the|you|i'?m?|we) ?") && std::none_of (genres().begin(), genres().end(), [&q] (auto& g) { return has (q.toLowerCase(), g.re); }) && has (q.toLowerCase(), L"\\b(style of|in the style|inspired|inspiration|sounds? like|vibe of|similar to|remix of|type beat|(beat|drums?|bass|chords?|melody|groove|something|vibe|style) like)\\b")
         && ! r.actions.isEmpty() && std::none_of (r.actions.begin(), r.actions.end(), [] (auto& a) { return js::get (a, "do").toString() == "sound"; }) && ! has (q.toLowerCase(), L"\\b(horror|movie|sad|happy|dream|dark|scary|video ?game|film|a real|a robot|garbage|trash)\\b"))
         r.say = "I don't know that artist or song, so here's a take of my own. Name a style and I'll get closer (\"a dark trap beat at 140\"). " + r.say;
     return remember (r);
