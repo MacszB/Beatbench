@@ -45,7 +45,7 @@ bass, melody, layering, mixing and arranging.
   channel plays the same notes with a second sound, quieter and wider, an octave up or down if you like.
 - **Glide:** makes a lead cry, or an 808 slide. Turn the **Glide** knob under the channel rack (or press
   **Glide** in the piano roll) and the channel plays one note at a time, each sliding into the next when they
-  touch or overlap; the roll draws the way the pitch goes. Lay a short note over a long one and the pitch goes
+  touch or overlap; the roll draws the way the pitch goes. On a short note a slow glide speeds up, so it always reaches the note. Lay a short note over a long one and the pitch goes
   there and back. The Glide button's menu has **Legato** (one long sound through connected notes, or a new
   attack on each) and **Always** (slide across gaps too). It works from a MIDI keyboard as well: hold one key
   and play another.
@@ -246,7 +246,11 @@ It also works on what you already have, and you can write to it as you would to 
 - **In your own words:** say what bothers you ("the kick gets lost as soon as the bass comes in", "the lead hurts my
   ears") or what you'd like ("hold the melody back until bar 5"). It works out who is meant and what would help.
 - **In the style of:** "a beat like Metro Boomin", "make it sound like Blinding Lights". It knows the feel (tempo, drums,
-  chords, sounds) of 78 artists and 68 songs, and makes something new with it rather than a copy.
+  chords, sounds) of about 1,900 genres and scenes, 8,300 artists and 68 songs, and makes something new with it rather than a
+  copy. Many artists share the style of their scene, and it is all from general knowledge, so it can be off. A name it
+  doesn't know, it asks about.
+- **Notes in pieces, or the same chords again:** "split the lead into 4" turns every note into four, "chop the pad into 8ths",
+  "make a rhythmic synth playing the same chords".
 
 **Learning from a song you like.** Drop an MP3, M4A, MP4, WAV, FLAC or Ogg file on the assistant. It works out the tempo, swing,
 key, chords, drums and where the song grows, on your computer, and you can keep working meanwhile. Then press **Make a

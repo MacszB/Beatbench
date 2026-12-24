@@ -165,7 +165,7 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
                         if (! f.plays)
                             continue; // one note at a time
                         NoteTrigger::Glide g;
-                        g.seconds = glide;
+                        g.seconds = model::glideWithin (glide, ((f.returns.empty() ? f.until : f.returns.front().at) - s) * sd);
                         g.legato = model::glideLegato (ch, sounds);
                         g.always = model::glideAlways (ch);
                         g.hold = (f.cover - s) * sd * .98;
@@ -173,8 +173,11 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
                         const auto grooveType = get (get (p, "groove"), "type").toString();
                         g.slack = f.last ? 0 : (toNumber (S, "swing") * .5 + (grooveType.isEmpty() || grooveType == "none" ? 0 : .7)) * sd;
                         g.own = (f.until - s) * sd * .98;
-                        for (auto& r : f.returns)
-                            g.returns.emplace_back ((r.at - s) * sd, r.pitch);
+                        for (size_t i = 0; i < f.returns.size(); ++i)
+                        {
+                            const auto& r = f.returns[i];
+                            g.returns.push_back ({ (r.at - s) * sd, r.pitch, model::glideWithin (glide, ((i + 1 < f.returns.size() ? f.returns[i + 1].at : f.until) - r.at) * sd) });
+                        }
                         trig.glide = std::move (g);
                     }
                     target.trigger (trig);

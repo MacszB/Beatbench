@@ -1926,6 +1926,98 @@ bool songCommand (const String& t, Context& cx, Reply& r, const Writer& w)
 }
 
 // ---------------------------------------------------------------------------
+std::optional<LocalReply> noteRequest (const String& t, const juce::var& S)
+{
+    // --- each note in pieces
+    static constexpr auto pieces = L"(\\d+(?:th|ths|nd|nds)?|half|halves|two|three|four|six|eight|sixteen|quarters|eighths|sixteenths)(?: (?:notes?|parts?|pieces?|bits?|hits?|equal parts))?";
+    if (const auto m = match (t, (std::wstring (L"^(?:please |can you |could you |now )?(split|chop|slice|divide|break|subdivide|cut)\\b(?: up)? (.*?)(?: up)? (?:in ?to|in) ") + pieces + L"\\b\\W*$").c_str());
+        ! m.isEmpty() && ! has (t, L"\\b(samples?|slices|tracks?|channels?|patterns?|clips?|stems?|songs?|audio|recording|vocals?|screen|window)\\b") && (m[1] != "cut" || has (t, L"\\b(notes?|each|every)\\b")))
+    {
+        auto tg = targetsIn (m[2], S);
+        if (tg.list.empty() && has (m[2], L"\\b(it|them|that|this|notes?)\\b"))
+            if (const auto c = model::findCh (S, js::get (S, "sel")); js::truthy (c))
+                tg.list.push_back (c);
+        if (tg.list.empty() || tg.all)
+            return std::nullopt;
+        static const std::map<String, int> words { { "half", 2 }, { "halves", 2 }, { "two", 2 }, { "three", 3 }, { "four", 4 }, { "six", 6 }, { "eight", 8 }, { "sixteen", 16 } };
+        static const std::map<String, double> lengths { { "quarters", 4 }, { "eighths", 2 }, { "sixteenths", 1 }, { "4ths", 4 }, { "8ths", 2 }, { "8th", 2 }, { "16ths", 1 }, { "16th", 1 }, { "32nds", .5 }, { "32nd", .5 } };
+        const auto len = lengths.find (m[3]);
+        const auto word = words.find (m[3]);
+        const int n = word != words.end() ? word->second : std::clamp (m[3].getIntValue(), 2, 16);
+        Reply r;
+        juce::StringArray did;
+        for (auto& c : tg.list)
+        {
+            auto p = partOf (c, S);
+            if (! p.roll || isVocal (c))
+                continue;
+            std::vector<Note> cut;
+            for (auto& x : p.notes)
+            {
+                const int k = std::clamp (len != lengths.end() ? juce::roundToInt (x.l / len->second) : n, 1, std::max (1, static_cast<int> (x.l / .25)));
+                for (int i = 0; i < k; ++i)
+                {
+                    auto y = x;
+                    y.l = x.l / k;
+                    y.s = x.s + i * y.l;
+                    y.v = x.v * (i == 0 ? 1.0 : i % 2 == 0 ? .92 : .8);
+                    cut.push_back (y);
+                }
+            }
+            if (cut.size() == p.notes.size())
+                continue;
+            p.notes = cut;
+            write (p, r);
+            show (p, r);
+            did.add (nameOf (c));
+        }
+        if (did.isEmpty())
+            return LocalReply { "There are no notes long enough to split in " + tg.names() + ". This works on notes in the piano roll; for drums, try \"add a roll to the hats\".", {} };
+        return LocalReply { "Split each note of the " + did.joinIntoString (" and the ") + (len != lengths.end() ? String (" into shorter ones") : " into " + String (n)) + ", so it repeats in a rhythm. Say \"undo\" to have the long notes back.", r.acts };
+    }
+
+    // --- another sound with the same chords or notes
+    if (const auto m = match (t, L"^(?:please |can you |could you |now )?(?:add|make|create|write|give me|i want|i need|put(?: in)?)(?: me)? (?:an?|some|another) (.*?) (?:(?:that|which|to) )?(?:plays?|playing|follows?|following|doing|with|on)(?: along)?(?: to| with)? (?:the |my )?same (chords?|chord progression|progression|notes?|melody|tune|thing)\\b(.*)$"); ! m.isEmpty())
+    {
+        const bool chords = m[2].startsWith ("chord") || m[2] == "progression";
+        juce::var from;
+        size_t most = 0;
+        if (const auto named = targetsIn (m[3], S); ! named.all)
+            for (auto& c : named.list)
+                if (const auto p = partOf (c, S); p.roll && (! chords || isChordal (p)) && p.notes.size() > most)
+                {
+                    from = c;
+                    most = p.notes.size();
+                }
+        if (! js::truthy (from))
+            if (const auto c = model::findCh (S, js::get (S, "sel")); js::truthy (c) && partOf (c, S).roll && (! chords || isChordal (partOf (c, S))))
+                from = c;
+        if (! js::truthy (from))
+            if (const auto* chans = js::get (S, "channels").getArray())
+                for (auto& c : *chans)
+                    if (const auto p = partIn (c, model::curPat (S)); p.roll && ! isVocal (c) && isChordal (p) == chords && p.notes.size() > most)
+                    {
+                        from = c;
+                        most = p.notes.size();
+                    }
+        if (! js::truthy (from))
+            return std::nullopt;
+        static constexpr auto moving = L"\\b(rh?yth?mic(al)?|choppy|chopped|stabby|stabs?|puls(e|ing)|bouncy|staccato|plucky|gated|off.?beat|syncopated)\\b";
+        const bool rhythm = has (m[1], moving);
+        const auto what = replaced (replaced (m[1], moving, L" "), L"\\b(synths?|sounds?|instruments?|parts?|new|other|different|nice|cool|little)\\b", L" ").trim();
+        auto sound = what.isEmpty() ? String() : model::findSound (what);
+        if (sound.isEmpty())
+            sound = model::findSound (has (m[1], L"\\bsynth") || rhythm ? "Synth Pluck" : "Pad");
+        Reply r;
+        r.act ({ { "do", "layer" }, { "channel", idOf (from) }, { "sound", sound }, { "rhythm", rhythm }, { "part", true } });
+        r.act ({ { "do", "open" }, { "window", "roll" } });
+        const auto* s = model::SoundCatalog::builtIn().find (sound);
+        return LocalReply { "Added **" + (s != nullptr ? s->name : sound) + "** with the same " + String (chords ? "chords" : "notes") + " as the " + nameOf (from) + (rhythm ? ", played in a syncopated rhythm" : "") + ". Say \"change the sound\" for another one, or \"undo\".", r.acts };
+    }
+    return std::nullopt;
+}
+
+// ---------------------------------------------------------------------------
 std::optional<LocalReply> partAnswer (const String& t, const juce::var& S)
 {
     if (has (t, L"^where('?s| is| are| did)\\b"))

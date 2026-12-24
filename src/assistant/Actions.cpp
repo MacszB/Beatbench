@@ -240,6 +240,31 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 const auto l = model::layerChannel (S, c, t, std::isnan (oct) ? 0 : 12 * static_cast<int> (clamp (oct, -2, 2)));
                 if (! truthy (l))
                     fail (get (c, "name").toString() + " can't be layered");
+                if (truthy (get (a, "part"))) // a part of its own: not as quiet as a layer
+                    set (l, "vol", std::round (clamp (toNumber (get (l, "vol")) * 1.35, .15, 1.0) * 100) / 100);
+                if (truthy (get (a, "rhythm"))) // what sounds at each of these steps, short
+                    if (auto* ps = get (S, "patterns").getArray())
+                        for (auto& p : *ps)
+                        {
+                            const auto cell = get (get (p, "data"), get (l, "id").toString().toRawUTF8());
+                            const auto* ns = get (cell, "notes").getArray();
+                            if (ns == nullptr || ns->isEmpty())
+                                continue;
+                            juce::Array<juce::var> cut;
+                            for (int bar = 0; bar < 64; ++bar)
+                                for (const int k : { 0, 3, 6, 8, 11, 14 })
+                                    for (auto& n : *ns)
+                                        if (const double at = bar * 16 + k, s = toNumber (get (n, "s")), end = s + toNumber (get (n, "l")); at >= s && at < end)
+                                        {
+                                            auto x = js::deepCopy (n);
+                                            set (x, "s", at);
+                                            set (x, "l", std::min (1.5, end - at));
+                                            set (x, "v", std::round (toNumber (get (n, "v")) * (k % 8 == 0 ? 100 : 80)) / 100);
+                                            cut.add (x);
+                                        }
+                            if (! cut.isEmpty())
+                                set (cell, "notes", cut);
+                        }
                 out.done.add ("Layered " + get (c, "name").toString() + " with " + soundName (t));
             }
             else if (what == "hear") // learn from a song: listen to what the PC plays, or pick a file

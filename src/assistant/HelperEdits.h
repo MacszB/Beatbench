@@ -40,5 +40,7 @@ Key songKey (const juce::var& project);
 bool editCommand (const juce::String& lowerCase, const juce::String& raw, words::Context& cx, words::Reply& r, const Writer& w);
 bool songCommand (const juce::String& lowerCase, words::Context& cx, words::Reply& r, const Writer& w);
 // "what notes is the lead playing?", "which sound is the kick?"
+// "split the lead into 4" (each note), "a rhythmic synth that plays the same chords"
+std::optional<LocalReply> noteRequest (const juce::String& lowerCase, const juce::var& project);
 std::optional<LocalReply> partAnswer (const juce::String& lowerCase, const juce::var& project);
 } // namespace bb::assistant

@@ -500,7 +500,7 @@ bool AssistantDock::graphicsCard() const { return ! setting || setting ("aiOffli
 void AssistantDock::askOffline (Bubble& b, const juce::String& text)
 {
     const auto lost = [] (const assistant::LocalReply& r) { return r.actions.isEmpty() && r.say.startsWith ("I didn't understand"); };
-    if (juce::StringArray::fromTokens (text, " \n\t", "").size() <= 6)
+    if (juce::StringArray::fromTokens (text, " \n\t", "").size() <= 6 || assistant::helperKnows (text, state.project()))
         if (const auto r = assistant::local (text, state.project(), random); ! lost (r))
         {
             b.waiting = false;

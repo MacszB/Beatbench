@@ -1,5 +1,7 @@
 #include "model/Battle.h"
 
+#include "platform/SaveLater.h"
+
 namespace bb::model
 {
 namespace
@@ -25,6 +27,7 @@ juce::var toVar (const juce::StringArray& s)
 void Battle::load (juce::File folder)
 {
     file = folder.getChildFile ("battle.json");
+    platform::finishSaves();
     const auto d = juce::JSON::parse (file);
     started = static_cast<juce::int64> (d.getProperty ("started", 0));
     seen = strings (d.getProperty ("seen", {}));
@@ -44,7 +47,7 @@ void Battle::save() const
     o->setProperty ("seen", toVar (seen));
     o->setProperty ("sids", toVar (sids));
     file.getParentDirectory().createDirectory();
-    file.replaceWithText (juce::JSON::toString (v, true));
+    platform::saveLater (file, juce::JSON::toString (v, true));
 }
 
 void Battle::changed()

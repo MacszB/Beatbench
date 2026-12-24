@@ -104,9 +104,9 @@ bool VoiceMixer::carryOn (const NoteTrigger& note)
     m.gateEnd = end + g.slack;
     if (note.bend != 0) // the note's own bend follows once it has arrived
         m.slide->legs.push_back ({ note.time + g.seconds, std::max (.01, note.duration - g.seconds), *note.pitch + note.bend });
-    for (auto& [when, pitch] : g.returns)
+    for (auto& [when, pitch, seconds] : g.returns)
         if (m.slide->legs.back().t < note.time + when)
-            m.slide->legs.push_back ({ note.time + when, g.seconds, pitch });
+            m.slide->legs.push_back ({ note.time + when, seconds, pitch });
     // the last note ends the sound, if the voice was built to last longer
     for (auto& a : active)
         if (a.slide == m.slide)
@@ -175,9 +175,9 @@ void VoiceMixer::buildVoices (int n)
                     slide->legs.push_back ({ note.time + g.seconds, std::max (.01, note.duration - g.seconds), *note.pitch + note.bend });
                     note.bend = 0;
                 }
-                for (auto& [when, pitch] : g.returns)
+                for (auto& [when, pitch, seconds] : g.returns)
                     if (slide->legs.back().t < note.time + when)
-                        slide->legs.push_back ({ note.time + when, g.seconds, pitch });
+                        slide->legs.push_back ({ note.time + when, seconds, pitch });
                 note.duration = g.legato ? g.hold + g.slack : g.own;
             }
             m.voiceEnd = note.time + note.duration;

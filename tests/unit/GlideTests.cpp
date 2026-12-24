@@ -11,6 +11,7 @@
 #include <catch2/generators/catch_generators_all.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace js = bb::js;
@@ -150,6 +151,28 @@ TEST_CASE ("Glide: a grace note goes back to the note it was played over", "[gli
     CHECK (pitchNear (x, .02 + .40, 58, 65) == Catch::Approx (60).margin (.3));
     CHECK (pitchNear (x, .02 + .65, 58, 65) == Catch::Approx (63).margin (.3));
     CHECK (pitchNear (x, .02 + 1.1, 58, 65) == Catch::Approx (60).margin (.3));
+}
+
+TEST_CASE ("Glide: a slow slide still lands on short notes", "[glide][engine]")
+{
+    // a whole second of glide, and notes of a quarter to half a second: each one is reached before the next
+    const std::vector<std::array<double, 3>> tune { { 76, 0, 2 }, { 71, 2, 2 }, { 61, 4, 4 }, { 68, 8, 4 } };
+    juce::Array<juce::var> notes;
+    for (auto& n : tune)
+        notes.add (note (n[0], n[1], n[2]));
+    const auto x = render (song ("lead", notes, 1000));
+    for (auto& n : tune)
+    {
+        INFO (n[0]);
+        const double end = .02 + (n[1] + n[2]) * .125;
+        CHECK (pitchNear (x, end - .025, 56, 80, .04) == Catch::Approx (n[0]).margin (.5));
+    }
+    // and back on the note it was played over
+    const auto y = render (song ("lead", { note (60, 0, 8), note (65, 2, 2) }, 1000));
+    CHECK (pitchNear (y, .02 + .47, 57, 68) == Catch::Approx (65).margin (.4));
+    CHECK (pitchNear (y, .02 + .93, 57, 68) == Catch::Approx (60).margin (.4));
+    CHECK (bb::model::glideWithin (.05, 1) == .05);
+    CHECK (bb::model::glideWithin (1, .4) == Catch::Approx (.3));
 }
 
 TEST_CASE ("Glide: swing and a pattern without connected notes lose nothing", "[glide][engine]")

@@ -1,5 +1,6 @@
 #include "model/Settings.h"
 
+#include "platform/SaveLater.h"
 #include "model/JsValue.h"
 
 #include <BinaryData.h>
@@ -78,6 +79,7 @@ Settings::Settings (juce::File f) : file (std::move (f))
             keys.push_back (std::move (grp));
         }
 
+    platform::finishSaves();
     if (file.existsAsFile())
         if (auto saved = juce::JSON::parse (file); auto* o = saved.getDynamicObject())
             for (auto& p : o->getProperties())
@@ -119,7 +121,7 @@ void Settings::save() const
     for (auto& p : values)
         o->setProperty (p.name, p.value);
     file.getParentDirectory().createDirectory();
-    file.replaceWithText (juce::JSON::toString (juce::var (o)));
+    platform::saveLater (file, juce::JSON::toString (juce::var (o)));
 }
 
 juce::String Settings::accentColour() const

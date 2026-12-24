@@ -76,7 +76,7 @@
   "say": "A sampler channel plays one of your own sounds. Add one with + Sampler under the channel rack (or drop an audio file on the rack), then open the Sampler: drag Start, End and the fades on the waveform, set the root note (Detect finds it), fit loops to the tempo, loop held notes, and Chop to cut a loop into slices, each with its own pitch, that play from the piano roll. Save to new channel keeps the result as a new sound; the original is never changed."
  },
  {
-  "re": "export|mp3|bounce|render|mixdown|share (my|the) (song|beat|track)",
+  "re": "export|mp3|\\bbounc(e|ing) (it|this|that|the (song|track|beat|project|mix|loop)|my (song|track|beat|project|mix|loop)|(down )?to|down|out)\\b|render|mixdown|share (my|the) (song|beat|track)",
   "steps": [
    {
     "target": "export",

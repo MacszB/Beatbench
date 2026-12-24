@@ -1,6 +1,8 @@
 #include "assistant/Actions.h"
 #include "assistant/Helper.h"
+#include "assistant/HelperCommands.h"
 #include "assistant/HelperStyles.h"
+#include "assistant/MusicMap.h"
 #include "assistant/Lesson.h"
 #include "assistant/Prompt.h"
 #include "model/JsValue.h"
@@ -58,6 +60,62 @@ TEST_CASE ("Assistant: the reply is split into words and actions", "[assistant]"
     CHECK_FALSE (assistant::researchCue ("where is the mixer?"));
     CHECK (assistant::tierFor ("make a trap beat", false) == "default");
     CHECK (assistant::tierFor ("where is the mixer?", false) == "quick");
+}
+
+TEST_CASE ("Assistant: notes split up, and another sound with the same chords", "[assistant]")
+{
+    const auto song = model::demo();
+    const auto after = [&song] (const char* ask, int channels)
+    {
+        INFO (ask);
+        juce::Random rnd (4);
+        const auto reply = assistant::local (ask, song, rnd);
+        model::ProjectState st;
+        st.setProject (js::deepCopy (song));
+        assistant::Hooks none;
+        const auto was = js::get (song, "channels").size();
+        CHECK (assistant::run (st, reply.actions, none).errors.isEmpty());
+        CHECK (js::get (st.project(), "channels").size() == was + channels);
+        return st.project();
+    };
+    const auto notesOf = [] (const juce::var& S, const juce::String& id)
+    {
+        juce::Array<juce::var> all;
+        for (auto& p : *js::get (S, "patterns").getArray())
+            if (const auto* ns = js::get (js::get (js::get (p, "data"), id.toRawUTF8()), "notes").getArray())
+                all.addArray (*ns);
+        return all;
+    };
+    juce::String lead;
+    for (auto& c : *js::get (song, "channels").getArray())
+        if (js::get (c, "name").toString() == "Lead")
+            lead = js::get (c, "id").toString();
+    REQUIRE (lead.isNotEmpty());
+    const auto split = notesOf (after ("Split lead up into 4", 0), lead), whole = notesOf (song, lead);
+    CHECK (split.size() == whole.size() * 4);
+    // the new sound plays short notes, each of them one the chords have at that moment
+    const auto S = after ("Make a rythmic synth playing the same chords as the chord progression", 1);
+    const auto added = notesOf (S, js::get (S, "sel").toString());
+    REQUIRE (added.size() > 6);
+    for (auto& n : added)
+        CHECK (js::toNumber (js::get (n, "l")) <= 1.5);
+}
+
+TEST_CASE ("Assistant: what the helper answers before the offline AI is asked", "[assistant]")
+{
+    const auto song = model::demo();
+    for (auto* q : { "Can you please make me a Nettspend type beat for tonight", "i want you to make a beat that sounds like Pharrell Williams",
+                     "Make a rythmic synth playing the same chords as the chord progression", "could you please split every note of the lead into 4 pieces" })
+    {
+        INFO (q);
+        CHECK (assistant::helperKnows (q, song));
+    }
+    for (auto* q : { "honestly the bass is drowning out the tune whenever they play together", "what makes a lofi beat feel so relaxed compared to other styles?",
+                     "Make me a drill beat, then turn the hats down and add some reverb to the lead" })
+    {
+        INFO (q);
+        CHECK_FALSE (assistant::helperKnows (q, song));
+    }
 }
 
 TEST_CASE ("Assistant: the prompt has the rules, the catalogue and the project", "[assistant]")
@@ -392,8 +450,8 @@ TEST_CASE ("The built-in helper's sounds fit the style, and aren't always the sa
             for (auto& [role, steps] : g)
             {
                 INFO (role.toStdString() << " " << steps.toStdString());
-                CHECK (steps.length() == 16);
-                CHECK (steps.containsOnly ("x-0123456789"));
+                CHECK ((steps.length() == 16 || steps.length() == 32)); // (one bar or two)
+                CHECK (steps.containsOnly ("xo-0123456789")); // (o: a soft one)
                 CHECK (s.soundsFor (role).size() >= 1);
             }
     };
@@ -408,7 +466,8 @@ TEST_CASE ("The built-in helper's sounds fit the style, and aren't always the sa
         const auto t = tell ("make a beat like " + s.name);
         INFO (s.name.toStdString() << ": " << t->say.toStdString());
         CHECK (t->errors.isEmpty());
-        CHECK (t->say.contains ("**" + s.name + "**"));
+        const auto known = assistant::musicCalled (s.name, true); // ("Pharrell" is Pharrell Williams)
+        CHECK (t->say.containsIgnoreCase ("**" + (known ? known->name : s.name) + "**"));
         const auto bpm = js::toNumber (js::get (t->st.project(), "bpm"));
         CHECK ((bpm >= s.lo && bpm <= s.hi));
         CHECK (t->kinds.contains ("notes"));
@@ -987,6 +1046,81 @@ TEST_CASE ("Helper: several sounds at once, and a pattern for them", "[assistant
     CHECK (count (tell ("make the 808 slide more")->st.project(), "808s") == count (model::demo(), "808s"));
 }
 
+TEST_CASE ("Music map: every style makes a whole beat of its own, at its speed", "[assistant]")
+{
+    std::set<juce::String> drums;
+    for (auto& s : assistant::mapStyles())
+    {
+        INFO (s.id);
+        for (auto& [role, ids] : s.sounds)
+            for (auto& id : ids)
+                CHECK (model::SoundCatalog::builtIn().find (id) != nullptr);
+        const auto named = assistant::musicCalled (s.name, false);
+        REQUIRE (named.has_value());
+        if (named->artist || assistant::genreStyle (s.name.toLowerCase()) != nullptr)
+            continue; // (a main genre keeps its own beats)
+        const auto t = tell ("make a " + s.name + " type beat");
+        INFO (t->say);
+        const auto bpm = js::toNumber (t->st.project(), "bpm");
+        CHECK ((bpm >= named->style.lo && bpm <= named->style.hi));
+        CHECK (t->kinds.contains ("notes"));
+        juce::String all;
+        for (auto& g : s.grooves)
+            for (auto& [role, st] : g)
+                if (! juce::StringArray { "bass", "chords", "lead" }.contains (role))
+                    all << role << st;
+        CHECK ((all.isEmpty() || drums.insert (all).second));
+    }
+}
+
+TEST_CASE ("Music map: names are found where they are meant, and only there", "[assistant]")
+{
+    const auto count = assistant::musicCount();
+    CHECK (count.styles > 100);
+    CHECK (count.genres > 1000);
+    CHECK (count.artists > 2000);
+    const auto name = [] (const char* q) { const auto m = assistant::musicNamed (juce::String::fromUTF8 (q)); return m ? m->name : juce::String(); };
+    CHECK (name ("make a nettspend type beat") == "Nettspend");
+    CHECK (name ("Nettspend type beat") == "Nettspend");
+    CHECK (name ("make a netspend type beat") == "Nettspend");
+    CHECK (name ("What makes Kaytranada's drums bounce?") == "Kaytranada");
+    CHECK (name ("what makes kaytranadas drums bounce") == "Kaytranada");
+    CHECK (name ("make me a pharrell williams type beat").startsWith ("Pharrell"));
+    CHECK (name ("a beat in the style of osamason please") == "OsamaSon");
+    CHECK (name ("make a sample drill beat").equalsIgnoreCase ("sample drill"));
+    CHECK (name ("i want something like beyonce") == juce::String::fromUTF8 ("Beyonc\xc3\xa9"));
+    // everyday requests name nobody
+    for (auto* q : { "make the bass louder", "add some reverb to the lead", "make the future chords softer", "bounce the song", "add a snap on 2 and 4", "make it darker", "add 5 different snares and make a pattern for them",
+                     "turn the drums down", "change the clap to something like a finger snap", "make the hats swing", "make the whole thing sound like a dream", "make a beat", "give me a sad melody", "what is reverb", "make the lead brighter and wider" })
+    {
+        INFO (q);
+        CHECK (name (q).isEmpty());
+    }
+}
+
+TEST_CASE ("Helper: an artist it doesn't know is asked about, never guessed", "[assistant]")
+{
+    const auto t = tell ("make a zxcvbo type beat");
+    CHECK (t->kinds.isEmpty());
+    CHECK (t->say.contains ("don't know **zxcvbo**"));
+    const auto then = tell ("it's like rage");
+    CHECK (then->kinds.contains ("steps"));
+    CHECK (then->say.contains ("Got it"));
+    // a description isn't a name
+    for (auto* q : { "make a hard type beat", "make a sad piano type beat", "make a type beat" })
+    {
+        INFO (q);
+        CHECK (tell (q)->kinds.contains ("steps"));
+    }
+    // questions about music aren't questions about the buttons
+    for (auto* q : { "What makes Kaytranada's drums bounce?", "what makes a house beat loop so well", "how do i make my drums bounce" })
+    {
+        INFO (q);
+        CHECK_FALSE (tell (q)->kinds.contains ("guide"));
+    }
+    CHECK (tell ("how do i bounce the song to mp3")->kinds.contains ("guide"));
+}
+
 TEST_CASE ("Helper: long messages, one request after the other", "[assistant]")
 {
     const auto did = [] (const juce::String& message, const juce::StringArray& wanted)
@@ -1023,6 +1157,49 @@ TEST_CASE ("Helper: long messages, one request after the other", "[assistant]")
 }
 
 // prints what the helper does with each line of the file in BB_HELPER_LINES (not part of the normal run)
+TEST_CASE ("Music map: every name on the list is found in a request", "[.musicnames]")
+{
+    // (BB_MUSIC_LIST=data/music.txt)
+    juce::StringArray lines;
+    juce::File (juce::SystemStats::getEnvironmentVariable ("BB_MUSIC_LIST", {})).readLines (lines);
+    int n = 0, wrong = 0;
+    double longest = 0;
+    juce::String slow;
+    for (auto& l : lines)
+    {
+        const auto f = juce::StringArray::fromTokens (l, "\t", "");
+        if (f[0] != "A")
+            continue;
+        ++n;
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        const auto m = assistant::musicNamed ("make a " + f[1] + " type beat");
+        if (const auto ms = juce::Time::getMillisecondCounterHiRes() - t0; ms > longest)
+        {
+            longest = ms;
+            slow = f[1];
+        }
+        if (! m || ! m->name.equalsIgnoreCase (f[1]))
+            if (++wrong <= 110)
+                std::cout << f[0] << " " << f[1] << " -> " << (m ? m->name : juce::String ("nothing")) << "\n";
+    }
+    std::cout << n << " names, " << wrong << " taken for something else; slowest " << longest << " ms (" << slow << ")\n";
+}
+
+TEST_CASE ("Helper: what a request is read as", "[.helperread]")
+{
+    juce::StringArray lines;
+    juce::File (juce::SystemStats::getEnvironmentVariable ("BB_HELPER_LINES", {})).readLines (lines);
+    for (auto& l : lines)
+        if (l.isNotEmpty())
+        {
+            const auto c = assistant::cleaned (l);
+            const auto n = assistant::musicNamed (c);
+            const auto ex = assistant::exampleIn (c);
+            std::cout << "> " << l << "\n   cleaned: " << c << "\n   named: " << (n ? n->name + (n->artist ? " (artist)" : "") + (n->guessed ? " (guessed)" : "") : juce::String ("-"))
+                      << "\n   like: " << (ex ? ex->style.name + " | rest: " + ex->rest : juce::String ("-")) << "\n";
+        }
+}
+
 TEST_CASE ("Helper replies, printed", "[.helperlines]")
 {
     juce::StringArray lines;

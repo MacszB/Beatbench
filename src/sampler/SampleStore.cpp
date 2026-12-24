@@ -1,5 +1,6 @@
 #include "sampler/SampleStore.h"
 
+#include "platform/SaveLater.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <cmath>
@@ -20,6 +21,7 @@ void SampleStore::setFolder (juce::File folder)
     reversedMemory.clear();
     missing.clear();
     names = new juce::DynamicObject();
+    platform::finishSaves();
     if (auto o = juce::JSON::parse (dir.getChildFile ("index.json")); auto* obj = o.getDynamicObject())
         names = obj;
 }
@@ -137,7 +139,7 @@ bool SampleStore::write (const juce::String& sid, const juce::String& name, doub
 void SampleStore::saveIndex()
 {
     if (dir != juce::File())
-        dir.getChildFile ("index.json").replaceWithText (juce::JSON::toString (juce::var (names.get())));
+        platform::saveLater (dir.getChildFile ("index.json"), juce::JSON::toString (juce::var (names.get())));
 }
 
 juce::String SampleStore::store (std::vector<std::vector<float>> chs, double sr, const juce::String& rawName)

@@ -1,5 +1,6 @@
 #include "app/MainComponent.h"
 
+#include "platform/SaveLater.h"
 #include "app/StartupMarks.h"
 #include "assistant/Helper.h"
 
@@ -26,7 +27,6 @@
 #include "sampler/Stretch.h"
 #include "midi/MidiFile.h"
 #include "model/Sidechain.h"
-#include "sidechain/Autopilot.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -3039,6 +3039,93 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             (*wait)();
         });
     }
+    // Beatbench.exe --smooth-selftest: is the window ever stuck? The song plays while windows open, close and come to the front,
+    // patterns change and steps are edited; another thread keeps asking the window for a sign of life.
+    // Every wait over 50 ms is written down with what was going on: %TEMP%\\beatbench-smooth.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--smooth-selftest"))
+    {
+        struct Pulse final : juce::Thread
+        {
+            Pulse() : juce::Thread ("Pulse") {}
+            ~Pulse() override { stopThread (6000); }
+            void run() override
+            {
+                while (! threadShouldExit())
+                {
+                    auto back = std::make_shared<juce::WaitableEvent>();
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    juce::MessageManager::callAsync ([back] { back->signal(); });
+                    while (! back->wait (5) && ! threadShouldExit()) {}
+                    const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+                    waits.push_back (ms);
+                    sleep (4);
+                }
+            }
+            std::vector<double> waits;
+        };
+        auto pulse = std::make_shared<Pulse>();
+        auto took = std::make_shared<std::map<juce::String, std::vector<double>>>();
+        juce::Component::SafePointer<MainComponent> self (this);
+        auto next = std::make_shared<std::function<void (int)>>();
+        *next = [self, next, pulse, took] (int i)
+        {
+            if (self == nullptr)
+                return;
+            const auto timed = [&took] (const juce::String& what, const auto& f)
+            {
+                const double t0 = juce::Time::getMillisecondCounterHiRes();
+                f();
+                (*took)[what].push_back (juce::Time::getMillisecondCounterHiRes() - t0);
+            };
+            if (i == 0)
+            {
+                // --project <file>: with that one, not the demo
+                const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+                juce::String json;
+                model::ProjectFile pf;
+                if (const int at = args.indexOf ("--project"); at >= 0 && model::loadProjectText (juce::File (args[at + 1].unquoted()), json).wasOk() && model::readProjectText (json, pf).wasOk())
+                    self->state.restore (model::projectToJson (pf.project));
+                else
+                    self->state.restore (model::projectToJson (model::demo()));
+                self->togglePlay();
+                pulse->startThread();
+            }
+            if (i >= 240)
+            {
+                pulse->stopThread (6000);
+                auto w = pulse->waits;
+                std::sort (w.begin(), w.end());
+                juce::String r;
+                r << static_cast<int> (w.size()) << " signs of life; usual wait " << juce::String (w[w.size() / 2], 1) << " ms, 99% under " << juce::String (w[w.size() * 99 / 100], 1) << " ms, longest " << juce::String (w.back(), 1)
+                  << " ms, over 50 ms: " << static_cast<int> (std::count_if (w.begin(), w.end(), [] (double v) { return v > 50; })) << ", over 100 ms: " << static_cast<int> (std::count_if (w.begin(), w.end(), [] (double v) { return v > 100; }))
+                  << "; gaps in the sound: " << self->live.underruns() << "\n"
+                  << "  the sidechain's autopilot listened " << self->autopilotRuns << " times: " << self->sidechainView.autopilotText << "\n";
+                for (auto& [what, ms] : *took)
+                {
+                    auto m = ms;
+                    std::sort (m.begin(), m.end());
+                    r << "  " << what << ": usually " << juce::String (m[m.size() / 2], 1) << " ms, longest " << juce::String (m.back(), 1) << " ms (" << static_cast<int> (m.size()) << " times)\n";
+                }
+                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-smooth.txt").replaceWithText (r);
+                juce::JUCEApplicationBase::quit();
+                return;
+            }
+            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc" };
+            const auto* w = windows[i % 7];
+            if (i % 40 == 4) // (with time between them for what runs once the edits settle: the sidechain listens again)
+                timed ("an edit", [&] { self->state.commit(); js::set (self->state.project(), "bpm", 120 + i % 9); self->state.changed(); });
+            else if (i % 80 == 70)
+                timed ("undo", [&] { self->undo (false); });
+            else
+                timed (juce::String (self->workspace.layout().win (w).open ? "close " : "open ") + w, [&] { self->workspace.toggle (w); });
+            if (i % 6 == 5)
+                timed ("autosave", [&] { model::projectToJson (self->state.project()); });
+            if (i % 9 == 8)
+                timed ("draw everything", [&] { self->repaint(); if (auto* p = self->getPeer()) p->performAnyPendingRepaintsNow(); });
+            juce::Timer::callAfterDelay (60, [next, i] { (*next) (i + 1); });
+        };
+        juce::Timer::callAfterDelay (1500, [next] { (*next) (0); });
+    }
     // Beatbench.exe --new-selftest: a new empty project from every kind of moment: each window open, stopped and playing,
     // the song finished or not, a sampler, a vocal track; undone and done again. %TEMP%\beatbench-new-selftest.txt
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--new-selftest"))
@@ -3982,12 +4069,16 @@ MainComponent::~MainComponent()
     offlineAi->onInstalled = nullptr;
     pluginWindows.clear(); // plug-in editors go before their plug-ins
     partListenAlive->store (-1); // a part preview still rendering stops
+    if (autopilotStop != nullptr)
+        autopilotStop->store (true);
+    autopilotPool.removeAllJobs (true, 10000);
     juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);
     closeMic();
     if (persist)
     {
         if (autosaveDue > 0)
             autosaveNow();
+        platform::finishSaves();
         model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
     }
     removeMouseListener (&focusReturn);
@@ -4332,8 +4423,13 @@ void MainComponent::timerCallback()
             autopilotSig = sig;
         }
     }
-    if (autopilotWait > 0 && --autopilotWait == 0 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
-        runAutopilot();
+    if (autopilotWait > 0 && --autopilotWait == 0)
+    {
+        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+            autopilotWait = 1; // (when it's let go)
+        else
+            runAutopilot();
+    }
     const auto now = juce::Time::getMillisecondCounterHiRes();
     if (battle.isOn() && now >= nextLook)
     {
@@ -4345,7 +4441,10 @@ void MainComponent::timerCallback()
     if (const int every = static_cast<int> (settings.get ("bkEvery")); persist && every > 0 && now - lastBackup >= every * 60000.0 - 500)
     {
         lastBackup = now;
-        model::Backups (platform::getAppDataFile ("backups")).add (model::projectToJson (state.project()), static_cast<int> (settings.get ("bkKeep")), false);
+        platform::saveLater (juce::String ("backup"), [json = model::projectToJson (state.project()), keep = static_cast<int> (settings.get ("bkKeep"))]
+        {
+            model::Backups (platform::getAppDataFile ("backups")).add (json, keep, false);
+        });
     }
     {
         // playback gaps (the renderer fell behind: a slow or busy computer): first more room (Stable), then less
@@ -4879,7 +4978,7 @@ void MainComponent::saveUiState() const
     o->setProperty ("openCategories", cats);
     const auto nature = browser.soundNature();
     o->setProperty ("sounds", nature == model::SoundNature::synthetic ? "synthetic" : nature == model::SoundNature::organic ? "organic" : "all");
-    platform::getAppDataFile ("ui.json").replaceWithText (juce::JSON::toString (juce::var (o)));
+    platform::saveLater (platform::getAppDataFile ("ui.json"), juce::JSON::toString (juce::var (o)));
 }
 
 void MainComponent::previewSound (const juce::String& id, std::optional<double> pitch)
@@ -5482,6 +5581,7 @@ void MainComponent::clearOldBattles()
     {
         for (auto& b : model::Backups (platform::getAppDataFile ("backups")).list())
             texts.add (b.file);
+        platform::finishSaves();
         texts.add (platform::getAppDataFile ("autosave.json"));
     }
     juce::Thread::launch ([self, texts]
@@ -5878,7 +5978,7 @@ void MainComponent::autosaveNow()
 {
     syncPluginStates();
     autosaveDue = 0;
-    platform::getAppDataFile ("autosave.json").replaceWithText (model::projectToJson (state.project()));
+    platform::saveLater (platform::getAppDataFile ("autosave.json"), model::projectToJson (state.project()));
 }
 
 void MainComponent::openProject (const juce::File& f)
@@ -6097,12 +6197,35 @@ void MainComponent::showProjectMenu()
 
 void MainComponent::runAutopilot()
 {
+    // it plays every part to itself, which takes seconds in a bigger project: in the background, on a copy
+    if (autopilotStop != nullptr)
+        autopilotStop->store (true); // (what it was listening to has changed)
+    autopilotStop = std::make_shared<std::atomic<bool>> (false);
+    juce::Component::SafePointer<MainComponent> self (this);
+    autopilotPool.addJob ([self, copy = js::deepCopy (state.project()), stop = autopilotStop]() mutable
+    {
+        const auto sig = sidechain::signature (copy);
+        const auto r = sidechain::run (copy, stop.get());
+        juce::MessageManager::callAsync ([self, copy, stop, sig, r]
+        {
+            if (self == nullptr || self->autopilotStop != stop)
+                return; // (a newer one is on its way)
+            self->autopilotStop = nullptr;
+            if (sidechain::signature (self->state.project()) == sig) // (else the timer listens again)
+                self->autopilotHeard (copy, r);
+        });
+    });
+}
+
+void MainComponent::autopilotHeard (const juce::var& heard, const sidechain::AutopilotResult& r)
+{
     // autopilot's settings are not an undo step of their own (as in the web app): they go in with the
     // project's last step
     auto& S = state.project();
-    const auto r = sidechain::run (S);
     if (! r.ran)
         return;
+    sidechain::apply (S, heard, r);
+    ++autopilotRuns;
     autopilotSig = sidechain::signature (S);
     const auto ms = [] (double v) { return juce::String (juce::roundToInt (v * 1000)) + " ms"; };
     juce::StringArray set;

@@ -1,0 +1,733 @@
+# Reggaeton, dembow and Latin urban
+Reggaeton; reggaetón, regueton, reguetón, reggeaton, regaeton, reggeton, reggaton, raggaeton; reggaeton; 88-98; ; the dembow beat with a round sub and a catchy moody hook
+Old school reggaeton; reggaeton old school, reggaeton viejo, reggaeton clasico, 2000s reggaeton; reggaeton; 90-98; hard lead:synth-pluck chords:pizzicato; mid-2000s perreo with plucked strings, hard kicks and dramatic synths
+Reggaeton romantico; reggaetón romántico, romantiqueo, romantic reggaeton; reggaeton; 86-94; soft lead:real-nylon; slower and sweeter dembow with guitar and pads
+Perreo; perreo duro, perreo intenso; reggaeton; 92-100; hard dark sparse; raw club reggaeton made for dancing close, mostly drums and bass
+Neoperreo; neo perreo; reggaeton; 94-104; dark distorted wet; internet-age perreo with icy, warped electronic sounds
+Reggaeton mexa; reggaeton mexicano, mexa, reggaeton cdmx; reggaeton; 94-102; hard sparse lofi; rough, minimal Mexican perreo with a heavy kick and chanted hooks
+Reggaeton chileno; chilean reggaeton, reggaeton de chile, urbano chileno; reggaeton; 90-98; dark sparse; moody Chilean street reggaeton with few parts and deep bass
+Medellin reggaeton; reggaeton paisa, reggaeton de medellin, colombian reggaeton; reggaeton; 88-96; clean soft chords:soft-synth-keys; polished, melodic pop reggaeton from Medellín
+Reggaeton pop; pop reggaeton, reggaetón pop; reggaeton; 90-100; bright happy lead:real-nylon; radio reggaeton with guitars and a big sung chorus
+Playero; playero mixtape, underground reggaeton, underground pr; reggaeton; 92-104; lofi hard dry; nineties Puerto Rican mixtape sound over looped dancehall riddims
+Reggaeton alternativo; alternative reggaeton, experimental reggaeton; reggaeton; 85-100; wet chords:airy-pad; dembow with dreamy or odd electronic textures
+Moombahton; moombah, moombahton beat; reggaeton; 106-112; hard lead:screamer-lead; Dutch house sounds slowed down to a dembow groove
+Moombahcore; moombah core; reggaeton; 108-114; hard distorted bass:growl-bass; dembow drums with growling dubstep basses
+Latin trap; trap latino, trap en español, trap en espanol, spanish trap, trap boricua; dark trap; 124-144; lead:bell-pluck; slow, dark 808 beats from Puerto Rico with sad melodies
+Trap argentino; argentine trap, trap arg, trap de argentina; melodic trap; 130-150; ; melodic Argentine trap with guitars and synth bells
+Latin drill; drill latino, drill español, drill en español; uk drill; 138-144; lead:real-nylon; sliding 808 drill with Spanish guitar and strings
+RKT; rkt argentino, cumbia rkt, turreo; reggaeton; 98-112; hard lead:organ-lead lofi; Argentine party beat between cumbia and perreo with cheeky synth hooks
+Cumbiaton; cumbiatón, cumbia con reggaeton; cumbia; 92-102; hard snare:dembow-snare; cumbia melodies on top of a dembow beat
+Dembow; dembow dominicano, dominican dembow, dembo, dembow rd; dembow; 114-124; ; fast, dry looped Dominican riddim with chanted hooks
+Dembow old school; dembow viejo, dembow clasico; dembow; 108-116; lofi; early Dominican dembow built on chopped dancehall loops
+Trapbow; trap bow; dembow; 112-122; dark bass:distorted-808; dembow rhythm with trap 808s and hats
+Dembow chapeteo; dembow bellaco, dembow sucio; dembow; 118-128; hard sparse; stripped, raunchy dembow of nothing but drums and shouts
+Guaracha electronica; guaracha electrónica, guaracha, guaracha colombiana, aleteo, zapateo; dembow; 126-132; hard kick:big-room-kick lead:brass-stab; Colombian and Venezuelan club music with tribal drums and brassy drops
+Raptor house; changa tuki, changa, tuki; kuduro; 128-140; hard lead:rave-stab; Caracas street rave with hard drums and hoover-like stabs
+Champeta; champeta africana, champeta criolla; soukous; 94-112; lead:real-clean; Cartagena's party music from Congolese guitar and Caribbean beats
+Champeta urbana; champeta electronica; soukous; 96-106; bass:sub clean; modern champeta with reggaeton-like production
+Salsa choke; salsachoke; dembow; 98-108; rim:real-claves chords:bright-piano; Cali street dance with a piano loop on a hard urban beat
+Bubbling beats; dutch bubbling, bubbling music; dembow; 118-134; hard bass:donk-bass; sped-up dancehall from the Dutch-Caribbean clubs
+Tribal guarachero; 3ball, tribal monterrey, 3ballmty, tribal mexicano; cumbia; 126-136; hard lead:flute-lead kick:punchy-kick; Mexican club cumbia with galloping triplet drums and flutes
+Reparto; reparto cubano, cubaton reparto; dembow; 96-108; hard rim:real-claves; Havana street style with clave-driven drums, keys and shouted hooks
+Cubaton; cubatón, cuban reggaeton; reggaeton; 92-102; bright chords:bright-piano; reggaeton from Cuba with timba piano and party choruses
+
+# Latin pop, ballads and rock
+Latin pop; pop latino, pop latin, latino pop, spanish pop; latin pop; 94-122; ; a pop backbeat with congas, nylon guitar and a singable hook
+Tropical pop; tropipop, pop tropical; latin pop; 96-116; happy lead:accordion; sunny Colombian pop with vallenato accordion and guitars
+Latin dance pop; latin pop 90s, latin explosion; latin pop; 116-130; happy lead:brass-section; brassy late-nineties Latin pop made to dance
+Latin ballad; balada, balada romantica, balada romántica, baladas; grand ballad; 64-80; sad lead:real-violins; dramatic Spanish-language love ballads with piano and strings
+Balada pop; pop ballad en español; grand ballad; 68-84; soft chords:real-nylon; gentle guitar-led Latin pop ballads
+Bolero; boleros, bolero romantico, trio romantico; bossa nova; 88-108; sad soft rim:bongo-high chords:real-nylon lead:real-nylon; slow romantic songs with requinto guitar, bongos and maracas
+Bolero ranchero; bolero mexicano; bossa nova; 86-100; sad lead:real-trumpet chords:real-nylon; bolero sung ranchera style with violins and trumpet
+Filin; feeling cubano, filin cubano; bossa nova; 80-100; soft scale:major lead:real-nylon; Cuban songs with jazz harmony and intimate guitar
+Rock en español; rock en espanol, latin rock pop, rock latino; indie rock; 110-140; ; Spanish-language rock with ringing guitars
+Latin rock; santana rock; latin pop; 104-126; scale:dorian lead:real-driveg chords:drawbar-organ; organ and singing electric guitar over congas and timbales
+Latin alternative; latin alt, alternativo latino, indie latino; latin pop; 90-116; wet lead:accordion; left-field mixes of folk rhythms, samples and guitars
+Latin funk; funk latino; latin pop; 100-116; scale:dorian bass:funk-bass lead:brass-section; funk bass and horns with congas and cowbell
+Latin R&B; r&b latino, rnb latino, r&b en español; alt rnb; 108-134; lead:real-nylon; smooth modern R&B in Spanish
+Flamenco pop; flamenquito, pop flamenco; flamenco; 94-116; bright clean bass:finger-bass; Spanish pop with palmas, cajón and nylon guitar
+Nueva cancion; nueva canción, nueva trova, trova, trova cubana, canto nuevo; bossa nova; 84-116; soft sad chords:real-nylon lead:pan-flute; poetic Latin American protest songs with fingerpicked guitar
+Latin house; house latino; chicago house; 122-128; chords:bright-piano rim:real-claves; house beat with a piano montuno and clave
+Latin tech house; latin tech; tech house; 126-130; rim:conga-high; bouncy tech house with Latin percussion and Spanish hooks
+Latin jazz; jazz latino; salsa; 90-110; soft chords:real-grand lead:real-trumpet scale:dorian; jazz solos over congas, clave and tumbao bass
+Latin freestyle; latin hip hop freestyle, freestyle music; electro; 112-124; lead:synth-pluck chords:minor-stab; eighties Latin New York electro with syncopated drum machines
+
+# Cuba, Puerto Rico, salsa family
+Salsa; salsa music, salsa beat, salza; salsa; 88-106; ; clave, piano montuno, congas and blazing brass
+Salsa dura; salsa brava, salsa vieja, fania salsa, nyc salsa; salsa; 92-108; hard lead:real-trombone; tough seventies New York salsa led by trombones
+Salsa romantica; salsa romántica, salsa sensual; salsa; 82-96; soft chords:electric-grand scale:major; smooth love-song salsa with shiny keyboards
+Salsa caleña; salsa calena, salsa cali, salsa colombiana; salsa; 98-114; happy scale:major; quick, bright salsa from Cali
+Timba; timba cubana, salsa cubana, songo timba; salsa; 92-108; busy bass:slap-bass chords:electric-grand; aggressive Cuban salsa with funk bass breaks
+Son cubano; son montuno, cuban son; salsa; 80-98; soft lead:real-trumpet chords:real-nylon; the root of salsa: tres guitar, bongos, maracas and muted trumpet
+Mambo; mambo cubano, big band mambo; salsa; 94-112; hard scale:major lead:brass-section; Cuban big band music with shouting brass riffs
+Cha cha cha; cha-cha-cha, chachacha, chacha, cha cha; latin pop; 108-128; cowbell:cowbell lead:flute rim:guiro scale:mixolydian; steady cowbell and güiro in a relaxed, strutting tempo with flute
+Rumba cubana; guaguanco, guaguancó, yambu, cuban rumba; salsa; 88-108; dry sparse tom:real-congahi; only congas, claves, sticks and voices
+Guaracha cubana; guaracha son; salsa; 96-112; happy scale:major; quick, comic Cuban song with bongos and trumpet
+Danzon; danzón; salsa; 78-92; soft scale:major lead:flute; elegant Cuban ballroom music with flute, violins and timbales
+Charanga; charanga cubana, pachanga; salsa; 94-110; scale:major lead:flute happy; Cuban dance band with flute and violins instead of brass
+Songo; songo cubano; salsa; 90-104; busy bass:real-fbass; Cuban fusion of rumba, funk and salsa on a drum kit
+Bomba; bomba puertorriqueña, bomba puertorriquena; dembow; 94-112; dry tom:conga-low; Puerto Rican barrel drums in call and response with dancers
+Plena; plena puertorriqueña, plena de pr; merengue; 98-116; dry tom:real-frame; Puerto Rican street songs on hand-held frame drums
+Boogaloo; latin boogaloo, bugalu, bugalú, shingaling; latin pop; 112-132; happy scale:mixolydian chords:bright-piano clap:real-claps; sixties New York mix of soul and mambo with handclaps
+Changüí; changui, changüi; salsa; 88-104; dry lead:real-nylon scale:major; rural Guantánamo ancestor of son with tres and bongó
+Guajira; guajira cubana, punto guajiro; salsa; 76-92; soft lead:real-nylon chords:real-nylon scale:major; slow Cuban country song with tres guitar
+Conga santiaguera; comparsa, conga cubana, conga de comparsa; samba; 108-126; hard dry lead:reed-wind; carnival street drumming with bells and Chinese horn
+Salsaton; salsatón; reggaeton; 92-100; chords:bright-piano lead:brass-section; salsa piano and brass over a dembow beat
+
+# Dominican and tropical
+Bachata; bachatta, bachata dominicana, bachata music; bachata; 118-138; ; crying lead guitar, bongos, güira and the accent on four
+Bachata urbana; modern bachata, urban bachata, bachata moderna, bachata rnb; bachata; 116-130; clean bass:sub; bachata with smooth R&B singing and deep bass
+Bachata tradicional; bachata de amargue, bachata clasica, traditional bachata; bachata; 124-148; dry scale:major; older guitar-bar bachata with a quicker, brighter feel
+Bachata sensual; sensual bachata; bachata; 112-126; soft wet; slow, airy bachata for close dancing
+Bachaton; bachatón, bachata reggaeton; reggaeton; 90-98; lead:real-clean; bachata guitar over dembow drums
+Merengue; merengue dominicano, merenge; merengue; 128-160; ; galloping two-step of tambora, güira and saxophones
+Merengue tipico; merengue típico, perico ripiao; merengue; 140-175; lead:real-accordion chords:accordion; frantic country merengue led by button accordion
+Mambo dominicano; merengue de calle, mambo de calle, merengue urbano, mambo violento; merengue; 140-165; hard sparse chords:electric-grand; street merengue: piano riff, shouted hooks and heavy drums
+Merengue hip hop; merenhouse, merengue house; merengue; 124-140; hard clap:clap; nineties New York merengue with rap and house beats
+Merengue electronico; electromerengue, technomerengue; merengue; 128-140; lead:saw-lead kick:big-room-kick; Venezuelan and Dominican merengue with synths and drum machines
+Punta; garifuna punta, punta garifuna; soca; 118-136; tom:conga-low dry; Garifuna drums and shells from the Central American coast
+Punta rock; belizean punta, punta catracha; soca; 126-146; busy tom:machine-tom-high; amplified punta from Belize and Honduras with drum machines
+Palo de mayo; maypole nicaragua; soca; 120-140; lead:real-clean; carnival dance music of Nicaragua's Caribbean coast
+Tamborito; tamborera, tamborito panameño; cumbia; 96-116; dry tom:conga-high; Panamanian folk drums with clapping and chorus
+Tipico panameño; típico panameño, pindin, cumbia panameña; cumbia; 104-126; lead:real-accordion; quick Panamanian accordion cumbia
+Reggae en español; reggae en espanol, reggaespañol, plena panameña; dancehall; 88-104; dry lofi; Panama's Spanish dancehall that fed reggaeton
+
+# Cumbia, Colombia and the Andes
+Cumbia; cumbia music, cumbia beat, kumbia; cumbia; 84-104; ; scraped güira, walking bass and offbeat accordion
+Cumbia colombiana; cumbia tradicional, colombian cumbia, cumbia costeña; cumbia; 84-98; dry lead:reed-wind; the coastal original with gaita flutes and llamador drum
+Cumbia sonidera; sonidera, sonidero, cumbia mexicana, mexican cumbia; cumbia; 86-98; wet lead:organ-lead; Mexican sound-system cumbia with keyboards and echo
+Cumbia rebajada; rebajada, slowed cumbia; cumbia; 62-76; dark wet lofi; Monterrey cumbia slowed down on the tape deck
+Cumbia villera; cumbia villa; cumbia; 86-100; lead:organ-lead chords:poly-synth-keys hard; Buenos Aires slum cumbia with cheap keytar synths
+Cumbia santafesina; santafesina; cumbia; 88-104; lead:real-accordion chords:real-clean; Argentine cumbia with guitar and accordion
+Cumbia norteña; cumbia nortena, cumbia texana, cumbia tejana; cumbia; 88-104; lead:real-accordion chords:real-nylon; accordion and bajo sexto cumbia from the border
+Chicha; cumbia peruana, peruvian cumbia, cumbia amazonica, cumbia amazónica; cumbia; 92-116; lead:real-clean chords:drawbar-organ scale:minor pentatonic wet; psychedelic Peruvian cumbia with surf guitar and pentatonic tunes
+Digital cumbia; cumbia digital, electro cumbia, nu cumbia, electrocumbia; cumbia; 88-106; bass:sub wet; club producers' cumbia with synth bass and dub effects
+Cumbia pop; cumbia uruguaya, cumbia cheta, pop cumbia; cumbia; 90-102; clean happy scale:major; bright Uruguayan and Argentine teen cumbia
+Cumbia 420; cumbia cuatrocientos veinte; cumbia; 86-98; dark hard bass:sub-808; dark urban cumbia with rap singing and heavy bass
+Cumbia andina; cumbia sureña, cumbia boliviana; cumbia; 92-112; lead:pan-flute wet; highland cumbia with pan flutes or bright guitar
+Technocumbia; tecnocumbia; cumbia; 92-110; lead:brass-lead bright; nineties cumbia with drum machines and synths
+Cumbia ecuatoriana; cumbia chichera; cumbia; 96-112; lead:organ-lead; keyboard-led cumbia from Ecuador
+Vallenato; vallenato colombiano, ballenato; cumbia; 92-116; scale:major lead:real-accordion bass:real-fbass; romantic Colombian accordion music with caja drum and guacharaca
+Vallenato romantico; vallenato romántico, vallenato pop; cumbia; 88-104; soft scale:major lead:accordion; ballad-like vallenato with guitars and keys
+Porro; porro colombiano, porro pelayero; cumbia; 100-120; scale:major lead:real-clarinet bass:real-tuba; brass band dance music from Colombia's coast
+Mapale; mapalé, bullerengue; kuduro; 112-136; dry tom:djembe-slap; rapid Afro-Colombian hand drums and voices
+Currulao; pacific colombian, musica del pacifico, bambuco viejo; highlife; 98-116; lead:real-marimba chords:real-marimba scale:minor; marimba and deep drums from Colombia's Pacific coast
+Joropo; joropo llanero, musica llanera, música llanera; flamenco; 108-126; lead:real-harp chords:real-uke scale:harmonic minor busy; racing harp, cuatro and maracas from the Orinoco plains
+Gaita zuliana; gaita venezolana; merengue; 112-132; chords:real-uke; Venezuelan Christmas dance songs with cuatro and drums
+Huayno; huayño, wayno, huaino; celtic; 96-120; scale:minor pentatonic lead:real-harp; Andean song with harp, charango and a short-long step
+Andean folk; andean music, musica andina, música andina, folklore andino; celtic; 88-116; scale:minor pentatonic lead:pan-flute chords:real-uke; pan flutes and charango over a big soft drum
+Caporales; saya caporal, caporal, saya; cumbia; 92-106; lead:pan-flute chords:real-uke; swaggering Bolivian carnival dance with bells
+Chacarera; folklore argentino, zamba argentina, chamame, chamamé; flamenco; 100-124; chords:real-nylon scale:minor; Argentine country dances with strummed guitar and bombo drum
+Milonga; milonga campera, milonga tanguera; tango; 88-108; chords:real-nylon; the loping 3-3-2 guitar song that tango grew from
+Candombe; candombe uruguayo; samba; 104-124; dry hard chords:muted-guitar; Montevideo street drumming with three interlocking drums
+Murga; murga uruguaya; samba; 96-120; dry snare:real-snare; carnival choir theatre with bass drum, snare and cymbals
+Cuarteto; cuarteto cordobés, cuarteto cordobes, cuartetazo; merengue; 134-156; chords:bright-piano lead:real-accordion; Córdoba's tunga-tunga party music with piano and accordion
+
+# Mexico and the border
+Regional Mexican; regional mexicano, musica mexicana, música mexicana, mexican music; norteno; 100-140; ; accordions, brass and guitars from the north and west of Mexico
+Corridos tumbados; corrido tumbado, corridos, tumbados, trap corridos, trap corrido; corridos tumbados; 118-148; ; twelve-string guitar runs, slapped bass and trombones with a trap attitude
+Corridos belicos; corridos bélicos, corrido belico, belicos, bélico, corridos progresivos; corridos tumbados; 130-156; hard lead:real-trombone; aggressive, brass-heavy tumbados
+Sad sierreño; sad sierreno, sierreño triste, sad corridos; corridos tumbados; 104-128; sad soft sparse; heartbroken sierreño with slow picked guitars
+Sierreño; sierreno, sierreño music, sierreña, musica sierreña; corridos tumbados; 116-144; bass:real-tuba clean; bright requinto guitar with tuba or bass and no drums
+Campirano; corridos campiranos; corridos tumbados; 112-136; lead:real-accordion; country-flavoured corridos with accordion
+Corridos alterados; corrido alterado, movimiento alterado, narcocorrido, narcocorridos; norteno; 124-150; hard bass:real-tuba; hard-edged banda and norteño story songs
+Norteño; norteno, norteña, nortena, musica norteña, conjunto norteño; norteno; 108-136; lead:real-accordion; accordion and bajo sexto polkas with bass and drums
+Norteño sax; norteno sax, norteño con sax; norteno; 112-140; lead:real-sax; norteño where the saxophone doubles the accordion
+Banda; banda sinaloense, banda music, tamborazo, banda sinaloa; norteno; 104-140; bass:real-tuba lead:real-clarinet chords:real-horn; Sinaloan brass band with clarinets, tuba and big snare
+Tamborazo zacatecano; tamborazo zacatecas; norteno; 112-140; hard bass:real-tuba lead:real-trumpet; drum-heavy brass bands from Zacatecas
+Duranguense; pasito duranguense; norteno; 134-160; bass:synth-pluck lead:organ-lead; very fast Chicago-Mexican dance with synth tuba and drums
+Tejano; tex-mex, tex mex, tejano music, tejana; cumbia; 90-116; clean scale:major chords:poly-synth-keys lead:real-accordion; Texan-Mexican pop of cumbias and polkas with keyboards
+Conjunto; conjunto tejano, texas conjunto; norteno; 104-128; lead:real-accordion dry; accordion and bajo sexto dance music from South Texas
+Mariachi; mariachi music; norteno; 96-130; bass:real-dbass lead:real-trumpet chords:real-nylon; trumpets, violins and strummed guitars from Jalisco
+Ranchera; rancheras, cancion ranchera, música ranchera; norteno; 88-116; sad lead:real-violins chords:real-nylon bass:real-dbass; proud, sorrowful Mexican songs with trumpets and violins
+Son jarocho; jarocho, son veracruzano; flamenco; 108-128; scale:major lead:real-harp chords:real-uke happy; Veracruz strumming with harp and stamped feet
+Huapango; son huasteco, huapango huasteco; flamenco; 108-130; scale:major lead:real-violin chords:real-uke; galloping guitars with a flying violin and falsetto
+Grupera; grupero, musica grupera, onda grupera; latin pop; 84-108; soft lead:organ-lead chords:poly-synth-keys; romantic Mexican group music with keyboards and electric guitar
+Quebradita; la quebradita, tecnobanda, technobanda; norteno; 128-150; bass:electro-bass lead:brass-lead; nineties acrobatic dance with electronic banda sounds
+Pasito satevó; pasito satevo, musica satevó; norteno; 130-150; lead:organ-lead; quick northern Mexican dance with keyboards
+
+# Tango
+Tango; tango argentino, argentine tango, tango music; tango; 110-132; ; stabbing strings and piano under a dramatic bandoneon
+Nuevo tango; tango nuevo, new tango; tango; 100-128; dark busy lead:real-violin; Piazzolla-era tango with jazz and classical tension in 3-3-2
+Electrotango; electro tango, tango electronico, neotango; tango; 104-122; wet kick:deep-house-kick bass:mellow-bass; bandoneon samples over a downtempo or house beat
+Finnish tango; suomalainen tango, suomi tango; tango; 108-124; sad chords:real-grand; minor-key Finnish dance-hall tango with accordion
+
+# Brazil
+Bossa nova; bossa, bosa nova, bossanova; bossa nova; 116-146; ; hushed nylon guitar, soft rim clicks and jazzy chords
+Samba; samba brasileiro, brazilian samba; samba; 92-112; ; the second-beat surdo under rattling sixteenth percussion
+Pagode; pagode brasileiro, pagode romantico, pagode 90; samba; 84-100; soft clean chords:real-uke; romantic backyard samba with banjo, cavaquinho and tantã
+Samba enredo; samba-enredo, escola de samba, carnival samba, batucada; samba; 124-146; hard; Rio parade samba with hundreds of drums
+Samba de raiz; samba raiz, partido alto, samba de roda; samba; 90-106; dry chords:real-uke; rootsy circle samba with hand percussion and cavaquinho
+Samba rock; sambarock, samba-rock; samba; 100-118; bass:funk-bass chords:muted-guitar lead:brass-section; swinging samba with soul guitar and horns
+Samba soul; samba-soul, brazilian soul, soul brasileiro; seventies funk; 96-112; rim:woodblock; seventies Brazilian soul with samba percussion
+Samba cancao; samba-canção, samba canção; bossa nova; 72-92; sad; slow, sorrowful orchestral samba ballads
+Samba jazz; samba-jazz, bossa jazz, jazz samba; bossa nova; 130-160; busy chords:real-grand; hard-swinging Brazilian piano-trio jazz
+Choro; chorinho; samba; 84-108; dry lead:real-clarinet chords:real-uke busy; nimble Rio instrumentals with flute, clarinet and cavaquinho
+MPB; musica popular brasileira, música popular brasileira; bossa nova; 90-124; clean chords:real-nylon; sophisticated Brazilian singer-songwriter pop
+Tropicalia; tropicália, tropicalismo; bossa nova; 108-136; lead:real-driveg wet; late-sixties Brazilian psychedelia with fuzz guitar and orchestra
+Nova MPB; new mpb, indie brasileiro, brazilian indie; bossa nova; 88-116; lofi wet; young Brazilian songwriters with hazy guitars
+Baile funk; funk carioca, brazilian funk, funk brasileiro, favela funk, balie funk, bailey funk; baile funk; 130-150; ; raw distorted kick and vocal percussion in a 3-3-4-2-4 clave
+Funk carioca 150; 150 bpm funk, funk 150 bpm, funk 150; baile funk; 148-152; hard; Rio's fast baile with rolling atabaque drums
+Tamborzao; tamborzão; baile funk; 126-134; dry tom:conga-slap; classic 2000s Rio beat with sampled hand drums
+Funk melody; funk melody brasileiro; baile funk; 122-132; soft scale:minor lead:synth-pluck; romantic nineties Rio funk with freestyle synths
+Funk ostentacao; funk ostentação, ostentacao, funk paulista, funk sp; baile funk; 128-132; clean chords:minor-stab; São Paulo funk about cars and jewels with bright synth hooks
+Funk consciente; funk consciente sp; baile funk; 128-134; sad scale:minor chords:felt-piano; reflective São Paulo funk with piano and strings
+Funk mandelao; mandelão, funk mandelão, mandelao, ritmado; baile funk; 130-136; distorted hard sparse; bass-blasting São Paulo street parties with one loop
+Funk bruxaria; bruxaria, automotivo bruxaria, funk bruxaria sp; baile funk; 130-140; dark distorted lead:laser-lead; nightmare version of São Paulo funk with piercing high tones
+Funk automotivo; automotivo; brazilian phonk; 128-138; hard; car-sound-system funk with crushing bass
+Funk mineiro; funk bh, funk de bh, funk mtg, bh funk; baile funk; 126-132; sparse wet soft; airy, empty Belo Horizonte funk with echoing voices
+Brega funk; bregafunk, brega-funk, passinho dos maloka; baile funk; 160-176; scale:minor lead:synth-pluck snare:metal-hit; bouncy Recife style with a metallic snare and quick synth riffs
+Brega; brega pop, brega romantico; bachata; 112-134; lead:organ-lead chords:poly-synth-keys; sentimental northern Brazilian pop with cheap keyboards
+Tecnobrega; tecno brega, technobrega, tecnomelody; dembow; 132-160; bright lead:saw-lead scale:major; fast synth pop from Belém's sound-system parties
+Funknejo; funk nejo, agronejo; baile funk; 128-134; scale:major lead:real-accordion; country singers over baile funk drums
+Trap funk; trap funk br, funk trap; baile funk; 128-140; bass:distorted-808 dark; Brazilian trap with a baile funk rhythm
+Trap brasileiro; brazilian trap, trap br, trap nacional; melodic trap; 130-150; lead:real-nylon; Brazilian trap with guitars and melodic flows
+Rap brasileiro; brazilian hip hop, rap nacional, hip hop brasileiro; boom bap; 84-96; dark; socially sharp São Paulo rap over sampled soul
+Forró; forro, foro, forró music, forro music; forro; 92-126; ; zabumba, triangle and dancing accordion
+Forró pe de serra; pé de serra, pe de serra, forró pé de serra; forro; 96-120; dry lead:real-accordion; traditional trio of accordion, zabumba and triangle
+Forró eletronico; forró eletrônico, forro eletronico, forró estilizado; forro; 112-140; lead:brass-section bass:slap-bass busy; big-stage forró with drum kit, sax and keyboards
+Piseiro; pisadinha, forró piseiro, pizeiro; forro; 82-100; lead:organ-lead chords:poly-synth-keys kick:punchy-kick; one-man keyboard forró with a stomping beat
+Baião; baiao, bayon; forro; 100-124; dry lead:real-accordion; north-eastern dance with a kick on one and the late second step
+Xote; xotis, xote nordestino; forro; 72-92; soft; slow, swaying forró that borrows from reggae and schottische
+Xaxado; arrasta-pe, arrasta-pé, arrastapé; forro; 124-150; ; quick stamping north-eastern dance
+Frevo; frevo pernambucano; norteno; 134-160; lead:brass-section bass:real-tuba; frantic Recife carnival brass marches
+Maracatu; maracatu de baque virado, mangue beat, manguebeat; samba; 88-106; hard dry kick:taiko lead:real-driveg; heavy Pernambuco drums with bell and shaker, later mixed with rock
+Coco de roda; coco nordestino; forro; 98-118; dry clap:clap; stamped and clapped circle dance with tambourine
+Sertanejo; musica sertaneja, música sertaneja, brazilian country; forro; 84-110; soft clean scale:major chords:steel-guitar; Brazil's country pop with duet vocals, guitars and accordion
+Sertanejo universitario; sertanejo universitário, sertanejo pop; forro; 92-124; happy scale:major chords:steel-guitar lead:real-accordion; upbeat young country pop for parties
+Sertanejo raiz; moda de viola, sertanejo caipira, musica caipira; forro; 76-100; dry scale:major lead:steel-guitar; old rural duets with ten-string viola
+Sofrencia; sofrência, feminejo, sertanejo sofrencia; bachata; 104-126; sad soft lead:real-accordion chords:steel-guitar; heartbreak sertanejo with a bolero-like sway
+Arrocha; arrocha baiano, arrochadeira; bachata; 108-128; soft lead:real-sax chords:poly-synth-keys; slow seductive Bahian keyboard music
+Vaneira; vanerao, vanerão, vaneirao, musica gaucha; norteno; 104-140; lead:real-accordion; southern Brazilian accordion dance
+Axé; axe music, axé music, axé bahia; samba; 104-136; happy hard chords:real-clean lead:brass-section; Salvador carnival pop with samba-reggae drums and guitars
+Samba reggae; samba-reggae, olodum drums; samba; 88-104; hard dry kick:taiko; massed Bahian drums that mix samba with a reggae backbeat
+Pagodao; pagodão, pagodão baiano, swingueira, pagode baiano; samba; 92-110; hard bass:funk-bass chords:muted-guitar; percussive, bass-heavy Bahian party groove
+Bahia bass; bahia-bass; samba; 92-110; bass:sub-808 clean; Salvador percussion with electronic sub bass
+Lambada; lambada brasileira; zouk; 112-126; lead:accordion happy; late-eighties Brazilian dance craze with accordion melody
+Carimbo; carimbó, carimbo paraense, guitarrada; cumbia; 104-126; scale:major lead:real-clean; Amazon dance with big drums and surfy guitar
+Brazilian bass; bass brasileiro, slap house brasil; tech house; 120-126; bass:donk-bass; deep, plucky Brazilian house bass drops
+Brazilian drum and bass; sambass, drum and bass brasileiro, drumba; liquid; 172-176; rim:woodblock chords:real-nylon; drum and bass with bossa guitar and samba percussion
+Brazilian rock; rock brasileiro, rock nacional; indie rock; 116-144; ; Portuguese-language rock from the eighties on
+
+# Jamaica
+Reggae; regae, reggea, raggae, reggae music; roots reggae; 68-84; ; the one drop, offbeat guitar and a deep singing bass
+Roots reggae; roots rock reggae, roots and culture, rasta reggae; roots reggae; 66-80; ; spiritual seventies reggae with heavy bass and organ bubble
+Dub; dub reggae, dub music, king tubby dub; roots reggae; 66-80; wet dark sparse lead:dub-pluck chords:dub-chord; reggae stripped to drums and bass and drowned in echo
+Steppers; uk steppers, steppas, uk dub, digital dub; roots reggae; 70-80; hard dark wet bass:sub kick:dub-kick; four kicks a bar under heavy sound-system dub
+Lovers rock; lover's rock, lovers reggae; roots reggae; 70-84; soft clean scale:major chords:mellow-ep; London's sweet, romantic reggae
+Rocksteady; rock steady; roots reggae; 74-92; clean happy scale:major chords:real-clean; the cool, soulful bridge between ska and reggae
+Early reggae; skinhead reggae, boss reggae; ska; 116-136; chords:drawbar-organ lead:organ-lead; quick, organ-led reggae of 1968 to 1971
+Rockers reggae; rockers riddim; roots reggae; 70-82; hard kick:real-kick; late-seventies reggae with a kick that drives every beat
+Reggae revival; modern roots, new roots, roots revival; roots reggae; 70-86; clean bass:dub-bass; 2010s Jamaican roots with crisp modern production
+Reggae pop; pop reggae; roots reggae; 78-96; happy bright scale:major chords:real-clean; light radio reggae with easy choruses
+Reggae rock; cali reggae, california reggae, american reggae; roots reggae; 74-94; scale:major lead:real-clean; laid-back US beach reggae with rock guitar
+Ragga; raggamuffin, ragamuffin, digital reggae; dancehall; 88-104; hard dry bass:square-bass; computerised eighties dancehall with rapid toasting
+Dancehall; dance hall, jamaican dancehall, dancehall riddim, riddim dancehall, bashment; dancehall; 88-108; ; digital riddims with a late snare and bare bass hook
+90s dancehall; old school dancehall, nineties dancehall, 90s bashment; dancehall; 90-106; dry hard; clattering drum-machine riddims of the nineties
+Rub-a-dub; rub a dub, rubadub, early dancehall; roots reggae; 72-86; dry sparse; early eighties dancehall played by live bands
+Trap dancehall; trapdancehall, dancehall trap, trap dancehall jamaica; dancehall; 88-108; dark bass:sub-808 hat:trap-hat; modern Jamaican dancehall with trap hats and eerie melodies
+Dancehall pop; pop dancehall, tropical dancehall; dancehall; 96-108; happy bright lead:flute-lead; international pop on a dancehall rhythm
+Reggae fusion; reggae-fusion; dancehall; 86-102; happy scale:major chords:real-clean; reggae and dancehall mixed with pop and R&B
+Tropical bass; global bass, tropical club; dembow; 100-120; hard bass:sub; club producers' mixture of dembow, soca and dancehall rhythms
+Ska; jamaican ska, sca music; ska; 118-140; ; offbeat guitar, walking bass and jolly horns
+Two-tone ska; 2 tone, two tone, 2tone, two tone ska; ska; 136-164; hard scale:minor chords:rock-organ; British late-seventies ska with punk energy and organ
+Ska punk; ska-punk, third wave ska, ska core, skacore; ska; 150-190; hard chords:real-driveg; punk rock with ska upstrokes and horns
+Latin ska; ska latino, ska mexicano; ska; 140-176; scale:minor lead:real-trumpet; wild Mexican and Argentine ska with folk tunes
+Mento; jamaican mento; ska; 100-120; dry soft chords:real-banjo bass:real-dbass; Jamaican folk with banjo and rumba box before ska
+Nyabinghi; nyahbinghi, niyabinghi; roots reggae; 66-80; dry sparse kick:taiko; Rastafarian hand drums with a heartbeat pulse
+Reggae gospel; gospel reggae, christian reggae; roots reggae; 74-92; happy scale:major chords:gospel-organ; worship songs on a reggae beat
+
+# Trinidad and the wider Caribbean
+Soca; soca music, soka, trini soca; soca; 112-134; ; road-march kick, clattering snare and sunny hooks
+Power soca; jump and wave, jump up soca; soca; 155-164; hard happy; full-speed carnival soca for jumping
+Groovy soca; groovy soca music; soca; 108-122; soft happy; mid-tempo soca with smooth singing
+Bouyon; bouyon soca, buyon, dominica bouyon; soca; 146-164; hard lead:saw-lead; Dominica's rapid keyboard and drum machine party music
+Bouyon gwada; bouyon hardcore, bouyon guadeloupe; soca; 158-172; hard dark sparse; Guadeloupe's raw, faster bouyon
+Dennery segment; dennery soca, lucian kuduro, dennery; kuduro; 126-142; hard sparse; St Lucia's kuduro-driven soca with chants
+Chutney soca; chutney music; soca; 118-138; scale:harmonic minor chords:harmonium tom:tabla-ring; Indo-Trinidadian soca with dholak and harmonium
+Ragga soca; raggasoca; soca; 98-116; hard scale:minor; soca slowed toward dancehall
+Vincy soca; saint vincent soca; soca; 126-150; hard; heavy-drummed soca from St Vincent
+Jab jab; grenada soca, jab soca; soca; 136-160; dark hard scale:minor; Grenada's dark carnival chants with conch shells and drums
+Calypso; kaiso, calypso music; soca; 104-124; soft scale:major lead:brass-section bass:real-dbass; witty Trinidadian song with horns and gentle syncopation
+Rapso; rapso music; soca; 96-114; dry; spoken protest poetry over calypso drums
+Steelpan; steel pan, steel band, steelband, pan music; soca; 104-126; lead:real-steeldrum chords:steel-pan; orchestras of tuned oil drums from Trinidad
+Junkanoo; bahamian junkanoo, rake and scrape, rake n scrape; soca; 116-136; hard dry cowbell:real-cowbell; Bahamian parade of goatskin drums, cowbells and brass
+Zouk; zouk antillais, zouk music; zouk; 96-112; ; silky Antillean dance music with a constant 3-3-2 rim
+Zouk love; zouk lov; zouk; 84-98; soft sad wet; slow, romantic zouk with glassy keyboards
+Zouk beton; zouk béton, zouk chire; zouk; 112-130; happy lead:brass-section; early, fast carnival zouk with horns
+Kizomba; quizomba, kizomba music; zouk; 86-98; soft bass:sub; Angola's slow, close dance with a deep, smooth beat
+Urban kiz; urbankiz, ghetto zouk, ghettozouk, tarraxinha, tarraxo; zouk; 80-96; dark sparse bass:sub-808; stripped, bass-heavy cousin of kizomba
+Brazilian zouk; zouk brasileiro, lambazouk; zouk; 80-100; wet soft; flowing R&B-tinted zouk for the Brazilian dance
+Kompa; konpa, compas, compas direct, konpa dirèk, haitian kompa, compa; zouk; 100-124; chords:muted-guitar cowbell:real-cowbell lead:real-clean; Haiti's smooth dance music with steady cowbell, rolling congas and guitar
+Kompa love; konpa love, kompa gouyad, konpa gouyad, gouyad, afro kompa; zouk; 90-108; soft wet chords:digital-piano; modern sensual Haitian kompa with synths
+Rabòday; raboday, raboday haiti; kuduro; 128-150; hard; Haitian carnival drums with electronic beats
+Rara; haitian rara, rara haiti; samba; 100-126; hard dry lead:real-horn; Haitian procession music with bamboo and metal horns
+Mizik rasin; vodou jazz, mizik rasin haiti; afrobeat; 100-124; tom:djembe-tone; Haitian vodou drums with rock and jazz bands
+Cadence-lypso; cadence lypso, cadence rampa, kadans; zouk; 104-126; happy lead:brass-section; seventies Dominica and Haiti band music that led to zouk
+Biguine; beguine, biguine martinique; bossa nova; 116-140; happy lead:real-clarinet; clarinet-led old dance from Martinique
+Gwo ka; gwoka, gwo-ka; kuduro; 100-124; dry tom:conga-low; drums and voices from Guadeloupe
+Shatta; shatta martinique, chatta; dancehall; 96-110; hard dark sparse bass:distorted-808; Martinique's bass-heavy, minimal dancehall
+Séga; sega music, sega mauricien, seggae; soca; 104-126; dry scale:minor lead:accordion; Mauritius and Réunion dance with frame drum and rattle
+Maloya; maloya reunion; desert blues; 96-120; dry; Réunion's work-song rhythm on rattles and drums
+Bermudian gombey; gombey; samba; 112-134; dry hard; Bermuda's masked-dance drumming
+
+# West Africa
+Afrobeats; afro beats, afropop, afro pop, naija pop, nigerian pop; afrobeats; 98-112; ; swaying syncopated kick, rolling shaker and bright guitar lines
+Afro fusion; afrofusion, afro-fusion; afrobeats; 94-110; dark wet scale:minor; moodier afrobeats mixed with dancehall and R&B
+Afro R&B; afro rnb, afrornb; afrobeats; 88-104; soft wet scale:minor chords:real-rhodes; tender, slow afrobeats with R&B harmony
+Alté; alte, alte nigeria; afrobeats; 84-106; lofi wet soft chords:real-rhodes; Lagos indie scene of hazy, jazzy afro-soul
+Banku music; banku; afrobeats; 90-104; soft scale:major lead:real-sax; calm Ghanaian-Nigerian blend with highlife chords and horns
+Street pop; naija street pop, street hop, zanku, shaku shaku, neo fuji; afrobeats; 104-118; hard scale:minor; rowdy Lagos street music with fuji singing and tumbling drums
+Afropiano; afro piano, naija amapiano, nigerian amapiano; amapiano; 108-115; happy; afrobeats singing over log drums
+Afro adura; afroadura; afrobeats; 94-106; sad scale:minor chords:felt-piano; prayerful street songs about struggle and hope
+Afrotrap; afro trap, afro-trap; soukous; 118-134; hard bass:sub-808 scale:minor sparse; French rap over Congolese and Ivorian dance rhythms
+Afro dancehall; afro-dancehall; dancehall; 94-108; lead:real-clean happy; dancehall sung by West African stars
+Afroswing; afro swing, afrobashment, afro bashment; afroswing; 96-108; ; London's mix of rap, afrobeats and dancehall
+Afro gospel; naija gospel, afrogospel; afrobeats; 100-116; happy chords:real-organ; praise songs with an afrobeats groove
+Afro soul; afrosoul, afro-soul; afrobeats; 80-100; soft chords:real-rhodes; soulful African songs with warm keys
+Afrobeat; afro beat, fela afrobeat, nigerian afrobeat; afrobeat; 98-120; ; long one-chord funk with shouting horns and ghost-note drums
+Afrofunk; afro funk, afro-funk; afrobeat; 106-122; hard lead:rock-organ; gritty seventies West African funk
+Afro rock; afro-rock; afrobeat; 104-126; lead:real-driveg; seventies African rock with fuzz guitar and hand drums
+Afro disco; afro-disco, afrodisco, afro boogie; city pop; 108-122; scale:dorian lead:poly-synth-keys rim:woodblock; late-seventies Lagos boogie with synths
+Highlife; ghana highlife, nigerian highlife; highlife; 104-126; ; sweet interlocking guitars over a bell pattern
+Hiplife; hip life; highlife; 92-108; hard kick:punchy-kick; Ghanaian rap over highlife guitars and beats
+Burger highlife; burger-highlife, german highlife; highlife; 108-122; clean chords:poly-synth-keys; eighties Ghanaian highlife with synths and drum machine
+Igbo highlife; ikwokirikwo, ogene highlife; highlife; 108-128; busy; rolling guitar highlife from eastern Nigeria
+Ogene; ogene music, igbo ogene; kuduro; 112-132; dry cowbell:real-cowbell; twin iron bells and flute from Igbo land
+Palm-wine; palmwine, palm wine music, palmwine guitar; highlife; 88-108; soft dry sparse chords:real-nylon; gentle acoustic guitar songs from the West African coast
+Juju; jùjú, juju music; highlife; 98-118; busy tom:djembe-tone; Yoruba guitar bands with talking drums and long grooves
+Fuji; fuji music, wéré; afrobeat; 104-126; dry busy tom:djembe-slap; Yoruba voice and massed percussion without guitars
+Apala; apala music, sakara; afrobeat; 92-110; dry sparse; Yoruba talking drums, bell and thumb piano under a singer
+Azonto; azonto music; kuduro; 122-132; happy scale:major lead:blip-lead; Ghanaian dance craze with quick, playful synths
+Alkayida; alkaida dance; afrobeats; 108-122; happy hard; Ghanaian dance style that followed azonto
+Asakaa; asakaa drill, ghana drill, kumerica, kumerican drill; uk drill; 138-146; dark; Kumasi's hard drill scene
+Kpanlogo; kpanlogo ga; afrobeat; 104-124; dry tom:conga-high; Ga youth drumming with bell and hand drums
+Coupé-décalé; coupe decale, coupé décalé, coupe-decale; soukous; 126-142; hard lead:synth-pluck; Ivorian party music with chopped soukous guitars and hard drums
+Zouglou; zouglou ivoirien; soukous; 112-130; dry tom:djembe-tone; Ivorian student songs with humour and hand percussion
+Zoblazo; ziglibithy; soukous; 114-134; dry; Ivorian coastal dance grooves
+Rap ivoire; rap ivoirien, ivorian rap, maimouna, biama; afrobeats; 108-130; hard scale:minor bass:sub-808; Abidjan rap over fast local drums
+Mbalax; mbalakh, sabar, mbalax senegal; kuduro; 108-132; busy scale:minor chords:poly-synth-keys tom:djembe-slap; Senegalese pop with dizzying sabar drums and marimba-like keys
+Mandingue; manding music, mande music, griot music, kora music; desert blues; 88-112; clean lead:real-harp chords:real-balafon; griot songs with kora, balafon and ngoni
+Wassoulou; wassoulou music; desert blues; 92-112; dry lead:real-strumstick; funky hunters' harp songs from southern Mali, mostly by women
+Balani show; balani, coupé-décalé malien; soukous; 128-150; hard lead:real-balafon; Bamako street parties with electronic balafon
+Desert blues; tishoumaren, assouf, tuareg blues, tuareg rock, saharan blues; desert blues; 88-122; ; loping handclaps and circling pentatonic guitar
+Malian blues; mali blues; desert blues; 80-104; dry lead:real-clean; trance-like Niger River guitar close to the blues
+Takamba; takamba music; desert blues; 90-110; lofi lead:real-strumstick; distorted lute and calabash from Gao
+Afro-Cuban Senegalese; senegalese salsa, salsa africaine, african salsa; salsa; 86-100; soft lead:real-sax; Dakar bands' laid-back take on Cuban son
+Bikutsi; bikutsi cameroon; soukous; 126-150; lead:real-balafon; Beti dance from Cameroon with guitars that imitate balafons
+Makossa; makosa, makossa cameroon; soukous; 108-126; bass:slap-bass lead:real-sax; Douala's funky bass-led dance music
+Mbole; mbolé; kuduro; 116-134; dry; Yaoundé street percussion with call and response
+Benin funk; vodoun funk, cotonou funk; afrobeat; 104-124; lofi lead:rock-organ; raw Beninese funk with vodoun rhythms
+Gumbe; gumbé, bubu, bubu music; soca; 116-140; dry; creole drum dance from Sierra Leone and Guinea-Bissau
+Morna; morna cabo verde; bossa nova; 76-94; sad scale:minor chords:real-nylon lead:real-clarinet; Cape Verde's slow songs of longing
+Coladeira; coladera, coladeira cabo verde; zouk; 98-118; happy chords:real-nylon; livelier Cape Verdean dance song
+Funaná; funana; soca; 126-150; scale:minor lead:real-accordion; racing Cape Verdean accordion and iron scraper
+Batuque; batuku, batuko; desert blues; 100-120; dry; Cape Verdean women drumming on cloth with voices
+Cabo zouk; cabo-zouk, cola-zouk, cabo love; zouk; 88-100; soft clean; Cape Verdean romantic zouk
+
+# Central, East and Southern Africa
+Soukous; soukouss, lingala music, sebene, congolese soukous, sukus; soukous; 120-144; ; endless glittering guitar loops over a clave snare
+Congolese rumba; rumba congolaise, rumba lingala, congo rumba; highlife; 88-112; soft chords:real-clean lead:real-sax; smooth Kinshasa song with sweet guitars and horns
+Ndombolo; dombolo, ndombolo congo; soukous; 126-146; hard busy; fast nineties Kinshasa dance with shouting and drum kit
+Kwassa kwassa; kwasa kwasa, kwassa; soukous; 118-134; happy; hip-swinging eighties soukous
+Congotronics; tradi-moderne, tradi moderne; desert blues; 112-134; distorted lead:real-mbira; amplified, buzzing thumb pianos from Kinshasa
+Benga; benga music, luo benga; soukous; 130-154; dry lead:real-clean; Kenyan Luo guitar picking with a jumping bass
+Bongo flava; bongo fleva, bongo flavour, bongoflava, tanzanian pop; afrobeats; 92-112; clean scale:minor lead:real-nylon; Tanzania's melodic Swahili pop
+Singeli; singeli music, sengeli; kuduro; 170-220; hard lofi; insanely fast Dar es Salaam loops with rapid MCs
+Taarab; tarab swahili, zanzibar taarab; arabic pop; 88-108; soft lead:real-violins; Zanzibar's Swahili songs with Arab-style orchestra
+Modern taarab; rusha roho; arabic pop; 96-116; chords:poly-synth-keys; keyboard-driven Swahili coast party music
+Muziki wa dansi; swahili rumba, dansi; soukous; 104-124; soft lead:real-sax; Tanzanian dance bands with guitars and horns
+Genge; genge music, kapuka, boomba; dancehall; 92-106; hard scale:minor; Nairobi's early-2000s urban party rap
+Gengetone; genge tone; reggaeton; 92-104; hard dry sparse; rowdy Nairobi rap on a dembow-like beat
+Arbantone; arbanton; dancehall; 96-110; sampled happy; Kenyan party tracks flipping old riddims
+Kidandali; ugandan pop, kidandali uganda; soca; 100-118; clean; Ugandan dance pop
+Ethio-jazz; ethio jazz, ethiojazz, ethiopian jazz; afrobeat; 88-112; dark soft lead:real-sax chords:real-vibes; smoky Ethiopian scales with vibraphone, organ and sax
+Ethiopian pop; amharic pop, eskista, tizita; desert blues; 96-124; lead:reed-wind chords:poly-synth-keys; Addis pop with pentatonic tunes and clapping rhythm
+Somali funk; somali disco, somali pop; roots reggae; 84-100; lead:organ-lead; seventies Mogadishu funk with a reggae-like dhaanto offbeat
+Amapiano; ama piano, amapinao, amapyano, yanos, piano sa; amapiano; 110-115; ; rolling log drum, endless shakers and airy keys
+Private school amapiano; private school piano; amapiano; 110-114; soft clean wet chords:real-rhodes; jazzy, deep and tasteful amapiano
+Sgija; sgidongo, sgubhu amapiano; amapiano; 111-116; hard dark sparse; rougher amapiano with aggressive log drums
+Bacardi house; bacardi, barcadi, bacardi pitori, barcardi; gqom; 112-126; dry hard snare:tight-snare; Pretoria's rattling snare-led dance style
+Quantum sound; taxi kick, gqom taxi; gqom; 124-128; hard distorted; pounding gqom for minibus taxis
+Gqom; igqom, qgom, gqom durban, gom music; gqom; 122-129; ; dark, broken Durban club drums with droning strings
+Sgubhu; sgubhu gqom; gqom; 122-127; happy kick:deep-house-kick; gqom with a steadier house kick
+3-step; three step, 3 step, 3-step house; afro house; 112-118; wet soft kick:afro-kick; South African house with three kicks a bar and soulful chords
+Afro house; afrohouse, afro-house; afro house; 118-125; ; deep kick under layers of hand drums and a trance-like phrase
+Afro tech; afrotech, afro-tech; afro house; 120-126; dark hard lead:saw-lead; tougher, more electronic afro house
+Afro deep; ancestral house, ancestral soul, deep afro; afro house; 116-122; dark wet; spiritual slow-burning house from South Africa
+Afro latin house; afro latin; afro house; 120-125; lead:real-nylon; afro house with Spanish voices and guitar
+South African deep house; sa deep house, deep house sa, mzansi deep house; deep house; 112-120; ; slow, soulful house from Johannesburg and Pretoria
+Kwaito; kwaito music, kwaito house; afro house; 96-112; dry bass:square-bass chords:stab-pluck; slowed-down house with township chants
+New age kwaito; new wave kwaito; afro house; 104-116; bass:sub; 2010s kwaito mixed with trap and house
+Shangaan electro; tsonga electro, tsonga disco, xitsonga; kuduro; 170-190; lead:marimba kick:soft-kick scale:major; racing marimba-like synths from Limpopo
+Mbaqanga; township jive, mbaqanga jive, umbaqanga; highlife; 112-132; busy bass:real-pbass; bouncing township jive with groaning vocals
+Maskandi; maskanda, zulu guitar; highlife; 104-124; dry lead:steel-guitar scale:major pentatonic; Zulu fingerpicked guitar with stomping rhythm
+Marabi; marabi jazz, south african jazz, cape jazz; highlife; 96-118; soft chords:real-grand lead:real-sax; three-chord South African jazz with rolling piano
+Kwela; pennywhistle jive, kwela jive; highlife; 116-134; happy lead:real-recorder bass:real-dbass; fifties pennywhistle street music
+Isicathamiya; mbube, isicathamia; highlife; 76-96; soft sparse chords:synth-choir; soft-stepping Zulu male choirs
+South African gospel; sa gospel, zulu gospel; highlife; 84-108; chords:gospel-organ soft; choirs, organ and slow-building praise
+Chimurenga; chimurenga music, mbira music, zimbabwe mbira; highlife; 108-128; lead:real-mbira scale:mixolydian; guitars playing mbira patterns from Zimbabwe
+Sungura; sungura zimbabwe, museve; soukous; 126-148; ; Zimbabwean racing guitars and bass
+Zimdancehall; zim dancehall; dancehall; 88-104; lofi; Harare's home-made dancehall
+Jit; jit jive; soukous; 128-146; happy; quick Zimbabwean guitar pop
+Marrabenta; marrabenta mozambique; soukous; 114-132; happy lead:real-nylon; Maputo's guitar dance music
+Pandza; pandza mozambique; dancehall; 100-116; happy; young Mozambican blend of marrabenta and ragga
+Zed beats; zambian pop, zed beatz; afrobeats; 94-112; clean; Zambia's pop with dancehall touches
+Kalindula; kalindula zambia, zamrock; afrobeat; 104-128; lead:real-driveg; Zambian bass-led folk and the fuzzy seventies rock around it
+Kuduro; kudoro, cuduro, kuduro angola; kuduro; 130-144; ; frantic Angolan club drums with buzzing synths
+Batida; batida lisboa, afro-portuguese batida, lisbon batida; kuduro; 124-140; dark sparse tom:djembe-slap; polyrhythmic Lisbon suburb beats from kuduro roots
+Semba; semba angola; soukous; 98-120; soft chords:real-nylon scale:minor; Angolan ancestor of kizomba with guitars and percussion
+Afro house angolano; angolan afro house, afro house angola; afro house; 124-130; hard; drum-heavy house from Luanda
+Salegy; salegy madagascar; soukous; 136-160; scale:minor lead:real-accordion; Madagascar's racing coastal dance
+
+# North Africa and Middle East
+Arabic pop; arab pop, arabic music, arabian pop, arabpop; arabic pop; 90-126; ; darbuka maqsum rhythm with sliding strings
+Egyptian pop; shababi, al jeel, jeel music, egyptian music; arabic pop; 92-116; clean chords:real-nylon lead:accordion; Cairo pop with accordion, guitar and maqsum drums
+Lebanese pop; khaliji pop lebanon, lebanese dabke pop; arabic pop; 96-124; bright; glamorous Beirut pop with dabke beats and strings
+Tarab; classical arabic, arabic classical, tarab music; arabic pop; 78-100; soft lead:real-violins chords:strings-ensemble; long, emotional Arab orchestral song
+Shaabi; sha3bi, egyptian shaabi, shaabi egypt; arabic pop; 96-116; dry hard lead:accordion; working-class Cairo song with accordion and heavy darbuka
+Mahraganat; electro shaabi, mahragan, electro chaabi; arabic pop; 96-112; hard distorted lofi lead:saw-lead bass:square-bass; autotuned Cairo street rave with rough synths
+Belly dance; bellydance, raqs sharqi, belly dancing music; arabic pop; 96-128; lead:reed-wind; dance pieces with darbuka solos and orchestra
+Khaleeji; khaliji, khaleeji music, gulf pop, khaliji music; arabic pop; 88-110; clap:real-claps chords:real-nylon; Gulf pop with off-centre drums, claps and oud
+Dabke; dabkeh, debka, dabka; arabic pop; 104-132; hard lead:reed-wind; Levantine line-dance music with buzzing double-pipe melodies
+Syrian techno; omar souleyman style, electro dabke; arabic pop; 128-150; hard lead:saw-lead; hammering keyboard dabke from north-east Syria
+Iraqi pop; chobi, choubi, iraqi music; arabic pop; 112-138; hard rim:timbale lead:real-violins; machine-gun khishba drums and violins from Iraq
+Raï; rai, rai music, algerian rai, raï music; arabic pop; 94-116; bass:rubber-bass lead:accordion chords:poly-synth-keys; Algerian pop with synths, accordion and rolling percussion
+Rai love; raï love, rai sentimental, way way; arabic pop; 92-108; soft sad chords:digital-piano; sentimental keyboard-heavy raï
+Chaabi algerien; chaabi, châabi, algerian chaabi; arabic pop; 88-112; dry lead:real-banjo; Algiers casbah songs with banjo and mandole
+Chaabi marocain; moroccan chaabi, moroccan pop; arabic pop; 106-134; busy lead:real-violin; Moroccan wedding music with fiddle and quick clapping
+Gnawa; gnaoua, gnawa music; desert blues; 90-120; dry rim:castanets bass:upright-bass; Moroccan trance ritual with bass lute and iron castanets
+Andalusi; andalusian classical, malouf, musique andalouse; arabic pop; 72-96; soft lead:real-violin chords:real-nylon; North African court suites with lutes and violins
+Kabyle; kabyle music, amazigh music, berber music; celtic; 100-126; scale:minor chords:real-nylon; Algerian Berber songs with guitar, flute and frame drum
+Mezoued; mezwed, tunisian mezoued; arabic pop; 104-124; hard lead:reed-wind; Tunisian bagpipe party music
+Maghreb trap; rap maroc, moroccan rap, rap dz, algerian rap, maroc trap; dark trap; 126-146; lead:real-nylon; North African rap over dark 808s and local melodies
+Arabic trap; arab trap, trap arabic, trap arabi; dark trap; 130-150; lead:real-psaltery scale:harmonic minor; trap drums with oud, qanun and flute
+Arabic hip hop; arab rap, arabic rap, arab hip hop; boom bap; 86-100; dark lead:real-violins; Arab-language rap with sampled orchestras
+Arabic house; oriental house, organic house, ethnic deep house; afro house; 112-122; lead:real-psaltery scale:harmonic minor; slow deep house with oud and Middle Eastern voices
+Mizrahi; mizrahit, israeli mizrahi, muzika mizrahit; arabic pop; 96-128; bright lead:reed-wind; Israeli pop with Greek, Turkish and Yemenite roots
+Israeli pop; hebrew pop, israeli music; latin pop; 96-124; scale:harmonic minor lead:synth-pluck; Tel Aviv pop with Mediterranean hooks
+Yemenite; yemeni music, yemenite music; arabic pop; 100-122; dry busy; songs driven by tin drum and copper tray
+Persian pop; iranian pop, bandari, los angeles persian pop, irani pop; bollywood; 104-126; lead:real-violins; Iranian dance pop with quick hand drums and sweeping strings
+Bandari; bandari iran, persian gulf dance; samba; 116-136; scale:harmonic minor lead:reed-wind; shaking southern Iranian dance with bagpipe tunes
+Persian classical; radif, sonati, iranian classical; flamenco; 72-100; soft scale:dorian lead:real-psaltery; Iranian art music with santur, tar and frame drum
+Kurdish music; kurdish, kurdish pop, halparke, halay kurdi; arabic pop; 108-136; lead:reed-wind; circle-dance songs with saz and big drum
+Assyrian music; assyrian pop; arabic pop; 108-134; lead:organ-lead; Assyrian wedding dance pop with keyboards
+Armenian music; armenian pop, rabiz, duduk music; arabic pop; 92-120; lead:reed-wind sad; duduk melodies, clarinet and swaying drums
+Azerbaijani music; mugham, azeri pop, azerbaijani pop; arabic pop; 88-118; lead:real-strumstick; Azeri song with tar lute and ornamented voice
+
+# Turkey
+Turkish pop; türkçe pop, turkce pop, turk pop, türk pop; arabic pop; 96-128; clean bright lead:real-violins; Istanbul pop with strings, darbuka and a strong backbeat
+Arabesk; arabesque, arabesque turkish, arabesk müzik; arabic pop; 76-98; sad dark lead:real-violins; Turkey's grand, grieving song with weeping strings
+Turkish folk; türkü, turku, halk müziği, halk muzigi; arabic pop; 84-112; dry lead:real-strumstick scale:minor; village songs with long-necked saz
+Halay; halay music, davul zurna; arabic pop; 108-136; hard dry lead:reed-wind; big drum and shawm for line dancing
+Roman havasi; roman havası, turkish roman, çiftetelli, ciftetelli; arabic pop; 104-130; busy lead:real-clarinet; Turkish Roma dance with wailing clarinet
+Anatolian rock; anadolu rock, anadolu pop, turkish psych, turkish psychedelic; afrobeat; 96-120; scale:phrygian lead:real-strumstick wet; seventies Turkish folk tunes with fuzz, organ and funk drums
+Turkish rock; türkçe rock, turkce rock; indie rock; 90-130; dark scale:harmonic minor; Turkish-language guitar rock with eastern melodies
+Turkish trap; türkçe trap, turkce trap, turkish rap, türkçe rap, turkce rap; dark trap; 126-148; lead:real-violins scale:harmonic minor; Turkish rap over dark, string-laced beats
+Turkish deep house; anatolian deep house, turkish house; deep house; 116-124; scale:harmonic minor lead:reed-wind; melancholy Istanbul club music with eastern leads
+Turkish classical; ottoman classical, sanat müziği, turkish art music; arabic pop; 68-92; soft lead:real-psaltery; Ottoman court song with qanun, ud and ney
+Turkish psytrance folk; turkish electro folk, electro saz; arabic pop; 104-122; lead:real-strumstick bass:acid-bass; electrified saz over dance beats
+
+# South Asia
+Bollywood; bolywood, bollywood music, hindi film music, filmi, hindi songs; bollywood; 90-130; ; tabla and dholak under a dance beat with sweeping strings
+Bollywood dance; bollywood party, item song, item number, bollywood club; bollywood; 118-132; hard happy; loud film party tracks with dhol and synth hooks
+Bollywood romantic; hindi romantic, bollywood ballad, bollywood love; bollywood; 76-98; soft sad scale:minor chords:real-grand; tender film songs with flute, guitar and strings
+Bollywood retro; old bollywood, golden era bollywood, retro hindi; bollywood; 92-118; lofi lead:real-violins; fifties to seventies film songs with violins and bongos
+Bollywood lofi; hindi lofi, indian lofi, lofi hindi; lofi; 70-86; lead:flute; Hindi songs over sleepy, dusty drums
+Bollywood disco; hindi disco, bappi lahiri disco; city pop; 112-126; scale:minor lead:brass-section; eighties Bombay disco with strings and synths
+Indi-pop; indipop, indian pop, hindi pop; bollywood; 94-120; clean scale:major; non-film Hindi pop of the nineties and today
+Indian indie; hindi indie, indie india; indie pop; 84-116; chords:real-nylon; Hindi songwriters with gentle guitars
+Bhangra; bangra, bhangra beat, punjabi bhangra, dhol beat; bhangra; 88-106; ; swinging dhol gallop with a nagging tumbi riff
+UK bhangra; british bhangra, desi beats, asian underground; bhangra; 92-108; hard bass:sub; British Punjabi club sound with hip hop and garage drums
+Punjabi pop; punjabi music, punjabi songs, panjabi music; bhangra; 86-104; clean lead:real-strumstick; modern Punjabi hits with hip hop polish
+Punjabi hip hop; punjabi rap, desi hip hop, punjabi trap, desi trap; club rap; 88-104; bass:punchy-808 lead:real-strumstick chords:real-violins; Punjabi singing over hard west-coast and trap drums
+Punjabi folk; boliyan, giddha, punjabi lok; bhangra; 88-110; dry; village dhol, tumbi and clapped verses
+Indian hip hop; hindi rap, gully rap, dhh, mumbai rap; boom bap; 84-100; hard rim:tabla-ring; Hindi street rap with tabla and tough drums
+Qawwali; qawali, qawwal, kawali; bollywood; 96-126; dry clap:real-claps chords:harmonium lead:harmonium; Sufi devotional singing with harmonium, tabla and driving claps
+Sufi rock; sufi pop, coke studio pakistan; bollywood; 84-108; chords:real-clean lead:real-driveg; Pakistani rock with Sufi poetry
+Ghazal; ghazals, ghazal music; bollywood; 66-86; sad soft chords:harmonium lead:real-violin; quiet Urdu love poems with harmonium and tabla
+Pakistani pop; pak pop, urdu pop; bollywood; 90-116; clean lead:real-clean; Urdu pop with guitars and folk drums
+Hindustani classical; indian classical, raga, raag, sitar music; bollywood; 70-104; soft sparse scale:dorian lead:buzz-pluck chords:harmonium; sitar or voice exploring a raga over tabla and drone
+Carnatic; carnatic music, karnatak, south indian classical; bollywood; 80-112; dry busy scale:major lead:real-violin; South Indian classical with violin and mridangam
+Tamil film music; kollywood, tamil songs, tamil music, kuthu film; bollywood; 96-134; busy; big Tamil cinema songs with rich orchestration
+Kuthu; dappankuthu, dappan koothu, kuthu beat, koothu; bhangra; 124-150; hard dry lead:reed-wind; Tamil street drumming with parai and shrill nadaswaram
+Telugu film music; tollywood, telugu songs, telugu music, teenmaar; bollywood; 100-138; hard happy; energetic Telugu mass songs with folk drums
+Malayalam film music; mollywood, malayalam songs; bollywood; 84-116; soft; melodic Kerala film songs with flute and violin
+Kannada film music; sandalwood songs, kannada songs; bollywood; 90-126; ; film songs from Karnataka
+Marathi music; lavani, marathi songs, dholki; bollywood; 104-130; dry busy rim:tabla-ring; Maharashtra's dholki-driven dance songs
+Gujarati garba; garba, dandiya, dandiya raas; bollywood; 104-138; happy; circling Navratri dances with clapping and dhol
+Bengali folk; baul, baul music, bangla folk; bollywood; 86-112; dry lead:real-strumstick scale:major; wandering mystics' songs with one-string ektara
+Rabindra sangeet; rabindrasangeet, tagore songs; bollywood; 68-92; soft scale:major chords:harmonium; Tagore's lyrical Bengali songs
+Bhojpuri; bhojpuri music, bhojpuri songs; bollywood; 100-126; hard lead:organ-lead; loud Bihar party songs with dholak and keyboards
+Rajasthani folk; rajasthani music, manganiyar; bollywood; 92-120; dry rim:castanets lead:real-erhu; desert songs with bowed kamaicha and wooden clappers
+Bhajan; bhajans, kirtan, devotional indian; bollywood; 72-104; soft rim:tabla-ring chords:harmonium scale:major; Hindu devotional singing with harmonium and hand cymbals
+Baila; baila music, sri lankan baila; soca; 112-136; happy lead:accordion; Sri Lanka's Portuguese-rooted party music
+Sinhala pop; sri lankan pop, sinhala music; bollywood; 88-114; soft; Sri Lankan pop with flute and guitars
+Nepali folk; lok dohori, dohori, nepali music; bollywood; 88-112; lead:flute scale:major pentatonic; Nepalese hill songs with madal drum and flute
+Indian trap; bollywood trap, indian bass music; dark trap; 130-150; lead:buzz-pluck scale:phrygian; heavy trap drops with sitar and tabla
+
+# East Asia
+K-pop; kpop, k pop, korean pop; k-pop; 98-134; ; glossy, hard-hitting and full of little surprises
+Girl crush k-pop; girl crush, kpop girl crush; k-pop; 100-130; hard dark bass:growl-bass; fierce k-pop with trap drops and brassy synths
+Cute k-pop; aegyo pop, bubblegum kpop, bubblegum k-pop; k-pop; 110-132; happy bright scale:major lead:bell-pluck; sweet, sparkling k-pop with toy-like hooks
+Noise k-pop; neo kpop, noise music kpop; k-pop; 96-128; hard distorted busy; metallic, abrasive k-pop full of odd sounds
+Easy listening k-pop; soft kpop, chill kpop; k-pop; 108-134; soft clean lead:soft-pluck kick:garage-kick; light, garage-tinged k-pop with whispery hooks
+Second generation k-pop; 2nd gen kpop, 2nd generation kpop; k-pop; 118-132; bright lead:saw-lead; electro hook songs from around 2010
+K-pop retro; kpop retro, newtro; city pop; 104-122; clean; Korean idols with eighties synths and disco bass
+K-hip hop; khiphop, korean hip hop, korean rap, k-rap; boom bap; 84-100; chords:real-rhodes; Korean rap with clean drums and jazzy, wistful chords
+K-R&B; krnb, k-rnb, korean r&b, korean rnb; alt rnb; 106-132; clean chords:real-rhodes; smooth, jazzy Korean R&B
+K-indie; kindie, korean indie, k indie; indie pop; 84-120; soft; gentle Korean indie with clean guitars
+K-ballad; korean ballad, kpop ballad, k ballad; grand ballad; 62-78; sad; powerful Korean ballads with piano and strings
+Korean drama OST; kdrama ost, k-drama ost, korean ost; grand ballad; 64-84; soft sad chords:felt-piano; tearful TV ballads with piano
+Korean trot; teuroteu, trot music, ppongjjak; schlager; 118-136; scale:minor pentatonic lead:accordion; Korea's bouncy older pop with a two-beat and vibrato singing
+Pansori; gugak, korean traditional, samulnori; desert blues; 72-104; dry sparse lead:koto-pluck; Korean storytelling voice and drums
+J-pop; jpop, j pop, japanese pop; j-pop; 146-180; ; fast bright band drums and bittersweet chords
+J-rock; jrock, j rock, japanese rock; j-pop; 150-190; hard chords:real-driveg; Japanese guitar rock with quick, tuneful riffs
+Anime opening; anison, anime song, anime music, anime op; j-pop; 156-190; hard bright lead:real-violins; heroic, racing theme songs for anime
+Visual kei; vkei, v-kei, visual-kei; heavy metal; 140-190; lead:real-violins scale:harmonic minor; theatrical Japanese glam and metal
+Vocaloid; vocaloid music, vocarock, hatsune miku music; j-pop; 150-200; busy lead:square-lead; hyperactive songs for synthetic singers
+Yakousei; yoru-kei, yorukei, night j-pop; j-pop; 128-176; clean dark scale:minor chords:bright-piano; sleek 2020s J-pop with piano riffs and cutting guitar
+Shibuya-kei; shibuya kei, shibuyakei; bossa nova; 108-134; bright happy sampled; playful nineties Tokyo collage of bossa, lounge and samples
+City pop; citypop, japanese city pop, 80s japanese pop; city pop; 94-118; ; popping bass, lush chords and night-drive saxophone
+Kayokyoku; kayōkyoku, showa pop, showa kayo; city pop; 100-134; scale:minor lead:brass-section; brassy, dramatic Japanese pop of the sixties to eighties
+Enka; japanese enka; grand ballad; 70-92; sad scale:minor pentatonic lead:real-sax chords:real-nylon; Japanese songs of sorrow with vibrato and pentatonic tunes
+Japanese folk; minyo, min'yō, shamisen music, japanese traditional; desert blues; 80-116; dry lead:koto-pluck kick:taiko; shamisen, flute and taiko folk song
+Okinawan; okinawan music, okinawa folk, shima uta; ska; 92-120; soft lead:real-strumstick; sanshin lute songs with an island offbeat
+Japanese pop electro; japanese electropop, j-electro, technopop, akishibu pop; synthpop; 118-134; bright hard lead:vox-chop; robotic voices over sharp Tokyo club synths
+Idol pop; japanese idol, idol music, alternative idol; j-pop; 140-184; happy bright lead:supersaw-lead; cheerful group chants over speedy pop
+Kawaii future bass; kawaii bass, kawaii; future bass; 140-170; bright happy lead:chip-lead; cute, sparkling Japanese future bass
+J-core; jcore, japanese hardcore; happy hardcore; 170-200; ; manic Japanese rave with anime samples
+Eurobeat; euro beat, initial d music, para para; eurodance; 148-162; bright lead:brass-lead; Italian-made turbo dance loved in Japan
+Japanese jazz fusion; j-fusion, jfusion, japanese fusion; jazz fusion; 108-140; clean bright; tight, sunny eighties fusion
+Japanese hip hop; j-hip hop, japanese rap, j-rap; boom bap; 84-98; chords:real-rhodes; Japanese rap over jazzy, clean drums
+Jazz hop japan; jazzy japanese hip hop; dilla; 84-96; soft chords:real-grand lead:flute; wistful piano-loop hip hop in the Nujabes tradition
+Japanese R&B; j-r&b, jrnb, j-rnb; 90s rnb; 84-104; clean; smooth Japanese R&B from the late nineties on
+Kankyo ongaku; kankyō ongaku, japanese ambient, environmental music japan; ambient; 60-90; clean lead:soft-mallet; calm eighties Japanese environmental music
+Mandopop; mando pop, mandarin pop, chinese pop, c-pop, cpop; grand ballad; 66-92; clean; polished Mandarin songs with piano, strings and big choruses
+Zhongguo feng; zhongguofeng, china wind, chinese style r&b; grand ballad; 72-92; scale:minor pentatonic lead:real-erhu chords:koto-pluck; Mandarin R&B ballads with erhu, zither and flute
+Cantopop; canto pop, cantonese pop, hk pop, hong kong pop; grand ballad; 68-100; lead:real-violins; Hong Kong's melodic pop and ballads
+Taiwanese pop; hokkien pop, taiyu, hokkien songs; grand ballad; 70-94; sad scale:minor lead:real-sax; Taiwanese-language ballads touched by enka
+Chinese hip hop; mandarin rap, chinese rap, c-rap; dark trap; 128-150; lead:koto-pluck scale:minor pentatonic; Mandarin and Sichuan rap with trap drums
+Chinese traditional; guzheng music, chinese folk, guoyue, erhu music; grand ballad; 60-90; soft scale:major pentatonic lead:real-erhu chords:koto-pluck; zither, erhu and bamboo flute in five-note melodies
+Gufeng; gu feng, ancient chinese style, guofeng; grand ballad; 68-90; scale:minor pentatonic lead:flute chords:real-psaltery; internet songs in old Chinese style
+Chinese rock; yaogun, mandarin rock; indie rock; 100-140; ; Beijing rock since the eighties
+Manyao; chinese slow rock dance, vinahouse china, chinese dj remix; happy hardcore; 130-145; lead:saw-lead; booming Chinese club remixes of pop songs
+Mongolian folk metal; mongolian rock, hunnu rock, throat singing rock; heavy metal; 88-120; lead:real-celli rim:taiko; galloping rock with horse-head fiddle and throat singing
+
+# Southeast Asia
+Dangdut; dandut, dangdut music, indonesian dangdut; bollywood; 88-124; lead:flute bass:real-fbass; Indonesian dance pop with tabla-like drums and bamboo flute
+Dangdut koplo; koplo, dangdut jawa koplo; bollywood; 128-154; busy lead:organ-lead; East Java's faster dangdut with tumbling drum fills
+Funkot; funky kota, house kota; happy hardcore; 170-190; ; Indonesian speed house with cowbells and chopped vocals
+Jaipongan; jaipong, sundanese pop; bollywood; 92-124; dry lead:reed-wind kick:hand-drum; Sundanese dance with explosive hand drums and gongs
+Campursari; pop jawa, javanese pop, congdut; bollywood; 84-108; soft lead:gamelan; Javanese songs mixing gamelan, keyboard and dangdut drums
+Gamelan; javanese gamelan, balinese gamelan; ambient; 60-110; scale:minor pentatonic lead:gamelan chords:gamelan; bronze gongs and metallophones in interlocking patterns
+Kroncong; keroncong; bossa nova; 80-104; soft lead:flute chords:real-uke; old Indonesian songs with ukulele, flute and plucked cello
+Indonesian pop; indo pop, pop indonesia, indopop; grand ballad; 70-100; soft chords:real-clean; Indonesian love songs with band and strings
+Hipdut; hip dut, hip-dut; bollywood; 90-108; hard bass:sub-808 lead:flute; young Indonesian rap mixed with dangdut
+Jedag jedug; jedag-jedug, jj remix, dj jedag jedug; dembow; 118-134; hard bass:donk-bass lead:saw-lead; bouncing Indonesian phone-video remixes
+Malay pop; malaysian pop, pop melayu, irama malaysia; grand ballad; 72-104; lead:accordion; Malay pop with traditional touches
+Rock kapak; malay slow rock, jiwang; soft rock; 68-96; sad; Malaysian eighties power ballads
+OPM; o.p.m., original pilipino music, pinoy pop, filipino pop, pinoy music; grand ballad; 70-104; soft chords:real-nylon; Filipino pop and love songs
+Pinoy rock; filipino rock, opm rock; indie rock; 96-140; ; tuneful Tagalog guitar rock
+P-pop; ppop, pinoy idol pop; k-pop; 104-130; ; Filipino idol groups with polished dance pop
+Budots; budots budots, budots dance; dembow; 136-150; hard happy lead:whistle-lead bass:donk-bass; Davao street dance music with squeaky synths
+Pinoy hip hop; pinoy rap, filipino rap, flip hop, tagalog rap; boom bap; 82-98; chords:felt-piano; Tagalog rap with melodic samples
+Kundiman; harana, kundiman music; grand ballad; 66-84; soft chords:real-nylon lead:real-violin scale:harmonic minor; old Filipino serenades
+Manila sound; manila sound 70s; city pop; 96-120; happy; seventies Filipino disco, soft rock and funk
+Thai pop; t-pop, tpop, thai music; k-pop; 92-126; clean lead:real-clean; Bangkok pop with guitars and dance beats
+Luk thung; luk-thung, lukthung, thai country; cumbia; 88-112; scale:minor pentatonic lead:real-accordion; Thai country songs with ornamented singing and horns
+Mor lam; molam, morlam, mor lam sing, lam sing; cumbia; 92-126; scale:minor pentatonic lead:reed-wind busy; Isan and Lao groove with mouth organ, phin lute and funky bass
+Thai funk; thai psychedelic, luk krung funk; afrobeat; 92-112; scale:minor pentatonic lead:real-strumstick; sixties and seventies Thai funk with electric lute
+Saichon; sai yo, thai dance remix, 3cha, three cha; dembow; 128-145; happy lead:saw-lead; rapid Thai club remixes with bouncing bass
+Vietnamese pop; v-pop, vpop, viet pop, nhac tre, nhạc trẻ; grand ballad; 72-104; sad scale:minor pentatonic; Vietnamese pop with wistful ballad melodies
+Vinahouse; vina house, viet house, vietnamese house; happy hardcore; 132-144; dark hard; pounding Vietnamese club music with offbeat bass
+Nhac vang; nhạc vàng, vietnamese bolero, bolero vietnam; bossa nova; 80-100; sad scale:minor pentatonic lead:real-dantranh; slow Vietnamese boleros of longing
+Vietnamese traditional; ca tru, cải lương, cai luong, dan ca, dan tranh music; ambient; 60-92; scale:minor pentatonic lead:real-dantranh chords:real-dantranh; zither and moon lute with sung theatre
+Khmer rock; cambodian rock, cambodian psychedelic; sixties pop; 112-140; scale:minor lead:rock-organ; sixties Phnom Penh garage rock with high, winding vocals
+Khmer pop; cambodian pop, romvong; cumbia; 90-112; scale:minor pentatonic lead:real-sax; Cambodian circle-dance songs and pop
+Burmese pop; myanmar pop, burmese music, copy thachin; grand ballad; 72-108; lead:real-clean; Burmese guitar pop and ballads
+
+# Pacific
+Hawaiian; hawaiian music, hapa haole, hawaii music; bossa nova; 88-116; soft happy chords:real-uke lead:real-clean; ukulele and gliding steel guitar
+Slack key; slack key guitar, slack-key, ki hoalu, kī hōʻalu; bluegrass; 84-108; soft lead:steel-guitar; open-tuned Hawaiian fingerpicking
+Jawaiian; island reggae, hawaiian reggae, island music; roots reggae; 74-94; happy scale:major chords:real-uke; Hawaii's sweet ukulele reggae
+Pacific reggae; aotearoa reggae, maori reggae, nz reggae, polynesian reggae; roots reggae; 70-88; soft clean scale:major; warm, soulful reggae from New Zealand and the islands
+Siren jam; siren jams, jawsh 685 style, siren beat; dancehall; 94-108; happy lead:square-lead sparse; Pacific phone-horn melodies on dancehall drums
+PNG music; png pop, papua new guinea music, bamboo band, island zouk; zouk; 88-110; happy scale:major; Melanesian string-band and synth pop
+Tahitian; tahitian drums, ote'a, tahitian ori deck; kuduro; 116-144; dry kick:taiko rim:woodblock; furious Polynesian log drums
+
+# Nordic
+Scandinavian pop; scandi pop, scandipop, nordic pop, scandinavian music; scandi pop; 96-126; ; clean, cool and melancholy pop with a big chorus
+Danish pop; dansk pop, danskpop, dansk musik, danish music; scandi pop; 92-122; clean lead:synth-pluck; Danish-language pop, wry and melodic
+Danish electropop; dansk electropop, dansk elektropop, danish electro; scandi pop; 112-128; dark lead:saw-lead bass:80s-bass; cool Copenhagen synth pop with club drums
+Danish hip hop; dansk hip hop, dansk hiphop, dansk rap, danish rap; boom bap; 84-100; ; Danish rap with warm samples and laid-back humour
+Danish street rap; dansk gaderap, gaderap, dansk trap, danish trap, dansk drill; dark trap; 128-148; lead:real-nylon; hard Copenhagen and Aarhus rap over dark 808s
+Danish party rap; dansk festrap, festrap, dansk partyrap; dance pop; 118-130; happy hard; silly, loud Danish party tracks
+Danish rock; dansk rock, dansk rock musik; indie rock; 100-136; ; Danish guitar rock from the seventies to today
+Danish indie; dansk indie, copenhagen indie; indie pop; 90-126; wet; dreamy Copenhagen bands
+Dansktop; dansk top, danish schlager, dansktop musik; schlager; 108-128; happy soft lead:accordion; cosy Danish sing-along pop with accordion and a two-beat
+Danish folk; dansk folkemusik, dansk folk, spillemandsmusik; celtic; 96-120; scale:major lead:real-violin; fiddle dances from Fanø and the islands
+Danish R&B; dansk r&b, dansk rnb; alt rnb; 106-132; clean; soft Danish-language R&B
+Danish visesang; visesang, danske viser, viser; grand ballad; 72-104; soft chords:real-nylon lead:real-clarinet; poetic Danish songs with acoustic guitar
+Swedish visa; svensk visa, svenska visor, swedish troubadour; grand ballad; 72-112; dry chords:real-nylon lead:real-accordion; literary Swedish songs with guitar and accordion
+Danish dance; dansk dance, danish eurodance; eurodance; 128-140; happy; cheerful nineties Danish pop-dance
+Swedish pop; svensk pop, svenskpop, swedish music; scandi pop; 100-128; bright; melodic perfectionism from Stockholm
+Swedish indie; svensk indie, swedish indie pop; indie pop; 100-134; bright lead:real-glock; charming bittersweet guitar pop
+Swedish house; swedish progressive house, svensk house; progressive house; 126-130; bright; huge melodic festival house
+Epadunk; epa-dunk, epa dunk; hardstyle; 138-160; happy lead:saw-lead; bouncing Swedish rural car-party music
+Swedish rap; svensk rap, svensk hiphop, svensk hip hop, svensk trap, svensk drill; dark trap; 130-150; sad lead:felt-piano; gloomy, melodic Stockholm street rap
+Dansband; dansbandsmusik, swedish dansband; schlager; 112-132; soft happy lead:real-sax; Swedish couple-dance bands with sax and shuffling drums
+Swedish folk; svensk folkmusik, nyckelharpa music, polska; celtic; 92-116; scale:dorian lead:real-violin; fiddle and nyckelharpa dances
+Bubblegum dance; bubblegum eurodance, scandinavian bubblegum dance; eurodance; 130-146; happy lead:bell-pluck; candy-coloured Scandinavian eurodance
+Norwegian pop; norsk pop, norwegian music; scandi pop; 92-122; wet soft; airy Norwegian pop with cold, clear sounds
+Russelåt; russelåter, russelat, russemusikk; hardstyle; 128-150; hard happy; Norwegian graduation-bus bangers
+Norwegian rap; norsk rap, norsk hiphop, norsk hip hop; boom bap; 84-104; happy; dialect rap with playful beats
+Space disco; nordic disco, norwegian disco, cosmic disco; disco; 108-120; wet lead:arp-pluck bass:80s-bass; slow, bubbling Oslo disco with long synth lines
+Norwegian folk; hardanger fiddle, hardingfele, norsk folkemusikk; celtic; 88-116; scale:mixolydian lead:real-violin; droning Hardanger fiddle dances
+Nordic folk; viking music, viking folk, nordic ritual folk, neofolk nordic; celtic; 72-100; dark kick:taiko lead:real-celli bass:low-solo-string; ritual drums, horns and throaty chants
+Nordic jazz; scandinavian jazz, ecm jazz; ambient; 60-100; chords:real-grand lead:real-trumpet; spacious, chilly jazz with much silence
+Joik; yoik, sami music, sámi music; celtic; 76-104; sparse kick:real-frame scale:major pentatonic; Sámi chant over frame drum and drones
+Finnish pop; suomipop, suomi pop, iskelmä, iskelma; scandi pop; 104-132; sad; minor-key Finnish pop with sturdy choruses
+Humppa; finnish humppa, jenkka; norteno; 126-160; scale:minor lead:real-accordion; furious Finnish oom-pah dance
+Finnish metal; suomimetalli, finnish melodic metal; heavy metal; 120-180; lead:real-violins; tuneful, gloomy metal with keyboards
+Finnish hip hop; suomirap, suomi rap, finnish rap; boom bap; 84-104; dark; Finnish rap with melancholy loops
+Icelandic pop; icelandic music, icelandic indie; indie folk; 84-120; wet lead:real-glock; wide, wintry songs with choirs and brass
+Icelandic post-rock; iceland post-rock; post-rock; 66-90; wet; glacial guitars and strings that swell for minutes
+Faroese folk; faroese music, kvæði, faroese ballad; celtic; 80-104; dry sparse kick:real-stomp; stamped chain-dance ballads
+
+# Germany, Low Countries, Alpine
+Schlager; schlager musik, schlagermusik, german schlager, deutscher schlager; schlager; 118-134; ; cheerful disco-fox and big simple tunes
+Discofox; disco fox, disco-fox, popschlager; schlager; 120-132; hard kick:big-room-kick; modern club schlager for couple dancing
+Partyschlager; ballermann, mallorca party, apres ski, après-ski; schlager; 128-148; hard happy; beer-tent sing-alongs with thumping kick
+Volksmusik; oktoberfest music, oompah, oom-pah, alpine folk, volkstümliche musik; norteno; 104-136; lead:real-accordion bass:real-tuba chords:real-horn; Alpine brass and accordion polkas
+Polka; polka music, polish polka, czech polka, oberkrainer; norteno; 112-140; lead:real-accordion bass:real-tuba happy; brisk two-beat with accordion and tuba
+Neue Deutsche Welle; ndw, german new wave; synthpop; 120-160; dry; jerky, playful early-eighties German new wave
+German pop; deutschpop, deutsch pop; scandi pop; 88-122; soft chords:felt-piano; earnest German-language pop with piano and guitar
+Deutschrap; german rap, german hip hop, deutscher rap; dark trap; 128-150; ; German rap from battle beats to melodic trap
+Levenslied; hollandse hits, dutch schlager, smartlap, nederlandstalig; schlager; 112-132; lead:real-accordion; Dutch café sing-alongs with accordion
+Dutch pop; nederpop, nederlandse pop; scandi pop; 90-120; clean; Dutch-language pop
+Dutch hip hop; nederhop, nederlandse rap, dutch rap; dancehall; 92-108; hard bass:sub-808; Dutch urban music with a Caribbean bounce
+Dutch house; dirty dutch; big room; 126-130; lead:screamer-lead; squealing leads over latin-flavoured house drums
+
+# France
+Chanson; chanson française, chanson francaise, french chanson, french song; grand ballad; 72-104; sad chords:real-accordion lead:real-accordion bass:real-dbass; poetic French song with accordion, piano and strings
+Bal musette; musette, musette valse, french accordion; tango; 104-132; happy scale:major lead:real-accordion chords:real-nylon; Paris dance-hall accordion with strummed guitar
+Yé-yé; ye-ye, yéyé, yeye; sixties pop; 116-144; happy; sixties French teen pop
+Variété française; variete francaise, french variety, varieté; city pop; 96-124; scale:minor lead:real-violins; grand French radio pop with strings and disco drums
+French pop; pop française, pop francaise, french indie pop; indie pop; 96-120; clean bass:real-pbass; cool, murmured French pop with round bass
+French rap; rap français, rap francais, rap fr; boom bap; 84-98; dark chords:real-grand lead:real-violins; French street rap with sad piano and strings
+French trap; trap français, trap fr; dark trap; 130-150; lead:real-nylon; dark French trap with melodic hooks
+Pop urbaine; pop urbaine francaise, urban pop française, zumba française; zouk; 92-108; clean bass:sub scale:minor lead:real-nylon; French melodic rap over zouk and afro rhythms
+Gypsy jazz; jazz manouche, manouche, gypsy swing, hot club; swing jazz; 104-132; dry chords:real-jazzg lead:real-nylon; guitars pumping quarter notes with dazzling violin and guitar solos
+Breton folk; fest noz, breton music, musique bretonne; celtic; 104-130; hard lead:reed-wind; Breton chain dances with bombarde and bagpipe
+Corsican; corsican polyphony, corsican music; grand ballad; 64-88; soft sad chords:synth-choir scale:minor; Corsican male polyphony and guitar song
+
+# Italy and Mediterranean
+Italo disco; italodisco, italo-disco, italo, spaghetti dance; schlager; 108-126; scale:minor bass:80s-bass lead:synth-pluck chords:poly-synth-keys wet; eighties Italian synth disco with octave bass and romantic melodies
+Euro disco; eurodisco, euro-disco, 80s eurodisco; schlager; 108-124; scale:minor bass:80s-bass lead:brass-lead; eighties European synth disco with falsetto choruses
+Italo house; italian house, piano house italiano; chicago house; 118-126; happy chords:bright-piano; joyful piano-stab house from Italy around 1990
+Italo dance; italodance, italian dance; eurodance; 130-142; lead:screamer-lead bass:donk-bass; bouncy 2000s Italian dance with offbeat bass
+Italian pop; pop italiano, musica italiana, italian music; latin pop; 96-126; clean chords:real-grand; Italian radio pop with summer rhythms
+Canzone; canzone italiana, sanremo, italian ballad, cantautore, cantautori; grand ballad; 66-92; lead:real-violins; sweeping Italian songs with piano and orchestra
+Neapolitan song; canzone napoletana, neapolitan, napoletana; grand ballad; 72-100; lead:real-strumstick chords:real-nylon scale:harmonic minor; Naples serenades with trembling mandolin
+Neomelodico; neomelodica, neapolitan pop; reggaeton; 86-100; sad chords:felt-piano; modern Naples love songs over pop and urban beats
+Tarantella; pizzica, taranta, southern italian folk; celtic; 116-144; busy rim:real-tamb lead:real-accordion scale:minor; whirling southern Italian dance with tambourine
+Italian rap; rap italiano, hip hop italiano; boom bap; 86-98; ; Italian rap with soulful samples and hard drums
+Spaghetti western; italian western, western score; epic trailer; 80-116; lead:whistle-lead chords:steel-guitar; whistling, twangy guitar and choir from Italian film scores
+Flamenco; flamenko, flamenco guitar, spanish guitar; flamenco; 92-124; ; Andalusian cadence, palmas and cajón
+Rumba flamenca; rumba catalana, gipsy rumba, gypsy rumba, catalan rumba, spanish rumba; flamenco; 104-124; happy busy scale:minor; strummed party flamenco with a rolling 3-3-2
+Nuevo flamenco; new flamenco, flamenco fusion, flamenco jazz; flamenco; 96-120; clean wet bass:real-fbass; flamenco guitar with jazz, bass and flute
+Flamenco trap; trap flamenco, trap español, spanish trap spain; dark trap; 126-146; lead:real-nylon scale:phrygian clap:real-claps; trap 808s with palmas and flamenco voice
+Copla; copla andaluza, coplas, pasodoble, paso doble; tango; 108-126; scale:phrygian lead:real-trumpet; proud Spanish theatre songs and bullring marches
+Spanish indie; indie español, indie espanol; indie rock; 110-144; ; Spanish festival guitar bands
+Spanish pop rock; pop rock español, movida, la movida; indie rock; 112-144; ; eighties Madrid pop and rock
+Makina; mákina, bakalao, ruta del bakalao; happy hardcore; 150-180; hard; hard Spanish rave
+Galician folk; gaita gallega, galician music, asturian folk; celtic; 100-126; lead:reed-wind; bagpipes and frame drums from north-west Spain
+Fado; fado português, fado portugues, portuguese fado; grand ballad; 72-100; sad soft scale:harmonic minor chords:real-nylon lead:real-strumstick bass:real-nylon; Portuguese fate songs with ringing twelve-string guitar
+Pimba; pimba music, musica pimba; schlager; 116-140; happy lead:real-accordion; cheeky Portuguese village-party pop
+Portuguese pop; pop portugues, pop português; latin pop; 92-118; soft chords:real-nylon; Portuguese-language pop with acoustic warmth
+Portuguese hip hop; hip hop tuga, rap tuga; melodic trap; 126-146; lead:real-nylon; Lisbon and Porto rap
+Laiko; laïko, laika, greek laiko, modern laiko; arabic pop; 88-124; scale:harmonic minor lead:real-strumstick; Greek popular song with bouzouki and strong beats
+Rebetiko; rembetiko, rebetika, rembetika; arabic pop; 74-100; dry sad lead:real-strumstick chords:real-nylon; Greek underworld blues with bouzouki
+Greek pop; ellinika, greek music, greek dance pop; arabic pop; 100-130; bright bass:electro-bass lead:real-strumstick; Athens pop with bouzouki hooks
+Greek folk; sirtaki, syrtaki, zorba, nisiotika, dimotika; celtic; 96-136; scale:major lead:real-strumstick; island and mountain dances with lute, violin and clarinet
+Greek trap; ellinika trap, greek rap, greek hip hop; dark trap; 128-148; lead:real-strumstick; Greek trap with minor melodies
+Entechno; éntekhno, entehno, greek art song; grand ballad; 72-100; scale:harmonic minor lead:real-strumstick; orchestral Greek songs on poetry
+Maltese music; ghana maltese, maltese ghana; flamenco; 84-108; soft dry; Maltese guitar and improvised folk singing
+
+# Balkans and Eastern Europe
+Balkan brass; balkan brass band, truba, trubaci, trubači, guca, guča; balkan brass; 132-164; ; wild wedding brass at speed
+Balkan beats; balkan music, balkan, balkan beat, gypsy brass; balkan brass; 118-144; clean kick:punchy-kick; Balkan tunes with club drums
+Balkan pop; ex-yu pop, exyu pop, yugoslav pop; latin pop; 98-128; scale:harmonic minor lead:real-accordion; sentimental pop from the former Yugoslavia
+Turbo folk; turbofolk, turbo-folk, novokomponovana; arabic pop; 96-134; bright lead:real-accordion chords:poly-synth-keys; Serbian club pop with accordion and oriental ornaments
+Balkan trap; trap balkan, jugo trap, ex-yu trap, serbian trap, balkan rap; dark trap; 128-148; lead:real-accordion scale:harmonic minor; Balkan street rap with folk melodies
+Sevdah; sevdalinka, sevdalinke; grand ballad; 66-92; sad scale:harmonic minor lead:real-accordion chords:real-nylon; Bosnia's slow songs of longing
+Chalga; pop-folk, pop folk bulgarian, bulgarian pop folk, čalga; arabic pop; 92-130; hard bass:rubber-bass lead:real-clarinet; Bulgarian pop with oriental beats and clarinet
+Bulgarian folk; bulgarian choir, bulgarian voices, bulgarian wedding music; balkan brass; 116-150; dry busy lead:real-clarinet; asymmetric dances and close-harmony women's choirs
+Manele; manea, romanian manele; reggaeton; 90-110; scale:harmonic minor lead:real-accordion chords:poly-synth-keys; Romanian Roma party pop with oriental keyboard runs
+Trapanele; trap manele, trapanea; dark trap; 126-146; scale:harmonic minor lead:real-accordion; Romanian trap mixed with manele singing
+Lautareasca; lăutărească, lautari, lăutari, romanian folk, muzica populara; balkan brass; 130-168; dry busy lead:real-violin bass:real-dbass; Romanian village bands with fiddle and cimbalom
+Romanian popcorn; popcorn music, romanian house, romanian dance, romanian pop; eurodance; 124-130; clean lead:accordion bass:mellow-bass; 2010s Bucharest dance pop with accordion-like synth hooks
+Tallava; tallava music, talava; arabic pop; 96-116; busy lead:reed-wind; Kosovo and Macedonian Roma keyboard party music
+Albanian pop; shqip music, muzika shqip, albanian music, kosovo pop; reggaeton; 92-108; scale:harmonic minor lead:accordion; Albanian-language pop with Balkan hooks
+Albanian rap; rap shqip, albanian trap, albanian hip hop; dark trap; 126-146; lead:real-clarinet; Albanian and Kosovar street rap
+Macedonian folk; macedonian music, cocek, čoček, kolo, horo; balkan brass; 112-146; lead:real-clarinet; circle dances in lopsided rhythms
+Klezmer; klezmer music, jewish folk, yiddish music; balkan brass; 108-150; lead:real-clarinet bass:real-dbass scale:harmonic minor; laughing and crying clarinet from Jewish weddings
+Gypsy punk; gypsy-punk, gipsy punk; punk rock; 130-180; scale:harmonic minor lead:real-violin; punk with fiddle and accordion
+Hungarian folk; csardas, csárdás, czardas, hungarian gypsy; balkan brass; 100-150; dry lead:real-violin bass:real-dbass; string bands that start slow and race to the end
+Ukrainian folk; hopak, ukrainian music, kolomyjka, bandura music; balkan brass; 112-150; happy lead:real-violin; whirling dances with violin, bandura and pipe
+Ukrainian pop; ukrainian electro folk, ukrainian electropop; scandi pop; 104-130; lead:pan-flute scale:harmonic minor; modern Ukrainian pop with folk voices and pipes
+Russian pop; russian music, popsa, russkaya popsa; schlager; 112-132; scale:minor lead:synth-pluck; minor-key Russian dance pop
+Russian chanson; blatnaya pesnya, shanson, russian shanson; tango; 96-124; sad chords:real-nylon lead:real-accordion; Russian outlaw ballads with guitar and accordion
+Russian folk; balalaika music, kalinka, russian traditional; balkan brass; 92-150; scale:minor lead:real-strumstick chords:real-accordion bass:real-dbass; balalaika and accordion tunes that speed up
+Russian rock; russkiy rok, soviet rock; post-punk; 104-140; ; poetic Russian rock from Leningrad and Moscow
+Sovietwave; soviet wave, soviet synth; synthwave; 84-120; wet sad; nostalgic synths dreaming of the Soviet space age
+Russian post-punk; doomer music, doomer wave, belarusian post-punk; post-punk; 116-150; dark lofi; cold drum machine and chorused bass
+Hardbass; russian hardbass, slav hardbass; hardstyle; 148-160; hard bass:donk-bass; hopping Russian pumping house with donk bass
+Russian rap; russkiy rap, russian hip hop, russian trap; dark trap; 128-150; sad; melancholy Russian rap
+Disco polo; discopolo, polish disco; schlager; 122-138; happy lead:saw-lead; Polish village-party dance pop
+Polish pop; polska muzyka, polski pop; scandi pop; 92-124; ; Polish-language radio pop
+Polish rap; polski rap, polish hip hop, polska rap; boom bap; 84-98; dark chords:real-grand; Polish street rap with sad piano samples
+Polish highlander folk; goral music, góralska muzyka, goralska; celtic; 100-132; dry lead:real-violin; rough string trios from the Tatra mountains
+Czech brass; dechovka, bohemian brass; norteno; 104-128; soft bass:real-tuba lead:real-trumpet; warm Bohemian brass polkas
+Georgian folk; georgian polyphony, georgian music; grand ballad; 68-100; scale:dorian chords:synth-choir lead:real-strumstick; three-part Georgian singing with lute
+Kazakh pop; q-pop, qpop, kazakh music; k-pop; 96-126; lead:real-strumstick; Kazakh idol pop and dombra-tinged hits
+Baltic folk; dainas, kokle music, lithuanian folk, latvian folk; celtic; 76-104; soft lead:real-psaltery; zither and round songs from the Baltics
+
+# Celtic and British Isles
+Celtic; celtic music, celtic folk, gaelic music; celtic; 104-128; ; fiddle and whistle reels over a frame drum
+Irish folk; irish music, irish trad, trad irish, irish traditional, ceili; celtic; 108-130; busy lead:real-violin; session tunes with fiddle, pipes and bodhrán
+Irish pub songs; irish rebel songs, irish drinking songs, pub folk; celtic; 100-128; happy scale:major lead:real-banjo; roaring choruses with banjo and guitar
+Celtic punk; irish punk, folk punk irish; punk rock; 130-180; lead:real-violin; punk with pipes, whistle and banjo
+Celtic rock; celtic-rock, folk rock scottish; celtic; 108-134; hard chords:real-driveg; rock band with fiddle and bagpipes
+Celtic new age; ethereal celtic, celtic ambient; ambient; 60-90; lead:airy-vox chords:synth-choir; layered voices and harps in mist
+Irish slow air; irish ballad, celtic ballad; celtic; 70-88; sad sparse lead:real-recorder; lonely whistle or pipe laments
+Scottish folk; scottish music, strathspey, scottish traditional; celtic; 100-126; scale:mixolydian lead:reed-wind; fiddles and small pipes from the Highlands
+Bagpipes; bagpipe music, pipe band, scottish bagpipes; celtic; 84-116; hard scale:mixolydian lead:reed-wind snare:real-snaretight; marching pipes with crisp side drums
+Sea shanty; sea shanties, shanties; celtic; 92-116; dry scale:minor clap:real-stomp kick:real-stomp lead:real-accordion; stamped sailors' work songs
+Celtic fusion; acid croft, celtic electronica; celtic; 104-126; bass:sub-pluck kick:punchy-kick; Highland tunes with club beats
+Welsh folk; welsh music, cymraeg folk; celtic; 84-112; soft lead:real-harp scale:major; harp and song from Wales
+
+# Global mixtures
+Worldbeat; world beat, world music, world fusion; afrobeat; 96-118; clean; eighties and nineties blend of global rhythms and pop
+Tropical house; trop house, tropic house; deep house; 100-116; happy lead:pan-flute rim:marimba; soft, sunny house with flute-like leads
+UK funky; uk funky house; afro house; 126-132; dry hard; London house with soca and afrobeat drum patterns
+Shanty house; shantytown tech, mundo beats; baile funk; 110-134; lofi hard; 2000s catch-all for favela, township and barrio club music
+Folktronica latina; folclore digital, andean step, andes step, electro folklore; cumbia; 86-104; wet lead:pan-flute bass:sub; slow electronic beats with charango, flutes and forest sounds
+Cretan music; cretan lyra, kritika, cretan folk; balkan brass; 112-146; dry lead:real-violin bass:real-nylon; Crete's bowed lyra and driving lute
+Pontic music; pontiaka, pontic lyra; balkan brass; 126-160; dry lead:real-violin; Black Sea Greek dances with fierce fiddle
+Black Sea folk; karadeniz, karadeniz music, horon, kemençe music; balkan brass; 132-168; dry lead:real-violin; rapid Turkish coast dances with kemençe
+Uzbek pop; uzbek music, tajik pop, central asian pop; arabic pop; 96-124; lead:real-strumstick; Tashkent pop with frame-drum rhythms
+Afghan music; afghan pop, attan, pashto music; bollywood; 96-130; dry lead:real-strumstick; rubab, tabla and circle-dance rhythm
+Uyghur music; uyghur folk, muqam uyghur; arabic pop; 96-128; dry lead:real-strumstick; Silk Road lutes with frame drum
+Afro-Peruvian; afroperuvian, musica criolla, festejo, landó, lando peru; flamenco; 96-120; scale:minor rim:real-cajonslap; cajón-led coastal Peruvian music with nylon guitar
+
+# Rap and ska scenes with a different beat
+Danish urban; dansk urban, dansk afrobeat, dansk afropop; afroswing; 94-108; clean lead:real-nylon; sung Copenhagen rap with a Caribbean and West African bounce
+Turkish hip hop; türkçe hip hop, turkce hip hop, anadolu rap; boom bap; 82-100; dark lead:real-violins; hard-hitting nineties and 2000s Turkish rap with string samples
+Rap argentino; argentine rap, freestyle argentino, rap de argentina; club rap; 88-104; clean chords:real-clean; Buenos Aires rap with funky live guitars and crisp drums
+Korean trap; k-trap, ktrap, korean trap rap; melodic trap; 130-150; clean; bright, melodic Seoul trap
+Classic French rap; french boom bap, rap français 90, rap francais 90s; boom bap; 84-98; dark chords:real-grand lead:real-violins; Paris and Marseille rap over sad piano and strings
+Classic Polish rap; polish boom bap, polski rap lata 90, uliczny rap; boom bap; 84-96; dark chords:real-grand; Polish housing-estate rap with dusty piano loops
+Italian trap; trap italiana, trap italiano; melodic trap; 130-150; lead:real-nylon; Milan and Naples trap with sung hooks
+Third wave ska; nineties ska punk, us ska punk; ska; 148-168; hard chords:real-driveg; American punk energy over ska upstrokes and horns

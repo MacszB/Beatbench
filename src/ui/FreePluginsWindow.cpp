@@ -1,6 +1,7 @@
 #include "ui/FreePluginsWindow.h"
 
 #include "model/JsValue.h"
+#include "platform/SaveLater.h"
 #include "ui/Theme.h"
 
 namespace bb::ui
@@ -94,7 +95,7 @@ void PluginInstaller::run()
                 names.add (f.getFileName());
             js::set (all, p.id, js::obj ({ { "version", p.version }, { "files", names } }));
             noteFile.getParentDirectory().createDirectory();
-            noteFile.replaceWithText (juce::JSON::toString (all));
+            platform::saveLater (noteFile, juce::JSON::toString (all));
         }
         const std::scoped_lock g (lock);
         if (r.wasOk())
@@ -122,6 +123,7 @@ void PluginInstaller::handleAsyncUpdate()
 
 juce::var PluginInstaller::notes() const
 {
+    platform::finishSaves();
     const auto v = juce::JSON::parse (noteFile.loadFileAsString());
     return v.isObject() ? v : js::obj ({});
 }
@@ -149,7 +151,7 @@ juce::Result PluginInstaller::remove (const juce::String& id)
     }
     if (auto* o = all.getDynamicObject())
         o->removeProperty (id);
-    noteFile.replaceWithText (juce::JSON::toString (all));
+    platform::saveLater (noteFile, juce::JSON::toString (all));
     return juce::Result::ok();
 }
 

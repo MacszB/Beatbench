@@ -1,0 +1,488 @@
+# Rap, trap, drill, R&B and soul: subgenres, scenes and names people use for beats
+# --- boom bap and the East Coast
+boom bap; boombap, boom-bap, 90s hip hop, golden age boom bap; boom bap; 86-96; ; swung, sampled drums with a cracking snare and a short jazzy loop
+hip hop; hip-hop, hiphop, rap; boom bap; 86-98; ; the classic drum-break and sample sound of rap
+east coast hip hop; east coast rap, east coast; boom bap; 86-96; ; gritty sampled loops and hard snares from New York and around
+new york rap; nyc rap, new york hip hop, ny rap; boom bap; 86-96; dark; hard street loops with cracking drums
+golden age hip hop; golden era hip hop, golden age rap; boom bap; 92-106; sampled; dense soul and funk samples over quick breakbeats
+hardcore hip hop; hardcore rap; boom bap; 88-98; hard dark; aggressive drums and tense loops
+jazz rap; jazz hip hop, jazzy hip hop; boom bap; 86-98; bass:real-dbass lead:real-mute; upright bass, horns and vibes over swung drums
+queensbridge rap; queensbridge, qb rap; boom bap; 86-94; dark sad lead:real-grand; bleak piano loops and dusty, heavy drums
+mafioso rap; mafia rap; boom bap; 84-94; dark chords:strings-ensemble; cinematic strings and pianos behind crime stories
+horrorcore; horror rap; boom bap; 80-94; dark hard lead:church-bell; horror-film keys and heavy drums
+underground hip hop; underground rap; boom bap; 86-96; lofi; raw loops and dirty drums made outside the mainstream
+conscious hip hop; conscious rap; boom bap; 84-96; soft; warm, thoughtful loops that leave room for words
+political hip hop; political rap; boom bap; 92-104; hard; urgent drums and dense, noisy samples
+alternative hip hop; alternative rap; boom bap; 88-104; busy; playful, wide-ranging samples outside the street sound
+turntablism; scratch hip hop; boom bap; 88-100; hard busy; breakbeats and scratches as the main instrument
+instrumental hip hop; beat tape, instrumental rap; dilla; 80-96; ; beats that carry themselves with chops and texture
+backpack rap; backpacker rap; boom bap; 86-96; sampled; purist drums and loops for dense rhyming
+brooklyn boom bap; brooklyn rap; boom bap; 88-96; hard dark; stomping kicks and scratched hooks
+bronx rap; bronx hip hop; boom bap; 88-98; hard; tough drums and Latin or funk samples
+harlem rap; harlem hip hop; soul sample; 86-96; hard; flashy soul loops with stomping drums
+staten island rap; wu-tang style, wu tang type; boom bap; 82-94; dark lofi lead:real-grand; grimy soul and kung-fu film mood over dirty drums
+long island rap; long island hip hop; boom bap; 92-104; sampled; inventive funk and jazz sampling
+philly rap; philadelphia rap, philly hip hop; soul sample; 86-98; hard; tense soul strings with street drums
+philly street rap; north philly rap; melodic trap; 140-156; hard lead:real-grand; emotional pianos with punching trap drums
+new jersey rap; jersey rap, newark rap; boom bap; 88-98; ; hard funk loops and crisp drums
+boston rap; boston hip hop; boom bap; 88-96; hard; stripped drums and jazz loops
+buffalo rap; griselda style, griselda type beat, griselda; drumless; 78-92; dark lofi; ominous loops with hardly any drums
+yonkers rap; yonkers hip hop; club rap; 88-98; hard dark; stabbing keyboards with tough drums
+dmv rap; dmv trap, dc rap; dark trap; 140-156; hard; fast, punched-in street rap over tense trap
+baltimore rap; baltimore hip hop; dark trap; 138-152; sad; pained, tense street beats
+free car music; dmv flow, dmv street rap; dark trap; 144-160; hard busy; punchy bass and restless keys for breathless flows
+stoner rap; weed rap; houston; 76-90; soft wet; hazy, slow and warm loops
+battle rap; battle rap beat; boom bap; 88-98; hard; hard, plain loops that leave space for punchlines
+cypher beat; ; boom bap; 88-96; hard sparse; a tough steady loop to trade verses on
+freestyle beat; freestyle type beat; boom bap; 88-96; ; a simple repeating groove to rhyme over
+storytelling beat; storytelling rap; boom bap; 82-94; sad lead:real-grand; reflective piano loop for a narrative
+christian hip hop; gospel rap, christian rap, chh; soul sample; 84-98; happy chords:gospel-organ; uplifting organ and choir with solid drums
+christian trap; gospel trap; atlanta trap; 136-150; happy chords:gospel-organ; church organ with trap drums
+# --- drumless, abstract, lo-fi
+drumless; drumless rap, drumless hip hop, no drums; drumless; 74-92; ; loops left nearly without drums
+abstract hip hop; abstract rap; drumless; 76-94; lofi; crooked, dusty loops and loose timing
+coke rap; cocaine rap, luxury rap; drumless; 78-92; dark; opulent, tense soul loops
+lo-fi rap; lofi rap; dilla; 78-92; lofi soft; muffled, warm loops with sleepy drums
+chillhop; chill hop, jazzhop, chill rap; dilla; 80-94; soft clean; mellow jazz chords with easy drums
+beat scene; la beat scene, low end theory, brainfeeder; dilla; 84-100; wet busy bass:growl-bass; lurching beats thick with synths and bass
+wonky; wonky hip hop, wonky beats; dilla; 84-100; distorted lead:sync-lead; off-grid drums with wobbling synths
+glitch hop; glitch-hop; experimental rap; 90-110; clean bass:neuro-bass; chopped digital fragments with a heavy funk beat
+soulquarian; soulquarians; neo soul; 80-94; ; loose live-band soul and hip hop with jazzy chords
+detroit hip hop; detroit boom bap; dilla; 86-96; ; soulful, off-centre drums from Detroit
+experimental hip hop; experimental rap beat, avant-garde rap; experimental rap; 84-150; ; unpredictable drums and unusual sounds
+industrial hip hop; industrial rap; experimental rap; 84-140; hard distorted; metallic, clipping drums and noise
+noise rap; noise hip hop; experimental rap; 84-150; distorted busy; walls of distortion under rap
+digital hardcore rap; punk rap, rap punk; experimental rap; 140-150; hard fast; clipping drums and screamed energy
+trap metal; scream rap, trapmetal, rap metal trap; dark trap; 130-150; hard distorted lead:real-driveg bass:distorted-808; detuned guitars and blown 808s for screaming
+rap rock; rap-rock, rapcore; experimental rap; 90-110; hard lead:real-driveg bass:real-pbass kick:real-kick24 snare:real-snarebig; riffing guitars and live drums with rap
+trip hop; trip-hop, triphop, bristol sound; trip hop; 76-98; ; slow dark breakbeats with dub bass and strings
+bristol hip hop; bristol rap; trip hop; 78-94; lofi; dubby, smoky beats from Bristol
+downtempo hip hop; downtempo beats; trip hop; 80-96; soft; relaxed breakbeats and warm keys
+illbient; ill-bient; trip hop; 76-92; dark wet; dub, noise and slow beats from 1990s Brooklyn
+# --- old school, electro, funk
+old school hip hop; old school rap, oldschool rap, 80s hip hop, 80s rap; old school rap; 98-116; ; bare drum machines and big snares
+electro hip hop; electro rap, electro-funk rap; old school rap; 112-128; lead:robot-vox; robotic 808 rhythms and synth riffs
+miami bass; booty bass, miami bass music, booty music; old school rap; 124-136; fast bass:long-808; very fast 808 drums with a long booming kick
+disco rap; disco-rap; old school rap; 104-116; happy bass:real-fbass chords:real-clean kick:real-kick; party rap over live disco funk
+new school hip hop; def jam 80s; old school rap; 96-108; hard sparse; drum machine, rock stabs and nothing else
+latin freestyle; freestyle music; old school rap; 112-122; sad lead:synth-pluck; syncopated electro beats with minor synth hooks
+hip house; hip-house; kaytranada; 116-124; happy; rap over a pumping house groove
+funk rap; funky hip hop; g-funk; 94-106; busy; thick funk bass and guitars under rap
+beatbox beat; beatboxing; old school rap; 90-104; sparse dry; mouth-like drum sounds and little else
+90s pop rap; pop rap 90s; new jack swing; 104-116; happy; bright party rap on shuffled drum machines
+ghettotech rap; ghettotech, ghetto tech; old school rap; 140-160; fast hard; Detroit club music with dirty chants
+west coast electro; la electro; old school rap; 112-126; lead:robot-vox; early 1980s Los Angeles 808 electro
+# --- West Coast
+west coast hip hop; west coast rap, west coast, westcoast; g-funk; 90-100; ; funky synth bass and laid-back drums
+g-funk; g funk, gfunk, gangsta funk; g-funk; 90-100; ; whining high synth and rolling Moog bass
+gangsta rap; gangster rap; g-funk; 90-102; hard; tough funk loops and heavy drums
+la gangsta rap; compton rap, long beach rap, south central rap; g-funk; 92-102; hard; hard-edged funk from Los Angeles
+chicano rap; latin gangsta rap, cholo rap, chicano hip hop; g-funk; 86-96; soft lead:talk-lead; oldies soul and slow funk for lowriders
+lowrider music; lowrider beat, lowrider oldies; g-funk; 84-94; soft; slow, smooth cruising funk
+west coast modern; modern west coast, new west coast; ratchet; 94-104; ; stripped bass riffs with claps
+ratchet; ratchet music, mustard type beat, la club rap; ratchet; 96-104; ; bare bass riff, claps and shouts
+jerkin; jerkin music, la jerkin, jerkin rap; ratchet; 96-104; sparse lead:blip-lead; tiny synth riffs and hard claps from the 2009 dance craze
+hyphy; hyphy music, hyphy rap; hyphy; 96-108; ; jumpy synth bass and clattering drums
+bay area rap; bay area hip hop, bay rap; hyphy; 94-104; ; thumping bass and bouncy drums from around San Francisco
+mobb music; mob music, bay area mobb music; g-funk; 82-94; dark bass:saw-bass lead:square-lead; dark, slow, heavy synth bass from the Bay
+oakland rap; oakland hip hop; g-funk; 88-100; bass:slap-bass; live, slapping funk bass and slow drums
+sacramento rap; sac rap; dark trap; 140-156; hard; cold, tense street beats
+vallejo rap; vallejo hip hop; g-funk; 90-102; busy; fast-talking rap on elastic funk
+seattle rap; seattle hip hop; soul sample; 86-98; ; warm, melodic loops with big hooks
+stockton rap; stockton hip hop; dark trap; 142-156; sad; tense piano and heavy bass
+nervous music; stinc team type beat, drakeo type beat; ratchet; 92-102; dark sparse chords:dark-pad; eerie minimal keys and dry, creeping drums
+la street rap; los angeles street rap; ratchet; 92-104; dark; low bass riffs with cold piano
+san diego rap; san diego hip hop; g-funk; 90-100; ; smooth synth funk with hard drums
+las vegas rap; vegas rap; ratchet; 94-104; ; bouncy club bass and claps
+phoenix rap; arizona rap; g-funk; 90-100; ; Southwestern gangsta funk
+# --- South
+southern hip hop; southern rap, dirty south, south rap; houston; 76-90; ; soulful live funk and 808s from the South
+country rap tunes; texas rap, houston rap, country rap; houston; 74-88; ; organ, wah guitar and thick bass
+chopped and screwed; chopped & screwed, screw music, slowed rap; houston; 60-72; slow wet lofi; slowed-down, syrupy Texas rap
+port arthur rap; ugk type beat; houston; 74-86; ; church organ and funky live bass
+dallas rap; dallas hip hop; snap; 142-160; lead:square-pluck; bare dance beats with claps and simple hooks
+dallas boogie; d-town boogie; snap; 144-160; happy busy; sparse 808 party beats for a Dallas dance
+san antonio rap; san antonio hip hop; houston; 72-86; slow; slow, screwed-down funk
+country trap; hick hop, country rap trap; melodic trap; 130-150; lead:real-banjo chords:steel-guitar; banjo or slide guitar with trap drums
+trail trap; country trap banjo; melodic trap; 134-150; lead:real-banjo dry; dry banjo loop with 808
+southern soul rap; country soul rap; houston; 74-88; soft; churchy keys and warm bass
+memphis rap; memphis hip hop, old memphis, memphis; memphis; 134-154; ; lo-fi 808s, cowbells and horror keys
+memphis horrorcore; triple six type beat, horror memphis; memphis; 130-146; dark; creepy film loops over tape-worn drums
+phonk rap; classic phonk, rare phonk, old phonk, chopped memphis; memphis; 130-146; sampled; Memphis vocals and jazz chops on dusty 808s
+buck music; gangsta walk, buckin; memphis; 146-160; hard busy; rowdy Memphis club beats for gangsta walking
+modern memphis; new memphis rap, memphis trap, memphis street rap; atlanta trap; 140-156; dark lead:real-knight; quick, sinister piano and knocking 808s
+memphis type beat; three 6 type beat; memphis; 134-150; hard; cowbell riff with 808s
+tennessee rap; nashville rap, nashville hip hop; atlanta trap; 136-150; sad; soulful keys and trap drums
+crunk; crunk music, krunk; crunk; 140-160; ; booming 808s and shouted synth riffs
+crunk and b; crunk&b, crunk n b, crunk r&b; crunk; 144-160; soft lead:trance-lead; crunk drums and synths under smooth singing
+crunkcore; scrunk, crunk core; crunk; 140-160; distorted lead:hyper-lead; crunk synths with screamed vocals
+snap music; snap rap, ringtone rap; snap; 144-160; ; finger snaps, 808 and toy melodies
+bankhead bounce; bankhead rap; snap; 144-156; ; early Atlanta dance beats
+futuristic swag; futuristic rap, swag rap 2009; snap; 140-156; bright lead:arp-pluck; shiny synth party rap from Atlanta around 2009
+atlanta bass; atl bass music; old school rap; 124-134; fast happy; fast 808 party music from 1990s Atlanta
+atlanta rap; atl rap, atlanta hip hop, atl; atlanta trap; 134-150; ; organs, brass and long 808s
+dungeon family sound; dungeon family type; houston; 80-96; busy lead:real-jazzg; earthy live funk with odd harmonies
+trap; trap music, trap beat, trap rap; atlanta trap; 134-150; ; long 808s, fast hats and dark melodies
+southern trap; old school trap, 2000s trap, classic trap, og trap; atlanta trap; 134-148; ; orchestral stabs with 808s and snare rolls
+orchestral trap; symphonic trap, brass trap, lex luger type beat; atlanta trap; 134-148; hard chords:brass-section lead:real-tstab; roaring brass and strings with snare rolls
+piano trap; zaytoven type beat, church trap; atlanta trap; 134-150; busy lead:electric-grand chords:gospel-organ; nimble church piano and organ over 808s
+trap 2010s; 2010s trap, 2016 trap; dark trap; 130-150; ; moody pads and rolling hats
+new orleans rap; nola rap, new orleans hip hop; bounce; 90-104; bass:real-pbass chords:real-tstab; marching horns and rolling, funky 808s
+bounce; bounce music, new orleans bounce, nola bounce, triggerman; bounce; 96-106; ; rattling drum loop with claps and chants
+sissy bounce; ; bounce; 100-108; fast busy lead:vox-chop; faster bounce with rapid chopped chants
+no limit style; no limit type beat, tank dog rap; bounce; 86-98; dark hard bass:saw-bass; thick synth bass and rolling drums
+cash money style; cash money type beat, mannie fresh type beat; bounce; 90-102; bright lead:synth-pluck; bouncy synth riffs over busy 808s
+baton rouge rap; baton rouge, br rap, louisiana rap; melodic trap; 136-156; sad lead:steel-guitar; pained guitar and piano with punching drums
+jigg music; jigging music, louisiana jigg; bounce; 96-108; busy; fast Baton Rouge dance rap
+shreveport rap; ratchet city rap, shreveport hip hop; snap; 140-156; busy; stripped club beats from north Louisiana
+swamp rap; swamp music; houston; 76-90; dark; murky, bluesy Southern beats
+mississippi rap; mississippi hip hop, jackson rap; houston; 74-88; hard; bluesy soul and heavy drums
+alabama rap; alabama hip hop, birmingham rap, mobile rap; atlanta trap; 134-150; sad lead:real-grand; bluesy piano with trap drums
+huntsville rap; huntsville hip hop; cloud rap; 130-146; busy; spacey synths on Southern drums
+florida rap; florida hip hop; atlanta trap; 136-152; hard; heavy bass and tense keys
+south florida rap; miami rap, broward rap, soflo rap; dark trap; 130-150; distorted; distorted bass and murky loops
+soundcloud rap; sound cloud rap, mumble rap; dark trap; 130-160; distorted lofi; short, rough trap with blown-out bass
+florida street rap; jacksonville rap, duval rap, jax drill; chicago drill; 134-150; dark lead:real-grand; cold pianos and fast drums
+jacksonville drill; duval drill; chicago drill; 136-150; dark sad; tense drill drums with mournful keys
+tampa rap; tampa hip hop; atlanta trap; 134-148; ; heavy Florida street beats
+jook; jook music, tampa jook; snap; 144-164; busy; fast, bare Florida dance beats
+fast music; florida fast music, miami fast music; old school rap; 130-150; fast happy; sped-up songs over quick bass drums
+carolina rap; north carolina rap, south carolina rap; melodic trap; 138-154; ; bright, bouncy trap with sung hooks
+raleigh rap; durham rap, justus league; soul sample; 84-94; soft; chopped soul with crisp drums
+virginia rap; virginia hip hop, 757 rap; timbaland; 92-110; ; odd, spacious percussion from Hampton Roads
+kentucky rap; louisville rap; melodic trap; 134-150; sad; bluesy guitar and trap drums
+arkansas rap; little rock rap; atlanta trap; 134-148; ; simple keys and booming 808
+oklahoma rap; tulsa rap, tulsa hip hop; houston; 76-90; ; laid-back funk and soul
+dirty rap; booty rap; ratchet; 94-106; ; bare club bass and claps
+# --- Midwest
+midwest rap; midwest hip hop; soul sample; 84-98; ; soulful loops from the middle of the country
+chicago rap; chicago hip hop, chi-town rap; soul sample; 84-96; ; warm chopped soul with solid drums
+chopper rap; midwest chopper, fast rap; melodic trap; 140-160; busy dark; quick hats and minor keys for speed rapping
+st louis rap; st. louis rap, st louis hip hop; club rap; 90-104; happy bass:knock-808; bouncy party beats with a sing-song hook
+kansas city rap; kc rap, kansas city hip hop; dark trap; 140-156; hard busy; dark, dramatic beats for fast verses
+milwaukee rap; milwaukee hip hop; detroit; 96-108; busy; quick claps and bouncing bass
+milwaukee lowend; lowend, milwaukee low end, lowend rap; detroit; 100-114; fast bass:sub-808 busy; clap on nearly every beat with a deep sub bass
+minneapolis rap; minnesota rap, minnesota hip hop; boom bap; 86-96; sad; blues guitar and thoughtful drums
+cleveland rap; cleveland hip hop; g-funk; 78-90; dark soft lead:synth-choir; slow, eerie melodies for harmonised rapping
+ohio rap; columbus rap, cincinnati rap; dark trap; 138-152; sad; piano-led street beats
+indiana rap; indianapolis rap, naptown rap, gary rap; soul sample; 82-94; ; soulful, gritty loops
+detroit rap; detroit type beat, detroit trap, detroit street rap, new detroit; detroit; 94-104; ; sinister piano and galloping kicks
+flint rap; flint type beat, flint michigan rap; detroit; 100-112; fast dark dry; faster, meaner Michigan beats with non-stop bass
+michigan rap; michigan type beat, scam rap, scam beat; detroit; 96-108; dry; urgent bass runs and simple eerie keys
+doughboyz style; doughboyz type beat; detroit; 92-100; lead:synth-pluck; bouncy synth funk from late 2000s Detroit
+# --- Drill
+drill; drill music, drill rap, drill beat; uk drill; 138-146; ; sliding 808s and skipping hats with dark melodies
+chicago drill; chi drill, chiraq drill, og drill, classic drill, young chop type beat; chicago drill; 132-146; ; cold bells, 808s and snare rolls
+bop; bop music, chicago bop, bopping music; chicago drill; 140-156; happy bright lead:square-pluck; cheerful, fast Chicago dance rap
+uk drill; british drill, london drill; uk drill; 139-145; ; sliding bass, late snares and skipping hats
+brixton drill; south london drill; uk drill; 139-143; dark; bleak, stripped London drill
+melodic uk drill; melodic drill, sad drill, emotional drill; uk drill; 139-145; sad lead:real-grand; drill drums under a tender piano or voice
+dark drill; evil drill; uk drill; 140-145; dark hard; menacing pads and heavy slides
+guitar drill; drill guitar; uk drill; 139-145; lead:real-nylon; Spanish guitar loops on drill drums
+orchestral drill; violin drill, strings drill; ny drill; 140-146; lead:real-vspic chords:real-violins; stabbing strings on drill drums
+ny drill; new york drill, nyc drill, nydrill; ny drill; 140-148; ; loud sliding 808s with choirs
+brooklyn drill; bk drill, pop smoke type beat; ny drill; 140-146; dark; growling 808 slides and dark voices
+bronx drill; bx drill; ny drill; 142-150; hard sampled; aggressive, faster drill with familiar samples
+sample drill; ny sample drill, sampled drill; ny drill; 140-148; bright sampled lead:vox-chop; drill over chopped, sped-up songs
+sexy drill; slizzy music, slizzy drill, sexy drill r&b; sexy drill; 136-148; ; soft R&B samples with whispered drums
+jersey drill; jersey club drill, nj drill; jersey club rap; 138-150; hard bass:dirty-drill-808; drill bass and rapping over a Jersey kick pattern
+jersey club rap; jersey rap club, club rap jersey, jersey type beat; jersey club rap; 138-150; ; rap over the five-kick club pattern
+philly club rap; philly club; jersey club rap; 142-154; hard fast; harder, faster club kicks from Philadelphia
+baltimore club rap; bmore club, baltimore club; jersey club rap; 128-134; hard sampled; chopped breaks and shouts with stuttering kicks
+drill and b; r&b drill, rnb drill, drill r&b; sexy drill; 138-146; soft; sung R&B over drill rhythms
+afro drill; afrodrill; uk drill; 138-144; bright lead:real-marimba; drill drums with African percussion and melody
+latin drill; drill latino, spanish drill; uk drill; 140-145; lead:real-nylon; drill rhythms with guitars and Spanish voices
+drill mexicano; mexican drill; uk drill; 140-145; dark; Mexican street rap on drill beats
+drill argentino; argentine drill; uk drill; 140-145; hard; Buenos Aires rap over drill drums
+drill espanol; spain drill, drill español; uk drill; 140-145; dark; Spanish street drill
+french drill; drill francaise, drill française, drill fr; uk drill; 140-146; hard; cold melodies and aggressive French rap
+german drill; deutscher drill; uk drill; 140-145; dark; German street rap over drill
+italian drill; drill italiana; uk drill; 140-145; dark; Milan street rap over drill
+dutch drill; drill nederland, nederdrill; uk drill; 140-145; dark; hard drill from Dutch cities
+belgian drill; drill belge; uk drill; 140-145; dark; drill from Brussels and Antwerp
+danish drill; dansk drill; uk drill; 140-145; dark; cold drill from Copenhagen
+swedish drill; svensk drill; uk drill; 140-145; dark sad; bleak drill from Stockholm's suburbs
+norwegian drill; norsk drill; uk drill; 140-145; dark; drill from Oslo
+irish drill; dublin drill; uk drill; 140-145; dark; drill from Dublin and other Irish cities
+australian drill; aussie drill, sydney drill; uk drill; 140-145; hard; hard drill from Western Sydney
+canadian drill; toronto drill; uk drill; 138-146; dark; tense drill from Toronto
+ghanaian drill; ghana drill, asakaa, kumerica; uk drill; 138-145; hard; drill in Twi with choirs and heavy slides
+kenyan drill; nairobi drill; uk drill; 138-145; dark; drill in Sheng from Nairobi
+nigerian drill; naija drill; uk drill; 138-145; ; drill with Yoruba and pidgin rap
+south african drill; sa drill; uk drill; 138-145; ; drill with local languages and deep bass
+brazilian drill; drill brasileiro, drill br; uk drill; 138-145; dark; Portuguese-language drill
+indian drill; desi drill, hindi drill; uk drill; 138-145; lead:koto-pluck; drill drums with Indian melody and Hindi or Punjabi rap
+japanese drill; j-drill; uk drill; 140-145; dark; drill in Japanese
+korean drill; k-drill; uk drill; 140-145; clean; polished drill from Seoul
+turkish drill; turkce drill, türkçe drill; uk drill; 140-145; dark scale:harmonic minor; drill with Turkish melody
+russian drill; russkiy drill; uk drill; 140-145; dark; drill in Russian
+arabic drill; arab drill, moroccan drill, drill maroc; uk drill; 140-145; dark scale:harmonic minor; drill with Arabic melody
+filipino drill; pinoy drill; uk drill; 140-145; ; drill in Tagalog
+# --- modern trap
+dark trap; dark trap beat, evil trap, dark type beat; dark trap; 130-156; ; low bells and heavy sliding 808s
+hard trap; hard trap beat, aggressive trap; dark trap; 136-156; hard distorted; the loudest 808s and stabbing melodies
+minimal trap; simple trap; dark trap; 130-150; sparse; one eerie loop, bass and hats
+ambient trap; atmospheric trap; cloud rap; 126-146; dark; deep pads with trap drums
+psychedelic trap; travis scott type beat, trippy trap; dark trap; 130-156; wet lead:warble-lead chords:sweep-pad; swirling synths that change mid-song
+flute trap; flute rap, flute type beat; dark trap; 134-152; lead:flute; an eerie flute loop with an 808
+bell trap; bells type beat; dark trap; 134-152; lead:fm-bell; cold bells and sliding bass
+horror trap; halloween trap, scary trap; dark trap; 130-150; dark lead:theremin; horror sounds over 808s
+latin trap; trap latino, spanish trap; dark trap; 126-146; wet lead:real-nylon; moody pads and guitar with Spanish vocals
+trap argentino; argentine trap, argentinian trap; dark trap; 130-150; wet; moody, bold trap from Buenos Aires
+trap chileno; chilean trap; dark trap; 130-150; dark; street trap from Santiago
+trap boricua; puerto rican trap; dark trap; 126-144; wet dark; dark, spacious trap from Puerto Rico
+trap espanol; trap español, spain trap; cloud rap; 126-146; dark; hazy Spanish trap from Madrid, Granada and Barcelona
+trap mexicano; mexican trap; dark trap; 130-150; ; street trap from Mexico
+melodic trap; melodic rap, melodic type beat; melodic trap; 134-156; ; sung rap over guitar or piano loops
+guitar trap; guitar type beat, acoustic trap; melodic trap; 136-156; lead:real-nylon; a finger-picked guitar loop with trap drums
+pain music; pain type beat, pain rap, pain beat; melodic trap; 136-156; sad lead:real-grand; mournful piano and guitar for confessions
+sad trap; sad rap, sad type beat; melodic trap; 130-150; sad soft; slow, tearful melody and soft drums
+emo rap; emo trap, emo hip hop, sad boy rap; melodic trap; 130-156; sad lead:clean-guitar chords:real-clean; emo guitar riffs with trap drums
+pop trap; pop rap, radio trap; melodic trap; 130-150; bright happy; catchy hooks on clean trap drums
+trap pop; trap-pop; melodic trap; 130-150; bright clean; pop melody with 808s
+trap ballad; piano rap ballad; melodic trap; 126-144; sad sparse lead:real-grand; piano with a slow trap beat
+wavy trap; wavy rap, melodic atlanta; melodic trap; 136-156; wet; soft pads and singing, sliding flows
+ysl trap; slime trap; melodic trap; 134-154; bright lead:real-nylon; airy guitars with elastic melodies
+rage; rage beat, rage rap, rage trap, rage music; rage; 146-166; ; buzzing synth riff over a roaring 808
+opium; opium type beat, opium rap, opium sound; rage; 144-166; dark distorted; dark, blown-out synth trap
+dark rage; vamp rage, vampire rap; rage; 146-164; dark lead:organ-lead; gothic synths and roaring bass
+melodic rage; ; rage; 148-166; bright happy; bright, video-game-like rage synths
+ambient rage; ; rage; 140-158; wet chords:ambient-pad; rage drums under washed-out pads
+jerk; new jerk, nu jerk, jerk rap, jerk type beat, ny jerk; jerk; 146-164; ; jumpy kick pattern with clipped 808 and light synths
+jerk plugg; pluggnb jerk; jerk; 146-160; soft lead:bell-pluck; plugg chords over a jerk kick
+sample jerk; sampled jerk; jerk; 146-162; sampled lead:vox-chop; chopped songs over jerk drums
+hoodtrap; hood trap, hoodtrap edits, mylancore; rage; 140-160; hard sampled lead:bell-pluck; clipping 808 rhythms with sampled synth stabs
+sigilkore; sigil kore, sigilcore; jerk; 140-166; distorted dark wet; occult-tinged, glitching trap with crushed vocals
+krushclub; krush club; jersey club rap; 140-160; distorted hard; crushed club kicks and occult samples
+tread; tread rap, tread music, tread type beat; rage; 156-176; fast lead:arp-pluck; quick, bouncing Philadelphia trap with rapid synths
+philly tread; working on dying type beat, wod type beat; rage; 154-174; fast bright; frantic synths and skittering hats from Philadelphia
+digicore; digi core; melodic trap; 140-166; bright lead:hyper-lead; glossy, online trap with pitched voices
+glitchcore rap; glitchcore; experimental rap; 140-150; bright lead:chip-lead; stuttering edits with sweet synths
+hexd; bitcrushed rap; cloud rap; 140-150; distorted fast; bitcrushed, sped-up cloud rap
+robloxcore; roblox rap; melodic trap; 144-166; happy bright lead:chip-lead; playful game-like online trap
+cloud rap; cloudrap, cloud trap; cloud rap; 124-144; ; hazy pads and drifting voices
+drain; drain gang type beat, bladee type beat; cloud rap; 130-150; bright lead:trance-lead; icy trance synths with autotuned voices
+sad boys sound; sad boys type beat, yung lean type beat; cloud rap; 126-144; sad lead:glass-pluck; melancholy digital synths with soft trap drums
+vapor trap; vaportrap; cloud rap; 120-140; chords:vapor-pad; smeared 80s samples with trap drums
+witch house rap; witch rap; cloud rap; 120-136; dark distorted chords:dark-choir; ghostly slowed synths and 808s
+based music; based freestyle, based rap; cloud rap; 124-144; happy; loose rapping on ambient samples
+dream trap; ethereal trap, ethereal rap, heavenly trap; cloud rap; 124-144; bright; shimmering pads and soft drums
+underground trap; underground rap 2020s, underground type beat, new underground; jerk; 144-164; distorted; the 2020s online scene of clipped bass and odd drums
+uk underground; uk ug, uk underground rap, new uk rap; jerk; 140-160; distorted bright; the 2020s British online scene of clipped, bright beats
+plugg; plugg music, plug beat, plugg type beat, beatpluggz; plugg; 140-156; ; airy bells and pads with sparse drums
+dark plugg; evil plugg, terror plugg; plugg; 140-160; dark distorted scale:minor; plugg drums with menacing pads and heavy bass
+ambient plugg; ambient plug, ambient type beat; plugg; 134-156; wet sparse chords:ambient-pad; long, blurred pads and little drumming
+asian rock; asian plugg, asian rock plugg; plugg; 140-160; lead:koto-pluck; plugg with East Asian plucks and bright synths
+new jazz; newjazz, new jazz rap; plugg; 140-160; bright lead:square-lead; jazzy synth chords with rubbery plugg drums
+new york plugg; ny plugg; plugg; 140-156; ; lighter, dreamy plugg from New York rappers
+atlanta plugg; atl plugg, playboi carti plugg; plugg; 140-156; happy; bouncing bells and pads from 2015 Atlanta
+pluggnb; plugg n b, plugg and b, plugnb, pluggnb type beat; pluggnb; 136-152; ; lush R&B chords on plugg drums
+melodic plugg; summrs type beat, plugg r&b; pluggnb; 136-154; sad; heartbroken singing on glossy chords
+goth plugg; gothic plugg; plugg; 136-152; dark chords:organ-pad scale:minor; gloomy organs with plugg drums
+hyperplugg; hyper plugg; plugg; 150-166; fast bright lead:hyper-lead; quick, glittering plugg
+trap edm; edm trap, festival trap; crunk; 140-150; hard lead:hard-lead; big festival synths with 808 drums
+electronic rap; rap electronic; experimental rap; 120-150; clean; rap over electronic club sounds
+lit rap; turn up music, hype rap; dark trap; 140-160; hard busy; loud, simple beats for mosh pits
+bass boosted trap; distorted trap, blown out trap; dark trap; 140-160; distorted; trap with a deliberately overloaded 808
+# --- soul, sample, 2000s
+chipmunk soul; soul sample, sped up soul, pitched soul, kanye soul; soul sample; 82-96; ; high, pitched soul voices with big drums
+soul trap; soulful trap, trap soul sample; melodic trap; 136-152; sampled lead:vox-chop chords:gospel-organ; soul voice chops with 808 drums
+gospel sample beat; gospel hip hop, sunday service style; soul sample; 80-94; happy chords:gospel-organ lead:vox-ah; choirs and organ with rap drums
+soulful hip hop; soulful rap, soulful type beat; soul sample; 80-94; soft; warm soul loops for reflective rap
+stadium rap; arena rap, epic rap; soul sample; 86-100; hard chords:brass-section; huge drums, brass and chants
+victory rap; motivational rap, champion beat; soul sample; 84-98; happy lead:real-tstab; triumphant horns and pounding drums
+2000s rap; 2000s hip hop, early 2000s rap, y2k rap; club rap; 90-104; ; clean, hard beats with one hooky riff
+club rap; club banger, club hip hop; club rap; 92-104; ; minimal hooks and hard claps for dancing
+bling era; bling rap, shiny suit era, jiggy rap; club rap; 92-106; happy bright; glossy, expensive-sounding party rap
+g-unit style; g unit type beat, 50 cent type beat; club rap; 88-100; hard dark; heavy drums with tense strings
+ruff ryders style; ruff ryders type beat, swizz beatz type beat; club rap; 92-104; hard dry lead:brass-stab; choppy keyboard stabs with rowdy drums
+dipset; dipset type beat, dipset music, heatmakerz type beat; soul sample; 84-94; hard; blaring soul chops with trumpets and hard drums
+roc-a-fella soul; roc a fella type beat, state property type beat; soul sample; 86-98; ; polished soul chops with crisp drums
+2001 west coast; dr dre type beat, dre 2001 type; club rap; 90-98; lead:pizzicato chords:electric-grand; precise drums with plucked strings and piano
+virginia bounce; star trak type, neptunes type beat; neptunes; 94-112; ; knocking dry drums and funky keyboard stabs
+neptunes; the neptunes sound, neptunes bounce, pharrell type beat; neptunes; 94-112; ; clipped percussion with playful synth bass
+timbaland style; timbaland type beat, timbo beat; timbaland; 94-114; ; stuttering drums and mouth percussion
+2000s r&b rap; rap and b, hip hop soul 2000s; club rap; 90-102; soft chords:bright-ep; sung hooks and smooth chords on club beats
+crossover rap; hip pop, hip-pop; club rap; 94-108; happy; rap made for pop radio
+bhangra rap; punjabi hip hop, desi hip hop bhangra; timbaland; 96-108; busy happy lead:real-strumstick rim:tabla-ring; dhol-like rolling rhythm with rap
+nerdcore; geek rap; old school rap; 96-110; lead:chip-lead; rap about games and computers with chip sounds
+chiptune rap; 8-bit rap, video game rap; old school rap; 100-120; lead:chip-lead bass:chip-bass; game-console sounds with drum machines
+comedy rap; parody rap; club rap; 92-106; happy; simple, cheerful club beats for jokes
+workout rap; gym rap; dark trap; 140-156; hard; heavy drums and tense brass
+lyrical trap; lyrical rap beat; melodic trap; 136-150; sparse lead:real-grand; plain piano and trap drums for dense verses
+# --- UK, Europe
+grime; grime music, eski, eskibeat; grime; 139-141; ; icy square synths and rude bass at 140
+grime instrumental; instrumental grime, sinogrime; grime; 136-142; lead:koto-pluck sparse; grime for listening with East Asian plucks
+new wave grime; grime revival; grime; 139-142; hard; modern, heavier grime
+rhythm and grime; r&g; grime; 136-140; soft chords:warm-pad; grime rhythms with smooth R&B singing
+uk hip hop; british hip hop, uk boom bap; boom bap; 86-96; lofi; dusty loops and British voices
+uk rap; british rap, road rap, uk trap; melodic trap; 136-150; dark; moody pianos and heavy bass with British flows
+manchester rap; manchester hip hop; boom bap; 84-94; dark; bleak, smoky loops
+birmingham uk rap; brum rap, birmingham grime; grime; 138-142; hard; hard grime and rap from Birmingham
+afroswing; afro swing, afrobashment, afro bashment, uk afro; afroswing; 98-108; ; light off-beat drums with sunny hooks
+afro trap; afrotrap, afro-trap; afroswing; 100-112; busy; quick African guitar feel under rap
+french afro pop rap; afro pop francais, afro pop urbaine; afroswing; 96-110; happy; sunny African-French pop hooks
+french rap; rap francais, rap français, rap fr; melodic trap; 134-150; dark lead:real-grand; dramatic pianos and strings with trap drums
+french boom bap; old school french rap, rap francais 90s; boom bap; 86-94; sad chords:strings-ensemble; melancholy strings and pianos with hard drums
+marseille rap; rap marseillais; afroswing; 100-114; fast happy; quick, melodic Mediterranean beats
+paris rap; rap parisien; melodic trap; 136-150; dark; cold, moody trap from the Paris suburbs
+cloud rap francais; french cloud rap; cloud rap; 126-144; ; vaporous synths with French vocals
+belgian rap; rap belge, brussels rap; melodic trap; 134-150; ; varied, polished trap from Brussels
+swiss rap; schweizer rap, rap suisse; melodic trap; 130-148; ; clean trap in several languages
+german rap; deutschrap, deutsch rap; melodic trap; 136-150; dark; moody minor melodies and hard drums
+german gangsta rap; gangsta rap deutsch, strassenrap, straßenrap; club rap; 88-100; hard dark; dramatic strings with stomping drums
+german boom bap; deutsch boom bap, oldschool deutschrap; boom bap; 88-96; ; funky loops from 1990s Germany
+german afro trap; deutschrap afro; afroswing; 98-110; ; dancehall-like drums with German rap
+german cloud rap; cloud rap deutsch; cloud rap; 126-144; ; autotuned German rap over misty pads
+austrian rap; wiener rap, vienna rap; cloud rap; 124-144; ; hazy, ironic rap from Vienna
+dutch rap; nederhop, nederlandse rap; melodic trap; 134-150; ; bright, bouncy trap in Dutch
+italian rap; rap italiano; boom bap; 86-98; ; melodic loops with firm drums
+italian trap; trap italiana; dark trap; 134-150; ; moody bells and heavy bass from Milan
+spanish rap; rap espanol, rap español; boom bap; 86-96; sad; piano and guitar loops with hard drums
+portuguese rap; hip hop tuga, rap tuga; melodic trap; 130-148; sad; wistful melodies with trap drums
+polish rap; polski rap; melodic trap; 134-150; sad; moody melodies with firm drums
+polish boom bap; polski hip hop, polski boom bap; boom bap; 86-94; dark; grey, soulful loops from Polish cities
+russian rap; russkiy rap, russian hip hop; melodic trap; 130-150; sad; gloomy minor melodies with heavy drums
+russian cloud rap; russian trap; cloud rap; 126-146; dark; cold synths and slurred vocals
+ukrainian rap; ukrainian hip hop; melodic trap; 130-148; ; melodic trap with folk colours
+swedish rap; svensk rap, svensk hiphop; melodic trap; 134-150; sad; sombre melodies and street drums
+norwegian rap; norsk rap; club rap; 94-106; happy; party and street rap from Norway
+danish rap; dansk rap; melodic trap; 130-148; ; dry humour and cool electronics
+finnish rap; suomirap, suomi rap; melodic trap; 130-148; dark; sombre synths and firm drums
+icelandic rap; icelandic hip hop; cloud rap; 130-146; dark; cold pads with trap drums
+irish rap; irish hip hop; boom bap; 86-98; ; wordy rap over raw drums
+greek rap; greek hip hop, greek trap; dark trap; 134-150; scale:harmonic minor; dark Greek-tinged trap
+turkish rap; turkce rap, türkçe rap, turkish hip hop; dark trap; 134-150; scale:harmonic minor; Anatolian-sounding melody with heavy 808s
+arabesk rap; arabesque rap; melodic trap; 130-146; sad scale:harmonic minor lead:real-violins; weeping strings over rap drums
+albanian rap; albanian trap, rap shqip; afroswing; 96-108; dark scale:harmonic minor; minor-key dance rhythms with autotuned rap
+romanian rap; romanian trap, trap romanesc; dark trap; 134-150; scale:harmonic minor; dark bells with Balkan flavour
+serbian rap; balkan trap, serbian trap, balkan rap; dark trap; 130-148; scale:harmonic minor; Balkan melody over slow heavy 808s
+czech rap; cesky rap, český rap, slovak rap; melodic trap; 134-150; ; moody and polished Central European trap
+hungarian rap; magyar rap; melodic trap; 130-148; ; melodic trap and street rap in Hungarian
+# --- Latin, Africa, Asia, Oceania, Canada
+latin rap; latin hip hop, rap latino, hip hop en espanol; boom bap; 88-98; rim:real-congahi; hard drums with Latin loops
+mexican rap; rap mexicano, hip hop mexicano; boom bap; 84-94; dark; street stories over heavy loops
+chicano trap; ; g-funk; 90-102; hard; modern Chicano rap with funk bass
+corrido trap rap; corrido rap, trap corrido; melodic trap; 130-150; lead:real-nylon chords:real-nylon; requinto-like guitar with 808s
+argentine rap; rap argentino; boom bap; 86-96; ; raw loops and battle verses
+chilean rap; rap chileno; boom bap; 86-96; ; jazzy, political loops
+colombian rap; rap colombiano; boom bap; 86-96; ; tropical and jazzy loops with hard drums
+venezuelan rap; rap venezolano; boom bap; 86-96; hard; raw street loops
+cuban rap; rap cubano; boom bap; 88-98; rim:real-congahi; Afro-Cuban colours with rap drums
+dominican rap; rap dominicano, dominican hip hop; dark trap; 130-146; hard; rowdy street rap
+brazilian rap; rap brasileiro, rap nacional; boom bap; 84-94; dark; heavy soul and samba-funk loops
+trap brasileiro; brazilian trap, trap br; melodic trap; 130-150; ; sung Portuguese trap with guitars
+trap funk; trapfunk, funk trap br; timbaland; 126-134; hard fast; trap bass with a baile-style rhythm
+canadian hip hop; canadian rap; boom bap; 86-98; ; sampled, thoughtful rap from Canada
+toronto rap; toronto sound, 6ix sound, toronto type beat; trap soul; 126-146; dark; underwater samples and moody bass
+quebec rap; rap queb, rap quebecois, rap québécois; melodic trap; 134-150; ; trap with Quebec French vocals
+vancouver rap; vancouver hip hop; cloud rap; 126-144; ; airy, relaxed West Coast Canadian beats
+african hip hop; african rap; afroswing; 94-108; ; rap with local rhythms and languages
+nigerian rap; naija rap, nigerian hip hop; afroswing; 94-108; ; rap over bouncing afro drums
+alte; alté, nigerian alte; alt rnb; 104-124; bright rim:real-congahi; dreamy, eclectic Nigerian R&B and rap
+hiplife; hip life, hip-life; afroswing; 98-112; happy lead:real-clean; Ghanaian highlife guitar with rap
+ghanaian rap; ghana hip hop; afroswing; 94-106; ; rap in Twi and English with highlife colours
+south african hip hop; sa hip hop, mzansi hip hop; melodic trap; 130-146; ; polished trap in local languages
+motswako; mots wako; boom bap; 88-100; soft; relaxed Setswana rap with warm loops
+kwaito rap; kwaito hip hop; kaytranada; 100-114; ; slowed house grooves with chants
+new age kwaito; skhanda rap, skhanda; club rap; 96-108; bass:rubber-bass; kwaito bass with modern rap
+kenyan rap; kenyan hip hop, genge; afroswing; 92-106; ; club rap in Sheng and Swahili
+bongo flava; bongo flava rap; afroswing; 90-104; soft; sung Swahili R&B and rap from Tanzania
+senegalese rap; rap galsen, senegal hip hop; boom bap; 88-98; rim:djembe-tone; hard rap with sabar-like drums
+ivorian rap; rap ivoire, rap ivoirien; afroswing; 100-116; busy hard; party rap built on Ivorian dance rhythms
+congolese rap; rap congolais; afroswing; 98-110; lead:real-clean; rumba guitars with rap
+moroccan rap; rap maroc, rap marocain, moroccan trap; dark trap; 132-148; scale:harmonic minor; North African melody with trap drums
+algerian rap; rap dz, rap algerien; melodic trap; 130-146; sad scale:harmonic minor; rai-coloured melodies with rap drums
+tunisian rap; rap tunisien; dark trap; 130-146; scale:harmonic minor; street rap with North African melody
+egyptian rap; egyptian trap, egyptian hip hop; dark trap; 130-146; scale:harmonic minor; Cairo street trap with maqam-like melody
+trap shaabi; shaabi trap, mahraganat rap; timbaland; 98-112; busy distorted lead:sync-lead rim:real-darbuka; loud darbuka patterns and autotune
+arabic rap; arab rap, arabic hip hop, arab hip hop; boom bap; 86-98; scale:harmonic minor; Middle Eastern melodies with hard drums
+palestinian rap; palestinian hip hop; dark trap; 130-146; scale:harmonic minor; dark bass and Levantine melody
+khaleeji rap; saudi rap, gulf rap; club rap; 92-104; scale:harmonic minor rim:real-darbuka; Gulf percussion with club drums
+persian rap; iranian rap, rap farsi, rap-e farsi; boom bap; 86-96; sad scale:harmonic minor; mournful melodies with rap drums
+israeli rap; israeli hip hop; club rap; 92-104; ; bouncy party rap with Middle Eastern touches
+indian rap; hindi rap, desi hip hop, dhh, indian hip hop; boom bap; 86-98; lead:real-strumstick; Hindi rap with sampled Indian instruments
+gully rap; mumbai rap, gully hip hop; boom bap; 88-98; hard; raw street rap from Mumbai
+punjabi rap; punjabi gangsta rap; club rap; 86-102; hard lead:real-strumstick; stomping street beats with Punjabi melody
+punjabi trap; ; atlanta trap; 134-150; lead:real-strumstick; Punjabi melody with heavy 808s
+pakistani rap; urdu rap, pakistani hip hop; melodic trap; 130-146; sad; melancholy melodies with Urdu verses
+bangla rap; bengali rap; boom bap; 86-98; hard; Bengali street rap
+tamil rap; tamil hip hop; club rap; 92-108; busy; energetic drums with South Indian colour
+nepali rap; nephop, nepali hip hop; boom bap; 86-96; ; battle-style rap from Kathmandu
+sri lankan rap; sinhala rap; boom bap; 86-96; ; Sinhala rap with local melody
+k-rap; korean rap, khiphop, k-hip hop, korean hip hop; melodic trap; 130-150; clean; polished, varied Korean rap
+korean r&b; k-r&b, krnb, k rnb; alt rnb; 106-126; clean soft; smooth, airy Korean R&B
+japanese rap; j-rap, japanese hip hop, j-hip hop; boom bap; 86-96; ; jazzy loops with Japanese verses
+japanese trap; j-trap, jp trap; dark trap; 134-152; ; loud, sharp trap from Japan
+japanese jazz hop; samurai champloo type beat; dilla; 84-96; soft clean lead:real-realflute chords:real-knight; gentle piano and flute with swung drums
+chinese rap; mandarin rap, c-rap, chinese hip hop, c-hip hop; melodic trap; 130-150; ; Mandarin rap over sleek trap
+sichuan rap; chengdu rap, chengdu trap; dark trap; 134-150; ; heavy trap with Sichuan dialect
+chinese trap; china trap; dark trap; 134-150; lead:koto-pluck; Chinese plucks and hard 808s
+taiwanese rap; taiwan hip hop, taiwanese hip hop; boom bap; 86-98; ; relaxed loops with Mandarin and Taiwanese verses
+hong kong rap; cantonese rap, cantorap; dark trap; 130-146; ; Cantonese rap over dark drums
+vietnamese rap; rap viet, rap việt, v-rap; melodic trap; 130-148; sad; tuneful, sentimental trap
+thai rap; thai hip hop; melodic trap; 130-148; ; sung hooks and trap drums in Thai
+indonesian rap; indonesian hip hop; dark trap; 130-148; ; crisp, internationally minded trap
+filipino rap; pinoy rap, pinoy hip hop; boom bap; 86-96; ; Tagalog rap from battles to love songs
+malaysian rap; malay rap, malaysian hip hop; club rap; 90-104; ; Malay rap with club drums
+mongolian rap; mongolian hip hop; boom bap; 84-96; hard scale:minor pentatonic; Mongolian rap with folk colours
+kazakh rap; kazakh hip hop, q-rap; melodic trap; 130-146; scale:minor pentatonic; Kazakh melody with trap drums
+australian hip hop; aussie hip hop, skip hop; boom bap; 88-98; happy; friendly, bright loops with Australian voices
+australian rap; aussie rap, eshay rap; melodic trap; 134-148; dark; street rap with moody piano
+new zealand hip hop; nz hip hop, kiwi rap, aotearoa hip hop; soul sample; 86-98; ; soulful Polynesian-tinged rap
+# --- R&B
+r&b; rnb, r and b, r & b, contemporary r&b; 90s rnb; 86-104; ; smooth chords and rhythm for singing
+90s r&b; 90s rnb, nineties r&b, slow jam 90s; 90s rnb; 86-100; ; silky chords with swung slow-jam drums
+slow jam; slow jams, slowjam; 90s rnb; 62-76; slow soft; very slow, intimate R&B
+baby making music; sensual r&b; 90s rnb; 62-78; slow wet; soft drums with warm pads
+hip hop soul; hip-hop soul; 90s rnb; 88-100; hard snare:boom-bap-snare; soul singing over rap drums
+2000s r&b; 2000s rnb, y2k r&b, early 2000s r&b; 90s rnb; 88-106; clean lead:pizzicato chords:real-harpsi; busy syncopated drums with plucked strings
+quiet storm; quiet storm r&b, smooth r&b; 90s rnb; 68-86; soft slow lead:real-sax; late-night radio soul with saxophone
+80s r&b; 80s rnb, eighties r&b; new jack swing; 98-112; clean chords:digital-piano; synth bass, glassy keys and gated drums
+80s soul ballad; 80s slow jam; 90s rnb; 64-82; slow chords:digital-piano snare:gated-snare; glassy keyboards and a big slow snare
+new jack swing; new jack, njs, swingbeat; new jack swing; 100-114; ; shuffled drum machines with big snares
+neo soul; neo-soul, neosoul, nu soul; neo soul; 76-92; ; warm Rhodes, rich chords and lazy drums
+neo soul guitar; neo-soul guitar, neo soul type beat; neo soul; 78-92; lead:real-clean chords:real-jazzg; sliding clean guitar chords with soft drums
+jazzy r&b; jazz r&b, r&b jazz; neo soul; 76-94; lead:real-sax; jazz chords with light R&B drums
+acoustic soul; acoustic r&b; neo soul; 74-90; dry chords:real-nylon; guitar, soft percussion and voice
+organic soul; philly neo soul; neo soul; 80-94; ; live band soul with poetry
+trap soul; trapsoul, trap-soul, bryson tiller type beat; trap soul; 122-140; ; underwater samples with deep 808s
+trap r&b; trap rnb, r&b trap; trap soul; 124-142; ; R&B singing with crisp trap drums
+toxic r&b; toxic rnb, toxic type beat; trap soul; 122-138; dark; moody chords for bitter love songs
+dark r&b; dark rnb, late night r&b, moody r&b; alt rnb; 108-130; dark; shadowy synths with sparse drums
+alternative r&b; alt r&b, alternative rnb, alt-r&b, pbr&b, indie r&b; alt rnb; 106-130; ; roomy synths and lonely drums
+bedroom r&b; lofi r&b, lo-fi r&b; neo soul; 76-92; lofi; home-made, hazy guitar soul
+r&b soul 2020s; modern r&b, new r&b; trap soul; 118-140; soft clean; clean, sparse contemporary R&B
+uk r&b; british r&b, uk rnb; alt rnb; 100-120; soft; cool, spacious R&B from Britain
+uk soul; british soul; neo soul; 80-98; ; warm, retro-minded British soul
+uk street soul; street soul; trip hop; 92-104; soft bass:dub-bass chords:warm-pad; drum machine soul with dub bass, around 1990
+electronic r&b; future r&b, electro r&b; alt rnb; 106-128; clean busy; R&B with intricate electronic production
+psychedelic r&b; psych r&b, psychedelic neo soul; alt rnb; 104-120; wet lead:warble-lead; melting synths and echoing vocals
+afro r&b; afro rnb, afro-r&b; afroswing; 94-106; soft; soft African drums with R&B melody
+reggae r&b; dancehall r&b, island r&b; afroswing; 92-104; happy; Caribbean lilt with R&B singing
+latin r&b; r&b latino, rnb latino, spanish r&b; trap soul; 120-138; lead:real-nylon; Spanish-language R&B with guitar
+french r&b; rnb francais, r&b français; 90s rnb; 88-102; ; smooth French-language R&B
+german r&b; deutscher r&b; alt rnb; 104-122; ; sleek German-language R&B
+gospel r&b; urban gospel, contemporary gospel; 90s rnb; 78-98; happy chords:gospel-organ; church harmonies with R&B drums
+r&b 2010s; 2010s r&b; alt rnb; 110-132; ; synth-heavy R&B with trap touches
+progressive soul; progressive r&b; neo soul; 76-96; busy; long, exploratory soul arrangements
+atlanta r&b; atl r&b; trap soul; 126-144; ; Southern R&B with trap drums
+bounce r&b; new orleans r&b bounce; bounce; 96-104; soft chords:bright-ep; R&B songs over bounce drums
+# --- soul
+soul; soul music, classic soul, 60s soul; motown soul; 96-124; ; tambourine backbeat with horns and moving bass
+motown; motown sound, motown soul, detroit soul; motown soul; 104-128; ; driving snare, tambourine and melodic bass
+southern soul; memphis soul, deep soul, stax sound; motown soul; 92-112; dry chords:real-organ lead:real-tstab; gritty horns and organ with a firm backbeat
+muscle shoals soul; muscle shoals; motown soul; 88-108; dry chords:reed-piano; earthy electric piano and laid-back drums
+chicago soul; chi soul; motown soul; 92-112; soft lead:real-horn; light, sweet horns and guitar
+philly soul; philadelphia soul, tsop, philly sound; motown soul; 100-122; clean chords:real-violins; lush strings with a smooth steady pulse
+northern soul; northern soul stomper; motown soul; 124-140; fast; fast, stomping 1960s soul loved in British clubs
+sweet soul; lowrider soul, souldies; motown soul; 84-98; slow soft; tender harmonies and slow drums
+70s soul; seventies soul, smooth soul; motown soul; 90-108; soft lead:real-violins bass:real-fbass; silky strings and Rhodes
+psychedelic soul; psych soul; motown soul; 96-116; distorted lead:wah-lead; fuzz and wah guitars with soul drums
+cinematic soul; blaxploitation, blaxploitation funk; motown soul; 92-112; dark lead:wah-lead chords:real-violins scale:minor; wah guitar and tense strings
+blue-eyed soul; blue eyed soul; motown soul; 96-118; clean; soul style from white pop singers
+retro soul; soul revival, vintage soul; motown soul; 92-116; lofi; modern bands recording with a 1960s sound
+soul jazz rap; acid jazz rap, acid jazz; neo soul; 94-108; busy bass:slap-bass; funky live jazz grooves with rap
+gospel; gospel music, gospel soul; motown soul; 92-120; happy chords:gospel-organ lead:real-organ; organ, claps and choir energy
+doo-wop; doo wop, doowop; motown soul; 92-116; sparse chords:real-knight lead:vox-oo; vocal harmony with simple piano and drums
+rhythm and blues; 50s r&b, jump r&b; motown soul; 104-128; lead:real-sax bass:real-dbass; early R&B with sax, piano and upright bass

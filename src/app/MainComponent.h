@@ -23,6 +23,7 @@
 #include "ui/PianoRoll.h"
 #include "ui/Playlist.h"
 #include "ui/MixerView.h"
+#include "sidechain/Autopilot.h"
 #include "ui/SidechainView.h"
 #include "plugins/PluginScan.h"
 #include "ui/VocalView.h"
@@ -260,7 +261,11 @@ private:
     void watchFeedback();
     void runAutopilot();
     juce::String autopilotSig;
-    int autopilotWait = -1, autopilotTick = 0;
+    int autopilotWait = -1, autopilotTick = 0, autopilotRuns = 0;
+    void autopilotHeard (const juce::var& heard, const sidechain::AutopilotResult& r);
+    std::shared_ptr<std::atomic<bool>> autopilotStop; // of the listening under way (none: null)
+    // (last: it ends before anything else goes)
+    juce::ThreadPool autopilotPool { juce::ThreadPoolOptions{}.withThreadName ("Autopilot").withNumberOfThreads (1).withDesiredThreadPriority (juce::Thread::Priority::low) };
     model::SoundLibrary library;
     model::Battle battle; // Beatbattles: the sounds of the battle that is on
     // VST3 plug-ins (Phase 9): what was found, and the scan running in the background

@@ -15,6 +15,7 @@ struct Style
 {
     juce::String id, name;     // "travis scott", "Travis Scott"; a genre's id is its groove's tag
     juce::String genre;        // an artist's: what they build on
+    juce::String kind;         // the same in more detail, from the map of music ("jerk"); may be empty
     double lo = 0, hi = 0;     // tempo; 0: the groove's
     double swing = -1;         // -1: the groove's
     juce::String scale;        // "minor", "major", "dorian" ...; empty: no preference

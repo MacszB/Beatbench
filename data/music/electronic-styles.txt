@@ -1,0 +1,629 @@
+[deep house]
+name: Deep house
+family: house
+bpm: 118-124
+swing: .15
+scale: dorian
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat 3-5-3-5-3-5-3-54 | openhat --x---x---x---x- | shaker 2o4o2o4o2o4o2o4o | rim ---x------x--4-- | bass x--x------x--x-- | chords --x--x----x----- | lead --------x--x-x------------------
+groove: kick x---x---x---x---x---x---x---x-x- | clap ----x-------x-------x-------x--- | hat --x---x---x---x---x---x---x---xo | rim ---4--x----4-----x-4--x-----4-x- | shaker 4242424242424242 | bass x-----xx----x---x-----xx--x-x--- | chords x-------------x------x---------- | lead ----------x-x--x----------x-----
+groove: kick x---x---x---x--- | snare ----o-------o--3 | hat o-4-o-4-o-4-o-4- | openhat --o---o---o---o- | cowbell ------3--3------ | bass --x---x-x-----x- | chords x---------x----- | lead -----x-x--x-----
+sounds: kick deep-house-kick,soft-kick,lo-fi-deep-house-kick | clap soft-clap,short-house-clap,thin-clap | snare rim-snare,brush-snare | hat soft-hat,house-hat,shuffle-hat | openhat house-open-hat,lo-fi-house-open-hat | shaker soft-shaker,real-shaker,cabasa | rim side-stick,woody-rim,real-claves | cowbell agogo-low,low-woodblock | bass mellow-bass,organ-bass,sine-bass,upright-bass | chords minor-7-pad-chord,chorus-ep,mellow-ep,real-rhodes | lead soft-pluck,real-vibes,flute-lead,vox-oo
+chords: 0 3; 0 0 3 4; 1 4 0 0; 0 6
+feel: sevenths sparse
+mix: chords reverb .35 tone .4 | lead reverb .45 delay .35 | bass tone .4 | clap reverb .2
+why: warm seventh chords that land just off the beat, a round bass with room around it and soft, shuffled hats
+
+[chicago house]
+name: Chicago house
+family: house
+bpm: 118-126
+swing: .1
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat o-3oo-3oo-3oo-3o | rim x--x--x---x-x--- | bass x--x--x---x-x--- | chords x--x--x---x-x--- | lead --------x-x--x--
+groove: kick x---x---x---x---x---x---x---x-xx | snare ----x--o-o--x-------x--o-o--x-xx | openhat --x---x---x---x- | hat x-xxx-xxx-xxx-xx | tom -----------x--x------------x-x-- | bass x-xx--x-x--x--x-x-xx--x-x-x-x--- | chords ---x--x----x--x- | lead x--x--x--x--x---x--x--x-----x-x-
+groove: kick x---x---x---x--- | clap ----x-------x--x | hat x-o-x-o-x-o-x-o- | openhat --x---x---x---xo | cowbell --x--x----x--x-- | bass x-x-xx-x-x-xx-x- | chords x--x--x--x--x--- | lead ----x-x-----x--x
+sounds: kick machine-kick,punchy-kick,short-machine-kick | clap machine-clap,house-clap,big-clap | snare machine-snare,tight-snare | hat analog-hat,tight-analog-hat | openhat classic-open-hat,house-open-hat | rim machine-rim,rimshot | tom machine-tom-low,machine-tom-high | cowbell cowbell,clave | bass organ-bass,square-bass,fm-bass,saw-bass | chords bright-piano,house-organ-chord,minor-stab,gospel-organ | lead organ-lead,vox-chop,square-pluck,strings-ensemble
+chords: 0 5; 0 6 5 6; 0 3 0 4; 0 0
+feel: simple
+mix: chords reverb .2 | clap reverb .25 | kick drive .15
+why: raw drum machine beats that jack, with offbeat open hats and a pounding piano or organ riff
+
+[tech house]
+name: Tech house
+family: house
+bpm: 124-130
+swing: .08
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat 3-o43-o43-o43-o4 | shaker 4o6o4o6o4o6o4o6o | rim ---x--x----x--x- | bass --xx--x---xx-x-- | chords --------------x- | lead ----------x--x--
+groove: kick x---x---x---x---x---x---x---x--- | clap ----x-------x-------x-------x-xx | hat --x---x---x---x---x---x---x-x-x- | tom -------x--------------x-xx------ | cowbell --x--x--x-----x---x--x--x------- | bass --x--xx---x--x----x--xx---x-xx-x | chords ------x------------------------- | lead x--x-----------------x-x--------
+groove: kick x---x---x---x--- | snare ----x--3----x-o3 | hat x3o3x3o3x3o3x3o3 | openhat --o---x---o---x- | rim x--x-----x----x- | bass -xx--xx--xx--x-x | chords ---x------------ | lead ------x-----x-x-
+sounds: kick punchy-kick,short-techno-kick,garage-kick | clap tight-clap,house-clap,snap-clap | snare tight-snare,snap-snare | hat house-hat,tick-hat,shuffle-hat | openhat short-classic-open-hat,house-open-hat | shaker fast-shaker,real-shaker | rim woody-rim,knock,low-woodblock | tom conga-low,bongo-low,machine-tom-low | cowbell bongo-high,conga-mute,agogo-high | bass rubber-bass,donk-bass,sub-pluck,rolling-bass | chords tension-stab,minor-stab,stab-pluck | lead vox-chop,blip-lead,talk-lead,synth-pluck
+chords: 0 0; 0 1; 0 0 0 6
+feel: sparse simple
+mix: bass drive .2 | lead delay .25 reverb .15 | clap reverb .1
+why: a rubbery bassline that rolls between the kicks, busy hand percussion and one little vocal or synth hook, hardly any chords
+
+[french house]
+name: French house
+family: house
+bpm: 120-128
+swing: .08
+scale: dorian
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat x3o3x3o3x3o3x3o3 | tambourine --o---o---o---o- | bass x--x-xx-x--x-x-x | chords x-x--x-xx-x--x-- | lead x---x--x--x-----
+groove: kick x---x---x---x---x---x---x---x--- | snare ----x-------x-------x-------x--o | openhat --x---x---x---x- | hat o-o-o-o-o-o-o-oo | bass x-xx--x-x-x--xx-x-xx--x---x-x-xx | chords x--x--x-x--x--x-x--x--x-xx-x-x-- | lead x-x-xx-x--------x-x-xx-x-x-x----
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat --x---x---x---xx | shaker o3x3o3x3o3x3o3x3 | bass x---xx-x--x-x-x- | chords --x---x---x---x- | lead --x--x--x--x--x-
+sounds: kick punchy-kick,dirty-punchy-kick,kick | clap house-clap,big-clap | snare fat-snare,real-snarefat | hat crisp-hat,house-hat | openhat disco-open-hat,classic-open-hat | tambourine tambourine,real-tamb | shaker real-shaker,cabasa | bass funk-bass,slap-bass,finger-bass,muted-pick-bass | chords maj7-keys-chord,strings-ensemble,muted-guitar,bright-ep | lead talk-lead,robot-vox,wah-lead,saw-lead
+chords: 0 3; 5 3 0 4; 0 6 5 4; 2 1 0 0
+feel: sevenths busy
+mix: chords drive .2 tone .4 width .3 | bass drive .15 | lead drive .1 delay .15
+why: a short disco loop pumping through a filter, a funky live-sounding bass and robot or vocoder lines on a hard kick
+
+[progressive house]
+name: Progressive house
+family: house
+bpm: 124-129
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat 3535353535353535 | crash x------------------------------- | bass x--x--x-x--x--x- | chords x--x--x-x--x--x- | lead x--x--x---x-x---x--x--x-----x-x-
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat --x---x---x---x- | ride x---x---x---x--- | bass --xx--xx--xx--xx | chords x-----x-----x---x-----x---x-x--- | lead x-x--x-x--x-x---x-x--x-x--x---x-
+groove: kick x---x---x---x---x---x---x---x--- | snare ----------------------------x-xx | clap ----x-------x-------x-------x--- | openhat --x---x---x---x- | shaker 4o6o4o6o4o6o4o6o | bass x-x-x-x-x-x-x-x- | chords x---------------x---------x----- | lead x-xxx-x-x-xxx-x-x-xxx-x-x-x-x---
+sounds: kick big-room-kick,punchy-kick,hard-punchy-kick | clap big-clap,house-clap | snare snare,fat-snare | hat house-hat,noise-hat | openhat long-open-hat,house-open-hat | shaker fast-shaker | ride machine-ride,ride | crash big-crash,noise-crash | bass saw-bass,phat-bass,sub | chords supersaw-pad,bright-piano,trance-pad,steel-guitar | lead supersaw-lead,future-pluck,fat-lead,synth-pluck
+chords: 5 3 0 4; 0 4 5 3; 3 4 5 5; 3 0 4 5
+feel: pulse
+mix: lead reverb .35 delay .25 width .4 | chords reverb .3 width .5 | clap reverb .25
+why: a hopeful four-chord progression in wide saw chords and a singable, bright lead over a steady pumping kick
+
+[big room]
+name: Big room
+family: house
+bpm: 126-132
+swing: 0
+scale: phrygian
+groove: kick x---x---x---x--- | clap ----x-------x--- | bass x---x---x---x--- | chords ----------------x--------------- | lead x--x--x--x--x-x-x--x--x-x-x-xxxx
+groove: kick x---x---x---x---x---x---x------- | snare ------------------------x-x-xxxx | crash x------------------------------- | hat --o---o---o---o- | bass x---x---x---x---x---x---x------- | lead x-xx-xx-x-xx-x--x-xx-xx-x---x-x- | chords x-------------------------------
+groove: kick x---x---x---x--- | openhat --x---x---x---x- | tom ------------------------x--x--x- | bass x---x---x---x--- | chords x--------------- | lead xx-xx-x-xx-xx-x-xx-xx-x-x-x-x-x-
+sounds: kick big-room-kick,short-big-room-kick,boom-kick | clap crowd-clap,big-clap | snare fat-snare,snare | hat noise-hat,house-hat | openhat noise-open-hat,long-open-hat | tom taiko,floor-tom,timpani | crash big-crash,crash | bass sub,pure-sub,phat-bass | chords brass-section,supersaw-pad,orchestra-hit | lead hard-lead,square-lead,fat-lead,pluck
+chords: 0 0; 0 5; 0 0 1 0
+feel: simple
+mix: kick reverb .25 | lead reverb .4 width .3 | snare reverb .35
+why: almost nothing but a huge, echoing kick and one hard, one-finger lead riff made for a festival field
+
+[electro house]
+name: Electro house
+family: house
+bpm: 125-130
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | rim ------------------x--x-----x--x- | bass --xx-xx---xx-x-x | chords x--------------- | lead ------x-------xx
+groove: kick x---x---x---x---x---x---x---x-x- | snare ----x-------x-------x-------x--- | hat x-x-x-x-x-x-x-xxx-x-x-x-x-x-xxxx | bass x-xxx--x-xx-x-x-x-xxx--xx-x-xxx- | chords ------x---------------x--------- | lead x-----x---x-----x-----xxx-x-x---
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat o-x-o-x-o-x-o-x- | rim -----------x--x- | bass --x---x---x---xx | chords --x---x---x--x-- | lead x--x--x-----x---x--x--x---x-x---
+sounds: kick hard-punchy-kick,dirty-punchy-kick,short-big-room-kick | clap big-clap,dirty-clap,tight-clap | snare fat-snare,snap-snare | hat dirty-house-hat,crisp-hat | openhat dirty-house-open-hat,classic-open-hat | rim glass-tink,metal-hit | bass distorted-bass,electro-bass,growl-bass,donk-bass | chords saw-bass,power-chord,sus-stab,tension-stab | lead sync-lead,laser-lead,talk-lead,saw-lead
+chords: 0 0; 0 5; 0 5 6 0; 0 2
+feel: simple
+mix: bass drive .4 width .2 | lead drive .2 delay .15 | clap reverb .15
+why: a dirty, chopped-up saw bass is the hook, answering itself between the kicks
+
+[detroit techno]
+name: Detroit techno
+family: techno
+bpm: 124-134
+swing: .06
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--o | hat x-xo-xo-x-xo-xo- | openhat --x---x---x---x- | bass -xx--x-x-xx--x-- | chords ---x--x----x---- | lead x--x--x--x--x--xx--x--x-----x---
+groove: kick x---x---x---x---x---x---x---x--- | snare ----x--o----x-------x-o-----x--o | hat x-xxx-xxx-xxx-xx | tom ------x--x----------x-----x-x--- | rim x--x--x-----x-x- | bass x-xx-xx-x-xx-x-xx-xx-xx-x-x--x-- | chords x-----------------x---------x--- | lead ------x-x-x---------------x-x--x
+groove: kick x---x---x---x--- | openhat --x---x---x---xo | rim --x--x--x--x--x- | clap ------------x--- | shaker x4o4x4o4x4o4x4o4 | bass x--x--x-x--x--x- | chords x--x--x--x--x--- | lead x-x-xx-x-x-xx-x-
+sounds: kick machine-kick,techno-kick,short-machine-kick | clap machine-clap,tight-clap | snare machine-snare,tight-snare | hat analog-hat,tight-analog-hat,ringy-hat | openhat classic-open-hat,dark-open-hat | ride machine-ride,ride-bell | tom machine-tom-low,machine-tom-high | rim machine-rim,clave | shaker cabasa,fast-shaker | bass techno-bass,fm-bass,square-bass,mellow-bass | chords detroit-chord,minor-stab,string-pad,strings-ensemble | lead fm-lead,analog-pluck,bell-pluck,strings-swell
+chords: 0 0; 0 6; 0 5 0 6; 0 1
+feel: sevenths
+mix: chords reverb .35 delay .25 | lead delay .3 reverb .3 | kick drive .15
+why: machine funk: ringing chord stabs and wistful strings over quick, syncopated drum machine hats
+
+[hard techno]
+name: Hard techno
+family: techno
+bpm: 145-158
+swing: 0
+scale: phrygian
+groove: kick x---x---x---x--- | openhat --x---x---x---x- | hat 3-o-3-o-3-o-3-o- | clap ----x-------x--- | bass -xox-xox-xox-xox | chords --------------x----------------- | lead x--x--x--x--x-x-
+groove: kick x---x---x---x---x---x---x---x-xx | ride --x---x---x---x- | snare -------------------------x-xx-xx | rim x--x---x--x-----x--x---x--x-x--- | bass --xx--xx--xx--xx | chords x--x--------x--- | lead xxxx-xxxxxx-xxx-
+groove: kick x---x---x---x--- | clap --x---x---x---xx | hat x4x4x4x4x4x4x4x4 | tom ---x--x----x--x- | bass --x---x---x---x- | chords --x--x--x------- | lead x-xx-x-xx-xx-x--x-xx-x-xx-x-x-xx
+sounds: kick rumble-kick,hard-kick,long-techno-kick,blown-kick | clap dirty-clap,dirty-tight-clap | snare dirty-machine-snare,noise-snare | hat dirty-hat,noise-hat | openhat dirty-classic-open-hat,noise-open-hat | ride machine-ride,sizzle-ride | rim metal-hit,pipe-hit | tom dirty-boom-kick,floor-tom | bass distorted-bass,techno-bass,rolling-bass | chords rave-stab,tension-stab,clang-impact | lead acid-lead,screamer-lead,hard-lead,alarm
+chords: 0 0; 0 1; 0 0 0 1
+feel: simple busy
+mix: kick drive .5 reverb .15 | bass drive .45 tone .35 | lead drive .4 delay .2 | clap reverb .3
+why: a fast, distorted kick with a rumbling tail, slamming offbeat hats and a screaming acid line or rave stab
+
+[minimal techno]
+name: Minimal techno
+family: techno
+bpm: 122-128
+swing: .1
+scale: minor
+groove: kick x---x---x---x--- | hat --5---5---5--35- | rim ---x-----x------------x--x------ | clap ------------3------------------- | bass --x--x-----x---- | chords ----------x--------------------- | lead -------x-----------------x--x---
+groove: kick x---x---x---x--- | clap ----5-------5--- | hat 2-323-322-323-34 | cowbell -----x--------x-------x--x------ | shaker --3---3---3---3- | bass x-----x--x------x-----x----x---- | chords ------x--------- | lead --x--x--------------x-----------
+groove: kick x---x---x---x-----x-x---x---x--- | openhat ------4-------4- | rim x-3--x-3--x-3-x- | tom -------------x-----------x-x---- | bass ---x--x----x--x- | chords ---------------------x---------- | lead x---------x---------x-----x-----
+sounds: kick click-kick,short-techno-kick,soft-kick | clap thin-clap,dry-snap | hat tick-hat,tight-noise-hat | openhat short-classic-open-hat | rim click,tick-rim,blip-perc | cowbell pop-perc,bubble,bottle | shaker egg-shaker,tape-hiss | tom machine-tom-low,udu | bass sub-pluck,sine-bass,pure-sub | chords dub-chord,tension-stab,dark-pad | lead blip-lead,water-pluck,rubber-pluck,glitch
+chords: 0 0; 0 0 0 1
+feel: sparse simple
+mix: rim delay .25 reverb .15 | lead delay .4 reverb .25 | chords delay .3
+why: tiny clicks and pops around a tight kick, with one small idea that slowly shifts and a lot of silence
+
+[dub techno]
+name: Dub techno
+family: techno
+bpm: 116-126
+swing: .1
+scale: minor
+groove: kick x---x---x---x--- | hat --4---4---4---4- | shaker 1213121312131213 | rim ----3--------------3------------ | bass x-----x---x----- | chords --x--x---------- | lead --------------------------x-----
+groove: kick x---x---x---x--- | openhat --3---3---3---3- | clap ------------3--- | hat 2---2-3-2---2-3- | bass x--------x--x---x--------------- | chords ---x------x--------x------------ | lead ------------x-------------------
+groove: kick 7---7---7---7--- | shaker 2o3o2o3o2o3o2o3o | cowbell ------------------3-----3------- | bass ------x---x-------------x-x----- | chords ------x---------------x--x------ | lead x-------------------------------
+sounds: kick dub-kick,sub-kick,soft-kick | clap reverb-clap,soft-clap | hat dark-hat,soft-hat,noise-hat | openhat dark-open-hat,lo-fi-open-hat | shaker tape-hiss,vinyl-crackle,soft-shaker | rim side-stick,rim | cowbell metal-hit,low-woodblock | bass dub-bass,pure-sub,sine-bass | chords dub-chord,dub-pluck,minor-7-pad-chord | lead ambient-pad,wind-pad,tape-pad
+chords: 0 0; 0 0 0 3; 0 6
+feel: sevenths sparse
+mix: chords delay .6 reverb .6 tone .35 | lead reverb .7 tone .35 | rim delay .5 reverb .4 | kick tone .35
+why: one minor chord stab dissolving into long tape echoes over a soft, underwater kick and a bed of hiss
+
+[melodic techno]
+name: Melodic techno
+family: techno
+bpm: 120-126
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | clap ------------x--- | hat --x---x---x---x- | rim -----------------------x--x----- | shaker 3o4o3o4o3o4o3o4o | bass --x--x----x--x-- | chords x---------------x--------------- | lead x--x--x--x--x--x--x--x--x--x-x--
+groove: kick x---x---x---x--- | openhat --6---6---6---6- | rim ------x--------x------x--x------ | tom -----------------------x--x--x-- | bass x-xx-xx-x-xx-xx- | chords x-----------------------x------- | lead x-xxx-x-xx-x-xx-x-xxx-x-x-x-xx-x
+groove: kick x---x---x---x--- | clap ----5-------5--- | hat 2-5-2-5-2-5-2-54 | ride ----x-------x--- | bass -x-x-x-x-x-x-x-x | chords x------------x--x--------------- | lead xx-xx-xxx-xx-xx-xx-xx-xxx-x-x---
+sounds: kick techno-kick,long-techno-kick,punchy-kick | clap reverb-clap,tight-clap | hat crisp-hat,noise-hat | openhat house-open-hat,noise-open-hat | shaker fast-shaker,soft-shaker | rim woodblock,metal-hit | tom taiko,floor-tom,mid-tom | ride machine-ride | bass rolling-bass,saw-bass,reese-bass | chords cinematic-pad,dark-pad,sweep-pad,strings-swell | lead arp-pluck,analog-pluck,warble-lead,saw-lead
+chords: 0 5; 0 5 2 6; 0 3 5 4; 0 0 5 5
+feel: busy
+mix: lead delay .35 reverb .4 width .35 | chords reverb .5 width .4 | clap reverb .35
+why: a hypnotic, slightly detuned synth arpeggio that keeps climbing over a rolling bass and dark, cinematic pads
+
+[uplifting trance]
+name: Uplifting trance
+family: trance
+bpm: 134-140
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat 3535353535353535 | bass -xxx-xxx-xxx-xxx | chords x---------------x--------------- | lead x--x--x-x-x-x---x--x--x-x---x-x-
+groove: kick x---x---x---x--- | clap ----x-------x--- | ride x-x-x-x-x-x-x-x- | openhat --x---x---x---x- | crash x------------------------------- | bass --x---x---x---x- | chords x-xx-xx-x-xx-xx- | lead xxxxxxxxxxxxxxxx
+groove: kick x---x---x---x---x---x---x---x--- | snare ----x-------x-------x-------x-xx | hat --x---x---x---x- | shaker 4242424242424242 | bass --xx--xx--xx--xx | chords x-----------x---x--------------- | lead x-x-xx-x-x-xx-x-x-x-xx-x-xx-x-x-
+sounds: kick punchy-kick,techno-kick,hard-punchy-kick | clap big-clap,reverb-clap | snare snare,fat-snare | hat noise-hat,crisp-hat | openhat classic-open-hat,long-open-hat | ride machine-ride,ride | shaker fast-shaker | crash big-crash,noise-crash | bass rolling-bass,saw-bass,pluck-bass | chords trance-pad,supersaw-pad,string-pad,choir-pad | lead trance-lead,supersaw-lead,arp-pluck,harp
+chords: 0 5 2 6; 5 6 0 0; 0 3 5 6; 5 2 6 0
+feel: busy
+mix: lead reverb .5 delay .4 width .5 | chords reverb .5 width .5 | bass tone .45
+why: offbeat rolling bass, quick gated arpeggios and an emotional supersaw melody that lifts higher each time round
+
+[psytrance]
+name: Psytrance
+family: trance
+bpm: 138-148
+swing: 0
+scale: phrygian
+groove: kick x---x---x---x--- | bass -xxx-xxx-xxx-xxx | openhat --x---x---x---x- | clap ----x-------x--- | chords x------------------------------- | lead x-xx-x-xx-xx-xx-x-xx-x-xx-x-xxxx
+groove: kick x---x---x---x--- | bass -xxx-xxx-xxx-xxx | hat x3x5x3x5x3x5x3x5 | snare ----x-------x-------x-------xxxx | rim ---x--x--x--x------x--x--x-x-x-- | chords ------------x--- | lead x--x--x--x--x--xx--x--x--xxxxxxx
+groove: kick x---x---x---x---x---x---x------- | bass --xx--xx--xx--xx--xx--xx--xx---- | hat --x---x---x---x- | tom ----------x--x------------x-xx-x | chords x--------------- | lead xxxxxx-xxxxxx-x-xxxxxx-x-x-x-xxx
+sounds: kick psy-kick,click-kick,short-techno-kick | clap tight-clap,snap-clap | snare snap-snare,tight-snare | hat tick-hat,noise-hat | openhat short-classic-open-hat,noise-open-hat | rim blip-perc,glass-tink,djembe-slap | tom djembe-tone,tabla-bend,hand-drum | bass rolling-bass,pluck-bass,saw-bass | chords dark-pad,sweep-pad,wind-pad | lead acid-lead,laser-lead,warble-lead,sync-lead
+chords: 0 0; 0 1; 0 0 1 0
+feel: busy simple
+mix: lead delay .4 reverb .3 width .3 | bass tone .45 | chords reverb .5
+why: a galloping bass that fills every gap after the kick, and squelching, twisting acid lines that never sit still
+
+[jungle]
+name: Jungle
+family: drum and bass
+bpm: 160-170
+swing: .08
+scale: minor
+groove: kick x-x-------xx----x-x-------x----- | snare ----x--o-o--x--o----x--o-o--x--o | ride x-x-x-x-x-x-x-x- | bass x-----x--------- | chords x--------------- | lead ----------x--x------------------
+groove: kick x-x-------x-----x-x-------x---x- | snare ----x--o-o----x--o--x--o-ox-x-xx | hat x-x-x-x-x-x-x-x- | crash --------------------------x----- | bass x--x------x-------x---x-----x--- | chords ------x---------------x--------- | lead x-----------x-------x-----x-----
+groove: kick x--x--x---x---x-x--x------x-x--- | snare ----x--x-o--x-o-----x-xo-xo-x-oo | hat x-o-x-oox-o-x-oo | tom --------------x------------x--x- | bass x-------------x-x-------x--x---- | chords x-------------------------x----- | lead ----x--x--x-------------x--x----
+sounds: kick real-kick24,acoustic-kick,dirty-boom-bap-kick | snare jungle-snare,break-snare,real-snaretight,short-break-snare | hat real-hat,dirty-hat | ride real-ride,ride | crash real-crash,dark-crash | tom synth-tom,siren | bass dub-bass,reese-bass,pure-sub,long-808 | chords rave-stab,dub-chord,minor-7-pad-chord,string-pad | lead vox-chop,siren,vox-ah,real-vibes
+chords: 0 0; 0 6; 0 5; 0 3
+feel: sparse
+mix: snare drive .25 | lead delay .45 reverb .35 | chords reverb .4 | bass tone .35
+why: a chopped-up, rolling old funk break at full speed over a slow, deep dub bass
+
+[liquid]
+name: Liquid drum and bass
+family: drum and bass
+bpm: 172-176
+swing: .04
+scale: minor
+groove: kick x---------x----- | snare ----x-------x--- | hat x-o-x-oox-o-x-oo | shaker 3-4-3-4-3-4-3-4- | bass x-----x---x----- | chords x---------------------x--------- | lead ------x---x-x-------x-------x---
+groove: kick x---------x-----x-x-------x----- | snare ----x--3-3--x-------x--3-3--x--3 | ride x-x-x-x-x-x-x-x- | rim ------3--------3--3------3------ | bass x--------xx-----x-----x-----x--- | chords x-----x---------x-----x---x----- | lead --------x-xx--x-----------------
+groove: kick x-----x---x--------x------x----- | snare ----x-------x--4----x-------x-4- | hat o3o3o3o3o3o3o3o3 | openhat --------------o- | bass x-------x-----x-x-----------x-x- | chords --x---x---x---x- | lead x---x-x-----x-----x-x---x-------
+sounds: kick punchy-kick,acoustic-kick,short-punchy-kick | snare break-snare,snap-snare,real-snaretight | hat crisp-hat,real-hat,soft-hat | openhat acoustic-open-hat | ride real-ride,ride | shaker real-shaker,soft-shaker | rim side-stick,real-cross | bass sine-bass,mellow-bass,reese-bass,sub | chords real-grand,mellow-ep,string-pad,minor-7-pad-chord | lead vox-oo,real-sax,soft-pluck,real-violins
+chords: 5 3 0 4; 0 5 2 6; 3 4 0 0; 0 3 5 2
+feel: sevenths sparse
+mix: chords reverb .45 width .3 | lead reverb .45 delay .3 | bass tone .4
+why: smooth, soulful piano and strings floating at half speed over light, rolling drums and a warm, long bass
+
+[neurofunk]
+name: Neurofunk
+family: drum and bass
+bpm: 172-176
+swing: 0
+scale: phrygian
+groove: kick x---------x----- | snare ----x-------x--- | hat x-x-x-x-x-x-x-xx | bass x--xx-x-x-xx--x-x--xx-x---x-xxx- | chords x------------------------------- | lead ------------------------------x-
+groove: kick x-----x---x-----x-x-------x----- | snare ----x-------x-------x-------x--- | hat o-x-o-xoo-x-o-xo | rim ---3---3-3-----3 | bass x-x---xxx-x---x-xx----x-x-xx-x-- | chords --------------x- | lead --------x---------------x-x-----
+groove: kick x---------x--x------------x--x-- | snare ----x-------x--o----x-o-----x-oo | ride x-x-x-x-x-x-x-x- | crash x------------------------------- | bass x-----x--x-x--x-x-----xxxxx-x--- | chords x--------------- | lead --x--x----------------x--x--x---
+sounds: kick short-punchy-kick,hard-punchy-kick,dirty-punchy-kick | snare fat-snare,snap-snare,dirty-tight-snare | hat crisp-hat,tight-noise-hat | ride machine-ride,ride | crash dark-crash,noise-crash | rim metal-hit,click | bass neuro-bass,reese-bass,growl-bass | chords dark-pad,tension-stab,cinematic-pad | lead laser-lead,zap,robot-vox,sync-lead
+chords: 0 0; 0 1; 0 0 0 5
+feel: simple
+mix: bass drive .45 width .25 | snare drive .25 | chords reverb .5 tone .3
+why: a snarling, twisting mid-range bass doing all the talking over a hard, surgical two-step beat
+
+[2-step]
+name: 2-step garage
+family: UK garage
+bpm: 130-134
+swing: .33
+scale: minor
+groove: kick x---------x----- | snare ----x-------x--- | hat --x3-xx---x3-xxo | rim -------x-3---x-- | bass x--x---x--x---x- | chords --x--x----x--x-- | lead ------x--x----------x-x--x------
+groove: kick x------x--x-----x---------x--x-- | clap ----x-------x-------x-------x--- | hat x-xo--xx-xxo--x-x-xo-xx---xo--xx | rim ---o--3--x-------x-o--3----x--o- | bass ---x--x-x-----xx---x--x---x-x--- | chords x-----x--x-------------x--x----- | lead --x-x-----x-x-----x-xx--------x-
+groove: kick x-----x--------x----------x----- | snare ----x-------x-o-----x--o----x--- | openhat --x---x---x---x- | shaker 4o3x4o3x4o3x4o3x | bass x-------x--x--x-x-----x--x------ | chords ------x--x------------x-----x--- | lead x--x-x------x-----x--x-x--------
+sounds: kick garage-kick,short-punchy-kick | snare garage-snare,rim-snare | clap short-house-clap,snap-clap | hat shuffle-hat,tight-crisp-hat,tick-hat | openhat short-classic-open-hat | shaker fast-shaker,real-shaker | rim woody-rim,tick-rim,woodblock | bass garage-bass,sub-pluck,organ-bass,warm-808 | chords drawbar-organ,digital-piano,maj7-keys-chord,pizzicato | lead vox-chop,vox-pluck,bell-pluck,real-vpizz
+chords: 0 5; 0 3 4 0; 5 4 0 0; 0 6 5 4
+feel: sevenths
+mix: lead reverb .25 delay .25 | chords reverb .2 | bass drive .1
+why: a skipping beat with missing kicks, swung hats, clipped organ chords and chopped-up, sweet R&B vocals
+
+[speed garage]
+name: Speed garage
+family: UK garage
+bpm: 130-138
+swing: .22
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | hat x-xx--xxx-xx--xx | rim ---x---------x-- | bass x-----xx--x----- | chords --x--x---------- | lead ----------------x-xx--x---------
+groove: kick x---x---x---x---x---x---x---x--- | snare ----x--o-o--x--o----x--o-o--x-xo | hat --xo--xo--xo--xo | bass x--x----x--x--x-x-------x-xx--x- | chords ------x---x-----------x--x------ | lead ----x-------x-x-----x-----------
+groove: kick x---x---x---x--- | clap ----x-------x--x | openhat --x---x---x---x- | tom --------------------------x-x--x | bass x-xx--x---x-xx-xx-xx--x-x------- | chords x--x--x--------- | lead --------x--x---------x--x---x---
+sounds: kick garage-kick,punchy-kick,dirty-punchy-kick | clap house-clap,dirty-clap | snare garage-snare,break-snare | hat shuffle-hat,crisp-hat | openhat classic-open-hat,house-open-hat | rim woody-rim,rimshot | tom machine-tom-low,siren | bass reese-bass,wobble-bass,garage-bass,phat-bass | chords house-organ-chord,organ-lead,minor-stab | lead vox-chop,organ-lead,siren,vox-eh
+chords: 0 0; 0 5; 0 0 5 6
+feel: simple
+mix: bass drive .3 width .2 | lead delay .3 | chords reverb .15
+why: a bouncing four-to-the-floor kick with a huge warping bassline that bends and growls under time-stretched vocals
+
+[dubstep]
+name: Dubstep
+family: dubstep
+bpm: 138-142
+swing: .2
+scale: phrygian
+groove: kick x-----x--------------x---------- | snare --------x---------------x------- | hat x--x--x--x--x-x-x--x--x-x---x-xo | rim -----------3--x----3------------ | bass x---------x-----x-----x---x----- | chords ------x------------------------- | lead --------------------x--x--------
+groove: kick x---------x------x--------x----- | snare --------x---------------x-----o- | hat --x---x-o-x---xo | shaker 3-43-43-3-43-43- | bass ---x--x---x-x------x--x--------- | chords x------------------------------- | lead ------------x-x-------------x---
+groove: kick x--x-----------------x-x-------- | clap --------x---------------x------- | rim ------x-3--x--x-------x----x-3-- | tom --------------x-------------x-x- | bass x-------------xxx-------------x- | chords ----------x--------------------- | lead x-----x---x-----x---------------
+sounds: kick boom-kick,punchy-kick,sub-kick | snare deep-snare,dubstep-snare,rim-snare | clap reverb-clap,dirty-clap | hat dark-hat,tick-hat,shuffle-hat | shaker soft-shaker,egg-shaker | rim woody-rim,side-stick,metal-hit | tom bongo-low,udu,conga-low | bass pure-sub,slow-wobble-bass,wobble-bass,dub-bass | chords dub-chord,dark-pad,minor-7-pad-chord | lead flute-lead,dub-pluck,vox-ah,pan-flute
+chords: 0 0; 0 1; 0 0 0 6
+feel: sparse
+mix: snare reverb .35 | chords reverb .55 delay .4 tone .35 | lead reverb .5 delay .45 | bass tone .35
+why: half-time, dark and spacious: a snare in the middle of the bar, skipping hats and a sub you feel more than hear
+
+[brostep]
+name: Brostep
+family: dubstep
+bpm: 140-150
+swing: 0
+scale: phrygian
+groove: kick x-------------x- | snare --------x------- | hat ----x-------x--- | bass x--x--x---x-x-x-xx-xx-x---xxxxx- | chords x------------------------------- | lead ------x-------------------x-----
+groove: kick x--x-------x----x-----x-----x--- | snare --------x---------------x------- | openhat ----x-------x--- | crash x------------------------------- | bass x-xx--x-----x--x--x-x-x---x-x-xx | chords ------------x------------------- | lead xx----------------------------xx
+groove: kick x-----x--------- | snare --------x---------------x-x-xxxx | hat x-x-x-x-x-x-x-x- | bass x-x-x-x---x-x-x-x-x-x-x--------- | chords x--------------- | lead ----------x--x--------------x---
+sounds: kick hard-punchy-kick,blown-kick,short-blown-kick | snare dubstep-snare,fat-snare,gated-snare | hat dirty-crisp-hat,noise-hat | openhat noise-open-hat,china | crash big-crash,noise-crash | bass growl-bass,wobble-bass,neuro-bass,distorted-bass | chords supersaw-pad,power-chord,orchestra-hit | lead laser-lead,screamer-lead,robot-vox,sync-lead
+chords: 0 0; 0 1; 0 5 0 1
+feel: simple
+mix: bass drive .5 width .3 | snare reverb .25 drive .2 | lead drive .3
+why: screaming, talking bass sounds trading blows around one enormous half-time snare
+
+[future bass]
+name: Future bass
+family: dubstep
+bpm: 140-160
+swing: 0
+scale: major
+groove: kick x-----x---x----- | snare --------x------- | hat x-x-x-xxx-x-xxx- | bass x-----x--x--x---x-----x-x-x-x-x- | chords x-----x--x--x---x-----x-x-x-x-x- | lead x-x--x--x--x----x-x--x--x-xx-x--
+groove: kick x--x--x------x--x--x--x---x----- | clap --------x---------------x------- | hat x-x-xxx-x-xxx-x- | openhat ----x-------x--- | bass x--x--x---x--x--x--x--x-x-x-x--- | chords x--x--x---x--x--x--x--x-x-x-x--- | lead ----x--x-x-------x-x-x--x---x-x-
+groove: kick x---------x----- | snare --------x------x--------x---x-xx | shaker o3x3o3x3o3x3o3x3 | crash x------------------------------- | bass x---------x-----x---------x-x--- | chords xx-xx-xxx-xx-xx-xx-xx-xxx-x-x-x- | lead x---x-x-x---x-------x-x-xx-x----
+sounds: kick punchy-kick,trap-kick,hard-punchy-kick | snare fat-snare,clap-snare,trap-snare | clap big-clap,snap-clap | hat trap-hat,crisp-hat | openhat trap-open-hat | shaker fast-shaker | crash big-crash | bass sub,saw-bass,smooth-808 | chords future-chord,supersaw-pad,shimmer-pad | lead vox-chop,future-pluck,bell-pluck,vox-pluck
+chords: 3 4 5 2; 3 4 5 5; 5 4 3 0; 3 2 1 4
+feel: sevenths follow
+mix: chords width .55 reverb .3 | lead reverb .35 delay .25 | snare reverb .25
+why: swelling, wobbling supersaw chords with pitched vocal chops, bright and emotional over a half-time beat
+
+[hardstyle]
+name: Hardstyle
+family: techno
+bpm: 150-160
+swing: 0
+scale: harmonic minor
+groove: kick x---x---x---x---x---x---x---x-xx | bass --x---x---x---x---x---x---x----- | clap ----x-------x--- | hat o-x-o-x-o-x-o-x- | chords x---------------x--------------- | lead x--x--x---x-x---x--x--x---x-xxx-
+groove: kick x---x---x---x---x---x---x-x-x-x- | bass -xx--xx--xx--xx- | hat --x---x---x---x- | crash x------------------------------- | chords x-----------x---x-----------x--- | lead x-----x-x-x---x-x-----x-x---x---
+groove: kick x---x---x---x---x---x---x--xx-xx | snare ----x-------x-------x-------xxxx | ride --x---x---x---x- | bass --x---x---x---x- | chords x--------------- | lead x-xx--x-x-xx--x-x-xx--x-x---x-x-
+sounds: kick hardstyle-kick,short-hardstyle-kick | clap big-clap,crowd-clap | snare fat-snare,noise-snare | hat noise-hat,crisp-hat | openhat noise-open-hat,classic-open-hat | ride machine-ride | crash big-crash,noise-crash | bass distorted-bass,saw-bass,phat-bass | chords supersaw-pad,choir-pad,string-pad | lead supersaw-lead,screamer-lead,hard-lead
+chords: 0 5 2 6; 5 6 0 0; 0 3 5 4; 0 5 3 4
+feel: simple
+mix: kick drive .4 | bass drive .4 | lead reverb .4 delay .2 width .5 | chords reverb .4
+why: a pitched, distorted kick with a reversed bass between the beats and a huge, heroic supersaw melody
+
+[happy hardcore]
+name: Happy hardcore
+family: trance
+bpm: 165-180
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | openhat --x---x---x---x- | snare ----x--x-x--x--x----x--x-x--x-xx | tambourine x-x-x-x-x-x-x-x- | bass --x---x---x---x- | chords --x---x---x---x- | lead x--x--x-x--x--x-x--x--x-x-x-x-x-
+groove: kick x---x---x---x---x---x---x---x-xx | snare ----x--o-o--x-------x--o-o--x-xx | hat x-x-x-x-x-x-x-x- | bass --x---x---x---x- | chords x--x--x--x--x-x- | lead x-x-x---x-x-x---x-x-x-x-xxx-x---
+groove: kick x---x---x---x--- | clap ----x-------x--- | tambourine --x---x---x---x- | crash x------------------------------- | bass --xx--xx--xx--xx | chords x-------x------- | lead x-----x-x---x---x-----x-x-x---x-
+sounds: kick hard-kick,techno-kick,hard-punchy-kick | snare break-snare,short-break-snare | clap big-clap,house-clap | hat crisp-hat,noise-hat | openhat classic-open-hat | tambourine tambourine | crash crash,big-crash | bass donk-bass,saw-bass,pluck-bass | chords bright-piano,rave-stab,major-stab,supersaw-pad | lead supersaw-lead,trance-lead,vox-chop,synth-pluck
+chords: 0 4 5 3; 5 3 0 4; 3 4 0 0; 3 4 2 5
+feel: offbeat busy
+mix: lead reverb .35 delay .25 width .45 | chords reverb .25
+why: a racing kick with bouncing offbeat bass, cheerful rave piano and sugary, sing-along synth tunes
+
+[gabber]
+name: Gabber
+family: techno
+bpm: 170-200
+swing: 0
+scale: phrygian
+groove: kick x---x---x---x--- | hat --x---x---x---x- | clap ----x-------x--- | bass x---x---x---x--- | chords x-----x--------- | lead x--x--x-x-x-----
+groove: kick x---x---x---x-x-x---x---x-x-x-xx | openhat --x---x---x---x- | snare ------------------------x-x-xxxx | bass x---x---x---x-x- | chords --x--x--x------- | lead x-x-x--x--x-x-x-x-x-x--x--x-----
+groove: kick x-x-x---x-x-x---x-x-x---xxx-xxx- | ride x---x---x---x--- | tom -------------------------------x | bass x-x-x---x-x-x--- | chords x------------------------------- | lead ------xx------xx------xx--x-x-xx
+sounds: kick hard-kick,hardstyle-kick,blown-kick,short-hardstyle-kick | clap dirty-clap,big-clap | snare noise-snare,dirty-machine-snare | hat noise-hat,dirty-hat | openhat noise-open-hat,dirty-classic-open-hat | ride machine-ride,crash | tom clang-impact,alarm | bass distorted-bass,sub,hoover-bass | chords rave-stab,orchestra-hit,tension-stab | lead hoover-bass,screamer-lead,hard-lead
+chords: 0 0; 0 1; 0 0 0 6
+feel: simple
+mix: kick drive .7 | lead drive .4 reverb .2 | bass drive .5
+why: a kick so overdriven it becomes the bass and the tune, hammering at speed under hoover synths and shouted stabs
+
+[breakbeat]
+name: Breakbeat
+family: UK garage
+bpm: 110-138
+swing: .06
+scale: minor
+groove: kick x-----x---x----- | snare ----x-------x--- | hat x-x-x-x-x-x-x-xo | openhat --------------x- | bass x--x--x---x--x-- | chords ------x--------- | lead ----------x-x-----x-------x-x---
+groove: kick x-x----x--x-----x-x-------xx---- | snare ----x--o-o--x--o----x--o-o--x-ox | hat x-x-x-xxx-x-x-x- | tambourine ----x-------x--- | bass x-xx---x--x-x---x-xx---x--x-x-x- | chords x-----------------------x------- | lead x--x---x------x-x--x---x--------
+groove: kick x--x------x--x--x--x-----xx----- | clap ----x-------x-------x-------x--- | shaker x3o3x3o3x3o3x3o3 | cowbell x---x---x---x--- | crash x------------------------------- | bass ---x--x---xx----x--x--x---x-x-x- | chords --x--x---x--x--- | lead --------x---x-x---------x-xxx---
+sounds: kick punchy-kick,acoustic-kick,dirty-punchy-kick | snare break-snare,real-snarefat,fat-snare | clap big-clap,dirty-clap | hat real-hat,dirty-crisp-hat | openhat acoustic-open-hat,real-hatopen | tambourine real-tamb | shaker fast-shaker | cowbell real-cowbell | crash crash,real-crash | bass acid-bass,distorted-bass,electro-bass,fat-mono-bass | chords rave-stab,power-chord,minor-stab,rock-organ | lead acid-lead,sync-lead,spinback,vox-chop,wah-lead
+chords: 0 0; 0 6; 0 2 3 0; 0 5
+feel: simple
+mix: snare drive .25 | bass drive .3 | lead delay .25 | hat drive .1
+why: big funky drum breaks instead of a straight kick, a squelchy or fuzzy bass riff and rave stabs dropped in between
+
+[jersey club]
+name: Jersey club
+family: jersey club
+bpm: 130-145
+swing: 0
+scale: minor
+groove: kick x---x---x--x--x- | clap ----x-------x--- | hat --x---x---x---x- | rim ---------------------x--x--x-x-x | bass x---x---x--x--x- | chords x---------------x--------------- | lead x--x--x-----x-x-x--x--x-x-------
+groove: kick x---x---x--x--x-x---x-x-x--x-xx- | snare --------x--x--x---------x--x--x- | hat x-x-x-x-x-x-x-xx | cowbell --x-x-----x-x------------------- | bass x-------x--x--x- | chords --x--x---x--x--- | lead ----x-xx----x-------x-xx--x-x-x-
+groove: kick x---x---x--x--x-x--x--x-x--x--x- | clap ----x--x----x--x----x--x----xxxx | openhat --x---x---x---x- | tom ----------------------------x-x- | bass x-----------x---x-----------x-x- | chords x-----x---x-----x-----x---x-x--- | lead x-x-----x-x---x-x-x-----x--x--x-
+sounds: kick bouncy-kick,punchy-kick,hard-trap-kick | clap snap-clap,dirty-clap,trap-clap | snare tight-snare,trap-snare | hat trap-hat,crisp-hat | openhat trap-open-hat | rim knock,low-woodblock,woody-rim | cowbell blip-perc,pop-perc,whistle | tom conga-high,synth-tom | bass punchy-808,bouncy-808,short-808 | chords airy-pad,poly-synth-keys,digital-piano,supersaw-pad | lead vox-chop,vox-pluck,bell-pluck,vox-eh
+chords: 0 5; 5 6 0 0; 0 3 5 4; 5 4 0 2
+feel: simple follow
+mix: lead delay .15 reverb .15 | bass drive .25 | chords reverb .3
+why: the bouncing five-kick pattern that trips over itself at the end of the bar, with chopped vocals and squeaky percussion
+
+[footwork]
+name: Footwork
+family: jersey club
+bpm: 158-162
+swing: .05
+scale: minor
+groove: kick x--x--x--x--x--x--x--x--x-x-x-x- | clap ------------x---------------x--- | hat --x---x---x---x- | rim ----x-----x--x------x--x-----x-x | bass x--x--x--x--x-----x--x--x------- | chords x-------x------- | lead x-x-x-----x-x-x-x-x-x-x-x-x-----
+groove: kick x-----x-----x-x-x--x--x--x--x--- | snare ------------x--------------xx-xx | tom ---x--x--x--------x-xx-xx------- | openhat --x---x---x---x- | bass x-----------x-----x-----x------- | chords ----x-----x---------x-----x----- | lead xxx---xxx---x-x-xxx---xxx-x-x-x-
+groove: kick xx--x--xx--x--x-xx--x--xx-x-x-x- | clap --------x---------------x------- | hat x-xx-xx-x-xx-xx- | cowbell x--x--x--x--x--- | bass x-------x--x--x-x-------x------- | chords x--------------- | lead --x-x-----x--x----x-x-xx--------
+sounds: kick machine-kick,boom-kick,short-boom-kick | clap machine-clap,tight-clap | snare machine-snare,rim-snare | hat analog-hat,tight-analog-hat | openhat short-classic-open-hat,classic-open-hat | rim machine-rim,rimshot | tom machine-tom-low,machine-tom-high,synth-tom | cowbell cowbell,clave | bass sub-808,long-808,classic-808,boom-808 | chords chorus-ep,minor-7-pad-chord,strings-ensemble,lo-fi-chord | lead vox-chop,vox-pluck,vox-ah,real-sax
+chords: 0 3; 1 4 0 0; 0 5; 0 0
+feel: sevenths sparse
+mix: bass drive .3 | lead delay .1 | chords tone .4
+why: triplet kicks and toms darting across the beat with a lone clap to hold on to, a rumbling 808 and stuttering soul samples
+
+[electro]
+name: Electro
+family: techno
+bpm: 118-134
+swing: 0
+scale: minor
+groove: kick x-----x---x----- | snare ----x-------x--- | hat x-x-x-x-x-xxx-x- | cowbell --x--x--x-x---x- | bass x-x--xx-x-x--xx- | chords x------------------------------- | lead x--x--x---x-x--x
+groove: kick x--x---x--x--x--x--x------x--x-- | snare ----x-------x-------x-------x-x- | hat xxxxxxxxxxxxxxxx | tom -------------------------x-x-x-x | bass xx-xx-xxx-xx-x-xxx-xx-xxx-xxx-x- | chords ------x--------- | lead --------x-x-x---------x-x-x-x---
+groove: kick x-----x--x------x-----x--x-x---- | clap ----x-------x-------x-------x--x | openhat --x---x-------x- | rim x-x--x---x-x--x- | bass x--x--x-xx----x-x--x--x-xx-x---- | chords x-----x--------- | lead x-xx--x-x-xx--------------------
+sounds: kick machine-kick,short-machine-kick,boom-kick | snare machine-snare,gated-snare | clap machine-clap,big-clap | hat analog-hat,tight-analog-hat | openhat classic-open-hat,short-classic-open-hat | cowbell cowbell | tom machine-tom-low,machine-tom-high | rim clave,machine-rim,zap | bass electro-bass,square-bass,fm-bass,saw-bass | chords strings-ensemble,orchestra-hit,dark-pad | lead robot-vox,talk-lead,blip-lead,pulse-lead
+chords: 0 0; 0 5; 0 6; 0 1 0 6
+feel: simple
+mix: snare reverb .3 | lead delay .25 | chords reverb .35
+why: a robotic 808 beat with a syncopated kick, cowbells, zaps and a springy machine bassline under vocoder and cold strings
+
+[idm]
+name: IDM
+family: techno
+bpm: 90-150
+swing: .04
+scale: dorian
+groove: kick x--x---x-----x----x--x-x----x--- | snare ----x-----x-x--oo---x--o-xx-x-xx | hat x-xxx-1234x-x--xx-x-xx4321x-xxxx | rim --x--x-3---x--3---x-3-x--x---3-x | bass x-----x----x----x---------x-x--- | chords x---------------------x--------- | lead x--x-x--x---x-x--x--x---x-x---x-
+groove: kick x------x-x------x---x------x---x | clap ------x-----x-------x--x----x--- | hat x1x1xx1x1x1xx1x1x1xx1x1x3579-9-9 | cowbell ---x--x----x--------x-----x--x-- | bass x---x------x-x--x--x-------x---- | chords ----x-------------x-----x------- | lead xx-x--x-xx----x-x-xx-x----x-x---
+groove: kick x-----x-------x---x-----x------- | snare --------x------------x--x---x246 | shaker 2o3-2o42-o3o2-4o | bass x---------------x-------x------- | chords x-----------x---x-----x--------- | lead --x---x-x---x-----x-x-----x-----
+sounds: kick click-kick,short-punchy-kick,lo-fi-machine-kick | snare lo-fi-machine-snare,short-noise-snare,snap-snare | clap thin-clap,dry-snap | hat tick-hat,tight-noise-hat,lo-fi-noise-hat | shaker tape-hiss,vinyl-crackle | rim click,glitch,blip-perc | cowbell bubble,glass-tink,metal-hit | bass square-bass,mellow-bass,acid-square,sine-bass | chords tape-pad,glass-pad,ambient-pad,string-pad | lead lo-fi-pluck,mallet-synth,warble-lead,music-box
+chords: 0 4 1 5; 0 2; 3 0 5 1; 0 6 3 3
+feel: sevenths busy
+mix: lead delay .3 reverb .3 | chords reverb .4 | rim delay .25 | snare drive .15
+why: intricate, twitching drum edits that hardly repeat, against a simple, childlike and slightly out-of-tune melody
+
+[ambient]
+name: Ambient
+family: cinematic
+bpm: 60-90
+swing: 0
+scale: major
+groove: bass x------------------------------- | chords x---------------x--------------- | lead --------x---------------------x-
+groove: bass x-----------------------x------- | chords x------------------------------- | lead ----x-----x---------x-------x---
+groove: bass x---------------x--------------- | chords x-------------------x----------- | lead x-----4-----3-----5-----3------- | shaker 1-2-1-2-1-2-1-2-
+sounds: bass sine-bass,pure-sub,mellow-bass,real-celli | chords ambient-pad,slow-strings,shimmer-pad,tape-pad,gentle-pad | lead felt-piano,singing-bowl,real-handchime,soft-sine-lead,glass-pluck | shaker tape-hiss,rain-stick
+chords: 0 3; 0 4 3 3; 5 3 0 0; 0 2
+feel: sevenths sparse
+mix: chords reverb .8 width .5 tone .4 | lead reverb .8 delay .5 | bass reverb .2 tone .3
+why: no beat at all, only slow pads that breathe in and out and single notes fading into a very long echo
+
+[downtempo]
+name: Downtempo
+family: hip hop
+bpm: 80-105
+swing: .2
+scale: minor
+groove: kick x------x--x----- | snare ----x-------x--o | hat x-o-x-o-x-o-x-oo | rim ----------3----x------3------3-- | bass x-----x---x-------x---x-----x--- | chords x---------------x-----x--------- | lead ----------x-x-x-------------x---
+groove: kick x-x-------x--x--x-x-----x-x----- | snare ----x--o----x-------x--o-o--x--- | ride x---x-o-x---x-o- | cowbell ---x-----x------x-----x-----x--- | bass x--x----------x-x--x------x-x--- | chords ----x-------x--- | lead x-----x-x-----------x-----------
+groove: kick x---------x-----x-----x---x----- | snare ----x-------x------ox-------x--o | shaker 3-5-3-5-3-5-3-54 | openhat ------o--------- | bass x-------x-x---x-------x-x------- | chords --x---x---x---x- | lead x-x---x--------------x-x-x------
+sounds: kick real-kick24,soft-kick,acoustic-kick | snare real-snarelofi,break-snare,deep-snare | hat real-hatlofi,dark-hat | openhat lo-fi-open-hat | ride real-ride | shaker real-cabasa,soft-shaker | rim real-cross,side-stick | cowbell udu,hand-drum,real-congalo | bass upright-bass,dub-bass,mellow-bass | chords real-rhodes,tremolo-strings,dark-ep,slow-strings | lead real-mute,clean-guitar,real-realflute,theremin
+chords: 0 3; 0 5 3 4; 0 6; 1 4 0 0
+feel: sevenths sparse
+mix: snare reverb .2 tone .4 | chords reverb .35 tone .4 | lead reverb .4 delay .35 | bass tone .4
+why: a slow, smoky drum break, deep upright or dub bass and moody Rhodes, strings or muted trumpet in the distance
+
+[disco]
+name: Disco
+family: disco
+bpm: 112-126
+swing: .04
+scale: dorian
+groove: kick x---x---x---x--- | snare ----x-------x--- | openhat --x---x---x---x- | hat xx-xxx-xxx-xxx-x | tambourine x-x-x-x-x-x-x-x- | bass x-x-x-x-x-x-x-x- | chords --xx--x---xx--x- | lead x-----x-x-x-----x-----x-x-------
+groove: kick x---x---x---x---x---x---x---x--- | snare ----x-------x-------x------xx-xx | openhat --x---x---x---x- | cowbell x---x-x-x---x-x- | tom --------------------------x-x-x- | bass x--xx-xx-x-xx-x-x--xx-xx-xx-x-x- | chords x-xx-x-xx-xx-x-x | lead ----------------x-xxx-x-x---x---
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat x-xxx-xxx-xxx-xx | shaker o-x-o-x-o-x-o-x- | rim x--x--x-----x-x- | bass x--x--x-xx-x--x- | chords x--x--x--x--x-x- | lead --x-x-------x-x---x-x-----------
+sounds: kick acoustic-kick,real-kick,punchy-kick | snare real-snaretight,tight-snare | clap real-claps,big-clap | hat real-hat,acoustic-hat | openhat disco-open-hat,real-hathalf | tambourine real-tamb | shaker real-cabasa | cowbell real-cowbell,real-congahi | rim real-congalo,real-claves | tom disco-tom,real-tomhigh | bass finger-bass,real-fbass,slap-bass | chords real-clean,funk-clav,muted-guitar,real-rhodes | lead real-violins,brass-section,real-realflute,strings-ensemble
+chords: 0 3; 0 5 1 4; 5 1 4 0; 0 0 3 4
+feel: sevenths octaves
+mix: lead reverb .3 width .3 | chords reverb .15 | snare reverb .15
+why: a live four-on-the-floor kit with hissing open hats, a bass jumping in octaves, chicken-scratch guitar and sweeping strings
+
+[synthwave]
+name: Synthwave
+family: synthwave
+bpm: 80-118
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | snare ----x-------x--- | hat x-x-x-x-x-x-x-x- | bass xxxxxxxxxxxxxxxx | chords x------------------------------- | lead x-----x-x-----------x-x-x-------
+groove: kick x-------x-x-----x-------x-x---x- | snare ----x-------x-------x-------x--- | tom ----------------------------x-xx | openhat --x---x---x---x- | bass x-x-x-x-x-x-x-x- | chords x---------------x--------------- | lead x-xxx-xxx-xxx-xx
+groove: kick x-----x---x---x- | clap ----x-------x--- | hat xoxoxoxoxoxoxoxo | crash x------------------------------- | bass x-xxx-xxx-xxx-xx | chords x--x--x-----x--- | lead --------x---x-x-x-------------x-
+sounds: kick machine-kick,punchy-kick | snare gated-snare,short-rock-snare | clap machine-clap,reverb-clap | hat machine-ride,analog-hat,crisp-hat | openhat classic-open-hat | tom synth-tom,roto-tom,machine-tom-high | crash crash,big-crash | bass 80s-bass,saw-bass,square-bass | chords 80s-pad,poly-synth-keys,warm-pad,string-pad | lead saw-lead,arp-pluck,bell-lead,pulse-lead
+chords: 0 5 2 6; 5 6 0 0; 0 6 5 5; 0 2 6 3
+feel: octaves
+mix: snare reverb .5 | chords reverb .4 width .4 | lead reverb .4 delay .4 | bass drive .1
+why: a pulsing analog bass that never stops, a huge gated snare and neon-lit eighties pads and leads
+
+[vaporwave]
+name: Vaporwave
+family: lofi
+bpm: 64-92
+swing: .08
+scale: major
+groove: kick x-------x-x----- | snare ----x-------x--- | hat o-o-o-o-o-o-o-o- | bass x-----x-x-----x- | chords x-----------x---x--------------- | lead ------x-x-x---------------x-----
+groove: kick x--x------x-----x--x------x---x- | snare ----x-------x-------x-------x--- | tom --------------------------x---x- | shaker x-o-x-o-x-o-x-o- | bass x--x--x---x---x-x--x------x-x--- | chords x---x-----x---------x-----x----- | lead x---------x-x-----x-------------
+groove: kick x-------x------- | clap ----x-------x--- | cowbell --x---x----x---- | bass x-x---x-x-----x- | chords x------------------------------- | lead --x-x-x-----x-----x-x---x-------
+sounds: kick lo-fi-kick,lo-fi-machine-kick,soft-kick | snare gated-snare,lo-fi-machine-snare,lo-fi-snare | clap reverb-clap,lo-fi-big-clap | hat lo-fi-hat,lo-fi-crisp-hat | shaker lo-fi-noise-hat,tape-hiss | tom synth-tom,lo-fi-tom | cowbell glass-tink,triangle | bass mellow-bass,slap-bass,80s-bass | chords vapor-pad,digital-piano,dream-pad,maj7-keys-chord | lead real-sax,bell-pad,marimba,soft-sine-lead,pan-flute
+chords: 3 2 1 0; 0 3; 3 4 2 5; 0 5 1 4
+feel: sevenths sparse
+mix: chords reverb .55 delay .2 tone .3 | lead reverb .6 delay .4 tone .4 | snare reverb .5 | bass tone .35
+why: glossy eighties chords slowed down until they wobble and blur, like shopping centre music heard in a dream
+
+[chiptune]
+name: Chiptune
+family: hyperpop
+bpm: 125-170
+swing: 0
+scale: major
+groove: kick x-------x-x----- | snare ----x-------x--- | hat x-x-x-x-x-x-x-x- | bass x-xxx-xxx-xxx-xx | chords x-x-x-x-x-x-x-x- | lead x--x--x-x-x-xx--x--x--x-x---x---
+groove: kick x--x--x---x--x--x--x--x---x-x--- | snare ----x-------x--x----x-------x-xx | bass x--x--x-x--x--x- | chords xxxxxxxxxxxxxxxx | lead x-xxx-x-x-x---x-x-xxx-x-xxx-----
+groove: kick x---x---x---x--- | hat x-xxx-xxx-xxx-xx | snare ----x-------x---------------xxxx | tom ---------------------------x-x-x | bass x-x-x-x-x-x-x-x- | chords x-xx-xx-x-xx-xx- | lead x-x-x-xx--x-x---x-x-xx-x-x--x---
+sounds: kick short-machine-kick,click-kick,lo-fi-hard-kick | snare short-noise-snare,noise-snare | hat tight-noise-hat,noise-hat | tom blip-perc,synth-tom | bass chip-bass,square-bass | chords chip-pluck,square-pluck,pulse-pad | lead chip-lead,square-lead,pulse-lead,blip-lead
+chords: 0 4 5 3; 3 4 0 0; 0 5 3 4; 5 3 4 0
+feel: busy octaves
+mix: lead reverb 0 delay .2 | chords reverb 0 | bass tone .5
+why: bright, bleeping square waves from an old games console, chords broken into very fast arpeggios and drums made of noise
+
+[eurodance]
+name: Eurodance
+family: trance
+bpm: 130-146
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat x-xxx-xxx-xxx-xx | bass --x---x---x--xx- | chords x--x--x--x--x--- | lead x--x--x-x-x-x---x--x--x-x---x---
+groove: kick x---x---x---x---x---x---x---x-x- | snare ----x-------x-------x-------x-xx | hat x-xxx-xxx-xxx-xx | openhat --x---x---x---x- | bass x-xx-xx-x-xx-xx- | chords x-----x-----x---x-----x-----x-x- | lead x-x-xx-xx-x-x---x-x-xx-xx-x-----
+groove: kick x---x---x---x--- | clap ----x-------x--- | tambourine --x---x---x---x- | crash x------------------------------- | bass x--x--x-x--x--x- | chords --x---x---x---x- | lead x---x-x---x-x-x-x---x-x---x-----
+sounds: kick hard-punchy-kick,punchy-kick,techno-kick | clap house-clap,big-clap | snare snare,fat-snare | hat house-hat,crisp-hat | openhat house-open-hat,classic-open-hat | tambourine tambourine | crash crash | bass saw-bass,donk-bass,pluck-bass | chords bright-piano,rave-stab,string-pad,minor-stab | lead saw-lead,trance-lead,supersaw-lead,stab-pluck
+chords: 0 5 2 6; 0 6 5 6; 5 6 0 0; 0 3 6 2
+feel: offbeat
+mix: lead reverb .3 delay .2 width .3 | chords reverb .25 | clap reverb .2
+why: a simple, unforgettable synth riff over a bouncing offbeat bass, big piano chords and a relentless dance beat
+
+[hyperpop]
+name: Hyperpop
+family: hyperpop
+bpm: 130-170
+swing: 0
+scale: major
+groove: kick x--x--x---x--x-- | clap ----x-------x--- | hat x-xxx-x-x-xxx-x- | bass x--x--x---x--x-- | chords x-----x-----x---x-----x-----x-x- | lead x-x-x-xx-x-x-x--x-x-x-xx-x--x---
+groove: kick x-----x--x----x-x--x------x--xxx | snare --------x---------------x---x-xx | hat x-x-xxxxx-x-x-x-x-xxx-x-xxxxxxxx | bass x-----x--x----x-x--x------x--xxx | chords x---------------x-----------x--- | lead x--x-x-x-x--x---x--x-x-xxx------
+groove: kick x---x---x---x---x---x---x---xxxx | clap ----x-------x-------x-------x-x- | openhat --x---x---x---x- | cowbell x-----------x---------x-----x-x- | bass --xx--xx--xx--xx | chords --x---x---x---x- | lead xx-xx-xx-x-x-x-xxx-xx-x-x-x-x---
+sounds: kick blown-kick,short-blown-kick,hard-trap-kick | clap snap-clap,dirty-trap-clap | snare clap-snare,noise-snare | hat trap-hat,tick-hat | openhat noise-open-hat,trap-open-hat | cowbell metal-hit,glass-tink,bubble | bass distorted-808,fuzz-808,saw-bass | chords supersaw-pad,future-chord,poly-synth-keys,crunch-guitar | lead hyper-lead,supersaw-lead,vox-chop,bell-pluck
+chords: 3 4 5 0; 0 4 5 3; 5 3 0 4; 3 0 4 5
+feel: busy follow
+mix: bass drive .5 | lead width .4 drive .2 reverb .15 | chords width .5 | kick drive .3
+why: everything pushed too far: sugary, glittering leads, blown-out bass and metallic hits with sudden bursts and stops
+
+[phonk]
+name: Phonk
+family: phonk
+bpm: 125-150
+swing: .1
+scale: minor
+groove: kick x-----x---x----- | snare --------x------- | hat x-x-x-x-x-x-xxx- | cowbell x--x--x---x-x---x--x--x-----x--- | bass x---------x----- | chords x------------------------------- | lead ------------x-x-----------x-x-x-
+groove: kick x--x------x--x--x--x-----xx----- | clap --------x---------------x----x-- | hat x-xxx-x-x-xxx-xxx-x-xxx-x-xxxxxx | openhat --------------x- | bass x--x------x-----x--x-----x------ | chords x-----------x---x-----------x--- | lead x-----x-----------x---x---------
+groove: kick x---------xx---- | snare --------x--------------ox------o | hat x-o-x-o-x-o-x-o- | rim ----x-------x--x | bass x---------x-----x---------x---x- | chords --x---x---x---x- | lead --x-x-------x-x---x-x-----------
+sounds: kick dirty-boom-bap-kick,dirty-trap-kick,lo-fi-machine-kick | snare dirty-machine-snare,lo-fi-snare,dirty-trap-snare | clap lo-fi-machine-clap,dirty-clap | hat lo-fi-crisp-hat,analog-hat | openhat lo-fi-open-hat | cowbell cowbell,phonk-cowbell | rim machine-rim,lo-fi-rim | bass dirty-classic-808,phonk-808,long-808 | chords lo-fi-chord,dark-ep,mellow-ep,dark-choir | lead vox-chop,lo-fi-pluck,real-sax,vox-oh
+chords: 0 3; 0 5; 0 1 0 0; 3 4 0 0
+feel: sevenths sparse
+mix: chords tone .3 reverb .25 | lead tone .35 reverb .2 | bass drive .3 | snare drive .2
+why: dusty, slowed Memphis tape beats: chopped rap vocals, a smoky jazz loop and an old drum machine with a worn 808
+
+[drift phonk]
+name: Drift phonk
+family: phonk
+bpm: 120-160
+swing: 0
+scale: phrygian
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | cowbell x--x--x-x-x-x---x--x--x-x---x-x- | bass x--x--x---x-x--- | chords x------------------------------- | lead x--x--x-x-x-x---x--x--x-x---x-x-
+groove: kick x--x--x-x--x--x- | snare ----x-------x--- | hat x-x-x-x-x-x-xxxx | cowbell x-xx-xx-x-x-x---x-xx-xx-x---xxx- | bass x--x--x-x--x--x- | chords ----------------x--------------- | lead ------------x-------------x-x-x-
+groove: kick x---x---x---x---x---x---x-x-x-x- | clap ----x--x----x-------x--x----x--x | hat --x---x---x---x- | crash x------------------------------- | cowbell xx-x-xx-x-x-x-x-xx-x-xx-x---x--- | bass x-----x-x-----x-x-----x-x-x----- | chords x--------------- | lead xx-x-xx-x-x-x-x-xx-x-xx-x---x---
+sounds: kick blown-kick,dirty-trap-kick,short-blown-kick | clap dirty-trap-clap,dirty-clap | snare dirty-trap-snare,dirty-fat-snare | hat dirty-trap-hat,dirty-crisp-hat | openhat dirty-classic-open-hat,noise-open-hat | crash noise-crash,dark-crash | cowbell phonk-cowbell | bass phonk-808,distorted-808,fuzz-808 | chords dark-choir,dark-pad,tension-stab | lead phonk-cowbell,vox-chop,vox-eh
+chords: 0 0; 0 1; 0 5 0 6; 0 5
+feel: simple follow
+mix: kick drive .5 | bass drive .6 | cowbell drive .4 | lead drive .4 reverb .15
+why: an aggressive cowbell tune over a straight, clipping kick and a sliding 808 distorted into a roar
+
+[brazilian phonk]
+name: Brazilian phonk
+family: phonk
+bpm: 126-140
+swing: 0
+scale: phrygian
+groove: kick x-------x-x----- | clap ---x--x-----x--- | tom ---x--x-----x-x- | bass x-------x-x----- | cowbell x--x--x-----x---x--x--x---x-x--- | chords x------------------------------- | lead x--x--x-----x---x--x--x---x-x---
+groove: kick x---x---x---x--- | clap ---x--x----x--x- | hat --x---x---x---x- | bass x--x--x---xx--x-x--x--x-x-x-x--- | rim x-xx-xx-x-xx-xx- | chords ------------x--- | lead x--x---x--x---x-x--x---x--x-x-x-
+groove: kick x-----x-x--x--x-x-----x-x--x---- | snare ---x--x----x--x----x--x----x-xxx | shaker x-x-x-x-x-x-x-x- | cowbell xxx-xxx-xxx-x-x- | bass x-----x-x--x--x-x-----x-x--x---- | chords x--------------- | lead ----x-x-----x-x-----x-x---x-x-x-
+sounds: kick blown-kick,hard-kick,short-blown-kick | clap dirty-tight-clap,dirty-clap,snap-clap | snare dirty-tight-snare,dembow-snare | tom conga-high,conga-low,djembe-slap | hat dirty-hat,noise-hat | shaker fast-shaker,cabasa | rim conga-mute,woodblock,knock | cowbell phonk-cowbell,agogo-high | bass distorted-808,fuzz-808,growl-808 | chords alarm,tension-stab,dark-choir | lead vox-eh,phonk-cowbell,square-lead,brass-stab
+chords: 0 0; 0 1; 0 0 1 1
+feel: simple follow
+mix: bass drive .7 | kick drive .55 | lead drive .4 | clap drive .25
+why: the bouncing baile funk rhythm driven far into distortion, with chanted vocal cuts and a blaring, one-bar synth hook
+
+[lofi]
+name: Lo-fi hip hop
+family: lofi
+bpm: 70-90
+swing: .33
+scale: dorian
+groove: kick x--x---x--x----- | snare ----x-------x--- | rim ---------3-----4 | hat x-o-x-o-x-o-x-o- | bass x------x--x-----x--x------x----- | chords x---------------x-----x--------- | lead --------x-xx---------x--x-------
+groove: kick x--x------x-----x--x-----xx----- | snare ----x-------x--3----x----3--x--- | hat o-ooo-o-o-ooo-oo | rim ------3-----------3-------3----- | bass x---------x---x-x--------x------ | chords x-----x---------x-----x---x----- | lead ----x-x-----x-------x-x---------
+groove: kick x-------x-x----- | rim ----x-------x--- | shaker 3-5-3-5-3-5-3-54 | openhat --------------3- | bass x-------x---x--- | chords --x---x---x---x- | lead x--x--------x--------x-x--------
+sounds: kick lo-fi-boom-bap-kick,dirty-lo-fi-kick,real-kicklofi | snare lo-fi-snare,real-snarelofi,brush-snare | hat lo-fi-hat,real-hatlofi | openhat lo-fi-open-hat | rim side-stick,lo-fi-rim | shaker egg-shaker,vinyl-crackle | bass mellow-bass,upright-bass,sine-bass | chords lo-fi-keys,real-jazzg,mellow-ep,felt-piano | lead lo-fi-pluck,nylon-guitar,real-jazzg,vibraphone,flute
+chords: 1 4 0 0; 3 2 1 0; 0 5 1 4; 3 4 2 5
+feel: sevenths sparse
+mix: chords tone .3 reverb .25 | lead tone .4 reverb .3 delay .2 | snare tone .35 | bass tone .35
+why: lazy, dusty drums a little behind the beat, jazzy keys or guitar chords with tape wobble and a soft, round bass

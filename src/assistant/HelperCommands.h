@@ -34,4 +34,6 @@ std::optional<LocalReply> commandFor (const juce::String& cleanedText, const juc
 std::optional<LocalReply> suggestionsFor (const juce::String& cleanedText, const juce::var& project);
 // unknown words close to a known one, spelt as that
 juce::String respelled (const juce::String& text, const juce::var& project);
+// Only words it knows as ordinary or musical ones, no name
+bool ordinary (const juce::String& text);
 } // namespace bb::assistant

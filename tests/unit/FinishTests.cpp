@@ -242,5 +242,5 @@ TEST_CASE ("The assistant mixes and masters by ear", "[assistant][finish]")
         INFO (q);
         CHECK (ask (q) == want);
     }
-    CHECK (assistant::local ("make a boom bap beat", S, rnd).say.contains ("hip hop"));
+    CHECK (assistant::local ("make a boom bap beat", S, rnd).say.contains ("boom bap"));
 }

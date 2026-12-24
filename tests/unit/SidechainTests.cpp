@@ -147,3 +147,33 @@ TEST_CASE ("autopilot listens to the demo's kick and sets the depths", "[sidecha
     sidechain::run (S);
     CHECK (js::toNumber (js::get (js::get (js::get (a, "chans"), id), "depth")) == .2);
 }
+
+TEST_CASE ("autopilot on a copy in the background sets the project the same, and stops when told", "[sidechain]")
+{
+    auto here = model::demo();
+    js::set (model::ascEnsure (here), "on", true);
+    auto there = js::deepCopy (here);
+    auto direct = js::deepCopy (here);
+    sidechain::run (direct);
+    const std::atomic<bool> go { false };
+    const auto r = sidechain::run (there, &go);
+    REQUIRE (r.ran);
+    js::set (js::get (here, "asc"), "depth", .37); // changed by hand while it listened: stays
+    sidechain::apply (here, there, r);
+    const auto a = js::get (here, "asc"), b = js::get (direct, "asc");
+    for (auto* k : { "len", "curve", "shape", "preset", "base", "xover" })
+        CHECK (juce::JSON::toString (js::get (a, k)) == juce::JSON::toString (js::get (b, k)));
+    for (auto& c : *js::get (here, "channels").getArray())
+    {
+        const auto id = js::get (c, "id").toString();
+        CHECK (juce::JSON::toString (js::get (js::get (a, "chans"), id)) == juce::JSON::toString (js::get (js::get (b, "chans"), id)));
+    }
+    CHECK (js::toNumber (js::get (a, "depth")) == .37);
+    const std::atomic<bool> stopped { true };
+    auto copy = js::deepCopy (here);
+    const auto none = sidechain::run (copy, &stopped);
+    CHECK_FALSE (none.ran);
+    const auto was = juce::JSON::toString (here);
+    sidechain::apply (here, copy, none);
+    CHECK (juce::JSON::toString (here) == was);
+}

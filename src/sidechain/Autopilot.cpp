@@ -105,7 +105,7 @@ bool plays (const juce::var& S, const juce::var& c)
 }
 // A.renderPart: the channel on its own (no sends), its part (current pattern, else the first with it,
 // up to 4 bars) or one hit; mono at 22.05 kHz
-std::vector<float> renderPart (const juce::var& S0, const juce::var& ch, bool hit)
+std::vector<float> renderPart (const juce::var& S0, const juce::var& ch, bool hit, const std::atomic<bool>* stop)
 {
     auto S = js::deepCopy (S0);
     const auto id = js::get (ch, "id").toString();
@@ -161,6 +161,7 @@ std::vector<float> renderPart (const juce::var& S0, const juce::var& ch, bool hi
     o.what = "pattern";
     o.sampleRate = 22050;
     o.tail = false;
+    o.stop = stop;
     auto r = engine::renderSong (S, o);
     std::vector<float> x (r.left.size());
     for (size_t i = 0; i < x.size(); ++i)
@@ -170,9 +171,9 @@ std::vector<float> renderPart (const juce::var& S0, const juce::var& ch, bool hi
     return x;
 }
 struct Kick { juce::String name; double punch, tail, f0, rms; int split; std::vector<double> bands; };
-std::optional<Kick> listenKick (const juce::var& S, const juce::var& k)
+std::optional<Kick> listenKick (const juce::var& S, const juce::var& k, const std::atomic<bool>* stop)
 {
-    const auto x = renderPart (S, k, true);
+    const auto x = renderPart (S, k, true, stop);
     if (x.empty())
         return std::nullopt;
     const double sr = 22050;
@@ -277,7 +278,7 @@ juce::String signature (const juce::var& S)
     return juce::String::toHexString (s.hashCode64());
 }
 
-AutopilotResult run (juce::var& S)
+AutopilotResult run (juce::var& S, const std::atomic<bool>* stop)
 {
     AutopilotResult out;
     model::ascEnsure (S);
@@ -308,7 +309,7 @@ AutopilotResult run (juce::var& S)
             for (auto& c : *chans)
                 if (! js::truthy (kick) && model::isKick (c) && plays (S, c))
                     kick = c;
-    const auto K = js::truthy (kick) ? listenKick (S, kick) : std::nullopt;
+    const auto K = js::truthy (kick) ? listenKick (S, kick, stop) : std::nullopt;
     if (K)
     {
         out.kickName = K->name;
@@ -379,6 +380,11 @@ AutopilotResult run (juce::var& S)
                                                         { "Plucks", .55 }, { "Mallets & Bells", .5 }, { "Leads", .5 }, { "Vox", .4 }, { "FX", .5 } };
     for (auto& c : model::ascCandidates (S, a))
     {
+        if (stop != nullptr && stop->load())
+        {
+            out.ran = false;
+            return out;
+        }
         const auto id = js::get (c, "id").toString();
         if (js::truthy (js::get (js::get (locks, "chans"), id)) || js::truthy (js::get (js::get (c, "duck"), "src")))
             continue;
@@ -394,7 +400,7 @@ AutopilotResult run (juce::var& S)
         const auto shape = [&feel] (double d) { return std::round (std::clamp (std::max (feel.floor, d + (1 - d) * feel.lift), .15, 1.0) * 20) / 20; };
         std::optional<Spec> Sp;
         if (plays (S, c))
-            Sp = spec (renderPart (S, c, false), 22050);
+            Sp = spec (renderPart (S, c, false, stop), 22050);
         double d;
         if (! Sp)
         {
@@ -424,7 +430,27 @@ AutopilotResult run (juce::var& S)
         js::set (js::get (a, "chans"), id, o);
         ++out.depths;
     }
+    if (stop != nullptr && stop->load())
+        out.ran = false;
     return out;
+}
+
+void apply (juce::var& S, const juce::var& heard, const AutopilotResult& r)
+{
+    if (! r.ran)
+        return;
+    model::ascEnsure (S);
+    const auto a = js::get (S, "asc"), h = js::get (heard, "asc");
+    const auto take = [&] (const char* k) { js::set (a, k, js::deepCopy (js::get (h, k))); };
+    if (r.len > 0)
+        take ("len");
+    if (r.curve)
+        for (auto* k : { "curve", "shape", "preset", "base" })
+            take (k);
+    if (r.split > 0)
+        take ("xover");
+    for (auto& [id, why] : r.why)
+        js::set (js::get (a, "chans"), id, js::deepCopy (js::get (js::get (h, "chans"), id)));
 }
 
 juce::String songDepth (juce::var& S, bool& ok)

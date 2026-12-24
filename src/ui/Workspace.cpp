@@ -1,5 +1,6 @@
 #include "ui/Workspace.h"
 
+#include "platform/SaveLater.h"
 #include "platform/AppPaths.h"
 
 namespace bb::ui
@@ -171,7 +172,7 @@ void Workspace::save() const
 {
     if (! persist)
         return;
-    platform::getAppDataFile ("layout.json").replaceWithText (juce::JSON::toString (windows.toVar()));
+    platform::saveLater (platform::getAppDataFile ("layout.json"), juce::JSON::toString (windows.toVar()));
 }
 
 void Workspace::toggle (const juce::String& id)

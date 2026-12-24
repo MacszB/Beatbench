@@ -34,7 +34,8 @@ struct NoteTrigger
         double slack = 0;              // how much later swing and groove may move those
         bool last = true;              // none of them starts after this one
         double own = 0;                // until the next note starts, or the held ones end
-        std::vector<std::pair<double, double>> returns; // (when, pitch): back to a note still held
+        struct Back { double when, pitch, seconds; };
+        std::vector<Back> returns; // back to a note still held
     };
     std::optional<Glide> glide {};
 };

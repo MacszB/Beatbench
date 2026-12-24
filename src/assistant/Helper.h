@@ -24,6 +24,8 @@ const std::optional<SongFeel>& lastHeard(); // the song it listened to last
 // A link to a song on YouTube, Spotify and the like (they can't be downloaded from: listen instead).
 bool isSongLink (const juce::String& text);
 bool aboutListening (const juce::String& text); // asks it to listen to a song, or is such a link
+// one request the helper is surer of than a small AI model: a kind of music or an artist to make a beat like, notes to split
+bool helperKnows (const juce::String& text, const juce::var& project);
 bool aboutFreePlugins (const juce::String& text); // asks which plug-ins to use or get
 void forgetTalk(); // a new conversation: "it", "again" and "a bit more" mean nothing yet
 } // namespace bb::assistant

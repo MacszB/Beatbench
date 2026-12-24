@@ -1,5 +1,7 @@
 #include "assistant/HelperStyles.h"
 
+#include "assistant/MusicMap.h"
+
 #include "model/Lookup.h"
 #include "model/SoundCatalog.h"
 
@@ -645,9 +647,23 @@ const std::vector<Style>& artistStyles()
         for (auto& r : artistRows())
         {
             auto s = styleOf (r);
+            // the drums of the kind of music they really make, when the map knows it
+            if (const auto known = musicCalled (s.name, true))
+            {
+                const auto& k = known->style;
+                s.kind = known->kind;
+                s.genre = k.genre;
+                s.grooves = k.grooves;
+                if (s.swing < 0)
+                    s.swing = k.swing;
+                for (auto& [role, ids] : k.sounds)
+                    if (s.soundsFor (role).isEmpty())
+                        s.sounds.emplace_back (role, ids);
+            }
             if (const auto* g = genreStyle (s.genre))
             {
-                s.grooves = g->grooves;
+                if (s.grooves.empty())
+                    s.grooves = g->grooves;
                 for (auto& [role, ids] : g->sounds)
                     if (s.soundsFor (role).isEmpty())
                         s.sounds.emplace_back (role, ids);
@@ -788,8 +804,28 @@ std::optional<Example> exampleIn (const String& text)
                     found.name = n;
                 }
             }
+    // the map of music knows many more, and closer: "Ken Carson" is no Playboi Carti
+    if (heard.second == 0 && title.isEmpty())
+        if (const auto known = musicNamed (text); known && known->length >= at.second)
+        {
+            const bool same = at.second > 0 && known->artist && std::any_of (artistStyles().begin(), artistStyles().end(), [&] (auto& s) { return s.name.equalsIgnoreCase (known->name); });
+            // (the main genres keep their own beats)
+            if (! same && (known->artist || genreStyle (known->name.toLowerCase()) == nullptr))
+            {
+                at = { known->start, known->length };
+                found = known->style;
+            }
+        }
     if (at.second == 0)
         return std::nullopt;
+    // ("dark trap beat" is a name for dark trap: the beat is still asked for)
+    if (title.isEmpty())
+        for (auto* w : { " type beats", " type beat", " beats", " beat" })
+            if (text.substring (at.first, at.first + at.second).endsWithIgnoreCase (w))
+            {
+                at.second -= String (w).length();
+                break;
+            }
     if (title.isNotEmpty())
     {
         found.lo = found.hi = bpm;

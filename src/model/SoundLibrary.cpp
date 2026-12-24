@@ -1,5 +1,6 @@
 #include "model/SoundLibrary.h"
 
+#include "platform/SaveLater.h"
 #include <set>
 
 namespace bb::model
@@ -20,6 +21,7 @@ juce::String SoundLibrary::newId (const char* prefix)
 void SoundLibrary::load (juce::File f)
 {
     file = std::move (f);
+    platform::finishSaves();
     const auto d = juce::JSON::parse (file);
     fromVar (d);
     open.clear();
@@ -82,7 +84,7 @@ void SoundLibrary::save() const
         o.add (s);
     v.getDynamicObject()->setProperty ("open", o);
     file.getParentDirectory().createDirectory();
-    file.replaceWithText (juce::JSON::toString (v, true));
+    platform::saveLater (file, juce::JSON::toString (v, true));
 }
 
 void SoundLibrary::changed()

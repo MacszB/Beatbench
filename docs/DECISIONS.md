@@ -154,3 +154,16 @@ self-tests and pictures, and written down in this file.
   than half of them make sense, the sentence is read as a whole, as before. Measured on sentences written by someone who
   hadn't seen the rules: 16 of 30 right (13 before), the offline AI 18; those were studied afterwards, so a new
   measurement needs new sentences.
+- **The map of music** (`data/music/*.txt`, made into `data/music.txt` by `tools/make-music.py`, read by `assistant/MusicMap`):
+  base styles have grooves, chords and sounds of their own; genres and artists point to one, with a tempo and a few changes.
+  Written from general knowledge, not measured from recordings. Names that are ordinary words (`common.txt`) only count where
+  the sentence says they are music ("an Air type beat", "like Air").
+- **An unknown name is asked about**, never replaced by a random genre.
+- **The offline AI and the helper:** a single request that names a genre or an artist goes to the helper first
+  (`helperKnows`): the small model doesn't have the lists.
+- **Autopilot in the background:** it works on a copy of the project; its result is thrown away when the song has changed
+  meanwhile. On the project that showed the freeze it took 3 s on the window's thread.
+- **Saving in the background** (`platform/SaveLater`): one thread, the newest text of a file wins, finished before the
+  program closes or reads the file again.
+- **A slide takes at most three quarters of its note** (`model::glideWithin`). The web app lets a slow glide run past
+  the note's end, so it never arrives; that was a defect, not a feature. Live keys have no known length and keep the full time.

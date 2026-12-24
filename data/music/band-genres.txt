@@ -1,0 +1,429 @@
+# (swing jazz, bebop and chicago blues: bpm is half of what a musician counts, see band-styles.txt)
+# --- rock
+rock; rock music, rock n roll band; classic rock; 105-140; ; live drums, electric guitar riffs and a bass that follows the kick
+rockabilly; rock-a-billy, rockabily; rock and roll; 160-195; lead:twang-pluck bass:real-dbass clean; slapped double bass, echoing twang and no frills
+psychobilly; psycho billy; rock and roll; 180-210; distorted fast dark bass:real-dbass; rockabilly slap bass at punk speed with horror themes
+doo-wop; doo wop, doowop, street corner harmony; rock and roll; 100-130; soft lead:vox-oh chords:vox-oo; close vocal harmonies over the one-six-four-five turn
+jump blues; ; rock and roll; 140-170; lead:real-sax chords:real-knight bass:real-dbass; small-band boogie with honking sax, the parent of rock and roll
+boogie-woogie; boogie woogie, boogie piano; rock and roll; 150-185; busy chords:real-knight lead:real-knight bass:real-knight; rolling left-hand piano figures in eighths
+rock and roll revival; 50s rock, fifties rock, 1950s rock; rock and roll; 150-178; ; fifties twelve-bar rock with sax and piano
+new orleans rhythm and blues; new orleans r&b, fats domino style; rock and roll; 110-140; lead:real-sax chords:real-knight; rolling piano triplets and a lazy backbeat
+bo diddley beat; hambone beat; rock and roll; 180-210; chords:real-clean wet; the clave rhythm strummed on a tremolo guitar over toms
+surf rock; surf music, surf guitar, instrumental surf; sixties pop; 150-176; fast wet lead:twang-pluck chords:real-clean scale:harmonic minor; picked twang drowned in spring reverb over a double-hit backbeat
+vocal surf; surf pop, hot rod rock, beach music; sixties pop; 130-160; bright happy lead:vox-oh; stacked harmonies about cars and beaches
+surf punk; ; punk rock; 165-195; wet lead:twang-pluck; surf guitar lines at punk speed
+british invasion; brit invasion, merseybeat, beat music, mersey beat; sixties pop; 125-150; lead:real-clean; jangling beat groups with harmonies and handclaps
+british rhythm and blues; british r&b; classic rock; 120-145; lead:real-harmonica; sixties london bands playing chicago blues louder
+british blues; british blues boom, blues boom; classic rock; 92-125; scale:minor pentatonic lead:screamer-lead; long, loud solos over heavy blues riffs
+folk rock; ; sixties pop; 105-128; chords:steel-guitar lead:real-clean; folk songs with a twelve-string jangle and a backbeat
+garage rock; sixties garage, 60s garage; punk rock; 138-165; lofi chords:crunch-guitar lead:drawbar-organ; raw three-chord fuzz with a cheap organ
+garage rock revival; ; indie rock; 130-165; distorted dry; stripped, noisy two-guitar rock of the early 2000s
+garage punk; ; punk rock; 165-190; lofi distorted; blown-out garage riffs with punk speed
+proto-punk; protopunk; punk rock; 130-160; distorted; crude, repeating riffs a few years before punk had a name
+freakbeat; ; sixties pop; 130-150; distorted hard; fuzzed, aggressive mod pop
+mod revival; ; punk rock; 145-170; clean lead:real-clean; sixties mod sharpness with punk energy
+psychedelic rock; psych rock, psychedelia, acid rock, psychedelic; classic rock; 90-125; wet lead:rock-organ chords:real-driveg scale:mixolydian; fuzz, organ, echoes and droning jams
+psychedelic pop; psych pop, baroque psych; sixties pop; 95-125; wet lead:reed-wind chords:harpsi; tuneful songs full of tape tricks and odd instruments
+neo-psychedelia; neo psychedelia, modern psych; indie rock; 100-126; wet lead:warble-lead chords:real-driveg; phasers, dry drums and washed-out voices
+space rock; ; classic rock; 105-135; wet sparse lead:theremin chords:ambient-pad; hypnotic riffs under swooshing synths
+raga rock; ; sixties pop; 95-120; scale:mixolydian lead:buzz-pluck; sitar-like drones inside rock songs
+krautrock; motorik, kosmische rock; post-punk; 120-150; clean scale:mixolydian chords:drawbar-organ; one steady motorik beat that never stops while sounds drift past
+progressive rock; prog rock, prog; classic rock; 90-140; busy lead:fat-lead chords:rock-organ scale:dorian; long, changing pieces with organ, synth and virtuoso parts
+symphonic prog; symphonic rock; classic rock; 80-130; busy wet chords:string-pad lead:fat-lead; rock played like an orchestra, with string machines and suites
+canterbury scene; canterbury sound; jazz fusion; 90-130; soft chords:jazz-organ lead:real-realflute; whimsical jazz-tinged prog with fuzz organ
+neo-prog; neo prog; classic rock; 90-130; wet lead:fat-lead chords:80s-pad; eighties prog with long synth melodies
+hard rock; ; classic rock; 110-140; hard distorted; bigger, heavier blues riffs and a high, loud singer
+blues rock; ; classic rock; 88-126; scale:minor pentatonic lead:screamer-lead; blues scales through a loud amp with long solos
+southern rock; ; classic rock; 96-130; chords:real-clean lead:real-driveg bright; twin lead guitars, piano and slide with country colour
+boogie rock; ; classic rock; 120-150; ; a driving two-string boogie riff that hardly changes
+heartland rock; ; classic rock; 110-138; clean scale:major chords:steel-guitar lead:real-organ; plain-spoken, driving songs with organ and acoustic guitar
+roots rock; ; classic rock; 98-130; clean scale:major chords:real-clean; rock that leans on blues, country and folk
+swamp rock; ; classic rock; 95-125; chords:real-clean dry; lean, tremolo guitar and a lazy, muddy groove
+pub rock; ; classic rock; 125-150; dry; no-nonsense british bar-band rock
+australian pub rock; aussie rock, oz rock; classic rock; 115-140; dry hard; loud, sweaty and very tight riffs built for big bars
+jam band; jam bands; classic rock; 95-125; clean busy lead:real-clean chords:rock-organ; loose grooves stretched into long improvised solos
+glam rock; glitter rock; classic rock; 118-138; hard bright scale:major; stomping drums, crunchy chords and shout-along choruses
+glam metal; hair metal, sleaze rock, pop metal; heavy metal; 112-140; bright wet snare:real-snarebig scale:major lead:screamer-lead; party riffs with huge drums and huge choruses
+arena rock; stadium rock; classic rock; 104-134; wet hard snare:gated-snare lead:screamer-lead scale:major; anthems made to fill a stadium, with keyboards and big drums
+aor; album oriented rock, melodic rock; eighties pop; 104-132; clean lead:screamer-lead chords:poly-synth-keys; polished radio rock with synths and soaring choruses
+power ballad; rock ballad; soft rock; 66-84; hard wet snare:gated-snare lead:screamer-lead chords:real-grand; starts at a piano and ends with giant drums and a solo
+yacht rock; west coast sound, westcoast pop; soft rock; 88-108; clean lead:real-sax chords:real-rhodes; very smooth grooves with jazz chords and electric piano
+country rock; ; outlaw country; 100-130; lead:real-clean chords:steel-guitar; country songs and steel guitar with a rock band
+power pop; ; indie rock; 125-155; bright scale:major lead:real-clean; crunchy guitars wrapped around sixties-style melodies
+jangle pop; ; indie pop; 118-148; clean chords:real-clean lead:real-clean; ringing twelve-string arpeggios and wistful tunes
+paisley underground; ; indie pop; 105-135; wet chords:real-clean; eighties bands looking back at sixties psychedelia
+college rock; ; indie rock; 118-146; clean chords:real-clean; jangling, bookish american guitar bands of the eighties
+alternative rock; alt rock; grunge; 98-136; ; quiet verses, loud choruses and off-centre melodies
+nineties alternative; 90s alternative, 90s rock, 90s alt rock; grunge; 94-130; ; fuzzy guitars, dry drums and sour chord turns
+post-grunge; post grunge; grunge; 78-110; clean lead:real-clean snare:real-snarefat; the grunge sound polished for radio
+butt rock; radio rock, 2000s rock, active rock; grunge; 82-116; hard scale:minor; growling, compressed hard rock for rock radio
+slacker rock; ; indie rock; 88-120; lofi soft; loose, half-asleep guitar songs that nearly fall apart
+lo-fi rock; lo-fi indie, lofi rock; indie rock; 100-140; lofi; four-track guitar songs with hiss left in
+noise rock; ; grunge; 104-146; distorted hard scale:phrygian; clanging bass and guitars tuned to hurt
+noise pop; ; shoegaze; 112-146; distorted bright; sweet melodies under a blanket of feedback
+britpop; brit pop; indie rock; 98-134; bright chords:real-driveg lead:real-clean; proud, sixties-minded guitar anthems from nineties britain
+post-britpop; ; soft rock; 80-124; wet lead:real-clean chords:real-grand; grand, melancholy british guitar and piano rock
+madchester; ; indie rock; 98-118; wet lead:real-clean chords:drawbar-organ tambourine:real-tamb; shuffling dance drums with hazy guitars and organ
+indie; indie music, indie band; indie rock; 118-150; ; independent guitar bands with a dry, home-made sound
+indie sleaze; ; indie rock; 124-140; distorted hard; sweaty 2000s club guitars and synths
+landfill indie; 2000s indie, british indie; indie rock; 140-170; fast bright; quick, choppy british guitar pop of the 2000s
+dance-punk; dance punk, disco punk, punk funk; post-punk; 118-136; dry hard cowbell:real-cowbell openhat:real-hathalf; disco hats and cowbell under jagged guitars
+stoner rock; desert rock, desert sessions; doom metal; 78-118; scale:dorian lead:real-driveg; fuzzy, hypnotic riffs with a warm, sun-baked swing
+occult rock; ; classic rock; 98-130; dark wet lead:rock-organ scale:minor; seventies hard rock with organ and candle-lit themes
+comedy rock; novelty rock; classic rock; 110-150; bright happy; rock styles played for laughs
+instrumental rock; guitar hero, shred guitar; heavy metal; 104-150; clean busy lead:screamer-lead scale:major; the solo guitar sings the whole song
+rock opera; ; classic rock; 96-136; wet chords:real-grand lead:real-driveg; a story told in linked rock songs
+rap rock; ; nu metal; 90-108; dry scale:minor pentatonic; rapped verses over funky, heavy riffs
+funk rock; ; seventies funk; 98-124; hard bass:slap-bass chords:crunch-guitar; slapped bass and scratching guitar with rock weight
+funk metal; ; nu metal; 94-120; bass:slap-bass dry busy; popping bass against thick riffs
+electronic rock; electro rock, synth rock; industrial rock; 118-140; clean lead:saw-lead; a rock band locked to synth sequences
+piano rock; ; soft rock; 110-150; hard bright chords:real-grand lead:real-grand; the piano takes the guitar's job
+symphonic pop rock; orchestral rock; soft rock; 78-116; wet lead:real-violins chords:string-pad; rock songs carried by strings
+celtic punk; irish punk; punk rock; 150-190; lead:real-violin chords:real-strumstick; pub songs with accordion, fiddle and banjo at punk speed
+gypsy punk; ; punk rock; 140-180; scale:harmonic minor lead:real-violin chords:real-accordion; eastern european fiddle and accordion with punk drums
+slowcore; sadcore; shoegaze; 58-84; sparse clean soft sad chords:real-clean kick:soft-kick; almost motionless, whispering guitar songs
+new weird america; freak folk; indie folk; 80-115; lofi lead:real-psaltery; strange, home-made folk with chants and toys
+visual kei; vkei, v-kei; heavy metal; 140-190; bright wet scale:harmonic minor lead:screamer-lead; theatrical japanese rock that jumps between beauty and speed
+j-rock; jrock, japanese rock; pop punk; 150-190; busy clean lead:real-clean; fast, melodic guitar bands with crowded, clever chords
+latin rock; rock latino; classic rock; 104-130; scale:dorian lead:screamer-lead chords:rock-organ; organ, congas and a long, singing guitar
+rock en espanol; rock en español, spanish rock; indie rock; 112-140; lead:real-clean; spanish-language rock with new wave and latin colours
+anatolian rock; turkish psychedelic; classic rock; 98-126; wet scale:phrygian lead:buzz-pluck; turkish folk melodies on fuzz guitar and electric saz
+zamrock; ; classic rock; 104-128; lofi distorted; zambian psychedelic fuzz rock with african rhythm
+tuareg rock; desert blues, tishoumaren; classic rock; 98-126; scale:minor pentatonic chords:real-clean lead:real-clean dry; circling saharan guitar lines with handclaps
+# --- punk and hardcore
+punk; punk music; punk rock; 165-195; ; short, fast, three-chord songs
+77 punk; uk punk, british punk, seventies punk; punk rock; 160-180; ; snarling first-wave punk with thick barre chords
+street punk; oi punk, oi!; punk rock; 155-180; hard; terrace chants over simple, tough riffs
+hardcore punk; hc punk; punk rock; 185-235; hard fast distorted scale:minor; punk at double speed with shouted choruses
+new york hardcore; nyhc; metalcore; 110-180; dry; tough mid-tempo riffs with gang shouts and breakdowns
+beatdown hardcore; beatdown; metalcore; 90-130; hard dark; very slow, heavy breakdowns with slam-dance grooves
+melodic hardcore; ; punk rock; 170-205; lead:real-driveg sad; fast drums with yearning guitar melodies
+post-hardcore; post hardcore; math rock; 124-165; hard distorted scale:minor chords:real-driveg; stop-start dynamics that swing between shouting and singing
+d-beat; dbeat, crust punk; punk rock; 190-220; distorted dark lofi scale:phrygian; the galloping discharge drum beat under filthy guitars
+anarcho-punk; anarcho punk, peace punk; punk rock; 165-195; lofi dry; bare, political punk with marching snares
+powerviolence; power violence; death metal; 200-240; distorted; bursts of blast beats broken up by slow sludge
+skate punk; melodic punk; pop punk; 180-215; fast lead:real-driveg; fast, tight drums with melodic octaves and harmonies
+pop-punk revival; neon pop punk, modern pop punk; pop punk; 150-180; clean bright kick:punchy-kick; glossy pop punk with programmed layers
+easycore; ; pop punk; 160-190; hard; sunny pop punk interrupted by metal breakdowns
+ska punk; ska-punk, skacore, third wave ska; pop punk; 160-190; lead:real-trumpet chords:real-clean bright; upstroke guitars and a horn section that explode into punk choruses
+two tone; 2 tone, 2-tone ska, two-tone; sixties pop; 125-150; dry chords:drawbar-organ lead:real-sax; skanking offbeats with punk nerve, from late seventies england
+folk punk; ; punk rock; 150-180; lofi chords:steel-guitar lead:real-violin; punk shouted over battered acoustic instruments
+cowpunk; ; punk rock; 150-180; lead:twang-pluck; country twang at punk speed
+horror punk; deathrock, death rock; punk rock; 145-175; dark wet scale:minor; b-movie choruses and gloomy, echoing guitars
+riot grrrl; riot girl; punk rock; 150-180; lofi distorted; raw, confrontational feminist punk of the nineties
+queercore; ; punk rock; 155-185; lofi; loud and proud home-made punk
+egg punk; devocore; punk rock; 170-200; lofi dry lead:chip-lead; jerky, tinny punk with toy synths
+synth-punk; synth punk; industrial rock; 140-175; lofi lead:saw-lead; punk where harsh synths replace guitars
+emo; emo music; math rock; 120-160; sad chords:real-driveg; confessional songs with chiming guitars and sudden outbursts
+midwest emo; midwestern emo; math rock; 110-150; clean sad lead:real-clean; twinkling, open-tuned guitar with cracked voices
+emo pop; mall emo, 2000s emo, scene emo; pop punk; 140-175; sad lead:real-clean scale:minor; dramatic, hook-filled guitar pop with dark clothes
+emo revival; fourth wave emo; math rock; 115-155; clean busy; tapped, tangled guitars from the 2010s underground
+screamo; skramz; math rock; 130-180; distorted hard scale:minor; fragile clean passages torn apart by screams
+emocore; emotional hardcore, emo-core; punk rock; 160-185; sad distorted; eighties washington hardcore turned inward
+crossover thrash; thrashcore, punk metal crossover; thrash metal; 175-215; dry; thrash riffs played with hardcore attitude
+# --- post-punk, goth, wave
+new wave; new-wave; indie rock; 118-150; clean bright chords:real-clean lead:soft-synth-keys; nervous, clean guitar pop with synths
+no wave; ; post-punk; 110-150; distorted hard; atonal, abrasive downtown new york noise
+post-punk revival; post punk revival; indie rock; 126-154; scale:minor clean bass:real-pbass; 2000s bands with cool vocals, interlocking guitars and disco hats
+modern post-punk; crank wave, windmill scene, talk-sing post-punk; post-punk; 110-145; dry distorted; half-spoken voices over wiry, repeating riffs
+russian doomer; doomer music, doomer wave, russian post-punk; post-punk; 108-136; lofi dark sad snare:machine-snare; cold drum machine, melodic bass and flat, sad vocals
+coldwave; cold wave, french coldwave; post-punk; 118-140; dark lofi snare:machine-snare lead:square-lead; icy, minimal synth and bass from france
+darkwave; dark wave; synthpop; 112-134; dark wet scale:minor lead:real-clean; gothic mood on synths and drum machine
+minimal wave; minimal synth; synthpop; 116-138; dry sparse lofi; bare, home-recorded analogue synth songs
+ethereal wave; heavenly voices; shoegaze; 84-116; clean wet chords:real-clean lead:airy-vox snare:machine-snare; shimmering guitar and angelic voices in huge reverb
+gothic rock; goth rock, goth; post-punk; 112-145; dark wet lead:real-clean scale:minor; tribal toms, deep voice and flanged guitar
+eighties goth; 80s goth; post-punk; 120-145; dark hard kick:machine-kick chords:real-driveg; pounding drum machine with grand, gloomy riffs
+batcave; ; post-punk; 125-150; dark wet; theatrical early eighties london goth
+mutant disco; punk-funk disco; post-punk; 112-128; dry busy bass:real-fbass; rubbery bass and angular guitar scratches
+new romantic; new romantics, blitz kids; synthpop; 112-134; wet bass:real-fbass lead:soft-synth-keys; stylish synths with funky live bass
+dream pop; dreampop; shoegaze; 82-114; clean soft chords:real-clean lead:airy-vox; soft, glowing guitars and voices like mist
+nu gaze; nugaze, modern shoegaze, zoomergaze; shoegaze; 92-130; hard distorted; shoegaze with heavier riffs and grunge drums
+blackgaze; ; black metal; 140-190; wet scale:major lead:real-clean; black metal blasts under beautiful major chords
+doomgaze; ; doom metal; 60-84; wet soft lead:airy-vox; slow, crushing guitars blurred into dream pop
+sophisti-pop; sophistipop; soft rock; 90-116; clean lead:real-sax chords:digital-piano; elegant eighties pop with jazz chords and soul
+# --- industrial
+industrial; industrial music; industrial rock; 100-130; hard; metal percussion, tape noise and machine rhythm
+industrial metal; ; industrial rock; 108-140; hard chords:real-driveg; stiff machine beats with massive chugging guitars
+neue deutsche harte; neue deutsche härte, ndh, german industrial metal; industrial rock; 118-140; hard lead:synth-choir; marching german riffs with techno pulses
+neue deutsche welle; ndw; synthpop; 120-150; dry; quirky, minimal german new wave
+electro-industrial; electro industrial; industrial rock; 112-134; dark lead:saw-lead chords:dark-pad; layered, sinister synth sequences and distorted voices
+cyber metal; cybermetal; industrial rock; 120-160; hard lead:trance-lead; machine-tight riffs with rave synths
+power electronics; death industrial; industrial rock; 60-100; distorted dark sparse; feedback, drones and menace with little rhythm
+martial industrial; ; epic trailer; 76-104; dark distorted snare:deep-snare; military snares, brass samples and grim atmosphere
+# --- metal
+metal; metal music; heavy metal; 125-165; ; distorted riffs, double kick and loud, precise drums
+nwobhm; new wave of british heavy metal; heavy metal; 140-176; clean; fast, melodic twin guitars with punk hunger
+traditional metal; classic metal, trad metal; heavy metal; 116-160; ; clear singing, big riffs and steady beats
+power metal; euro power metal, european power metal; heavy metal; 150-190; fast bright lead:screamer-lead chords:real-driveg; racing double kick with heroic, major-key choruses
+us power metal; american power metal; heavy metal; 130-170; dark; darker, riff-driven cousin of european power metal
+symphonic metal; ; heavy metal; 110-150; wet lead:real-violins; metal band with full orchestra, choir and operatic voice
+symphonic black metal; ; black metal; 160-210; wet lead:tremolo-strings; black metal blasts with grand keyboards and orchestra
+gothic metal; goth metal; doom metal; 78-116; wet lead:real-grand scale:harmonic minor; slow, romantic gloom with piano and contrasting voices
+speed metal; ; thrash metal; 180-220; clean scale:minor; heavy metal riffs pushed to the limit of speed
+bay area thrash; ; thrash metal; 180-215; ; tight, palm-muted riffs with long arrangements
+teutonic thrash; german thrash; thrash metal; 185-220; distorted hard; rawer, meaner thrash from germany
+progressive metal; prog metal; djent; 104-150; clean busy scale:minor lead:fat-lead; changing meters, long solos and keyboards
+technical death metal; tech death, tech-death; death metal; 190-240; busy clean; dizzying, precise riffs that hardly repeat
+melodic death metal; melodeath, gothenburg metal, gothenburg sound; death metal; 160-200; clean scale:minor lead:real-driveg; harmonised folk-like leads over thrashing drums
+brutal death metal; brutal death; death metal; 190-235; dark distorted; relentless blasts and guttural slams
+slam death metal; slam metal; death metal; 90-130; dark hard; very slow, bouncing palm-muted breakdowns
+old school death metal; osdm, florida death metal; death metal; 170-205; dark lofi; murky, evil riffs from the first wave
+swedish death metal; swedeath, hm-2 death metal; death metal; 170-205; distorted; buzzsaw guitar tone with punkish drumming
+death-doom; death doom, death/doom; doom metal; 54-76; dark distorted; growls and mournful leads at a crawl
+deathgrind; ; death metal; 200-240; fast hard; grindcore speed with death metal weight
+grindcore; ; death metal; 200-240; fast distorted; tiny songs of non-stop blast beats
+goregrind; ; death metal; 180-230; distorted dark; grindcore with pitch-shifted gurgles
+war metal; bestial black metal; black metal; 180-220; distorted dark; chaotic, filthy blasting
+atmospheric black metal; cascadian black metal, ambient black metal; black metal; 130-180; wet lead:ambient-pad; long, hypnotic storms with nature sounds
+depressive black metal; dsbm; black metal; 80-120; lofi sad slow; slow, lonely tremolo riffs
+norwegian black metal; second wave black metal; black metal; 170-210; lofi; raw, frozen riffs from the early nineties
+blackened death metal; ; death metal; 180-220; wet dark; death metal weight in black metal atmosphere
+viking metal; ; black metal; 110-160; scale:minor lead:dark-choir; epic, marching riffs with choirs
+folk metal; pagan metal; heavy metal; 120-165; lead:real-violin; drinking-song melodies on fiddle, flute and accordion with heavy guitars
+pirate metal; ; heavy metal; 140-180; happy lead:real-accordion; sea-shanty tunes at power metal speed
+medieval metal; mittelalter rock; heavy metal; 110-145; lead:reed-wind; bagpipes and hurdy-gurdy over chugging guitars
+traditional doom; doom music; doom metal; 56-78; ; black sabbath's slowest riffs made slower
+funeral doom; ; doom metal; 48-60; slow wet lead:church-organ; organ, whispers and one chord every few seconds
+epic doom metal; epic doom; doom metal; 60-80; wet clean; slow riffs with operatic singing
+stoner metal; ; doom metal; 66-94; distorted scale:dorian; thick, groovy fuzz riffs repeated until they hypnotise
+sludge metal; ; doom metal; 62-90; distorted hard; doom riffs with hardcore anger and feedback
+atmospheric sludge; post-metal, post metal; doom metal; 66-96; wet lead:real-clean; heavy waves that build and break like post-rock
+drone metal; drone doom; doom metal; 48-56; slow distorted sparse; endless, amplifier-shaking chords with no beat to speak of
+groove metal; post-thrash; thrash metal; 104-140; hard slow scale:minor; mid-tempo, syncopated riffs made for nodding
+southern metal; ; doom metal; 84-118; scale:minor pentatonic lead:real-driveg; bluesy, swaggering heavy riffs
+alternative metal; alt metal; nu metal; 90-124; scale:minor lead:real-clean; heavy, moody riffs with sung melodies
+rap metal; ; nu metal; 90-108; dry hard; rapping over one heavy, funky riff
+nu-metalcore; nu metalcore; metalcore; 110-145; lead:warble-lead hard scale:phrygian; nu metal bounce with metalcore breakdowns
+deathcore; ; metalcore; 110-180; dark distorted scale:phrygian; death metal blasts that drop into enormous breakdowns
+blackened deathcore; symphonic deathcore; metalcore; 110-190; dark lead:tremolo-strings; breakdowns under orchestra and choir
+melodic metalcore; ; metalcore; 130-190; lead:screamer-lead; swedish-style harmonised leads with sung choruses
+electronicore; synthcore, trancecore, crabcore; metalcore; 128-150; bright lead:supersaw-lead; breakdowns and trance synths taking turns
+mathcore; ; math rock; 150-200; hard distorted fast scale:phrygian chords:real-driveg; violent, lurching rhythms that never settle
+progressive metalcore; prog metalcore; djent; 110-150; clean lead:shimmer-pad scale:minor; djent rhythms with soaring choruses
+thall; ; djent; 90-120; dark lead:warble-lead; very low, bending chugs and alien ambience
+kawaii metal; ; metalcore; 140-190; bright happy lead:supersaw-lead; idol pop melodies over extreme metal
+neoclassical metal; neo-classical metal; heavy metal; 130-185; busy scale:harmonic minor lead:screamer-lead; baroque runs on electric guitar
+avant-garde metal; experimental metal; math rock; 100-160; distorted dark; metal that breaks its own rules
+christian metal; white metal; heavy metal; 120-160; ; heavy metal with christian lyrics
+industrial black metal; ; black metal; 160-200; distorted kick:hard-kick; machine blasts and icy guitars
+# --- post-rock and math
+cinematic post-rock; crescendocore; post-rock; 70-110; wet lead:real-clean; one long build from silence to storm
+ambient rock; ; post-rock; 70-100; soft wet sparse chords:ambient-pad; guitar textures with only a hint of a beat
+math pop; ; math rock; 120-155; bright clean happy; odd rhythms with cheerful tunes
+japanese math rock; j-math; math rock; 130-175; clean busy chords:real-grand; quick, jazzy guitar and piano puzzles
+art rock; ; indie rock; 90-130; wet scale:minor lead:soft-synth-keys; rock with theatrical ideas and unusual sounds
+experimental rock; avant-rock; math rock; 90-150; distorted; rock used as raw material
+# --- pop
+pop; pop music, radio pop, top 40; dance pop; 100-126; ; a clear beat, four chords and a chorus that sticks
+50s pop; fifties pop, traditional pop, 1950s pop; swing jazz; 58-84; soft lead:real-violins chords:real-grand; crooners with a studio orchestra
+60s pop; 60s music, sixties music, swinging sixties; sixties pop; 116-140; ; tambourine, harmonies and bright melodies
+girl group; girl groups, wall of sound, brill building; sixties pop; 112-132; wet lead:vox-oh chords:real-knight; stacked instruments in a huge echo chamber
+sunshine pop; ; sixties pop; 108-130; happy soft lead:real-realflute; harmonies and flutes in full summer light
+baroque pop; chamber pop; sixties pop; 90-120; soft chords:harpsi lead:real-violins; harpsichord, oboe and strings around a pop song
+bubblegum pop; ; sixties pop; 120-138; happy lead:drawbar-organ; sweet, simple hooks repeated again and again
+ye-ye; yé-yé, yeye; sixties pop; 125-150; bright lead:drawbar-organ; flirty french sixties pop
+europop; euro pop; dance pop; 118-132; happy scale:major lead:poly-synth-keys; bright, simple tunes from continental studios
+70s pop; seventies pop; soft rock; 96-124; bright chords:real-grand lead:real-violins; piano, strings and big harmonies
+soft pop; adult contemporary, easy listening; soft rock; 72-100; soft clean chords:real-grand; smooth, romantic songs for grown-up radio
+80s pop; 80s music, eighties music, 1980s pop; eighties pop; 104-126; ; gated drums, synth brass and big choruses
+stock aitken waterman; saw pop; eighties pop; 114-124; bright chords:poly-synth-keys kick:machine-kick; factory-made late eighties british dance hits
+teen pop; 90s teen pop, y2k pop, boy band pop; dance pop; 94-116; hard bright chords:poly-synth-keys lead:synth-pluck; hard-hitting swedish hooks around the year 2000
+90s pop; nineties pop; dance pop; 96-122; chords:bright-piano; house piano, soft beats and big ballad choruses
+2000s pop; 00s pop, noughties pop; dance pop; 100-128; hard; clubby synths and rock guitars on the radio
+2010s pop; electropop hits, recession pop; dance pop; 122-130; bright hard lead:supersaw-lead; huge synth choruses about dancing all night
+electropop; electro pop, electro-pop; synthpop; 112-130; clean bright chords:supersaw-pad; modern pop built from crisp synths
+synth-pop revival; synthpop revival; synthpop; 104-124; clean bright scale:major; glowing eighties sounds with modern punch
+nu-disco pop; disco pop, modern disco pop; dance pop; 108-122; happy chords:muted-guitar bass:real-fbass lead:real-violins; funky bass, strings and handclaps on today's radio
+dark pop; ; bedroom pop; 80-112; dark sparse clean bass:sub chords:dark-pad lead:whisper-pad; whispering vocals and heavy, empty drums
+sad pop; sad girl pop; bedroom pop; 74-104; sad soft; quiet, wounded songs on guitar or piano
+art pop; ; indie pop; 90-124; wet lead:real-violins; pop with experimental ideas and rich arrangements
+alt pop; alternative pop, alt-pop; bedroom pop; 88-122; clean bass:sub; moody pop with unusual sounds
+indietronica; indie electronic, indietronic; indie pop; 104-130; chords:poly-synth-keys lead:synth-pluck kick:punchy-kick; indie songs with bleeping synths and drum machines
+twee pop; c86, indiepop; indie pop; 125-155; soft lofi happy lead:real-glock; shy, sweet guitar pop with a home-made charm
+stomp and holler; stomp clap hey, stomp clap; indie folk; 104-130; hard happy lead:vox-oh; foot stomps, claps and shouted hey choruses
+folk pop; folk-pop; indie folk; 96-124; bright; catchy songs on acoustic guitar
+acoustic pop; coffeehouse, coffee shop; indie folk; 84-112; soft clean lead:hum; one strummed guitar and a warm voice
+piano ballad; piano ballads; soft rock; 62-80; soft sparse chords:real-grand lead:real-grand; a voice and piano that slowly fill out with strings
+adult alternative; ; soft rock; 84-116; chords:steel-guitar lead:real-clean; mellow, grown-up guitar pop
+singer-songwriter; singer songwriter; indie folk; 74-110; soft sparse; personal songs on guitar or piano
+laurel canyon; ; soft rock; 82-110; soft chords:steel-guitar lead:vox-oo; sunlit harmonies and acoustic guitars from seventies california
+anti-folk; antifolk; indie folk; 90-130; lofi dry; scruffy, funny, deliberately unpolished folk
+lounge music; exotica, space age pop; swing jazz; 56-76; soft lead:real-vibes chords:real-jazzg; martini-hour vibes and tropical birdsong
+christmas music; christmas songs, holiday music; sixties pop; 108-140; happy tambourine:real-sleigh lead:real-glock; sleigh bells and warm nostalgia
+pop rock; pop-rock; indie rock; 104-140; clean bright chords:real-driveg; guitar songs with a radio chorus
+christian contemporary; ccm, contemporary christian; soft rock; 72-128; wet chords:real-grand lead:real-clean; warm, uplifting pop rock with faith at its centre
+worship music; praise and worship, hillsong style; post-rock; 68-90; wet soft lead:real-clean chords:warm-pad; dotted echo guitar and pads that build to a sung-together chorus
+french chanson; chanson; swing jazz; 60-88; soft lead:real-accordion chords:real-nylon; story songs in french with accordion
+musette; bal musette, french accordion; swing jazz; 70-100; lead:real-accordion chords:real-jazzg scale:minor; parisian accordion waltz and swing
+eurovision; eurovision song; dance pop; 120-132; wet bright lead:real-violin; dramatic key-change pop with a folk touch
+# --- musical theatre and stage
+musical theatre; musical theater, broadway, show tunes, musicals; swing jazz; 58-92; bright chords:real-grand lead:real-violins; a pit orchestra telling a story in song
+golden age broadway; classic broadway; swing jazz; 60-90; clean chords:real-grand lead:real-clarinet; bright overtures and dance numbers from the forties and fifties
+contemporary musical; modern broadway, pop musical; soft rock; 84-140; clean chords:real-grand lead:real-violins; piano-driven pop songs written for a character
+rock musical; ; classic rock; 104-140; bright chords:real-grand; a rock band in the orchestra pit
+megamusical; west end musical; romantic; 62-90; hard lead:real-horn chords:real-grand; huge, sweeping melodies with full orchestra
+animated musical; disney music, disney songs, disney; romantic; 72-110; bright happy scale:major lead:real-realflute; sparkling orchestra and big wish songs
+cabaret; dark cabaret; swing jazz; 56-84; dark scale:harmonic minor chords:real-knight lead:real-accordion; piano, accordion and theatrical menace
+operetta; ; romantic; 76-110; happy scale:major lead:real-violins; light, waltzing stage music
+opera; aria; romantic; 56-84; hard wet lead:vox-ah; a trained voice above a full orchestra
+circus music; circus march; bluegrass; 120-150; happy rim:real-wood lead:accordion chords:drawbar-organ bass:real-tuba; galloping band-organ marches
+# --- folk and country
+folk; folk music; indie folk; 84-118; clean dry; traditional songs on acoustic instruments
+american folk revival; folk revival, protest folk; indie folk; 92-126; dry lead:real-harmonica; guitar, harmonica and topical words
+contemporary folk; ; indie folk; 78-108; soft; quiet fingerpicked songwriting
+british folk; english folk, british folk revival; indie folk; 80-112; scale:dorian lead:real-violin; old modal ballads with fiddle and open tunings
+neofolk; neo-folk, dark folk; indie folk; 76-104; dark sad scale:minor lead:real-violin; bleak acoustic guitar with ritual mood
+psychedelic folk; psych folk, acid folk; indie folk; 78-108; wet lead:real-realflute; hazy acoustic songs with drones and flute
+chamber folk; ; indie folk; 78-108; soft lead:real-violins; acoustic songs dressed with small string groups
+folktronica; ; indie folk; 88-118; lead:synth-pluck wet; acoustic guitar cut up with electronics
+indie folk rock; ; indie folk; 96-130; hard chords:real-clean; folk songs with a full, swelling band
+americana; alt-country, alt country, alternative country; outlaw country; 88-122; lead:real-clean chords:steel-guitar; country, folk and rock roots with dust on them
+country; country music; outlaw country; 92-126; lead:real-violin; plain stories with steel guitar, fiddle and a two-step beat
+traditional country; classic country, old country; outlaw country; 88-118; dry clean lead:real-violin; fiddle, steel and a simple shuffle or waltz
+honky tonk; honky-tonk; outlaw country; 104-130; chords:real-knight lead:twang-pluck; bar-room piano, twang and heartbreak
+bakersfield sound; bakersfield; outlaw country; 110-134; bright lead:twang-pluck; sharp telecaster twang with a hard backbeat
+nashville sound; countrypolitan; soft rock; 76-100; soft lead:real-violins chords:real-knight; country dressed in strings and background choirs
+western swing; ; swing jazz; 74-104; lead:real-violin chords:real-jazzg; fiddles and steel guitar playing dance-band swing
+cowboy songs; western music, singing cowboy; outlaw country; 76-104; soft lead:real-harmonica chords:steel-guitar; campfire harmonies and loping bass
+spaghetti western; western film music, ennio western; epic trailer; 88-116; lead:whistle-lead chords:twang-pluck; whistling, twang guitar, whip cracks and a choir
+red dirt; red dirt country, texas country; outlaw country; 96-128; chords:real-driveg; rougher, rockier country from oklahoma and texas
+neotraditional country; neotraditional, 80s country; outlaw country; 96-130; clean lead:real-violin; a return to fiddle and steel with modern sound
+90s country; nineties country; country pop; 112-136; lead:real-violin; line-dance beats and big fiddle hooks
+bro-country; bro country; country pop; 84-104; hard kick:boom-kick rim:finger-snap; trucks, snaps and rock guitars
+country rap; hick hop, country trap; country pop; 72-90; hard kick:trap-kick bass:punchy-808 lead:real-banjo; banjo loops over 808s
+country rock ballad; country ballad; country pop; 66-84; soft sad chords:real-grand; slow steel guitar and a heartbroken chorus
+country soul; ; country pop; 70-98; soft chords:real-organ lead:real-clean; country songs with southern soul warmth
+gothic country; southern gothic, dark country; outlaw country; 78-108; dark scale:minor lead:real-banjo; murder ballads and swampy banjo
+progressive bluegrass; newgrass, new grass; bluegrass; 110-150; busy scale:mixolydian; bluegrass virtuosos borrowing from jazz and rock
+jamgrass; ; bluegrass; 115-150; busy; bluegrass stretched into long improvisations
+old-time; old time music, appalachian folk, old-time string band; bluegrass; 104-126; dry lead:real-violin; fiddle and clawhammer banjo for dancing
+bluegrass gospel; ; bluegrass; 90-120; soft lead:hum; close harmony sacred songs
+zydeco; ; rock and roll; 130-160; lead:real-accordion chords:real-accordion; louisiana accordion and rubboard party music
+cajun; cajun music; bluegrass; 104-128; lead:real-accordion; french louisiana fiddle and accordion two-steps
+tex-mex; conjunto, tejano; outlaw country; 104-128; happy lead:real-accordion; button accordion and bajo sexto polkas
+gypsy jazz; jazz manouche, hot club jazz; swing jazz; 84-124; scale:harmonic minor chords:real-jazzg lead:real-nylon; pumping acoustic rhythm guitars with violin and no drums
+# --- blues
+blues; blues music, 12 bar blues, twelve bar blues; chicago blues; 50-68; ; twelve bars, three chords and a sad voice with a joke in it
+blues shuffle; shuffle blues; chicago blues; 56-70; ; long-short triplets on every beat
+delta blues; mississippi blues, country blues; chicago blues; 46-62; dry sparse lofi chords:steel-guitar lead:steel-guitar; one voice and a slide guitar, stamping foot for drums
+slow blues; ; chicago blues; 42-50; wet sad lead:real-driveg; aching guitar over a twelve-eight crawl
+electric blues; ; chicago blues; 52-68; lead:real-driveg; amplified guitar taking the voice's place
+texas blues; ; chicago blues; 56-72; hard lead:real-driveg; swinging, stinging guitar with swagger
+memphis blues; beale street blues; chicago blues; 52-68; lead:real-clean chords:brass-section; single-note guitar and horns
+piedmont blues; ragtime blues; chicago blues; 54-70; clean dry chords:steel-guitar lead:steel-guitar; light, fingerpicked guitar with an alternating bass
+hill country blues; north mississippi blues; chicago blues; 52-66; dry distorted lead:real-driveg; one-chord trance grooves
+louisiana blues; swamp blues; chicago blues; 48-62; wet lead:real-harmonica; lazy beats with tremolo and echo
+west coast blues; ; chicago blues; 56-74; clean lead:real-jazzg chords:real-grand; jazzy, piano-led blues
+boogie blues; john lee hooker boogie; chicago blues; 66-80; dry; a single stomping riff without changes
+soul blues; ; chicago blues; 46-62; soft chords:gospel-organ lead:real-clean; blues with organ, horns and gospel singing
+classic female blues; vaudeville blues, 1920s blues; swing jazz; 46-62; lofi lead:real-trumpet chords:real-knight; twenties blues singers with piano and cornet
+# --- jazz
+jazz; jazz music; bebop; 62-104; ; ride cymbal, walking bass, rich chords and improvising
+swing music; swing era, swing dance, lindy hop music; swing jazz; 70-104; ; dance-band jazz of the thirties and forties
+big band; big band jazz, big band swing; swing jazz; 70-100; hard lead:brass-stab chords:brass-section; whole sections of brass and saxophones answering each other
+vocal jazz; jazz vocals; swing jazz; 54-80; soft chords:real-grand lead:real-mute; standards sung close to the microphone
+dixieland; new orleans jazz, trad jazz, hot jazz, 1920s jazz; swing jazz; 84-116; happy lead:real-trumpet chords:real-banjo bass:real-tuba; trumpet, clarinet and trombone all improvising at once
+ragtime; rag piano; bluegrass; 80-104; clean rim:real-wood lead:real-knight chords:real-knight bass:real-knight; syncopated right hand over a striding left
+stride piano; harlem stride; swing jazz; 84-116; busy lead:real-knight chords:real-knight; leaping left-hand piano at full speed
+jazz blues; ; bebop; 60-90; scale:mixolydian; the twelve-bar form with jazz chords
+hard bop; hardbop; bebop; 76-116; scale:minor lead:real-sax; bebop with blues, gospel and a heavier backbeat
+cool jazz; west coast jazz, west coast cool; bebop; 58-88; soft sparse snare:brush-snare lead:real-mute; relaxed, airy playing with brushes and light horns
+modal jazz; ; bebop; 62-96; sparse scale:dorian lead:real-trumpet; one scale for many bars and room to float
+jazz ballad; ballad jazz, late night jazz; bebop; 40-46; soft slow sparse snare:brush-snare lead:real-sax; brushes, breathy sax and slow, dark chords
+noir jazz; dark jazz, doom jazz, film noir jazz; bebop; 40-50; dark slow wet sparse snare:brush-snare lead:real-mute; empty streets, muted trumpet and bowed bass
+piano trio jazz; piano trio; bebop; 58-100; soft lead:real-grand chords:real-grand snare:brush-snare; piano, bass and drums in conversation
+soul jazz; organ jazz, hammond jazz; seventies funk; 88-112; clean chords:jazz-organ lead:real-sax; hammond organ and greasy backbeats
+spiritual jazz; ; bebop; 54-84; wet scale:dorian lead:real-sax chords:real-harp; long, searching solos with harp, bells and chants
+free jazz; avant-garde jazz; bebop; 90-136; busy hard; no fixed chords or beat, only energy and listening
+post-bop; post bop; bebop; 72-124; busy; the sixties small group with open harmony
+acid jazz; ; seventies funk; 96-116; chords:real-rhodes lead:real-realflute; funk breaks, rhodes and flute from nineties london clubs
+jazz rock; jazz-rock; jazz fusion; 98-130; hard chords:rock-organ lead:real-driveg; rock volume with jazz solos
+jazz funk; jazz-funk; seventies funk; 92-114; chords:real-rhodes lead:real-sax; long electric piano grooves with soloing on top
+nu jazz; nu-jazz, new london jazz, uk jazz; jazz fusion; 88-124; chords:real-rhodes lead:real-sax; jazz players raised on broken beats and hip hop
+modern fusion; instagram jazz, virtuoso fusion; jazz fusion; 90-130; busy bright clean; showy, bright playing with gospel-style drums
+smooth jazz; smoothjazz, quiet jazz; soft rock; 82-104; clean lead:real-sax chords:real-rhodes; a silky sax melody over a soft pop groove
+elevator music; muzak, bossa lounge, waiting room music; soft rock; 80-104; soft clean happy lead:real-vibes chords:real-rhodes; harmless, pleasant tunes for shops and lifts
+bardcore; medieval covers; baroque; 88-112; scale:dorian lead:real-recorder; pop songs imagined for lutes and recorders
+ecm jazz; nordic jazz, european jazz; bebop; 50-80; wet soft sparse lead:real-sax; cool, echoing space with folk-like melodies
+chamber jazz; ; bebop; 54-88; soft sparse lead:real-clarinet; quiet, composed jazz for small groups
+third stream; ; bebop; 58-90; lead:real-vibes chords:real-violas; jazz and classical writing woven together
+brass band; new orleans brass band, second line; seventies funk; 92-112; bass:real-tuba lead:real-trumpet chords:real-trombone; street parade funk with sousaphone and snare drums
+# --- funk and gospel
+funk; funk music; seventies funk; 98-116; ; everything on the one: tight drums, slapping bass and scratch guitar
+p-funk; pfunk, parliament funk; seventies funk; 96-110; wet bass:fat-mono-bass lead:fat-lead; squelching synth bass and party chants from outer space
+deep funk; raw funk, rare funk; seventies funk; 104-120; lofi dry; gritty, drum-heavy single-only funk
+james brown funk; early funk; seventies funk; 106-122; dry lead:brass-stab; horn stabs, chicken-scratch guitar and shouted cues
+new orleans funk; ; seventies funk; 88-104; chords:drawbar-organ dry; loose, syncopated second-line drums
+go-go; dc go-go, washington go-go; seventies funk; 88-104; busy cowbell:real-cowbell; non-stop congas and cowbells with a swinging beat
+80s funk; synth funk, electro-funk, electrofunk; seventies funk; 104-118; clean clap:big-clap bass:fat-mono-bass chords:poly-synth-keys; synth bass and drum machine for roller rinks
+minneapolis sound; prince style funk; eighties pop; 104-124; dry clap:machine-clap chords:poly-synth-keys; drum machine, synth stabs in place of horns and rock guitar
+funk soul revival; retro funk, daptone; seventies funk; 96-116; lofi lead:brass-section; carefully vintage soul and funk with live horns
+gospel music; black gospel; gospel; 72-112; ; a choir, organ and hands in the air
+contemporary gospel; urban gospel; gospel; 68-98; clean chords:real-rhodes; gospel with modern r&b drums and rich chords
+traditional gospel; ; gospel; 76-116; dry chords:gospel-organ; piano, hammond and a shouting lead singer
+gospel choir; mass choir; gospel; 74-108; wet lead:vox-ah; a hundred voices in three-part harmony
+shout music; praise break; gospel; 140-168; fast busy chords:gospel-organ; the fast, ecstatic end of a church service
+gospel quartet; ; gospel; 84-116; dry lead:vox-oh chords:real-clean; four harmony singers, clean guitar and handclaps
+southern gospel; ; outlaw country; 84-116; happy lead:hum chords:real-knight; white southern quartets with piano
+spirituals; negro spirituals; gospel; 60-84; slow sparse lead:hum; unaccompanied songs of sorrow and hope
+gospel blues; holy blues; chicago blues; 48-64; dry lead:steel-guitar; sacred words on slide guitar
+sacred steel; ; gospel; 90-128; lead:real-driveg; pedal steel leading the congregation
+# --- classical
+classical; classical music, orchestra music; romantic; 60-96; ; composed music for orchestra, piano and small groups
+baroque music; bach style; baroque; 80-112; ; counterpoint, harpsichord and never-resting bass
+fugue; ; baroque; 76-104; busy lead:real-organ chords:real-organ; one tune chasing itself through every voice
+concerto grosso; italian baroque; baroque; 96-116; bright lead:real-violins; small group and full strings trading fast passages
+french baroque; ; baroque; 72-96; soft lead:real-harpsi; ornamented dances from the court of versailles
+renaissance; renaissance music, lute music; baroque; 72-100; soft scale:dorian chords:real-nylon lead:real-recorder; lutes, recorders and modal dances
+medieval; medieval music, tavern music, medieval tavern; baroque; 84-116; scale:dorian lead:real-recorder chords:real-psaltery tom:real-frame; drones, pipes, frame drum and old modes
+gregorian chant; plainchant, monastic chant; minimalism; 56-70; slow sparse wet scale:dorian lead:dark-choir chords:dark-choir; unaccompanied monks in a stone church
+choral music; choir music; romantic; 56-76; wet slow lead:vox-ah chords:vox-oo; voices alone in rich, slow harmony
+classical period; classical era, mozart era, viennese classical; baroque; 96-120; clean bright scale:major chords:real-grand lead:real-violins; balanced phrases, light strings and broken-chord accompaniment
+string quartet; ; romantic; 72-108; clean chords:real-violas lead:real-violin; four string players in close conversation
+romantic era; romantic period; romantic; 56-90; ; big feelings, big orchestra and long melodies
+romantic piano; nocturne; romantic; 56-76; soft lead:real-grand chords:real-grand bass:real-grand; singing right hand over wide left-hand arpeggios
+piano etude; virtuoso piano; romantic; 84-92; busy fast lead:real-grand chords:real-grand; dazzling runs across the whole keyboard
+waltz; viennese waltz; romantic; 78-92; happy scale:major lead:real-violins; ballroom strings with a lilting accompaniment
+late romantic; post-romantic; romantic; 52-72; hard wet lead:real-horn; giant orchestras and endless, restless harmony
+russian romantic; ballet music; romantic; 72-92; lead:real-violins scale:harmonic minor; sweeping, dance-like orchestral drama
+romantic nationalism; nationalist classical; romantic; 72-92; scale:dorian lead:real-clarinet; folk dances and landscapes for orchestra
+impressionism; impressionist music, french impressionism; romantic; 54-74; soft wet scale:mixolydian lead:real-realflute chords:real-harp; floating harmonies like light on water
+modernist classical; modernism, 20th century classical; epic trailer; 80-126; dry scale:phrygian lead:real-bassoon; clashing chords and stamping, irregular accents
+atonal music; serialism, twelve-tone, second viennese school; minimalism; 60-90; dark sparse scale:harmonic minor lead:real-violin; no home key, sudden leaps and silence
+neoclassicism; neo-classicism; baroque; 84-112; dry lead:real-clarinet; old forms with crooked modern harmony
+minimalist music; minimal music, phase music, process music; minimalism; 100-126; ; repeating cells that shift slowly out of step
+holy minimalism; sacred minimalism, tintinnabuli; minimalism; 56-68; slow sparse wet scale:minor lead:real-violin; a few bell-like notes and long silences
+modern classical; neo-classical piano, neoclassical piano, neoclassical, contemporary classical piano; minimalism; 66-92; soft lead:felt-piano chords:felt-piano scale:minor; close-miked felt piano with quiet strings
+ambient classical; ; minimalism; 60-76; soft wet sparse chords:slow-strings; barely moving strings and piano in fog
+american classical; americana classical, open prairie sound; romantic; 72-92; bright scale:major lead:real-trumpet; wide-open harmonies and hoedown rhythms
+spanish classical guitar; classical guitar; romantic; 66-92; dry scale:phrygian lead:real-nylon chords:real-nylon; solo nylon guitar with tremolo and rasgueado
+march music; military march, marching band; outlaw country; 104-122; hard bright snare:deep-snare lead:real-trumpet chords:real-trombone bass:real-tuba; brass, piccolo and field drums at walking pace
+organ music; church organ, pipe organ; baroque; 66-92; wet lead:real-organ chords:real-organ bass:real-organ; the full pipe organ in a cathedral
+# --- film, games, trailers
+film score; movie score, cinematic score, movie music; epic trailer; 78-116; clean sparse lead:real-horn; orchestra that follows a story
+epic orchestral; epic music, battle music, epic battle; epic trailer; 84-140; hard; massive drums, choir and brass
+trailer music; movie trailer; epic trailer; 80-130; hard dark; rising tension, giant hits and a sudden stop
+hybrid orchestral; hybrid trailer; epic trailer; 90-140; hard distorted bass:growl-bass; orchestra fused with distorted synths
+zimmer style; braam, inception style; epic trailer; 76-104; dark hard lead:brass-section chords:staccato-strings; giant low brass and ticking strings
+adventure score; swashbuckler, john williams style; romantic; 84-92; hard bright scale:major lead:real-horn; soaring brass themes and racing strings
+horror score; horror music, scary music, horror soundtrack; minimalism; 60-96; dark scale:phrygian lead:tremolo-strings chords:dark-choir; shivering strings, sudden stabs and a creeping music box
+giallo; italian horror score; synthpop; 96-124; dark wet lead:music-box; uneasy prog synths and childlike bells
+suspense score; thriller score, spy thriller; epic trailer; 96-126; dark sparse chords:real-cspic; ticking, tense strings that refuse to resolve
+spy music; spy jazz, james bond style, secret agent; swing jazz; 62-76; dark scale:minor lead:twang-pluck chords:brass-section; twanging guitar, sly brass and chromatic turns
+fantasy score; fantasy music, rpg music; romantic; 66-92; wet scale:dorian lead:real-realflute chords:real-harp; harps, flutes and choirs for imaginary kingdoms
+video game music; vgm, game music, game soundtrack; epic trailer; 90-140; bright lead:real-realflute; looping themes that never tire
+jrpg music; jrpg, final fantasy style; romantic; 80-92; busy bright lead:real-violins; melodic orchestral themes with rock and piano
+jrpg battle theme; jrpg battle; heavy metal; 140-176; busy bright lead:real-violins; racing rock band with strings and brass
+cozy game music; farming game music, animal crossing style; bedroom pop; 78-104; happy clean lead:real-glock chords:real-uke; gentle, jazzy loops for a calm village
+sci-fi score; synth score, blade runner style; minimalism; 58-80; wet slow chords:80s-pad lead:brass-lead scale:minor; huge, melancholy analogue synths
+cartoon music; looney tunes style; swing jazz; 90-130; happy busy lead:real-xylo; xylophone runs and slapstick timing
+silent film music; silent movie piano; bluegrass; 110-150; lofi rim:real-wood lead:real-knight chords:real-knight bass:real-knight; an upright piano chasing the picture
+documentary music; corporate music, inspirational music; post-rock; 96-122; clean bright lead:real-clean chords:real-grand; muted guitar and piano that promise good news
+studio ghibli music; ghibli, ghibli piano; romantic; 66-92; soft bright scale:major lead:real-grand; tender, nostalgic piano waltzes with warm strings
+# --- new age and calm
+new age; new-age, newage; minimalism; 58-80; soft wet lead:real-realflute chords:warm-pad; peaceful pads, piano and flutes
+celtic new age; ; minimalism; 62-88; wet soft lead:airy-vox chords:synth-choir; layered, whispering voices and plucked strings
+relaxing piano; sleep music, calm piano; minimalism; 56-70; soft slow sparse lead:felt-piano chords:felt-piano; slow, soft piano with lots of space
+native american flute; ; minimalism; 56-70; wet sparse scale:minor pentatonic lead:pan-flute; a lone wooden flute in a canyon
+harp music; ; minimalism; 66-88; soft wet chords:real-harp lead:real-harp; rippling harp arpeggios
+handpan music; hang drum music; minimalism; 80-104; soft wet scale:minor lead:real-hang chords:real-hang; soft steel tones in flowing patterns

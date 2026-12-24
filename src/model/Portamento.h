@@ -15,6 +15,9 @@
 namespace bb::model
 {
 inline double glideSeconds (double knob) { return juce::jlimit (0.0, 1.0, knob) * juce::jlimit (0.0, 1.0, knob); }
+// A slide in the room there is until the pitch goes elsewhere: it always lands on its note, and the note is heard for a
+// moment. (With a slow glide and short notes the pitch never got to any of them: a melody out of tune.)
+inline double glideWithin (double wanted, double room) { return std::min (wanted, std::max (0.0, room) * .75); }
 inline double glideKnob (double seconds) { return std::sqrt (juce::jlimit (0.0, 1.0, seconds)); }
 
 // Whether a channel can glide at all: melodic sounds, and samplers that aren't chopped into slices.

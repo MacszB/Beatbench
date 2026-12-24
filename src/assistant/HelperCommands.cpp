@@ -1636,7 +1636,7 @@ std::optional<LocalReply> suggestionsFor (const String& text, const juce::var& p
 }
 
 // ---------------------------------------------------------------------------
-String respelled (const String& text, const juce::var& project)
+static const std::set<String>& musicWords()
 {
     static const std::set<String> known = []
     {
@@ -1653,6 +1653,10 @@ String respelled (const String& text, const juce::var& project)
                 k.insert (w);
         return k;
     }();
+    return known;
+}
+static const std::set<String>& plainWords()
+{
     // words that are right as they are (never "corrected" into music)
     static const std::set<String> common = []
     {
@@ -1664,6 +1668,16 @@ String respelled (const String& text, const juce::var& project)
             k.insert (w);
         return k;
     }();
+    return common;
+}
+bool ordinary (const String& text)
+{
+    const auto w = juce::StringArray::fromTokens (text.toLowerCase(), " -", "");
+    return std::all_of (w.begin(), w.end(), [] (auto& x) { return x.isEmpty() || musicWords().count (x) > 0 || plainWords().count (x) > 0; });
+}
+String respelled (const String& text, const juce::var& project)
+{
+    const auto &known = musicWords(), &common = plainWords();
     std::set<String> names;
     if (const auto* chans = js::get (project, "channels").getArray())
         for (auto& c : *chans)

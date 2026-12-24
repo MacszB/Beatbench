@@ -1,0 +1,599 @@
+[reggaeton]
+name: Reggaeton
+family: reggaeton
+bpm: 88-98
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | snare ---x--x----x--x- | hat --o---o---o---o- | bass x--x--x-x--x--x- | chords x-------x------- | lead x--x--x---x-x---
+groove: kick x---x---x---x---x---x---x---x-x- | snare ---x--x----x--x----x--x----x-xxx | shaker x-o-x-o-x-o-x-o- | bass x-----x-x-----x- | chords x--x--x--------- | lead ----x-x-x-----x-----x-x-x--x----
+groove: kick x---x---x---x--- | snare ---x--x----x--x- | rim x--x--x---x-x--- | hat o-o-o-ooo-o-o-oo | bass x------x--x----- | chords --x---x---x---x- | lead x-x---x-x-x-----
+sounds: kick punchy-kick,short-punchy-kick,boom-kick | snare dembow-snare,rim-snare,tight-snare | hat tick-hat,crisp-hat,soft-hat | shaker soft-shaker,egg-shaker | rim woody-rim,timbale,real-claves | bass sub,warm-808,rubber-bass | chords soft-synth-keys,poly-synth-keys,muted-guitar,warm-pad | lead synth-pluck,real-nylon,marimba,airy-vox,flute-lead
+chords: 0 5 2 6; 5 6 0 0; 0 3 5 4; 0 6 5 6
+feel: follow simple
+mix: bass drive .15 | lead reverb .25 delay .25 | chords reverb .2 | snare reverb .08
+why: the dembow beat: a kick on every beat with the snare answering in a 3-3-2, a round sub and a moody plucked hook
+
+[dembow]
+name: Dominican dembow
+family: reggaeton
+bpm: 114-126
+swing: 0
+scale: minor
+groove: kick x-----x-x-----x- | snare ---x--x----x--xx | hat x-x-x-x-x-x-x-x- | bass x-----x-x-----x- | chords x--------------- | lead x-xx--x-x-xx----
+groove: kick x--xx---x--xx--- | snare ---x--xx---x--x- | clap ----x-------x--- | tom -------------xxx | bass x--x----x--x---- | chords ----x-------x--- | lead x--xx-x-----x-x-
+groove: kick x-x-x---x-x-x---x-x-x---x-xxx--- | snare ---x--x----x--x----x--x--x-xx-xx | cowbell x---x---x---x--- | bass x-x-----x-x----- | chords x-------x------- | lead --------x-x-x-xx--------x-x-x---
+sounds: kick hard-punchy-kick,short-punchy-kick,machine-kick | snare dembow-snare,machine-snare,snap-snare | clap tight-clap,machine-clap | hat tick-hat,tight-noise-hat | tom conga-high,machine-tom-high,bongo-high | cowbell cowbell,agogo-low | bass square-bass,short-808,donk-bass | chords minor-stab,stab-pluck,rave-stab | lead blip-lead,vox-chop,square-pluck,chip-lead
+chords: 0 0; 0 5; 0 6
+feel: simple busy
+mix: snare drive .15 | bass drive .25 | lead reverb .05
+why: one hard, dry looped drum riddim much faster than reggaeton, almost no harmony and a chant-like synth stab
+
+[latin pop]
+name: Latin pop
+family: pop
+bpm: 94-122
+swing: 0
+scale: minor
+groove: kick x-----x-x-----x- | snare ----x-------x--- | shaker x-oxx-oxx-oxx-ox | tom --o---xx--o---xx | bass x--x--x-x--x--x- | chords x-xx-xx-x-xx-xx- | lead ----x-x-x--x--x-
+groove: kick x---x---x---x--- | clap ----x-------x--- | rim x--x--x---x-x--- | hat --x---x---x---x- | bass x--x--x-x--x--x- | chords x--x--x-x--x--x- | lead x-x-x--x--x-----x-x-x--x--------
+groove: kick x-------x-x----- | snare ----x-------x--o | tambourine --x---x---x---x- | cowbell x---x---x---x--- | bass x-----x-x-x---x- | chords x---x-xxx---x-xx | lead --x-x-x-------x-
+sounds: kick punchy-kick,acoustic-kick,real-kick | snare tight-snare,real-snare,snare | clap clap,tight-clap,real-claps | rim real-claves,timbale,side-stick | hat crisp-hat,real-hat | shaker real-shaker,cabasa | tom conga-high,real-congahi | tambourine real-tamb,tambourine | cowbell real-cowbell,cowbell | bass finger-bass,real-fbass,mellow-bass | chords real-nylon,nylon-guitar,steel-guitar,bright-piano | lead real-nylon,accordion,bright-horn,flute
+chords: 0 5 2 6; 0 6 5 4; 5 6 0 2; 0 3 6 2
+feel: simple
+mix: chords width .3 reverb .15 | lead reverb .25
+why: a pop backbeat with congas and strummed nylon guitar on top, tresillo bass and a big singable hook
+
+[salsa]
+name: Salsa
+family: jazz
+bpm: 88-106
+swing: 0
+scale: harmonic minor
+groove: rim --x-x---x--x--x- | cowbell -xx-x-xxx-x-xx-x | tom o-x-o-xxo-x-o-xx | shaker x-xox-xox-xox-xo | bass ---x--x----x--x- | chords x-xx-x-x-x-x-x-x | lead ----x-xx-x------
+groove: rim --x-x---x--x--x- | cowbell x-oox-oox-oox-oo | tom --x---xx--x---xx | kick ---x-------x---- | snare --------------xx | bass ---x--x----x--x- | chords x-x-xx-x-xx-x-x- | lead x-xx--x---------x-xx--x-x--x----
+groove: rim x--x--x---x-x--- | cowbell x-x-xx-x-xx-x-xx | tom --x---xxo-x---xx | bass x--x--x----x--x- | chords -x-x-x-xx-xx-x-x | lead --------x-x-x--x
+sounds: kick soft-kick,acoustic-kick | snare timbale,real-snaretight | rim real-claves,clave | cowbell real-cowbell,timbale,cowbell | tom conga-high,real-congahi,conga-low | shaker real-shaker,guiro,real-guiro | bass upright-bass,real-dbass,finger-bass | chords bright-piano,real-grand,electric-grand | lead real-trumpet,brass-section,real-trombone,real-tstab
+chords: 0 3 4 3; 0 0 4 4; 0 6 5 4; 3 0 4 0
+feel: busy
+mix: lead reverb .2 | chords tone .6 | tom reverb .1
+why: everything locks to the clave: a bass that lands ahead of the beat, a rolling piano montuno, congas, bell and blazing brass
+
+[bachata]
+name: Bachata
+family: pop
+bpm: 118-138
+swing: 0
+scale: minor
+groove: rim x-x-x-x-x-x-xxx- | shaker x-xxx-xxx-xxx-xx | kick x-------x---x--- | tom ------------x-x- | bass x-----x-x---x--- | chords --x-x-----x-x--- | lead x-x-x-x-x-x-x-xx
+groove: rim xoxoxoxoxoxox-xx | shaker x-x-x-x-x-x-x-xx | kick x-----x-x-----x- | tom ------------x--- | bass x-------x---x-x- | chords x-----x-x-x----- | lead x--x--x-x--x--x-x-x-x-x-xxx-x---
+groove: rim x-xxx-x-x-xxx-x- | cowbell x---x---x---x--- | shaker xoxxxoxxxoxxxoxx | kick x---x---x---x--- | bass x--x--x-x---x--- | chords x-x-x-x-x-x-x-x- | lead ----x-xxx-x-x---
+sounds: kick soft-kick,acoustic-kick | rim bongo-high,real-bongohi | tom bongo-low,real-bongolo | shaker guiro,real-guiro,cabasa | cowbell real-cowbell,cowbell | bass finger-bass,real-fbass,mellow-bass | chords real-nylon,muted-guitar,steel-guitar | lead real-clean,clean-guitar,twang-pluck
+chords: 0 5 2 6; 0 6 5 4; 0 3 6 2; 0 3 4 0
+feel: busy
+mix: lead reverb .25 delay .2 width .2 | chords reverb .15
+why: a clean, picked lead guitar crying over running bongos and guira, with the accent of every bar on beat four
+
+[merengue]
+name: Merengue
+family: pop
+bpm: 128-165
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | tom o---x---o-x-xxxx | shaker x-xxx-xxx-xxx-xx | bass x-------x---x--- | chords x-xx-xx-x-xx-xx- | lead x-xxx-xxx-x-x---
+groove: kick x---x---x---x--- | tom x-x-xx-xx-x-xxxx | shaker xoxxxoxxxoxxxoxx | cowbell x---x---x---x--- | bass x---x---x---x--- | chords --x---x---x---x- | lead xxxxx-x-xxxxx-x-x-x-x-x-x-------
+groove: kick x-------x------- | tom --x-x-x---x-xxxx | shaker x-xxx-xxxxxxx-xx | snare --------------xx | bass x--x--x-x---x--- | chords x--x-x-x-x-x-xx- | lead --x-x-x---x-x-xx
+sounds: kick punchy-kick,soft-kick | snare timbale,real-snaretight | tom conga-low,real-congalo,hand-drum | shaker guiro,real-guiro | cowbell real-cowbell,cowbell | bass finger-bass,real-fbass,slap-bass | chords bright-piano,electric-grand,accordion | lead real-sax,accordion,real-accordion,brass-section
+chords: 0 4 4 0; 0 3 4 4; 0 4; 0 3 4 3
+feel: busy
+mix: lead reverb .12 | shaker tone .65
+why: a galloping two-step: scraping guira, tambora rolls that tumble into the one, and saxes or accordion chattering in sixteenths
+
+[cumbia]
+name: Cumbia
+family: reggaeton
+bpm: 84-104
+swing: .08
+scale: minor
+groove: kick x---x---x---x--- | shaker x-xxx-xxx-xxx-xx | tom --x---x---x---xx | bass x---x-x-x---x-x- | chords --x---x---x---x- | lead x-xxx---x-xxx---
+groove: kick x-------x-----x- | snare ----x-------x--- | cowbell x-x-x-x-x-x-x-x- | shaker x-oox-oox-oox-oo | bass x---x-x-x---x-x- | chords --x---x---x---x- | lead ----x-x-xx-x--------x-x-x--xx---
+groove: kick x---x--xx---x-x- | rim ---x--x----x--x- | shaker o-xxo-xxo-xxo-xx | tom ------xx----xxxx | bass x-----x-x-x---x- | chords --xx--x---xx--x- | lead x--x--x-x-x-x---
+sounds: kick bouncy-kick,punchy-kick,soft-kick | snare timbale,tight-snare | rim woodblock,timbale,real-wood | tom conga-high,real-congahi,conga-mute | shaker guiro,real-guiro,cabasa | cowbell cowbell,real-cowbell | bass mellow-bass,finger-bass,real-fbass | chords accordion,drawbar-organ,muted-guitar | lead accordion,real-accordion,real-clarinet,organ-lead
+chords: 0 4 0 4; 0 6 5 4; 0 3 0 4; 0 2 6 0
+feel: simple
+mix: lead reverb .2 delay .15 | chords tone .55
+why: the chu-chucu-chu scrape of the guira, a bass that walks root-fifth-third and an accordion answering on the offbeats
+
+[corridos tumbados]
+name: Corridos tumbados
+family: country
+bpm: 118-148
+swing: 0
+scale: minor
+groove: bass x-----x-x---x--- | chords --x-x-----x-x-x- | lead x-xxx-x-xxx-x-x-x-x-xxx-x-------
+groove: kick x-------x------- | rim ----x-------x--- | bass x---x---x-x-x--- | chords --x---x---x---x- | lead xxx-x-x-x-----xx
+groove: kick x-----x-----x--- | snare --------x------- | hat x-x-x-x-x-xxx-x- | bass x-----x---x-x--- | chords x--x--x-x--x--x- | lead --xxx-x-x-x-x---
+sounds: kick trap-kick,acoustic-kick,soft-kick | snare trap-snare,real-snarerim | rim real-cajonslap,knock | hat trap-hat,tick-hat | bass real-dbass,upright-bass,real-tuba | chords steel-guitar,real-nylon,muted-guitar | lead steel-guitar,real-trombone,nylon-guitar,real-horn
+chords: 0 5 6 4; 0 3 6 2; 0 6 5 4; 0 4 0 4
+feel: busy
+mix: lead reverb .15 | bass drive .1 tone .55 | chords width .3
+why: fast, picked twelve-string guitar runs over a slapped upright bass and short trombone answers, usually without any drums
+
+[norteno]
+name: Norteño and banda
+family: country
+bpm: 108-140
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | snare --x---x---x---xx | hat --x---x---x---x- | bass x---x---x---x--- | chords --x---x---x---x- | lead x-xxx-xxx-x-x---
+groove: kick x-------x------- | snare ----x-x-----xxxx | crash x--------------- | bass x---x---x---x-x- | chords --x---x---x---xx | lead xxxxx-x-xxxxx-x-x-x-x-xxx-------
+groove: kick x---x---x--xx--- | snare --xo--xo--xoxxxx | cowbell x---x---x---x--- | bass x---x---x-xxx--- | chords --x---x---x---x- | lead --xxx-----xxx---
+sounds: kick acoustic-kick,real-kick | snare real-snaretight,tight-snare,real-snare | hat real-hat,acoustic-hat | crash real-crash,crash | cowbell real-cowbell,cowbell | bass real-tuba,finger-bass,real-fbass | chords real-nylon,steel-guitar,real-horn | lead real-accordion,accordion,real-clarinet,real-trumpet
+chords: 0 4 4 0; 0 3 4 0; 0 0 4 4; 3 0 4 0
+feel: simple busy
+mix: lead reverb .12 | snare reverb .1
+why: a bright polka: oom-pah between tuba or bass and the offbeat guitar, with a rolling snare and chattering accordion or clarinets
+
+[tango]
+name: Tango
+family: jazz
+bpm: 110-132
+swing: 0
+scale: harmonic minor
+groove: bass x---x---x---x--- | chords x---x---x---x--- | lead x-----x-x-xxx---x-xxx-x-x-------
+groove: bass x--x--x-x--x--x- | chords x--x--x-x--x--x- | rim ------x-------xx | lead xxxxx--x--x-x---
+groove: kick x---x---x---x--- | hat --x---x---x---x- | snare ----x-------x--o | bass x--xx-x-x--xx-x- | chords x-----x-x-----x- | lead x-x-xx--x-x-x-------x-xxx-------
+sounds: kick soft-kick,deep-house-kick | snare brush-snare,side-stick | hat soft-hat,tick-hat | rim guiro,knock,castanets | bass real-dbass,upright-bass | chords real-grand,staccato-strings,real-vspic | lead real-accordion,accordion,real-violin
+chords: 0 3 4 0; 0 4 4 0; 0 5 3 4; 3 0 4 0
+feel: busy
+mix: lead reverb .25 | chords reverb .2
+why: a stabbing, marching pulse of piano, strings and upright bass that snaps into 3-3-2 under a dramatic bandoneon line
+
+[bossa nova]
+name: Bossa nova
+family: bossa nova
+bpm: 116-146
+swing: 0
+scale: major
+groove: rim x-----x-----x-------x-----x----- | kick x-----x-x-----x- | hat x-x-x-x-x-x-x-x- | bass x-----x-x-----x- | chords x---x-----x----x--x---x-x-----x- | lead ----x-x-x-----x-------x-x-x-----
+groove: rim ----x-----x-----x-----x-----x--- | kick o-----o-o-----o- | shaker x-oox-oox-oox-oo | bass x-----x-x------- | chords --x---x-x---x-----x-x-----x---x- | lead x-----x---x-----x---x-x---------
+groove: bass x-------x------- | shaker o-x-o-x-o-x-o-x- | rim x-----x----x--x- | chords x---x-x---x-x--- | lead --x-x---x-----x-
+sounds: kick soft-kick,acoustic-kick | rim side-stick,real-cross,rimshot | hat soft-hat,real-hatpedal,real-hat | shaker soft-shaker,egg-shaker,real-shaker | bass upright-bass,real-dbass | chords real-nylon,nylon-guitar | lead real-realflute,real-sax,flute,real-rhodes
+chords: 0 1 4 0; 0 5 1 4; 3 2 1 0; 0 0 1 4
+feel: sevenths sparse
+mix: lead reverb .3 | chords reverb .15 | rim reverb .15
+why: a hushed nylon guitar with jazzy chords that pull against the beat, soft rim clicks in the bossa clave and a gentle flute
+
+[samba]
+name: Samba
+family: bossa nova
+bpm: 92-112
+swing: .06
+scale: major
+groove: kick o---x---o---x--- | rim x-x-xx-x-x-x-xx- | shaker xooxxooxxooxxoox | tom ------x-----x-xx | bass x--xx---x--xx--- | chords x-x--x-x--x-x-x- | lead ----x-xx-x--x---
+groove: kick ----x-------x--x | snare xooxooxooxooxoox | cowbell x-x-xx-xx-xx-x-x | shaker xoxxxoxxxoxxxoxx | tom --x-------xx---- | bass ---xx------xx--- | chords -x-x--x-x-x--x-x | lead x-x-x--x-x------x-x-x--x-x-x----
+groove: kick x---x--xx---x--- | rim -x-x-xx-x-x-xx-x | tambourine x-xx-xx-x-xx-xx- | bass x--xx--xx--xx--- | chords x--x-x--x-x--x-x | lead --x-xx-x------x-
+sounds: kick boom-kick,floor-tom,soft-kick | snare real-snaretight,tight-snare | rim woodblock,tick-rim,real-wood | shaker fast-shaker,real-shaker | tambourine real-tamb,tambourine | tom conga-low,roto-tom,real-congalo | cowbell agogo-high,agogo-low | bass finger-bass,upright-bass,real-fbass | chords real-uke,real-nylon,nylon-guitar | lead real-realflute,real-trombone,whistle,real-uke
+chords: 0 5 1 4; 0 3 4 0; 3 4 2 5; 0 1 4 0
+feel: sevenths busy
+mix: chords reverb .1 | shaker width .3 | kick reverb .1
+why: the big surdo drum answers on the second beat while tamborim, pandeiro and cavaquinho rattle in sixteenths around it
+
+[baile funk]
+name: Baile funk
+family: reggaeton
+bpm: 128-150
+swing: 0
+scale: phrygian
+groove: kick x-------x------- | snare ---x--x---x-x--- | tom -----------x--xx | bass x-------x------- | chords x--------------- | lead x--x--x---x-x---
+groove: kick x--x--x---x-x---x--x--x-x-x-x-xx | clap ----x-------x--- | rim ---x--x---x-x--- | bass x--x--x--------- | chords --------x------- | lead ------x-x-x-x---------x-xx-x----
+groove: kick x------x--x----- | snare ---x--x----x--x- | cowbell x-x--x-x-x-x--x- | tom x--xx--x-x-xx-xx | bass x------x--x----- | chords --x---x--------- | lead x-xx-x------x-x-
+sounds: kick hard-punchy-kick,blown-kick,dirty-punchy-kick | snare snap-snare,dirty-tight-snare,machine-snare | clap dirty-clap,tight-clap | rim vox-pluck,knock,bucket | tom conga-slap,bongo-high,conga-high | cowbell agogo-high,blip-perc | bass distorted-808,short-808,square-bass | chords minor-stab,brass-stab,tension-stab | lead blip-lead,vox-chop,flute-lead,whistle-lead
+chords: 0 0; 0 1; 0 1 0 6
+feel: simple sparse
+mix: kick drive .35 | bass drive .4 | snare drive .15 | lead reverb .1
+why: raw and nearly empty: a distorted kick and beatbox-like percussion in a 3-3-4-2-4 clave with one nagging voice or flute hook
+
+[forro]
+name: Forró
+family: country
+bpm: 92-126
+swing: .05
+scale: mixolydian
+groove: kick x--x----x--x---- | rim ------x-------x- | shaker ooxoooxoooxoooxo | bass x--x----x--x---- | chords --x---x---x---x- | lead x-xxx-xxx-x-x---
+groove: kick x------xx------x | snare ----x-------x-o- | shaker x-xox-xox-xox-xo | cowbell x-x-x-x-x-x-x-xx | bass x------xx------x | chords --xx--x---xx--x- | lead x-x-xx-x-x------x-x-xx-xx-------
+groove: kick x--x--x-x--x---- | snare ----------x---x- | rim --x-x-----x-x-xx | shaker o-xoo-xoo-xoo-xo | bass x--x--x-x------- | chords x-x---x-x-x---x- | lead --x-x-xx--x-x-x-
+sounds: kick boom-kick,djembe-bass,soft-kick | snare snare,real-snaretight,tight-snare | rim djembe-slap,hand-drum | shaker triangle,real-tri | cowbell agogo-high,agogo-low | bass finger-bass,real-fbass,mellow-bass | chords real-accordion,steel-guitar,real-nylon | lead real-accordion,accordion,real-recorder
+chords: 0 6 3 0; 0 3 4 0; 0 4 0 6; 0 5 3 4
+feel: busy
+mix: lead reverb .12 | shaker tone .6
+why: a zabumba drum on one and the late second step, a ringing triangle in sixteenths and a dancing accordion with a flat seventh
+
+[roots reggae]
+name: Roots reggae
+family: reggae
+bpm: 66-84
+swing: .18
+scale: minor
+groove: kick ----x-------x--- | rim ----x-------x--o | hat x-x-x-xox-x-x-x- | bass --x-x-x-x-----x- | chords --x---x---x---x- | lead --------x--xx-------------------
+groove: kick x---x---x---x--- | rim ----x------xx--- | hat x-xox-xox-xox-xo | bass x-xx--x-x------- | chords --x---x---x---x- | lead x-----x---------
+groove: kick ----x-------x-------x-------x-x- | rim ----x--x----x-------x----xx-x-xx | hat x-oox-oox-oox-oo | bass ----x-xxx-x-------x-x-x-x------- | chords --xo--xo--xo--xo | lead ----x--x----x---
+sounds: kick dub-kick,real-kick,soft-kick | rim side-stick,real-cross,real-snarerim | hat real-hat,acoustic-hat,dark-hat | bass dub-bass,real-fbass,mellow-bass | chords drawbar-organ,muted-guitar,real-organ,dub-chord | lead real-harmonica,soft-horn,real-trombone,dub-pluck
+chords: 0 6; 0 3; 0 6 5 6; 0 3 6 0
+feel: sparse offbeat
+mix: bass tone .3 | rim reverb .35 delay .3 | chords reverb .2 delay .15 | lead reverb .35 delay .3
+why: the one drop: nothing on beat one, kick and rim together after it, offbeat guitar and organ over a deep singing bass
+
+[ska]
+name: Ska
+family: reggae
+bpm: 118-160
+swing: .12
+scale: major
+groove: kick ----x-------x--- | snare ----x-------x--- | hat x-x-x-x-x-x-x-x- | bass x---x---x---x--- | chords --x---x---x---x- | lead x--x--x-x-------x--x--x-x-x-x---
+groove: kick x-------x------- | snare ----x-------x-xx | hat --x---x---x---x- | bass x-x-x-x-x-x-x-x- | chords --x---x---x---x- | lead x-xxx-------x-x-
+groove: kick x---x---x---x--- | rim ----x-------x--- | ride x-x-x-xox-x-x-xo | tambourine --x---x---x---x- | bass x---x-x-x---x-x- | chords --x---x---xx--x- | lead ----x-x-x--xx---
+sounds: kick real-kick,acoustic-kick | snare real-snaretight,real-snare | rim real-cross,side-stick | hat real-hat,acoustic-hat | ride real-ride,ride | tambourine real-tamb | bass real-dbass,real-fbass,finger-bass | chords clean-guitar,real-clean,bright-piano,drawbar-organ | lead real-trombone,brass-section,real-sax,real-trumpet
+chords: 0 3 4 3; 0 5 1 4; 0 3; 0 0 3 4
+feel: walking offbeat
+mix: chords tone .65 | lead reverb .15 | snare reverb .1
+why: a walking bass and a skipping guitar chop on every offbeat with jolly horn lines, up-tempo and bright
+
+[dancehall]
+name: Dancehall
+family: reggae
+bpm: 88-108
+swing: 0
+scale: minor
+groove: kick x--x----x--x---- | snare ------x-------x- | hat x-o-x-o-x-o-x-o- | bass x--x--x-x------- | chords ------x-------x- | lead x-x-x-----x-x---
+groove: kick x-------x-x----- | snare ---x--x----x--x- | clap ------x-------x- | rim x--x------x----- | bass x--x--x-x-x---x- | chords --x---x---x---x- | lead ----x-x-x-----------x-xxx-------
+groove: kick x-----x----x---- | snare ------x-------x- | hat xoxoxoxxxoxoxxxx | tom ----------x--xx- | bass x-----x----x---- | chords x-------x------- | lead x--x--x-x-----x-
+sounds: kick punchy-kick,machine-kick,short-boom-kick | snare rim-snare,dembow-snare,machine-snare,snap-snare | clap tight-clap,machine-clap | rim timbale,machine-rim | hat tick-hat,trap-hat | tom machine-tom-high,roto-tom | bass rubber-bass,warm-808,square-bass | chords stab-pluck,digital-piano,minor-stab,organ-pad | lead synth-pluck,brass-lead,flute-lead,square-lead
+chords: 0 6; 0 5 6 0; 0 3; 0 5
+feel: simple
+mix: bass drive .2 | snare reverb .1 | lead reverb .2 delay .2
+why: a digital riddim with kicks on one and the push before two, a snare that only lands late in the half bar, and a bare bass hook
+
+[soca]
+name: Soca
+family: reggae
+bpm: 110-134
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | snare ---x--x----x--x- | openhat --x---x---x---x- | cowbell x-xxx-x-x-xxx-x- | bass x-----x-x-x---x- | chords --x---x---x---x- | lead x-x-x--x--x-x---
+groove: kick x---x---x---x--- | snare ---x--xx---x-xxx | shaker xoxxxoxxxoxxxoxx | tom ------x-----x-x- | bass x--x--x-x--x--x- | chords x--x--x-x--x--x- | lead x-xx-x-x--------x-xx-x-xx-x-x---
+groove: kick x---x---x---x-x- | clap ---x--x----x--x- | tambourine --x---x---x---x- | cowbell x---x-xxx---x-xx | bass x-x---x-x-----x- | chords ----x-x-----x-x- | lead ----x-x-x-xxx---
+sounds: kick punchy-kick,big-room-kick,bouncy-kick | snare tight-snare,timbale,snap-snare | clap clap,crowd-clap | openhat house-open-hat,classic-open-hat | shaker shekere,fast-shaker | tambourine real-tamb,tambourine | cowbell metal-hit,real-cowbell,agogo-low | tom timbale,conga-high | bass rubber-bass,finger-bass,phat-bass | chords brass-section,bright-piano,major-stab | lead real-steeldrum,steel-pan,brass-lead,supersaw-lead
+chords: 0 3 4 3; 0 5 3 4; 0 4 5 3; 3 4 0 0
+feel: busy
+mix: lead width .3 reverb .2 | chords width .3 | kick drive .1
+why: a road-march kick on every beat with a clattering 3-3-2 snare, ringing iron, sunny major chords and steel pan or brass hooks
+
+[zouk]
+name: Zouk and kompa
+family: reggae
+bpm: 86-112
+swing: 0
+scale: minor
+groove: kick x-------x------- | rim x--x--x-x--x--x- | snare ------x-------x- | hat xoxxxoxxxoxxxoxx | bass x-----x-x--x---- | chords ---x--x----x--x- | lead ----x-x-x---x-x-
+groove: kick x---x---x---x--- | rim ---x--x----x--xx | tom ------xx------xx | cowbell x---x-x-x---x-x- | bass x--x--x-----x-x- | chords --x-x-x---x-x-x- | lead x--x--x-x-------x--x--x-x-x-x---
+groove: kick x-------x-----x- | rim x--x--x-x--x--x- | shaker x-oxx-oxx-oxx-ox | tom ------------x-xx | bass x------xx-----x- | chords x-------x------- | lead --x-x-x-----x---
+sounds: kick soft-kick,punchy-kick,bouncy-kick | snare rim-snare,gated-snare,tight-snare | rim side-stick,rimshot,woodblock | hat crisp-hat,tick-hat | shaker soft-shaker,real-shaker | tom conga-high,conga-low,real-congahi | cowbell cowbell,real-cowbell | bass mellow-bass,rubber-bass,fm-bass | chords digital-piano,bright-ep,muted-guitar,warm-pad | lead real-clean,soft-horn,poly-synth-keys,real-sax
+chords: 0 5 6 4; 5 6 0 0; 0 3 6 2; 0 6 5 6
+feel: sevenths
+mix: chords width .35 reverb .25 | lead reverb .3 delay .15
+why: a silky 3-3-2 rim tapping without a break over a soft kick, glassy keys, rolling hand drums and a romantic guitar
+
+[afrobeats]
+name: Afrobeats
+family: afro
+bpm: 96-114
+swing: .1
+scale: major
+groove: kick x------x--x----- | rim x--x--x---x-x--- | snare ------x-------x- | shaker xoxoxoxoxoxoxoxo | bass x--x------x-x--- | chords --x---x---x---x- | lead x-x---x-x-----x-
+groove: kick x--x---xx------- | snare ---x-------x--x- | shaker o-xoo-xoo-xoo-xo | tom ------x-----x-x- | bass x-----x----x--x- | chords x-----x----x---- | lead ----x-x-x--x--------x-x---x-x---
+groove: kick x---x---x---x--- | rim ---x--x----x--x- | hat --x--xx---x--xx- | tom --x------x--x--- | bass x--x--x-----x--- | chords x--x--x-x--x--x- | lead --x-x---x-x-----
+sounds: kick afro-kick,soft-kick,punchy-kick | snare rim-snare,snap-snare,tight-snare | rim woody-rim,real-claves,side-stick | shaker shekere,real-shaker,egg-shaker | hat tick-hat,soft-hat | tom conga-high,djembe-tone,djembe-bass | bass warm-808,mellow-bass,sub | chords mellow-ep,muted-guitar,soft-synth-keys,real-clean | lead real-clean,flute-lead,soft-pluck,kalimba,real-sax
+chords: 0 3 4 3; 5 3 0 4; 3 4 5 5; 0 5 3 4
+feel: sevenths sparse
+mix: chords reverb .2 width .2 | lead reverb .25 delay .2 | rim reverb .1
+why: an easy, swaying syncopated kick with a clave on the rim, rolling shaker, warm log-like bass and bright little guitar lines
+
+[afrobeat]
+name: Afrobeat
+family: funk
+bpm: 98-120
+swing: .12
+scale: dorian
+groove: kick x-x----x--x----xx---x-x---x----- | snare ---ox--o-o-xx-o--o-xx--o-o--x-xo | hat x-xxx-xxx-xxx-xx | shaker x-x-xx-x-x-xx-x- | rim x--x--x---x-x--- | bass x-xx--x-x-xx---- | chords --x--x----x--x-- | lead ----------------x-x-xx-xx-------
+groove: kick x-----x--x--x---x-----x--x-x---- | snare ----x--o----x-o-o---x--o--o-x--x | openhat ------x--------- | shaker xoxxxoxxxoxxxoxx | cowbell x-x-xx-x-x-x-xx- | bass x--xx---x--xx-x- | chords x-xx-xx-x-xx-xx- | lead x--x--x-x-------
+groove: kick x--x----x-x----- | snare --o-x-o--o--x--o | hat xoxxxoxxxoxxxoxx | tom ------xo-----xxo | shaker x-oxx-oxx-oxx-ox | bass ----x-xx--x-x-------x-xxx-x----- | chords x-x-x-x-x-x-xx-- | lead ----x-xxx-x-----
+sounds: kick real-kick,acoustic-kick | snare real-snaretight,real-snare | hat real-hat,acoustic-hat | openhat real-hathalf | shaker shekere,real-cabasa | rim real-claves,clave,real-wood | cowbell agogo-low,real-cowbell | tom conga-high,real-congahi,real-congalo | bass real-fbass,finger-bass | chords muted-guitar,real-clean,drawbar-organ,rock-organ | lead real-sax,brass-section,real-trumpet,real-organ
+chords: 0 0; 0 3; 0 6; 0 0 3 0
+feel: busy sevenths
+mix: lead reverb .15 | chords tone .55 | snare reverb .08
+why: long, hypnotic funk on one chord: chattering ghost-note drums, interlocking guitars, shekere and shouting horn riffs
+
+[amapiano]
+name: Amapiano
+family: amapiano
+bpm: 110-115
+swing: .1
+scale: minor
+groove: kick x---x---x---x--- | shaker xoxxxoxxxoxxxoxx | rim ---x------x----- | clap ------------x--- | bass ------x----x--x-x--x------x-x-xx | chords x-------------x---------x------- | lead ----x-x-------x-----x-----------
+groove: kick x---x---x---x--- | shaker x-xxo-xxx-xxo-xx | snare -------x------x- | rim x--x--x---x-x--- | bass x--x--x-----x-x----x--x-xx-x---- | chords ---x--x------------x--x-----x--- | lead --------x-x-x---
+groove: kick x-------x------- | shaker xoxxxoxxxoxxxoxx | openhat --x---x---x---x- | clap ----x-------x--- | tom -------x-----xx- | bass ---x--x---x-x---x--x-x-x------xx | chords x-------x------- | lead --x-----x--x----
+sounds: kick deep-house-kick,soft-kick,afro-kick | snare rim-snare,snap-snare | clap soft-clap,thin-clap,finger-snap | rim woody-rim,side-stick,tick-rim | shaker fast-shaker,real-shaker,cabasa | openhat house-open-hat,short-classic-open-hat | tom conga-high,djembe-tone,bongo-high | bass log-drum,deep-log-drum,woody-log-drum | chords real-rhodes,mellow-ep,warm-pad,real-grand | lead real-grand,flute-lead,soft-pluck,airy-vox,real-sax
+chords: 0 5 3 4; 0 3; 5 6 0 3; 0 2 5 3
+feel: sevenths sparse
+mix: bass drive .2 reverb .05 | chords reverb .35 width .3 | lead reverb .35 delay .2
+why: a big wooden log drum rolling in the gaps, endless shakers, a soft kick and jazzy, airy keys that take their time
+
+[gqom]
+name: Gqom
+family: afro
+bpm: 122-129
+swing: 0
+scale: phrygian
+groove: kick x--x--x---x---x- | clap ----x---------x- | hat --x---x---x---x- | tom -------x----x--- | bass x--------------- | chords x--------------- | lead x--x--x---------
+groove: kick x-----x---x-x---x-----x-x--x--x- | snare ---x----x--x---- | rim --x--x----x--x-x | shaker x-x-x-x-x-x-x-x- | bass x-----x--------- | chords --------x------- | lead ----x--x--x-------------x--x--x-
+groove: kick x--x---x--x----- | clap ------x-----x--- | tom x---x-x--x--x-xx | crash x--------------- | bass x--x---x--x----- | chords x--------------- | lead --x---x---x---x-
+sounds: kick dirty-afro-kick,hard-punchy-kick,short-techno-kick | snare machine-snare,dirty-tight-snare | clap dirty-clap,tight-clap,thin-clap | rim bottle,knock,pipe-hit | hat tick-hat,dirty-hat | shaker shekere,fast-shaker | tom djembe-bass,machine-tom-low,taiko | crash dark-crash,noise-crash | bass pure-sub,sub,sub-808 | chords dark-pad,tremolo-strings,dark-choir | lead vox-chop,strings-ensemble,blip-lead,whistle-lead
+chords: 0 0; 0 1; 0 0 1 0
+feel: sparse simple
+mix: kick drive .25 | chords reverb .5 tone .3 | tom reverb .2 | lead reverb .35 delay .2
+why: dark and raw: a broken, thudding kick in threes instead of a steady beat, tense droning strings and chopped shouts
+
+[kuduro]
+name: Kuduro
+family: afro
+bpm: 130-144
+swing: 0
+scale: minor
+groove: kick x---x---x---x--- | snare x--x--x-x--x--x- | hat --xx--xx--xx--xx | tom --------x-xx-xx- | bass x-----x-x-----x- | chords ------x-------x- | lead x-xx-xx-x-xx----
+groove: kick x--xx---x--xx---x--xx---x-xxx-x- | snare ---x--x----x-xx- | rim xx-xx-xx-xx-x-x- | bass x--x----x--x---- | chords x--x--x--------- | lead ----x-xx-x-x----
+groove: kick x---x---x---x-x- | tom -xx-x-x--xx-xxx- | cowbell x-x--x-xx-x--xx- | clap ----x-------x--- | bass x-x-x---x-x----- | chords --x-------x----- | lead xx-xx---xx-xx---xx-xx-xx-x------
+sounds: kick hard-punchy-kick,bouncy-kick,machine-kick | snare snap-snare,machine-snare,tight-snare | clap dirty-clap,machine-clap | rim woodblock,bottle,machine-rim | hat dirty-house-hat,tick-hat | tom djembe-slap,conga-slap,machine-tom-high | cowbell agogo-high,whistle | bass square-bass,donk-bass,distorted-bass | chords rave-stab,minor-stab,buzz-pluck | lead saw-lead,chip-lead,square-lead,buzz-pluck
+chords: 0 0; 0 6; 0 5 6 0
+feel: busy simple
+mix: kick drive .2 | lead drive .15 | tom reverb .08
+why: frantic club drums: a hard steady kick, snares rattling in 3-3-2 and hand percussion tumbling over buzzing cheap synths
+
+[highlife]
+name: Highlife
+family: afro
+bpm: 104-126
+swing: .08
+scale: major
+groove: kick x-------x------- | rim x--x--x---x-x--- | hat x-xxx-xxx-xxx-xx | tom ------xx------x- | bass x--xx---x-x-x--- | chords --x---x---x---x- | lead x-xxx-x-xx-x-x--
+groove: kick x---x---x---x--- | cowbell x-x-x-xx-x-x-x-- | shaker x-oxx-oxx-oxx-ox | snare ------x-------x- | bass x---x--xx---x-x- | chords x-x--x-xx-x--x-x | lead -xx-x-xx-xx-x----xx-x-xxx-x-x---
+groove: kick x-----x-x-----x- | rim --x-x---x--x--x- | shaker xoxoxoxoxoxoxoxo | tom --x------xx----- | bass x-x-x-----x-x-x- | chords -xx--xx--xx--xx- | lead x-x-xx-x-x-xx---
+sounds: kick soft-kick,real-kick | snare real-snarerim,brush-snare | rim real-claves,real-wood,clave | hat real-hat,soft-hat | shaker shekere,real-cabasa | cowbell agogo-high,real-cowbell | tom real-congahi,conga-low,djembe-tone | bass real-fbass,finger-bass | chords real-clean,muted-guitar,clean-guitar | lead real-clean,clean-guitar,real-trumpet,real-sax
+chords: 0 3 4 0; 0 0 4 4; 3 0 4 0; 0 3 0 4
+feel: busy
+mix: lead reverb .2 width .25 | chords width .3 tone .6
+why: two or three clean guitars weaving sweet major-key lines around a bell pattern, with a bouncing bass and mellow horns
+
+[soukous]
+name: Soukous
+family: afro
+bpm: 118-146
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | snare x--x--x---x-x--- | hat x-xxx-xxx-xxx-xx | bass x--x-x--x-x---x- | chords x-xx-xx-x-xx-xx- | lead xxx-xxx-xxx-xx-x
+groove: kick x---x---x---x--- | snare ---x--x----x--xx | shaker xxxoxxxoxxxoxxxo | tom ------x--x--xx-- | bass ----x-xx----x-x- | chords xx-xx-x-xx-xx-x- | lead x-xxx-xxxx-xxx-xx-xxx-xxxxxxx---
+groove: kick x-----x-x-----x- | rim x-x-xx-x-x-x-x-x | openhat --x---x---x---x- | snare ----------xx-xx- | bass x---x--x--x-x--- | chords -xx-xx-x-xx-xx-x | lead xx-xx-x-xx-xx-xx
+sounds: kick real-kick,punchy-kick | snare real-snaretight,tight-snare,timbale | rim real-wood,woodblock | hat real-hat,crisp-hat | openhat real-hathalf,classic-open-hat | shaker real-shaker,fast-shaker | tom conga-high,real-congahi | bass real-fbass,finger-bass,rubber-bass | chords real-clean,muted-guitar | lead real-clean,clean-guitar,twang-pluck
+chords: 0 3 4 3; 0 3 0 4; 0 4 3 4; 3 0 4 0
+feel: busy
+mix: lead delay .15 reverb .15 width .3 | chords width .4
+why: the sebene: high, glittering guitar loops running non-stop over a clave snare, a leaping bass and a driving dance kick
+
+[afro house]
+name: Afro house
+family: house
+bpm: 118-125
+swing: .06
+scale: minor
+groove: kick x---x---x---x--- | tom --x----x-x----x- | shaker xoxxxoxxxoxxxoxx | rim ---x--x-----x--- | openhat --x---x---x---x- | bass ---x--x----x--x- | chords x--------------- | lead --x--x--x--x----
+groove: kick x---x---x---x--- | clap ----x-------x--- | tom x--x-x-x--x-xx-- | cowbell --x-x----x--x-x- | hat --xo--xo--xo--xo | bass x--x------x-x---x--x------x----- | chords ------x---------------x----x---- | lead x-x-x--x--x-x-------------------
+groove: kick x---x---x---x--- | rim x--x--x---x-x--- | shaker --x---xx--x---xx | tom ----xx-----x-xx- | snare -----------x---- | bass --x---x---x--xx- | chords x-------x------- | lead ----x-x--x--x--x
+sounds: kick afro-kick,deep-house-kick,kick | snare snap-snare,rim-snare | clap house-clap,soft-clap | rim woody-rim,udu,real-claves | hat house-hat,soft-hat | openhat house-open-hat,dark-open-hat | shaker shekere,real-shaker,fast-shaker | tom djembe-tone,conga-high,djembe-bass,hand-drum | cowbell agogo-low,woodblock | bass rolling-bass,mellow-bass,sub-pluck | chords dark-pad,minor-7-pad-chord,dub-chord,airy-pad | lead real-balafon,marimba,kalimba,airy-vox,analog-pluck
+chords: 0 0 5 5; 0 3; 0 6 5 5; 0 2 6 3
+feel: sparse
+mix: chords reverb .45 width .35 | lead reverb .35 delay .35 | tom reverb .2
+why: a deep four-to-the-floor kick under layers of hand drums and shakers, a rolling bass and a trance-like mallet or vocal phrase
+
+[desert blues]
+name: Desert blues
+family: rock
+bpm: 88-122
+swing: .5
+scale: minor pentatonic
+groove: kick x-----x-x-----x- | clap ----x-------x--- | shaker x-x-x-x-x-x-x-x- | bass x-----x-x-----x- | chords x-xxx-xxx-xxx-xx | lead x-xxx-----xxx---x-xxx-x-x-------
+groove: kick x--x----x--x---- | rim x-xxx-xxx-xxx-xx | clap --x---x---x---x- | bass x--xx---x--xx--- | chords x-------x------- | lead ---xx-xxx-------
+groove: kick x---x---x---x--- | tom ---x--x----x--x- | rim x-xxxx-xx-xxxx-x | bass x-x-x-xx--x-x--- | chords x--xx--xx--xx--x | lead x--xx-x-x--xx-------x-xxx-------
+sounds: kick djembe-bass,udu,real-cajon | clap real-claps,crowd-clap | rim castanets,real-castanets,metal-hit | shaker real-cabasa,shekere | tom djembe-tone,hand-drum | bass real-fbass,muted-pick-bass,finger-bass | chords crunch-guitar,real-clean,steel-guitar | lead crunch-guitar,real-clean,real-strumstick,real-driveg
+chords: 0 0; 0 0 3 0; 0 6 0 0
+feel: busy
+mix: lead drive .2 reverb .25 | chords drive .1 | clap reverb .2
+why: a loping, camel-step groove of handclaps and gourd or iron castanets under circling pentatonic guitar that stays on one chord
+
+[arabic pop]
+name: Arabic pop
+family: pop
+bpm: 90-126
+swing: 0
+scale: harmonic minor
+groove: kick x-------x------- | rim --x---x---oox-oo | tambourine x-xxx-xxx-xxx-xx | bass x-----x-x---x--- | chords x-------x------- | lead x-xxx---x-xxx-x-xxxxx---x-------
+groove: kick x-x-----x------- | rim ---o--x--oo-x-xx | clap ----x-------x--- | shaker x-oxx-oxx-oxx-ox | bass x-x---x-x------- | chords --x---x-----x--- | lead ----x-xxx-x-x---
+groove: kick x-----x-x------- | rim --x--o----oox-xo | snare ------------x--- | tambourine --x---x---x---x- | bass x-----x-x------- | chords x--x--x-x--x--x- | lead x--x--x-x-x-xxx-
+sounds: kick djembe-bass,boom-kick,punchy-kick | rim real-darbuka,djembe-slap,tabla-ring | clap real-claps,clap | snare tight-snare,snap-snare | tambourine real-tamb,real-frame | shaker finger-cymbal,egg-shaker | bass mellow-bass,rubber-bass,real-fbass | chords strings-ensemble,real-nylon,harmonium,poly-synth-keys | lead real-violins,real-psaltery,reed-wind,accordion,twang-pluck
+chords: 0 3 4 0; 0 5 4 4; 0 0 3 4; 0 3
+feel: busy
+mix: lead reverb .25 | chords reverb .25 width .3 | rim reverb .1
+why: the darbuka's dum-tek maqsum with rolls between the hits, and strings sliding together through a scale with a wide, tense step
+
+[bollywood]
+name: Bollywood
+family: pop
+bpm: 90-130
+swing: 0
+scale: harmonic minor
+groove: kick x-----x---x-x--- | rim x-xxx-x-x-xxxx-x | shaker x-oxx-oxx-oxx-ox | tom ------x--------x | bass x-----x-x---x--- | chords x-------x------- | lead x-x-x-xxx-------x-x-x--x--x-x---
+groove: kick x---x---x---x--- | clap ----x-------x--- | rim x-oxx-xx-xoxx-xx | tambourine --x---x---x---x- | bass x--x--x-x--x--x- | chords --x---x---x---x- | lead xxx-x-x-x-xxx---
+groove: kick x------xx-x-----x------xx-x---x- | snare ----x-------x--- | rim --xx-x-x--xx-xxx | cowbell x-x-x-x-x-x-x-x- | bass x------xx-x----- | chords x-x-x-x-x-x-x-x- | lead ----x-x-xx-xx---
+sounds: kick punchy-kick,tabla-bend,boom-kick | snare snare,tight-snare | clap real-claps,clap | rim tabla-ring,bongo-high,real-bongohi | tom tabla-bend,conga-low | shaker finger-cymbal,egg-shaker | tambourine real-tamb,tambourine-shake | cowbell finger-cymbal,tiny-bell | bass finger-bass,mellow-bass,sub | chords strings-ensemble,harmonium,steel-guitar | lead real-realflute,flute,buzz-pluck,real-violins
+chords: 0 5 6 0; 0 3 4 0; 0 5 3 4; 5 6 0 0
+feel: busy
+mix: lead reverb .35 delay .15 | chords reverb .3 width .35 | rim reverb .15
+why: tabla and dholak rolling in an eight-count under a dance beat, sweeping string answers and an ornamented flute or sitar tune
+
+[bhangra]
+name: Bhangra
+family: hip hop
+bpm: 88-106
+swing: .5
+scale: minor
+groove: kick x------xx-----x- | rim x-xxx-xxx-xxx-xx | clap ----x-------x--- | bass x------xx------- | chords x-------x------- | lead x-xxx-xxx-xxx---
+groove: kick x--x---x--x-x--- | rim -xx-xx-x-xx-xx-x | shaker x---x---x---x--- | snare ----x-------x-xx | bass x--x---x--x----- | chords --x---x---x---x- | lead xxxxx-x-xxxxx-x-xxxxx-x-x-------
+groove: kick x-----xxx-----x-x-----xxx-x-x--- | rim x-xx-xxxx-xx-xx- | clap ----x-------x--- | tambourine --x---x---x---x- | bass x-----x-----x-x- | chords ----x-------x--- | lead x---x-xxx---x-xx
+sounds: kick boom-kick,dirty-boom-kick,taiko | snare fat-snare,tight-snare | clap clap,real-claps | rim real-darbuka,timbale,tabla-ring | shaker finger-cymbal,tambourine-shake | tambourine real-tamb,tambourine | bass warm-808,rubber-bass,punchy-808 | chords harmonium,strings-ensemble,minor-stab | lead real-strumstick,twang-pluck,real-banjo,buzz-pluck
+chords: 0 0; 0 6; 0 5 6 0; 0 3 0 6
+feel: busy
+mix: kick drive .15 | lead reverb .12 | rim width .2
+why: the swinging gallop of the dhol, booming low then cracking high, with a one-string tumbi riff that never stops
+
+[k-pop]
+name: K-pop
+family: pop
+bpm: 98-134
+swing: 0
+scale: minor
+groove: kick x--x------x-x--- | snare ----x-------x--- | clap ----x-------x-x- | hat x-xxx-x-x-xxx-xx | bass x--x------x-x--- | chords x-----x----x---- | lead x-x-x--x-x-x----x-x-x--xx---x---
+groove: kick x---x---x---x--- | clap ----x-------x--- | openhat --x---x---x---x- | rim ---x-----x----x- | bass x-xx-xx-x-xx-xx- | chords x--x--x-x--x--x- | lead ----x-xxx--x--x-
+groove: kick x------xx-x----- | snare ----x-------x--x | hat xxx-x-x-xxxxx-xx | tom -------------xx- | crash x--------------- | bass x------xx-x----- | chords x-------x------- | lead x--x--x-x-xx----
+sounds: kick hard-punchy-kick,trap-kick,punchy-kick | snare snap-snare,fat-snare,trap-snare | clap big-clap,trap-clap,tight-clap | hat crisp-hat,trap-hat | openhat house-open-hat,classic-open-hat | rim finger-snap,click | tom synth-tom,machine-tom-low | crash crash,short-crash | bass fat-mono-bass,electro-bass,growl-bass,rubber-bass | chords supersaw-pad,stab-pluck,poly-synth-keys,future-chord | lead future-pluck,sync-lead,vox-chop,synth-pluck
+chords: 5 6 0 0; 0 5 2 6; 3 6 2 5; 0 2 5 4
+feel: busy
+mix: bass drive .25 | chords width .45 reverb .2 | lead width .35 reverb .2 | clap reverb .15
+why: glossy, hard-hitting and packed: punchy drums with little fills, a thick synth bass riff and a new ear-catching sound every bar
+
+[j-pop]
+name: J-pop
+family: rock
+bpm: 146-190
+swing: 0
+scale: major
+groove: kick x--x--x-x-x----x | snare ----x-------x--o | hat x-x-x-x-x-x-x-x- | bass x-x-x-x-x-x-x-x- | chords x-----x-----x--- | lead x-x-x-x-x--x--x-x-x-x---x-x-x-x-
+groove: kick x---x---x---x--- | snare ----x-------x-x- | openhat --x---x---x---x- | crash x--------------- | bass x-xxx-xxx-xxx-xx | chords x--x--x-x--x--x- | lead x--x--x-x-x-x---
+groove: kick x-x----x--x---x- | snare ----x-------x--x | ride x-x-x-x-x-x-x-x- | tambourine ----x-------x--- | bass x-x-x-xxx-x-x-x- | chords x-x-x-x---x-x-x- | lead xxx-x-x-xxx-x-x-
+sounds: kick real-kick,punchy-kick | snare real-snarefat,real-snare,rock-snare | hat real-hat,bright-hat | openhat real-hathalf,real-hatopen | crash real-crash,crash | ride real-ride,ride-bell | tambourine real-tamb | bass real-pbass,muted-pick-bass,real-fbass | chords real-driveg,crunch-guitar,real-grand,strings-ensemble | lead real-clean,bright-piano,real-violins,supersaw-lead
+chords: 3 4 2 5; 5 3 4 0; 0 4 5 2 3 0 3 4; 3 4 5 5
+feel: busy
+mix: chords drive .15 width .4 | lead reverb .2 width .25 | snare reverb .12
+why: very fast band drums, sparkling piano and strings over guitars, and the bittersweet four-five-three-six chords that never sit still
+
+[city pop]
+name: City pop
+family: disco
+bpm: 94-118
+swing: .06
+scale: major
+groove: kick x-----x-x-----x- | snare ----x-------x--- | hat x-xxx-xxx-xxx-xx | tambourine ----x-------x--- | bass x--x-xx-x--x-x-x | chords --x-x--x--x-x--- | lead ------x-x-x-x-----------x--x--x-
+groove: kick x---x---x---x--- | snare ----x-------x--- | openhat --x---x---x---x- | tom --------------xx | bass x-x-x-xx-x-xx-x- | chords x------x--x----- | lead x-x---x-x-------
+groove: kick x-x----xx------- | snare ----x--o-o--x--- | hat xoxoxoxoxoxoxoxo | shaker --x---x---x---x- | bass x-xx--xxx---x-xx | chords x--x--x-----x-x- | lead --x-x-x---x-----
+sounds: kick real-kick,acoustic-kick | snare real-snarefat,gated-snare,real-snare | hat real-hat,crisp-hat | openhat disco-open-hat,real-hathalf | tambourine real-tamb | shaker cabasa,real-shaker | tom synth-tom,real-tomhigh | bass slap-bass,funk-bass,real-fbass | chords real-rhodes,chorus-ep,bright-ep,muted-guitar | lead real-sax,poly-synth-keys,brass-section,real-clean
+chords: 3 4 2 5; 3 2 1 0; 0 5 1 4; 3 2 5 5
+feel: sevenths
+mix: chords width .4 reverb .2 | lead reverb .3 delay .15 | snare reverb .2
+why: night-drive funk from eighties Japan: popping bass, lush seventh chords on electric piano, chopped guitar and brass or sax
+
+[grand ballad]
+name: Grand ballad
+family: pop
+bpm: 62-82
+swing: 0
+scale: major
+groove: kick x-------x-x----- | snare ----x-------x--- | hat x-x-x-x-x-x-x-x- | bass x-------x-x----- | chords x-x-x-x-x-x-x-x- | lead x-----x-x-------x--x--x-x-------
+groove: bass x-------x------- | chords x-xxx-xxx-xxx-xx | lead ----x-x-x-----------x-x-x-x-x---
+groove: kick x-------x-----x- | rim ----x-------x--- | shaker x-o-x-o-x-o-x-o- | bass x-----x-x------- | chords x---x-x-x---x-x- | lead x-x-x-------x-x-x---------------
+sounds: kick soft-kick,real-kick | snare real-snarebig,deep-snare,real-snare | rim real-cross,side-stick | hat real-hat,soft-hat | shaker soft-shaker | bass real-fbass,mellow-bass,real-dbass | chords real-grand,felt-piano,real-nylon | lead real-violins,real-celli,real-violin,real-oboe
+chords: 0 4 5 2 3 0 3 4; 3 4 2 5; 0 5 3 4; 0 2 3 4
+feel: sparse simple
+mix: snare reverb .35 | lead reverb .4 | chords reverb .3 width .2
+why: a rolling piano that starts almost alone, then slow drums in a big room and strings that lift the last chorus
+
+[balkan brass]
+name: Balkan brass
+family: pop
+bpm: 126-164
+swing: 0
+scale: harmonic minor
+groove: kick x--x--x-x--x--x- | snare --o-x-ox--o-x-xx | bass x---x---x---x--- | chords --x---x---x---x- | lead x-xxx-x-xxxxx---x-xxx-x-x-x-x---
+groove: kick x---x---x---x--- | snare x-xxx-xxx-xxxxxx | tambourine --x---x---x---x- | bass x---x-x-x---x-x- | chords --xx--xx--xx--xx | lead xxxxxxxxx-x-x---
+groove: kick x--xx---x--xx--- | rim --x--xx---x--xx- | clap ----x-------x--- | bass x--xx---x--xx--- | chords ---x--x----x--x- | lead x--xx-xxx---xx-x
+sounds: kick floor-tom,boom-kick,acoustic-kick | snare real-snaretight,tight-snare | rim real-darbuka,real-wood | clap real-claps | tambourine real-tamb | bass real-tuba,real-trombone | chords real-trombone,real-horn,real-accordion | lead real-trumpet,real-clarinet,real-accordion,bright-horn
+chords: 0 4 0 4; 0 3 4 0; 0 0 1 0; 3 0 4 0
+feel: busy
+mix: lead reverb .12 | bass tone .5 | snare reverb .08
+why: a wild wedding band: tuba and tenor horns pumping oom-pah at speed while trumpets race through dark, oriental-sounding runs
+
+[celtic]
+name: Celtic
+family: country
+bpm: 104-130
+swing: .1
+scale: dorian
+groove: kick x-------x------- | rim x-xxx-xxx-xxx-xx | bass x-------x------- | chords x--xx-x-x--xx-x- | lead xxxxx-xxxxxxx-xxxxxxxxxxx-xxx---
+groove: kick x---x---x---x--- | rim --xox-xx--xox-xx | tambourine ----x-------x--- | bass x---x---x---x--- | chords x-x-x-xxx-x-x-xx | lead x-xxxx-xx-xxx-x-
+groove: bass x--------------- | chords x---x---x---x--- | shaker o-x-o-x-o-x-o-x- | lead x--xx-x-x---x-x-x--xx-x-x-------
+sounds: kick real-frame,floor-tom,real-stomp | rim hand-drum,real-frame,real-cajonslap | tambourine real-tamb | shaker soft-shaker,egg-shaker | bass real-dbass,real-celli,upright-bass | chords steel-guitar,real-harp,harmonium | lead real-violin,pan-flute,real-recorder,real-realflute,real-accordion
+chords: 0 6 0 6; 0 2 6 0; 0 0 6 6; 0 3 6 0
+feel: busy
+mix: lead reverb .25 | chords width .3 reverb .15 | rim reverb .15
+why: a fiddle or whistle reel running in steady little notes over a frame drum, open-tuned guitar and a droning low note
+
+[scandi pop]
+name: Scandinavian pop
+family: pop
+bpm: 96-126
+swing: 0
+scale: minor
+groove: kick x-----x-x------- | snare ----x-------x--- | hat x-x-x-x-x-x-x-xx | bass x-----x-x-----x- | chords x-------x------- | lead x-xx-x-x----x-x-
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat --x---x---x---x- | rim -------x-------- | bass x-x-x-x-x-x-x-x- | chords x--x--x-x--x--x- | lead x---x-x-x--x----x---x-x-x-x-x---
+groove: kick x---------x----- | rim ----x-------x--- | shaker x-o-x-o-x-o-x-o- | bass x---------x----- | chords x-----x-------x- | lead --x-x-x-----------x-x---x-------
+sounds: kick punchy-kick,soft-kick,deep-house-kick | snare tight-snare,clap-snare,reverb-clap | clap clap,big-clap | rim finger-snap,side-stick,dry-snap | hat soft-hat,crisp-hat | shaker soft-shaker | bass mellow-bass,sine-bass,80s-bass | chords felt-piano,warm-pad,shimmer-pad,soft-synth-keys | lead glass-pluck,bell-pluck,soft-pluck,dreamy-lead
+chords: 5 2 6 0; 0 5 2 6; 5 6 0 2; 3 5 0 6
+feel: simple
+mix: chords reverb .35 width .35 | lead reverb .35 delay .25 | clap reverb .2
+why: clean, cool and melancholy: few well-chosen sounds, icy plucks, plenty of air and a chorus melody you remember at once
+
+[schlager]
+name: Schlager and Eurodisco
+family: disco
+bpm: 118-136
+swing: 0
+scale: major
+groove: kick x---x---x---x--- | snare ----x-------x--- | tambourine x-oox-oox-oox-oo | openhat --x---x---x---x- | bass x-x-x-x-x-x-x-x- | chords --x---x---x---x- | lead x---x-x-x-----x-x-x-x---x-------
+groove: kick x---x---x---x--- | clap ----x-------x--- | hat x-xxx-xxx-xxx-xx | tambourine ----x-------x--- | bass --x---x---x---x- | chords x-----x---x-x--- | lead x--x--x-x-x-x---
+groove: kick x---x---x---x--- | snare ----x-------x-xx | openhat --x---x---x---x- | tom ------------xxx- | bass x-xxx-xxx-xxx-xx | chords x-------x------- | lead ----x-x-x-xxx---
+sounds: kick big-room-kick,punchy-kick,disco-tom | snare gated-snare,clap-snare,snare | clap clap,big-clap,machine-clap | hat crisp-hat,analog-hat | openhat disco-open-hat,classic-open-hat | tambourine tambourine,real-tamb | tom disco-tom,synth-tom | bass 80s-bass,electro-bass,saw-bass | chords poly-synth-keys,strings-ensemble,supersaw-pad,digital-piano | lead brass-lead,saw-lead,fm-bell,supersaw-lead
+chords: 0 4 5 3; 0 3 4 0; 5 3 0 4; 0 5 3 4
+feel: octaves simple
+mix: chords width .35 reverb .2 | lead reverb .25 delay .15 | snare reverb .25
+why: a cheerful disco-fox kick on every beat, bouncing octave synth bass and a big, simple tune that a whole tent can sing
+
+[flamenco]
+name: Flamenco
+family: jazz
+bpm: 92-124
+swing: 0
+scale: phrygian
+groove: kick x------x--x----- | rim ---x--x-x--x-xx- | clap x-xxx-xxx-xxx-xx | bass x------x--x----- | chords x-xx-xx-x-xx-xx- | lead xxxxx-------xxxxx-x-x-----------
+groove: kick x--x--x-x--x--x- | clap --x--xx---x--xx- | shaker x-oxx-oxx-oxx-ox | bass x--x--x-x--x--x- | chords x--xx-xxx--xx-xx | lead ----xxx-x-x-x---
+groove: clap --x-x-----x-x-xx | rim x-----x----x---- | bass x-------x------- | chords x---xxxxx---x-xx | lead x-xxxxxxx-------x-x-xxxxx-------
+sounds: kick real-cajon,djembe-bass | rim real-cajonslap,castanets,real-castanets | clap real-claps,real-clap | shaker egg-shaker,real-shaker | bass real-fbass,upright-bass,real-dbass | chords real-nylon,nylon-guitar | lead real-nylon,nylon-guitar,real-realflute
+chords: 3 2 1 0; 0 1 0 0; 0 1 2 1; 3 2 1 1
+feel: busy
+mix: lead reverb .25 | chords reverb .15 | clap reverb .2 width .3
+why: raking nylon guitar falling down the Andalusian cadence, box drum and interlocking palmas, with quick bursts of single notes

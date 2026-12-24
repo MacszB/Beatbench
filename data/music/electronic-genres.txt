@@ -1,0 +1,442 @@
+# House
+house; house music, classic house, old school house; chicago house; 120-126; ; the four-on-the-floor club music that started in Chicago
+deep house; deephouse, deep-house; deep house; ; ; warm, jazzy house with soft drums
+acid house; acidhouse, 303 house; chicago house; 118-126; bass:acid-bass lead:acid-lead chords:minor-stab busy; squelching 303 basslines on raw drum machines
+garage house; us garage, new york garage, ny garage, new york house, paradise garage; chicago house; 120-126; chords:drawbar-organ bass:organ-bass lead:vox-ah; soulful New York house with organs and gospel singing
+jersey sound; new jersey garage, new jersey house; deep house; 120-125; chords:gospel-organ bass:organ-bass; gospel-rooted garage house from Newark clubs
+soulful house; soul house; deep house; 120-126; chords:real-rhodes lead:brass-section bass:finger-bass happy; live-sounding house with real soul singing
+gospel house; ; chicago house; 122-128; chords:gospel-organ lead:synth-choir happy; church organs and choirs over a house beat
+vocal house; ; chicago house; 122-128; chords:bright-piano lead:vox-ah; house built round a full sung vocal
+diva house; handbag house; chicago house; 124-132; chords:bright-piano happy; big belted vocals and bright pianos of the nineties
+piano house; house piano; chicago house; 122-128; chords:bright-piano happy; hammered, syncopated piano chords
+italo house; italian house, spaghetti house; chicago house; 118-126; chords:bright-piano lead:vox-ah happy; euphoric Italian piano house of around 1990
+hip house; rap house; chicago house; 118-126; lead:brass-stab chords:minor-stab; rap verses over house drums
+jackin house; jackin' house, jacking house, jackin; chicago house; 124-128; bass:funk-bass busy sampled; bumping, sample-chopped house made for footwork on the floor
+ghetto house; booty house; chicago house; 128-140; lead:vox-chop bass:square-bass chords:tension-stab sparse; stripped, rude Chicago drum tracks with looped chants
+hard house chicago; chicago hard house; chicago house; 128-138; lead:hard-lead hard; tougher, faster Chicago and midwest house
+disco house; ; french house; 122-128; chords:strings-ensemble bass:finger-bass happy; chopped disco loops on a house kick
+funky house; ; french house; 124-128; chords:muted-guitar lead:brass-section bass:funk-bass happy; bright, funky house with guitars, horns and strings
+filter house; filtered house; french house; 122-128; sampled; one loop opening and closing through a filter
+french touch; french filter house; french house; 120-128; sampled; filtered, compressed Paris house of the late nineties
+jazz house; jazzy house; deep house; 118-126; chords:real-rhodes lead:real-sax bass:upright-bass; house with live jazz solos and chords
+latin house; ; chicago house; 122-128; chords:bright-piano lead:real-trumpet rim:real-claves tom:real-congalo; piano montunos, horns and congas over house
+tribal house; ; tech house; 124-130; tom:djembe-bass cowbell:conga-high lead:djembe-tone dark; house driven by layers of hand drums
+circuit house; circuit party house; tech house; 126-132; lead:vox-ah tom:taiko hard; muscular tribal drums with diva vocals
+latin tech; latin tech house; tech house; 126-130; lead:vox-eh cowbell:conga-high rim:real-claves chords:brass-stab; tech house with Latin percussion and Spanish vocal hooks
+tech house; techhouse, tech-house; tech house; ; ; groovy, percussive house with rolling bass
+deep tech; deep tech house; tech house; 122-127; bass:sub-pluck chords:dub-chord soft; deeper, more hypnotic tech house
+minimal deep tech; ; tech house; 124-128; bass:sub-pluck lead:blip-lead sparse; sub-heavy, stripped tech house with quirky blips
+london deep tech; shuffle house; tech house; 122-126; bass:garage-bass dark; dark London tech house with garage swing and heavy bass
+microhouse; micro house; minimal techno; 120-127; chords:maj7-keys-chord lead:vox-chop kick:deep-house-kick; house rebuilt from tiny clicks and cut-up samples
+minimal house; ; minimal techno; 122-127; kick:deep-house-kick bass:mellow-bass; pared-back house with small details
+rominimal; romanian minimal, ro-minimal, romanian minimal techno; minimal techno; 124-128; bass:sine-bass chords:slow-strings; long, rolling Romanian minimal with live percussion and strings
+organic house; ; deep house; 112-122; lead:real-hang chords:warm-pad shaker:real-shaker rim:hand-drum; house with acoustic world instruments and hand drums
+melodic house; ; melodic techno; 120-124; chords:warm-pad bass:mellow-bass soft; softer, more hopeful cousin of melodic techno
+melodic house and techno; melodic house & techno; melodic techno; 120-126; ; emotional synth arpeggios on a deep club beat
+lo-fi house; lofi house, outsider house, lo fi house; deep house; 116-124; lofi chords:lo-fi-chord kick:lo-fi-deep-house-kick; tape-worn, hazy house with crunchy drums
+detroit house; ; deep house; 118-126; sampled chords:real-rhodes kick:dirty-deep-house-kick; rough, soulful loops with jazz and gospel samples
+west coast house; san francisco house, sf house; deep house; 122-127; bass:funk-bass chords:muted-guitar; dubby, funky California house
+ambient house; ; ambient; 100-120; lead:vox-oo bass:dub-bass; floating pads and samples with a hint of a house pulse
+dream house; dream trance, dream dance; uplifting trance; 126-136; lead:real-grand chords:string-pad; mid-nineties instrumental dance with a simple grand piano tune
+balearic beat; balearic, balearic house; downtempo; 95-115; chords:nylon-guitar lead:pan-flute happy; sunset music from Ibiza with guitars and warm pads
+tropical house; trop house, trophouse; deep house; 100-118; scale:major lead:marimba chords:real-grand happy bright; sunny, slow house with marimba, flute and soft piano
+progressive house; prog house, edm progressive house; progressive house; ; ; big melodic dance music with a hopeful chord progression
+uk progressive house; 90s progressive house, classic progressive house, underground progressive house; melodic techno; 120-128; bass:rolling-bass soft; long, deep and slowly building club tracks
+festival progressive house; festival house, mainstage house, mainstage edm; progressive house; 126-130; hard lead:supersaw-lead; sing-along breakdowns and huge saw drops
+edm; electronic dance music, festival edm, festival music; progressive house; 126-130; lead:supersaw-lead; big, bright festival dance music
+swedish house; swedish progressive house; progressive house; 126-128; lead:fat-lead; anthemic Stockholm house from the late 2000s on
+trouse; trance house; progressive house; 128-132; lead:trance-lead chords:trance-pad; trance melodies on a house beat
+big room house; big room, big-room, bigroom, big room edm; big room; ; ; festival house that is all kick and riff
+future rave; ; electro house; 126-128; lead:supersaw-lead bass:saw-bass chords:rave-stab dark; dark, metallic rave leads on a modern house beat
+electro house; ; electro house; ; ; house with a buzzing, distorted bass riff
+complextro; ; electro house; 126-130; busy lead:sync-lead bass:growl-bass; every beat a different synth, cut up at speed
+dutch house; dirty dutch; electro house; 126-130; lead:laser-lead bass:sub tom:conga-high; squealing pitch-bent leads over tribal drums
+fidget house; ; electro house; 126-132; bass:wobble-bass lead:vox-chop; jumpy, glitchy house with wobbling bass and cut samples
+bloghouse; blog house, blog era electro; electro house; 120-128; distorted bass:distorted-bass chords:power-chord; crunchy, rock-loud electro of the late 2000s
+bass house; ; electro house; 124-130; bass:growl-bass kick:garage-kick chords:tension-stab dark; house drums with dubstep-like growling bass
+future house; ; electro house; 124-128; bass:donk-bass lead:future-pluck chords:sus-stab clean bright; bouncing metallic bass and clean, bright chords
+future bounce; ; electro house; 124-128; bass:donk-bass lead:future-pluck happy bright; the sweeter, more melodic side of future house
+slap house; slap bass house; electro house; 120-126; bass:donk-bass lead:vox-chop chords:dark-pad dark; pumping offbeat bass and dark, simple vocal pop hooks
+brazilian bass; brazilian bass house; electro house; 120-126; bass:rubber-bass lead:vox-chop; deep, bouncing low bass riff from Brazil's festival scene
+g-house; g house, gangsta house; tech house; 122-126; bass:phat-bass lead:vox-chop dark; deep house basslines under chopped rap vocals
+melbourne bounce; australian bounce; electro house; 126-130; bass:donk-bass lead:hard-lead happy; bouncing offbeat bass and cheeky horn-like leads
+stadium house; ; eurodance; 118-128; lead:vox-chop chords:rave-stab; crowd noise and rap over early nineties rave house
+electro swing; swing house; french house; 115-128; lead:real-clarinet chords:real-knight bass:upright-bass snare:brush-snare sampled; swing-era jazz samples on house beats
+pumpin house; pumping house; tech house; 128-132; hard bass:donk-bass; hard-pumping bouncy club house
+indie dance; ; disco; 108-122; bass:saw-bass chords:poly-synth-keys lead:saw-lead dark; slower, rockier club grooves with analog bass
+dark disco; ; disco; 104-120; bass:80s-bass lead:warble-lead chords:dark-pad dark; brooding, slow-burning disco with EBM basslines
+hard house; uk hard house, london hard house; hardstyle; 145-155; bass:donk-bass lead:hoover-bass; offbeat bass and hoover stabs at a hard pace
+hardbag; ; chicago house; 132-140; lead:hoover-bass hard; nineties handbag house with tougher drums and stabs
+scouse house; uk bounce, donk music; eurodance; 145-155; bass:donk-bass happy; northern English bounce with a pipe-like donk on the offbeat
+hard bass; hardbass, russian hardbass, russian hard bass; hardstyle; 150-160; bass:donk-bass lead:hard-lead scale:minor; cheeky Russian bounce with a donk bass on every offbeat
+# Disco
+disco; disco music, 70s disco, seventies disco; disco; ; ; live strings, horns and guitar on a dance beat
+nu disco; nu-disco, nudisco, new disco; disco; 112-124; bass:funk-bass chords:bright-ep lead:talk-lead kick:punchy-kick; modern electronic disco with a tight kick
+italo disco; italo-disco; disco; 110-128; bass:80s-bass chords:poly-synth-keys lead:saw-lead snare:gated-snare scale:minor; Italian synth disco with arpeggiated bass
+euro disco; euro-disco, eurodisco; disco; 115-130; bass:saw-bass lead:real-violins; smooth, string-heavy European disco
+munich disco; munich sound, munich machine; disco; 118-130; bass:rolling-bass chords:slow-strings; sequenced synth bass under orchestral strings
+hi-nrg; hi nrg, high energy disco, hinrg; disco; 125-140; bass:saw-bass cowbell:cowbell lead:synth-pluck scale:minor hard; fast, thumping eighties club disco with octave synth bass
+space disco; ; disco; 110-124; bass:80s-bass lead:laser-lead chords:sweep-pad; cosmic synths and long, slow-building disco
+cosmic disco; ; disco; 98-115; lead:warble-lead bass:dub-bass wet; slow, trippy disco full of echoes
+post-disco; post disco; disco; 105-120; bass:fat-mono-bass chords:poly-synth-keys sparse; early eighties club funk with synths and drum machines
+electro-disco; electrodisco, electro disco; disco; 115-128; bass:80s-bass lead:robot-vox; disco made with sequencers and vocoders
+disco funk; disco-funk; disco; 108-120; bass:slap-bass lead:brass-section chords:funk-clav; horn-led disco with slapped bass
+orchestral disco; symphonic disco; disco; 112-126; lead:real-violins chords:strings-ensemble; full string sections and dramatic arrangements
+disco edits; re-edits, disco edit; disco; 108-122; sampled; looped and extended old disco records
+mutant disco; ; disco; 108-124; bass:real-pbass lead:real-sax dry; quirky New York disco mixed with punk and dub
+disco polo; ; eurodance; 125-138; lead:saw-lead happy scale:major; simple, cheerful Polish dance songs
+french disco; ; disco; 112-122; bass:finger-bass lead:saw-lead; sleek, synth-tinted seventies disco from France
+future funk; ; french house; 115-128; chords:maj7-keys-chord lead:vox-chop happy bright sampled; sped-up city pop samples over filtered house drums
+bubblegum disco; ; disco; 118-128; lead:glockenspiel happy scale:major; sweet, childlike pop disco
+# Techno
+techno; techno music; detroit techno; 126-136; ; repetitive machine music for the dance floor
+detroit techno; motor city techno, classic techno; detroit techno; ; ; soulful machine funk
+second wave detroit techno; second wave techno; detroit techno; 130-140; hard sparse; tougher, faster Detroit techno of the nineties
+acid techno; ; hard techno; 135-148; bass:acid-bass lead:acid-lead scale:minor; distorted 303 lines over a hard kick
+london acid techno; ; hard techno; 140-150; bass:acid-bass lead:acid-lead distorted; free-party acid techno with a grin
+peak time techno; peak-time techno, big room techno; detroit techno; 128-138; kick:rumble-kick lead:hard-lead bass:techno-bass dark hard; heavy, driving techno for the top of the night
+driving techno; ; detroit techno; 130-138; kick:rumble-kick bass:rolling-bass dark; rolling, functional techno that never lets go
+warehouse techno; ; hard techno; 132-142; lead:clang-impact dark; echoing, concrete-sounding techno
+berlin techno; berghain techno; hard techno; 130-138; lead:tension-stab dark; dark, muscular techno for long nights
+dark techno; ; hard techno; 128-138; chords:dark-pad dark; gloomy, heavy techno
+raw techno; ; hard techno; 130-140; kick:dirty-machine-kick lead:metal-hit distorted; dry, distorted machine techno
+industrial techno; ; hard techno; 130-145; lead:metal-hit chords:clang-impact distorted dark; metallic noise and pounding kicks
+hard techno; hardtechno, hard-techno; hard techno; ; ; fast, distorted techno
+schranz; ; hard techno; 145-160; bass:distorted-bass chords:tension-stab distorted busy; German loop techno, compressed and brutal
+neo rave; neo-rave, new rave techno; hard techno; 142-155; chords:rave-stab lead:trance-lead bright; modern fast techno with nineties rave stabs
+hard groove; hardgroove, hard groove techno, hardgroove techno; detroit techno; 134-145; tom:conga-low rim:conga-high busy hard; funky, percussive loop techno
+tribal techno; ; detroit techno; 128-138; tom:djembe-bass rim:djembe-slap dark; techno led by hand-drum loops
+loop techno; loopy techno; detroit techno; 132-140; busy; one tight loop pushed for minutes with tiny changes
+hypnotic techno; mental techno, deep hypnotic techno; minimal techno; 126-134; lead:water-pluck chords:dark-pad dark; circling tones and rolling toms that put you in a trance
+deep techno; ; dub techno; 122-130; bass:rolling-bass dark; submerged, atmospheric techno
+ambient techno; ; dub techno; 105-125; chords:ambient-pad lead:bell-pluck wet; soft techno pulses under wide pads
+dub techno; dubtechno, dub-techno; dub techno; ; ; endless echoing chords
+minimal techno; minimal tech; minimal techno; ; ; stripped-back techno made of small sounds
+birmingham techno; birmingham sound; hard techno; 132-142; dark lead:metal-hit; grey, looping, factory-like British techno
+bleep techno; bleep, yorkshire bleep, bleep and bass; electro; 118-128; lead:blip-lead bass:pure-sub sparse; test-tone bleeps and enormous sub bass from Sheffield and Leeds
+belgian techno; belgian hardcore techno; hard techno; 120-132; lead:hoover-bass chords:rave-stab; early nineties rave techno with hoover riffs
+new beat; belgian new beat; chicago house; 100-115; scale:phrygian bass:fm-bass chords:orchestra-hit slow dark; slowed-down, sinister Belgian club music
+rave music; old school rave, oldskool rave, 90s rave, early rave; breakbeat; 125-145; chords:rave-stab lead:hoover-bass kick:hard-punchy-kick; early nineties stabs, hoovers and breakbeats
+tech trance; techno trance; uplifting trance; 132-142; lead:hard-lead chords:tension-stab hard; trance energy with techno's harder drums
+melodic techno; ; melodic techno; ; ; dark, cinematic techno with climbing arpeggios
+afterlife techno; cinematic techno; melodic techno; 122-126; lead:warble-lead chords:cinematic-pad dark; monumental synth leads and film-like tension
+electroclash; ; electro house; 120-132; bass:80s-bass lead:saw-lead snare:machine-snare chords:power-chord; icy eighties synths with a bored, punky attitude
+ebm; electronic body music, body music; electro; 115-130; bass:saw-bass snare:gated-snare lead:clang-impact chords:dark-pad hard; stomping drum machines and a shouted, sequenced bass
+dark electro; ; electro; 115-135; bass:distorted-bass lead:screamer-lead chords:dark-choir distorted dark; harsh, horror-tinged electronic body music
+aggrotech; hellektro, terror ebm; hard techno; 130-145; lead:screamer-lead scale:harmonic minor distorted; distorted club industrial with trance leads
+futurepop; future pop ebm; uplifting trance; 125-138; bass:saw-bass lead:saw-lead sad; EBM basslines with trance synths and sad singing
+ebm techno; body techno; hard techno; 125-138; bass:saw-bass lead:clang-impact; techno with stomping body-music basslines
+free tekno; tekno, freetekno, free party tekno, spiral tribe sound; hard techno; 155-180; busy; raw sound-system techno from the traveller scene
+hardtek; hard tek, tribe tekno, tribe music; hardstyle; 165-185; bass:donk-bass lead:vox-chop scale:minor busy; bouncy, melodic French free-party tekno
+tribecore; ; gabber; 175-195; lead:acid-lead; harder, faster free-party tekno
+raggatek; ragga tek; hardstyle; 165-185; lead:vox-eh bass:donk-bass scale:minor; free-party tekno with ragga vocals
+lo-fi techno; lofi techno; detroit techno; 120-132; lofi kick:dirty-machine-kick; tape-saturated, rough techno
+broken techno; broken beat techno, uk techno; breakbeat; 128-138; bass:techno-bass chords:tension-stab dark; techno sounds with syncopated kicks
+wonky techno; ; minimal techno; 128-138; lead:rubber-pluck busy; off-kilter, humorous British techno
+doomcore; doom techno, slowcore gabber; hard techno; 135-155; chords:dark-choir lead:church-bell dark; slow, cavernous hardcore with horror strings
+tecktonik; milky way electro; electro house; 128-140; lead:hard-lead; the French street-dance electro craze of 2007
+# Trance
+trance; trance music; uplifting trance; ; ; long build-ups, arpeggios and emotional melodies
+uplifting trance; epic trance, anthem trance, emotional trance, orchestral trance; uplifting trance; 136-140; ; soaring melodies and long breakdowns
+vocal trance; ; uplifting trance; 130-138; lead:airy-vox chords:trance-pad; trance with a full, tender vocal
+progressive trance; prog trance; uplifting trance; 128-134; bass:rolling-bass lead:arp-pluck soft; slower, deeper trance that builds gradually
+classic trance; 90s trance, old school trance; uplifting trance; 132-140; lead:trance-lead chords:string-pad; late nineties club trance with plucked riffs
+german trance; frankfurt trance, sound of frankfurt; uplifting trance; 134-142; bass:acid-bass lead:arp-pluck; early hypnotic trance from Frankfurt clubs
+acid trance; ; psytrance; 134-145; bass:rolling-bass lead:acid-lead scale:minor; layered 303 lines building over a trance beat
+hard trance; ; hardstyle; 140-150; scale:minor lead:trance-lead bass:rolling-bass; pumping trance with hoover riffs and tough kicks
+euro-trance; euro trance, eurotrance; eurodance; 136-145; lead:trance-lead chords:trance-pad; catchy trance riffs with pop song structure
+balearic trance; ibiza trance; uplifting trance; 128-136; lead:nylon-guitar chords:warm-pad happy; sunlit trance with guitars and sea-breeze pads
+trance 2.0; big room trance, festival trance; uplifting trance; 128-134; lead:hard-lead hard; trance breakdowns with festival drops
+pop trance; ; uplifting trance; 134-142; lead:supersaw-lead happy; radio-sized trance hooks
+goa trance; goa, goatrance; psytrance; 138-150; lead:acid-lead scale:harmonic minor bass:pluck-bass busy; eastern-sounding scales and layers of acid melody
+psytrance; psy trance, psychedelic trance, psy-trance; psytrance; ; ; rolling bass and twisting acid sounds
+full-on psytrance; full on psytrance, fullon; psytrance; 142-148; lead:laser-lead busy; energetic, melodic festival psytrance
+progressive psytrance; progressive psy, psyprog, prog psy; psytrance; 134-140; soft; steady, groovy and less frantic psytrance
+offbeat psytrance; offbeat progressive, hamburg offbeat; psytrance; 134-140; bass:donk-bass; bouncing offbeat bass psytrance from Germany
+dark psytrance; darkpsy, dark psy; psytrance; 148-165; lead:warble-lead chords:dark-pad dark; eerie, fast and twisted night-time psytrance
+forest psytrance; forest psy, forest trance, forestpsy; psytrance; 145-160; lead:water-pluck chords:wind-pad dark; murky, organic squelches like a forest at night
+hi-tech psytrance; hitech psytrance, hitech psy; psytrance; 165-200; lead:zap busy fast; extremely fast, glitch-filled psytrance
+twilight psytrance; twilight psy, night psytrance; psytrance; 145-152; dark lead:sync-lead; the darker side of full-on
+zenonesque; minimal psytrance, minimal psy; psytrance; 126-136; lead:rubber-pluck sparse dark; slow, minimal and subtly strange psychedelia
+suomisaundi; suomi trance, finnish psytrance; psytrance; 140-150; lead:talk-lead busy scale:dorian; playful, melodic and freewheeling Finnish psytrance
+nitzhonot; ; psytrance; 145-155; scale:harmonic minor lead:trance-lead hard; Israeli trance with oriental melodies and laser kicks
+tribal psytrance; ; psytrance; 136-144; rim:djembe-slap lead:pan-flute; psytrance with chants and ethnic drums
+psy big room; psy-trance big room, festival psytrance; psytrance; 132-140; lead:hard-lead hard; psytrance bass on festival main stages
+psybient; psychill, psychedelic ambient, psy chill; downtempo; 80-110; bass:rolling-bass lead:warble-lead chords:sweep-pad wet; slow, trippy downtempo with psytrance's sound design
+psydub; psy dub, psychedelic dub; downtempo; 75-105; bass:dub-bass lead:acid-lead wet; heavy dub bass with swirling psychedelic echoes
+psybreaks; psy breaks; breakbeat; 125-138; bass:rolling-bass lead:acid-lead; breakbeats with psytrance sounds
+# Drum and bass, jungle
+drum and bass; dnb, d&b, d'n'b, drum n bass, drum & bass, drum 'n' bass, drumnbass; liquid; 172-176; bass:reese-bass; fast broken beats over deep bass
+liquid drum and bass; liquid dnb, liquid d&b, liquid funk, liquid drum & bass, liquid drum n bass; liquid; ; ; smooth, soulful drum and bass
+dancefloor drum and bass; dancefloor dnb, dancefloor d&b, festival dnb, mainstream dnb; neurofunk; 172-176; bass:reese-bass lead:supersaw-lead chords:supersaw-pad scale:minor bright; big sing-along synths and punchy drums
+jump up; jump-up, jump up dnb, jump up drum and bass; neurofunk; 172-178; bass:wobble-bass sparse scale:minor; cheeky, wobbling bass riffs made to bounce
+belgian jump up; ; neurofunk; 174-178; bass:screamer-lead hard; screeching, stripped jump up from Belgium
+foghorn dnb; foghorn drum and bass; neurofunk; 172-176; bass:phat-bass sparse; one giant foghorn-like bass note
+neurofunk; neuro, neuro dnb, neurofunk dnb; neurofunk; ; ; technical, snarling drum and bass
+techstep; tech step; neurofunk; 168-174; bass:reese-bass chords:dark-pad dark; cold, science-fiction drum and bass of the late nineties
+darkstep; ; neurofunk; 170-180; bass:distorted-bass chords:dark-choir dark distorted; horror moods and punishing breaks
+skullstep; ; neurofunk; 175-185; bass:distorted-bass hard distorted; relentless, machine-gun kicks and noise
+crossbreed; hardcore dnb, hardcore drum and bass; neurofunk; 170-180; kick:hard-kick bass:distorted-bass distorted; drum and bass crossed with hardcore kicks
+hardstep; ; jungle; 164-172; bass:reese-bass hard; tougher, simpler mid-nineties jungle beats
+minimal drum and bass; minimal dnb, deep drum and bass, deep dnb; neurofunk; 168-174; bass:pure-sub sparse clean dark; deep sub, tight drums and lots of space
+autonomic; autonomic dnb, microfunk; liquid; 165-172; chords:poly-synth-keys lead:synth-pluck sparse; half-step, synth-led drum and bass full of air
+halftime drum and bass; halftime dnb, half-time dnb; dubstep; 80-88; bass:neuro-bass dark; drum and bass sound design at half the speed
+atmospheric drum and bass; atmospheric dnb, intelligent drum and bass, intelligent dnb, intelligent jungle, ambient jungle, atmospheric jungle; jungle; 160-172; chords:ambient-pad lead:bell-pluck bass:pure-sub wet soft; rolling breaks under dreamy, floating pads
+jazzstep; jazz step, jazzy drum and bass, jazzy jungle, jazz jungle; liquid; 165-174; bass:upright-bass chords:real-rhodes lead:real-sax; drum and bass with double bass and jazz chords
+drumfunk; choppage; jungle; 168-174; snare:real-snaretight chords:dark-pad busy; intricate, constantly re-edited live-sounding breaks
+sambass; brazilian drum and bass, brazilian dnb; liquid; 172-176; chords:nylon-guitar lead:real-realflute shaker:real-shaker happy; samba and bossa nova over drum and bass
+ragga jungle; reggae jungle; jungle; 160-170; lead:siren bass:dub-bass chords:dub-chord busy; dancehall voices and sirens on chopped breaks
+jungle; jungle music, oldskool jungle, old school jungle, 90s jungle, jungle dnb; jungle; ; ; chopped breaks and deep dub bass
+modern jungle; new jungle, neo jungle; jungle; 160-172; bass:reese-bass; nineties jungle ideas with today's production
+jungle techno; jungle tekno; jungle; 145-160; chords:rave-stab lead:hoover-bass; rave stabs with the first chopped breaks
+darkcore; dark side hardcore, darkside jungle; jungle; 150-162; chords:dark-choir lead:tension-stab dark; ominous 1993 breakbeat hardcore
+breakbeat hardcore; hardcore rave, oldskool hardcore, old school hardcore, uk rave hardcore; jungle; 140-155; chords:bright-piano lead:rave-stab happy; early nineties British rave with pianos, breaks and sped-up voices
+hardcore breaks; ; jungle; 155-170; chords:rave-stab lead:hoover-bass hard; modern revival of breakbeat hardcore
+trancestep; trance drum and bass; liquid; 172-176; lead:trance-lead chords:trance-pad; trance melodies over drum and bass
+drumstep; ; brostep; 165-175; bass:growl-bass; dubstep's half-time snare at drum and bass speed
+breakcore; break core; jungle; 180-220; distorted busy fast bass:distorted-808 lead:chip-lead; shredded, hyper-edited breaks at extreme speed
+atmospheric breakcore; internet breakcore, sad breakcore, anime breakcore; jungle; 170-200; chords:dream-pad lead:bell-pluck sad wet; racing breaks under melancholy, dreamy pads
+raggacore; ; jungle; 180-210; lead:vox-eh distorted hard; breakcore with dancehall vocals
+mashcore; ; jungle; 190-220; distorted sampled fast; pop samples torn apart over breakcore and gabber
+drill and bass; drill 'n' bass, drill n bass, drill'n'bass; idm; 160-200; busy fast kick:real-kick24 snare:break-snare; jungle breaks edited until they turn into a drum solo
+digital hardcore; ; gabber; 160-200; chords:power-chord distorted; punk guitars and shouting over distorted breaks
+footwork jungle; juke jungle, jungle footwork; footwork; 160-165; snare:jungle-snare bass:reese-bass; footwork's triplets mixed with jungle breaks
+# UK garage and bass
+uk garage; ukg, u.k. garage, uk garage music; 2-step; ; ; skipping, swung London club music
+2-step; 2 step, two step garage, 2step, 2-step garage, two-step garage; 2-step; ; ; garage without the straight kick
+4x4 garage; four to the floor garage, 4 to the floor garage; speed garage; 130-134; bass:garage-bass chords:drawbar-organ clean; shuffling garage on a straight kick
+speed garage; ; speed garage; ; ; four-on-the-floor garage with warping bass
+bassline; bassline house, niche bassline, sheffield bassline; speed garage; 135-142; bass:wobble-bass lead:organ-lead busy; bouncing, wobbling northern English bass and sped-up vocals
+new wave garage; nukg, nu ukg, new uk garage, modern uk garage, modern garage; 2-step; 130-136; bass:reese-bass chords:minor-7-pad-chord; twenties revival of garage with polished, heavier bass
+dark garage; dark 2-step; 2-step; 130-138; bass:pure-sub chords:dark-pad dark sparse; moody instrumental garage that led to dubstep
+breakstep; breakbeat garage; breakbeat; 132-140; bass:wobble-bass dark; broken beats and heavy bass between garage and dubstep
+future garage; ; 2-step; 128-140; chords:ambient-pad lead:vox-oo bass:sine-bass sad wet lofi; ghostly voices, rain and vinyl crackle over shuffling drums
+uk bass; uk bass music, bass music; 2-step; 125-138; bass:phat-bass chords:tension-stab; mixed-up British club music built round the low end
+post-dubstep; post dubstep; dubstep; 125-142; chords:mellow-ep lead:vox-chop bass:mellow-bass clean soft; quieter, song-like music that grew out of dubstep
+purple sound; purple wow; dubstep; 136-142; lead:saw-lead chords:poly-synth-keys busy scale:dorian; bright, funky synth melodies over dubstep weight
+wonky music; aquacrunk; dubstep; 80-100; lead:warble-lead bass:fat-mono-bass scale:minor; drunken rhythms and seasick synths
+hard drum; uk hard drum; breakbeat; 128-140; tom:djembe-bass cowbell:metal-hit dark sparse; pounding, syncopated percussion with few melodies
+deconstructed club; post-club, deconstructed club music; jersey club; 100-150; lead:glass-tink chords:cinematic-pad snare:clang-impact dark; shattered club rhythms with glass, metal and silence
+broken beat; bruk, west london broken beat, bruk beat; 2-step; 110-130; chords:real-rhodes bass:fat-mono-bass snare:snap-snare; jazz-funk chords over tumbling, syncopated drums
+# Dubstep and festival bass
+dubstep; dub step; dubstep; ; ; half-time beats with heavy bass
+deep dubstep; 140 bass, 140 music, uk dubstep, old school dubstep, dmz sound; dubstep; ; bass:pure-sub dark; sub-heavy, meditative dubstep in the original London style
+dubwise dubstep; reggae dubstep; dubstep; 138-142; bass:dub-bass chords:dub-chord lead:real-harmonica wet; dubstep that stays close to reggae dub
+brostep; heavy dubstep, american dubstep, us dubstep; brostep; ; ; aggressive mid-range bass and huge drops
+riddim dubstep; riddim, riddim bass; brostep; 140-150; bass:wobble-bass sparse; one or two repetitive, triplet wobble sounds
+tearout dubstep; tearout, tear out dubstep; brostep; 140-150; bass:growl-bass distorted dark; brutal, metallic growls with dark intros
+deathstep; ; brostep; 140-155; bass:distorted-bass chords:power-chord distorted dark; dubstep with death metal's guitars and growls
+melodic dubstep; ; future bass; 140-150; lead:supersaw-lead chords:supersaw-pad kick:hard-punchy-kick sad; emotional chords and vocals with a half-time drop
+melodic bass; ; future bass; 140-155; lead:supersaw-lead chords:supersaw-pad; big emotional festival music between dubstep and future bass
+color bass; colour bass, colorbass; brostep; 140-150; scale:major chords:shimmer-pad bass:neuro-bass bright; dubstep growls tuned into glowing chords
+future riddim; ; brostep; 145-155; scale:major chords:future-chord lead:future-pluck bright; riddim rhythms played with bright, tuned bass
+chillstep; chill dubstep; dubstep; 138-142; chords:ambient-pad lead:real-grand scale:minor soft wet; gentle, dreamy half-time music
+future bass; futurebass; future bass; ; ; pumping, wobbling chords and vocal chops
+kawaii future bass; kawaii bass, cute future bass; future bass; 140-170; lead:chip-lead chords:future-chord happy bright; sugary future bass with game bleeps and squeaks
+future beats; ; future bass; 80-100; lead:vox-chop bass:warm-808 soft; slower, soulful beats with swelling synth chords
+edm trap; festival trap, trap edm, electronic trap, trap music edm; future bass; 138-150; lead:hard-lead bass:long-808 chords:brass-section snare:trap-snare scale:phrygian hard; brass stabs, rolling hats and a massive 808 drop
+hybrid trap; trapstep; brostep; 140-150; bass:growl-bass snare:trap-snare; festival trap drums with dubstep's bass design
+chill trap; chilltrap; future bass; 130-150; lead:bell-pluck chords:ambient-pad scale:minor soft; dreamy, laid-back electronic trap
+midtempo bass; midtempo, mid tempo bass, midtempo electro; electro house; 90-110; bass:distorted-bass chords:dark-choir snare:fat-snare dark distorted slow; slow, menacing, cyberpunk-sounding electro
+glitch hop; glitch-hop, glitchhop; breakbeat; 95-112; bass:growl-bass lead:talk-lead busy; funky hip hop tempo with chopped, talking bass
+neurohop; neuro hop; breakbeat; 90-110; bass:neuro-bass lead:zap distorted; neurofunk bass at a glitch hop pace
+experimental bass; freeform bass, space bass, left field bass, leftfield bass; dubstep; 70-100; bass:growl-bass lead:water-pluck chords:wind-pad; slow, squelching, psychedelic American bass music
+wave music; wave trap, hard wave, hardwave; future bass; 120-150; scale:minor bass:reese-bass lead:bell-pluck chords:dark-pad sad; cold, trance-tinged synths over trap drums
+witch house; witchhouse; vaporwave; 60-80; scale:minor lead:saw-lead chords:dark-choir bass:distorted-808 dark distorted; slowed, foggy gothic synths with chopped rap drums
+# Breaks
+breakbeat; breaks music, break beat, breakbeats; breakbeat; 125-138; ; dance music on funky drum breaks
+big beat; bigbeat, chemical beats; breakbeat; 105-130; snare:real-snarebig bass:distorted-bass chords:rock-organ distorted hard; loud, distorted breaks with rock riffs and samples
+nu skool breaks; nu-skool breaks, new school breaks, nu breaks; breakbeat; 128-138; bass:reese-bass lead:sync-lead; tough, bass-heavy club breaks from around 2000
+progressive breaks; prog breaks, atmospheric breaks; breakbeat; 126-134; chords:sweep-pad lead:arp-pluck bass:rolling-bass soft; deep pads and long builds over broken drums
+florida breaks; miami breaks, orlando breaks, florida breakbeat; breakbeat; 128-140; bass:electro-bass lead:vox-chop chords:rave-stab busy; bright, bass-heavy southern US club breaks
+acid breaks; ; breakbeat; 120-135; bass:acid-bass lead:acid-lead; squelching 303 with breakbeats
+funky breaks; ; breakbeat; 115-132; bass:funk-bass chords:muted-guitar lead:brass-section; funk samples on chunky breaks
+tech breaks; techno breaks; breakbeat; 126-136; bass:techno-bass chords:tension-stab; tight, machine-like broken beats
+west coast breaks; california breaks; breakbeat; 118-130; bass:acid-bass chords:sweep-pad; psychedelic Californian rave breaks
+trance breaks; ; breakbeat; 130-140; lead:trance-lead chords:trance-pad; trance melodies over breaks
+# Hard dance
+hardstyle; hard style; hardstyle; ; ; pitched, distorted kicks and heroic leads
+euphoric hardstyle; ; hardstyle; 150-155; lead:supersaw-lead; anthem melodies and vocals over hardstyle kicks
+rawstyle; raw hardstyle; hardstyle; 150-162; scale:phrygian lead:screamer-lead kick:hardstyle-kick dark distorted; rougher, darker hardstyle with screeches
+xtra raw; extra raw, xtra raw hardstyle; hardstyle; 155-170; scale:phrygian lead:screamer-lead distorted dark sparse; the most brutal, kick-only end of rawstyle
+early hardstyle; old school hardstyle, oldschool hardstyle; hardstyle; 140-150; lead:hard-lead bass:acid-bass; early 2000s hardstyle with reverse bass and acid
+reverse bass hardstyle; ; hardstyle; 145-150; bass:distorted-bass; hardstyle ruled by its offbeat reverse bass
+dubstyle; ; brostep; 145-150; kick:hardstyle-kick lead:screamer-lead; hardstyle kicks in a half-time dubstep rhythm
+psystyle; ; hardstyle; 150-155; bass:rolling-bass lead:acid-lead; hardstyle kicks with psytrance's rolling bass
+hard dance; ; hardstyle; 145-155; scale:minor; the wider family of hard, fast club music
+nu style gabber; new style hardcore, nustyle; gabber; 155-170; lead:hard-lead; slower, bouncier Dutch hardcore of the late nineties on
+jumpstyle; jump style; hardstyle; 140-150; lead:hard-lead bass:donk-bass sparse scale:minor; bouncy, simple riffs for the kicking dance
+hands up; handsup, hands-up; eurodance; 138-150; lead:supersaw-lead happy; peppy German dance with pitched-up vocals
+lento violento; ; hardstyle; 90-115; lead:hard-lead slow scale:minor; slow and violent Italian stomp
+makina; mákina, spanish makina; happy hardcore; 155-185; lead:trance-lead scale:minor; fast, melodic Catalan rave music
+bouncy techno; scottish bouncy techno, tartan techno; happy hardcore; 155-175; bass:donk-bass; springy offbeat Scottish rave
+happy hardcore; happycore, happy core; happy hardcore; ; ; fast, sweet rave music
+uk hardcore; powerstomp, uk happy hardcore; happy hardcore; 165-178; lead:supersaw-lead; modern British happy hardcore with trance leads
+freeform hardcore; ; happy hardcore; 170-185; lead:acid-lead scale:minor; fast hardcore with psychedelic trance lines
+trancecore; ; happy hardcore; 165-180; lead:trance-lead scale:minor; trance melodies at hardcore speed
+nightcore; night core; happy hardcore; 160-185; lead:vox-chop bright; dance songs sped up and pitched high
+gabber; gabba, gabber house, rotterdam hardcore, early hardcore; gabber; ; ; distorted, pounding Dutch hardcore
+hardcore techno; hardcore edm, dutch hardcore; gabber; 160-190; ; the harshest four-on-the-floor dance music
+mainstream hardcore; millennium hardcore; gabber; 160-175; scale:harmonic minor lead:supersaw-lead; darker melodies over deep, distorted kicks
+frenchcore; french core; gabber; 185-210; bass:donk-bass lead:supersaw-lead scale:harmonic minor fast; galloping offbeat kicks with folk or orchestral tunes
+uptempo hardcore; ; gabber; 200-230; distorted fast; overdriven, very fast party hardcore
+terrorcore; terror hardcore; gabber; 200-250; distorted dark fast; violent, horror-sampled hardcore
+speedcore; speed core; gabber; 250-300; distorted fast; kicks so fast that they start to blur
+splittercore; ; gabber; 290-300; distorted fast; speedcore pushed further still
+extratone; ; gabber; 300-300; distorted fast; kicks so quick that they turn into a tone
+industrial hardcore; ; gabber; 160-185; chords:clang-impact dark distorted; mechanical, broken, noise-heavy hardcore
+flashcore; ; idm; 200-240; distorted fast busy; abstract, high-speed electronic hardcore
+j-core; jcore, japanese hardcore; happy hardcore; 170-200; lead:hyper-lead chords:supersaw-pad fast; Japanese hardcore with anime voices and games energy
+# Electro
+electro; electro music, 808 electro; electro; ; ; robotic breakdance music on an 808
+detroit electro; ; electro; 125-138; chords:string-pad dark; deep, aquatic and mysterious Detroit machine funk
+electro funk; electro-funk, electro boogie; electro; 108-125; bass:fat-mono-bass lead:talk-lead; early eighties funk played by machines
+electro hop; west coast electro, electro rap; electro; 105-125; lead:robot-vox chords:orchestra-hit; vocoders and 808s from early Los Angeles rap
+miami bass; booty bass, booty music; electro; 125-140; bass:long-808 lead:vox-chop chords:orchestra-hit; booming, long 808 bass and party chants
+techno bass; ; electro; 125-138; bass:long-808 dark; Detroit and Miami machine beats with deep bass
+freestyle music; latin freestyle, freestyle dance; electro; 110-128; chords:string-pad lead:bell-lead bass:80s-bass sad; syncopated electro drums under heartbroken pop
+ghettotech; ghetto tech, detroit ghettotech; electro; 145-160; lead:vox-chop bass:square-bass fast; Detroit mix of electro, ghetto house and techno at speed
+skweee; ; electro; 90-115; bass:square-bass lead:square-pluck sparse slow; rubbery, squeaking Scandinavian synth funk
+breakdance music; b-boy electro, bboy electro; electro; 112-128; ; classic electro for popping and breaking
+# Club styles
+jersey club; jerseyclub, jersey club music, brick city club; jersey club; ; ; five bouncing kicks and chopped vocals
+baltimore club; bmore club, b-more club, bmore, baltimore club music; jersey club; 126-134; snare:break-snare chords:brass-stab hat:real-hat; looped breaks, horn stabs and call-and-response chants
+philly club; philadelphia club; jersey club; 138-155; hard fast; a faster, rowdier take on Jersey club
+krushclub; krush club; jersey club; 140-160; bass:distorted-808 lead:hyper-lead distorted; blown-out internet take on Jersey club
+ballroom music; ballroom house, vogue beats, vogue house, vogue music, ballroom beats, voguing music; jersey club; 124-134; snare:noise-crash chords:orchestra-hit lead:vox-chop hard; crashes on the fourth beat and chanted commentary for voguing
+footwork; foot work, chicago footwork; footwork; ; ; fractured 160 beats for battle dancers
+juke; juke house, chicago juke; footwork; 150-162; bass:short-808 busy; ghetto house sped up on the way to footwork
+latin club music; latin club, latincore; jersey club; 100-145; rim:real-claves tom:djembe-bass lead:brass-stab; club edits with dembow, tribal and perreo rhythms
+# Phonk
+phonk; phonk music, og phonk, classic phonk, memphis phonk; phonk; ; ; dusty beats with old Memphis rap tapes
+rare phonk; jazzy phonk, jazz phonk, chill phonk; phonk; 120-145; chords:mellow-ep lead:real-sax soft; smoother phonk with jazz loops
+dark phonk; evil phonk; phonk; 125-145; chords:dark-choir dark distorted; phonk with horror samples
+trap phonk; trillwave phonk; phonk; 130-150; bass:distorted-808 hat:trap-hat hard; phonk samples with modern trap drums
+drift phonk; russian phonk, cowbell phonk, tiktok phonk; drift phonk; ; ; distorted cowbells for car videos
+house phonk; phonk house; drift phonk; 120-132; kick:big-room-kick; cowbell riffs on a clean, straight house kick
+gym phonk; aggressive phonk, workout phonk, sigma phonk; drift phonk; 130-160; distorted hard; overblown, adrenaline-filled drift phonk
+slowed phonk; slowed and reverb phonk, phonk slowed; drift phonk; 90-115; wet slow dark; drift phonk dragged down and drowned in reverb
+wave phonk; atmospheric phonk; drift phonk; 120-150; chords:ambient-pad lead:bell-pluck wet; cowbells under dreamy, trance-like pads
+brazilian phonk; phonk brasileiro, brazil phonk, funk phonk, brazillian phonk; brazilian phonk; ; ; distorted baile funk with phonk cowbells
+montagem; montagem phonk, montagem funk; brazilian phonk; 128-140; lead:vox-eh sampled; cut-and-paste chants looped into a riff
+funk automotivo; automotivo, automotivo phonk; brazilian phonk; 128-135; lead:square-lead cowbell:agogo-high; piercing synth hooks made for car sound systems
+# Chiptune and game music
+chiptune; chip tune, chip music, chiptunes; chiptune; ; ; music from old console sound chips
+8-bit music; 8 bit music, 8-bit, 8 bit, nes music, 8bit, famicom music; chiptune; 120-160; ; four-voice console music with square waves and noise
+16-bit music; 16 bit music, 16-bit, snes music, super nintendo music; chiptune; 100-150; lead:pan-flute bass:slap-bass chords:string-pad snare:real-snaretight; warmer, sampled console music of the early nineties
+sega genesis music; mega drive music, sega mega drive music, genesis music; chiptune; 115-150; bass:fm-bass lead:fm-lead chords:digital-piano snare:machine-snare scale:dorian; gritty FM synth funk from Sega's console
+game boy music; gameboy music; chiptune; 120-160; lofi lead:pulse-lead; thin, charming handheld bleeps
+c64 music; sid music, commodore 64 music; chiptune; 115-140; lead:warble-lead scale:minor bass:saw-bass busy; gliding pulse waves and rapid arpeggios
+fakebit; ; chiptune; 125-165; kick:punchy-kick bass:sub; chip sounds with modern drums and bass
+bitpop; bit pop; chiptune; 115-140; chords:poly-synth-keys kick:punchy-kick happy; pop songs with chip sounds
+nintendocore; ; chiptune; 140-190; chords:crunch-guitar kick:real-kick snare:real-snare hard; hardcore punk and metal played with console bleeps
+tracker music; demoscene music, mod music, amiga music; chiptune; 120-140; lead:trance-lead chords:minor-stab scale:minor sampled; sample-based tunes from the Amiga and PC demo scene
+keygen music; keygen, crack intro music; chiptune; 125-150; lead:trance-lead scale:minor; looping chip trance from software intros
+video game music; vgm, game music, video game soundtrack; chiptune; 110-160; lead:square-lead; looping, tuneful music for games
+jrpg music; jrpg, rpg music, rpg game music; chiptune; 80-140; lead:real-realflute chords:real-harp bass:real-celli kick:timpani; adventurous melodies with harp, flute and strings
+boss battle music; boss fight music, boss music, boss theme; chiptune; 150-190; scale:harmonic minor lead:saw-lead chords:orchestra-hit hard fast; urgent minor-key riffs for the big fight
+platformer music; platform game music; chiptune; 120-160; lead:marimba happy; bouncy, cheerful tunes for running and jumping
+racing game music; ps1 racing music; liquid; 165-175; lead:saw-lead bass:reese-bass; breakbeats and sleek synths of nineties racing games
+ps1 jungle; playstation jungle, ps1 dnb, ps2 dnb, y2k jungle; jungle; 160-172; chords:glass-pad lead:bell-pluck soft; dreamy game soundtrack jungle of the late nineties
+rhythm game music; ; happy hardcore; 170-200; lead:hyper-lead busy fast; hyperactive dance tracks made to be tapped along to
+denpa; denpa song, denpa music; happy hardcore; 150-190; lead:chip-lead happy; frantic, deliberately silly Japanese pop
+puzzle game music; ; chiptune; 90-130; lead:marimba chords:mellow-ep sparse soft; light, looping tunes to think to
+# Vaporwave and chillwave
+vaporwave; vapor wave, vapourwave, vaporwave music; vaporwave; ; ; slowed eighties gloss
+eccojams; eccojam; vaporwave; 60-85; sampled lead:vox-chop; tiny pop loops slowed and echoed
+mallsoft; mall soft; vaporwave; 70-95; wet lead:real-sax; background music echoing through an empty mall
+slushwave; ; vaporwave; 60-80; wet slow; vaporwave drenched in flanger and reverb
+signalwave; broken transmission; vaporwave; 70-90; lofi sampled lead:digital-piano; cut-up old television adverts and weather channels
+late night lo-fi; late night lofi; vaporwave; 70-90; lead:real-sax lofi dark; smooth jazz on a worn tape after midnight
+utopian virtual; ; vaporwave; 85-110; lead:marimba chords:digital-piano bright clean; shiny, artificial corporate computer music
+hardvapour; hard vapour; gabber; 150-180; chords:vapor-pad; vaporwave's angry answer, with gabber kicks
+vaportrap; vapor trap, vapourtrap; vaporwave; 65-80; bass:long-808 hat:trap-hat scale:minor; vaporwave pads with trap drums
+barber beats; ; vaporwave; 75-95; lead:real-sax snare:boom-bap-snare bass:upright-bass dark; slowed lounge and downtempo grooves with classy gloom
+dreampunk; ; vaporwave; 60-90; scale:minor chords:ambient-pad lead:warble-lead wet; rain-soaked, futuristic city ambience
+chillwave; chill wave, glo-fi; vaporwave; 85-110; chords:dream-pad lead:saw-lead bass:80s-bass kick:machine-kick lofi happy; sun-faded synth pop with blurred vocals
+hypnagogic pop; ; vaporwave; 80-105; chords:tape-pad lead:clean-guitar lofi; half-remembered eighties radio on an old cassette
+# Synthwave
+synthwave; synth wave, retrowave, retro wave, 80s synthwave; synthwave; ; ; eighties film and arcade nostalgia
+outrun; outrun music, outrun synthwave; synthwave; 95-118; busy; fast night-drive synthwave
+darksynth; dark synth, dark synthwave; synthwave; 95-128; bass:distorted-bass lead:screamer-lead distorted dark; heavy, distorted horror synthwave
+cyberpunk music; cybersynth, cyberpunk synthwave; synthwave; 95-120; bass:distorted-bass chords:dark-pad dark; dystopian, mechanical synths
+dreamwave; ; synthwave; 80-105; chords:dream-pad lead:bell-lead happy soft; romantic, glowing synthwave
+chillsynth; chill synth, chill synthwave; synthwave; 75-95; lead:soft-sine-lead chords:warm-pad soft sparse; slow, nostalgic late-night synths
+popwave; synthwave pop; synthwave; 95-118; lead:bell-lead happy; synthwave with verses and big choruses
+sovietwave; soviet wave; synthwave; 85-110; chords:tape-pad lead:theremin sad lofi; wistful synths about space and lost Soviet futures
+horror synth; slasher synth, 80s horror synth; synthwave; 80-110; scale:harmonic minor lead:church-bell chords:dark-pad dark; creeping analog arpeggios like an old horror film
+# Ambient
+ambient; ambient music; ambient; ; ; slow, beatless atmosphere
+dark ambient; ; ambient; 50-80; scale:phrygian chords:dark-pad lead:metal-hit dark; ominous rumbling and distant noises
+drone music; drone ambient, ambient drone; ambient; 40-70; chords:harmonium sparse scale:minor; one held sound slowly changing
+space ambient; space music; ambient; 55-80; chords:sweep-pad lead:warble-lead wet; vast, weightless pads
+berlin school; berlin school electronic, kosmische electronic; ambient; 85-120; lead:arp-pluck bass:rolling-bass chords:choir-pad scale:minor busy; long sequencer patterns that slowly evolve
+new age music; ; ambient; 60-90; lead:pan-flute chords:gentle-pad happy; peaceful pads, flutes and bells
+meditation music; healing music, spa music, yoga music; ambient; 50-70; lead:singing-bowl chords:gentle-pad sparse; bowls and soft tones for resting
+sleep music; ; ambient; 40-60; chords:gentle-pad sparse soft slow; very quiet, slow-moving pads
+ambient dub; ; dub techno; 70-110; chords:ambient-pad bass:dub-bass wet; floating pads with dub bass and echoes
+kankyo ongaku; japanese ambient, environmental music, japanese environmental music; ambient; 60-90; lead:marimba chords:gentle-pad sparse clean; calm, clear Japanese music designed for spaces
+fourth world music; fourth world; ambient; 70-95; lead:real-mute rim:hand-drum chords:tape-pad scale:dorian; imaginary folk music with treated trumpet and hand drums
+tribal ambient; ; ambient; 70-95; lead:real-clayocarina shaker:real-shaker bass:udu dark; deep pads with ritual percussion and flutes
+isolationism; isolationist ambient; ambient; 40-65; scale:phrygian chords:wind-pad sparse dark; cold, empty, unwelcoming space
+ambient pop; ; downtempo; 75-100; chords:ambient-pad lead:vox-oo soft wet; songs that float inside ambient textures
+dungeon synth; dungeon music; ambient; 60-100; scale:harmonic minor lead:pan-flute chords:church-organ lofi dark; lo-fi keyboard music for imaginary castles
+hauntology; hauntological music; ambient; 65-95; lead:warble-lead chords:tape-pad lofi scale:dorian; eerie echoes of old British television and libraries
+illbient; ; downtempo; 70-95; bass:dub-bass chords:dark-pad dark distorted; murky New York dub, hip hop and noise
+tape ambient; lo-fi ambient, lofi ambient, tape loops; ambient; 50-75; chords:tape-pad lead:lo-fi-pluck lofi; crumbling loops on worn-out tape
+# Downtempo
+downtempo; down tempo; downtempo; ; ; slow, moody electronic beats
+chillout; chill-out music, chillout music, cafe del mar music; downtempo; 80-110; chords:warm-pad lead:nylon-guitar happy soft; relaxed electronic music for after the club
+lounge music; electronic lounge; downtempo; 90-115; chords:real-rhodes lead:real-vibes bass:upright-bass happy; stylish easy listening with soft beats
+nu jazz; nu-jazz, future jazz, electro jazz, electronic jazz; downtempo; 90-125; chords:real-rhodes lead:real-mute bass:upright-bass busy; jazz playing on electronic beats
+electronica; ; downtempo; 90-125; chords:string-pad lead:synth-pluck; home-listening electronic music of many kinds
+folktronica; folk tronica, laptop folk; downtempo; 80-115; chords:nylon-guitar lead:glockenspiel sampled soft happy; acoustic guitars and small sounds cut up by computer
+indietronica; indie electronic, indie electronica; downtempo; 100-125; chords:poly-synth-keys lead:clean-guitar kick:punchy-kick happy; indie songs with synths and drum machines
+livetronica; jamtronica, jam band electronica; breakbeat; 115-135; chords:real-rhodes lead:saw-lead bass:real-fbass; live bands improvising like DJs
+ethnic electronica; world electronica, global downtempo, folktronica world; downtempo; 85-110; lead:real-dantranh rim:real-frame chords:harmonium; traditional instruments over slow electronic beats
+organic downtempo; desert downtempo; downtempo; 90-110; lead:real-realflute rim:real-darbuka scale:phrygian wet; slow, earthy grooves with Middle Eastern colours
+# IDM and experimental
+idm; intelligent dance music, braindance; idm; ; ; intricate electronic music for listening
+glitch music; clicks and cuts, clicks & cuts; idm; 90-125; lead:glitch chords:glass-pad sparse; rhythms made from errors, skips and clicks
+glitch pop; glitch-pop; idm; 85-120; chords:nylon-guitar lead:glockenspiel happy soft; songs threaded with tiny cut-up sounds
+microsound; ; idm; 60-110; lead:click chords:ambient-pad sparse clean; barely audible grains and pure tones
+melodic idm; ambient idm; idm; 80-120; chords:tape-pad lead:music-box soft wet; hazy, nostalgic tunes with crisp beats
+acid idm; ; idm; 115-150; bass:acid-bass lead:acid-lead; intricate drums with knotty 303 lines
+plunderphonics; sound collage; idm; 85-120; sampled chords:strings-ensemble; new music collaged entirely from old records
+algorave; live coding music; idm; 125-145; lead:blip-lead busy; dance music written live as computer code
+industrial idm; ; idm; 90-125; snare:clang-impact bass:distorted-bass dark distorted; intricate beats made of noise and metal
+# Eurodance
+eurodance; euro dance, 90s eurodance, euro-dance; eurodance; ; ; riff, rap verse and sung chorus over a pumping beat
+euro house; euro-house; eurodance; 118-130; chords:bright-piano bass:organ-bass; early nineties European pop house
+italo dance; italodance, italo-dance, 2000s italo dance; eurodance; 128-140; lead:hard-lead bass:donk-bass; catchy synth riffs and robotic vocals from Italy
+eurobeat; euro beat, super eurobeat, para para, initial d music; eurodance; 150-160; lead:brass-lead chords:poly-synth-keys bass:80s-bass busy fast; racing synth-brass riffs made for Japanese dance floors
+bubblegum dance; bubblegum eurodance; eurodance; 130-145; lead:synth-pluck happy scale:major; childlike, sunny Scandinavian dance pop
+latin eurodance; ; eurodance; 125-135; lead:accordion rim:real-claves happy; eurodance with Latin party flavour
+romanian popcorn; popcorn dance, romanian dance pop; eurodance; 124-130; lead:accordion bass:donk-bass; sleek summer dance pop with a little accordion-like synth hook
+german techno pop; schlager techno, techno schlager; eurodance; 135-150; lead:hard-lead happy; party chants on hard, simple dance beats
+# Hyperpop
+hyperpop; hyper pop; hyperpop; ; ; exaggerated, glittering, distorted pop
+pc music; bubblegum bass, pc music style; hyperpop; 120-140; lead:synth-pluck bass:rubber-bass bright clean happy; plastic, hyper-shiny pop from London
+digicore; digi core; hyperpop; 140-170; chords:clean-guitar lead:bell-pluck bass:fuzz-808 scale:minor sad; teenage internet rap-pop with trap drums and tuned voices
+glitchcore; glitch core; hyperpop; 145-175; busy lead:glitch distorted; hyperpop with vocals and drums sliced to pieces
+robloxcore; ; hyperpop; 140-170; lead:chip-lead bass:fuzz-808 lofi; blown-out bedroom rap made by young gamers
+dariacore; hyperflip; hyperpop; 150-180; sampled busy fast bass:growl-bass; frantic flips of pop hits over club drums
+hexd; crushed trap; hyperpop; 140-165; lofi lead:trance-lead chords:trance-pad wet; bitcrushed, hazy, sped-up trance rap
+electronicore; electronic hardcore, trancecore metal; hyperpop; 140-180; chords:crunch-guitar lead:trance-lead kick:real-kick snare:real-snare scale:minor hard; metalcore riffs with trance synths
+crunkcore; scene music, scenecore; hyperpop; 125-150; chords:power-chord lead:square-lead bass:distorted-808; shouted party electro from the MySpace years
+# Lo-fi
+lofi; lo-fi, lo fi, lofi hip hop, lo-fi hip hop, lofi beats, lo-fi beats, lofi music; lofi; ; ; dusty, relaxed beats
+chillhop; chill hop, chill beats, chillhop music; lofi; 75-95; clean chords:real-jazzg happy; cleaner, sunnier, jazzier lo-fi
+jazzhop; jazz hop, jazz lofi, lofi jazz, jazzy lofi; lofi; 78-95; chords:real-rhodes lead:real-sax bass:upright-bass; lo-fi beats with jazz players
+study beats; study music, beats to study to; lofi; 70-85; soft sparse; gentle loops that stay in the background
+sleepy lofi; sleep lofi, lofi sleep; lofi; 60-75; chords:felt-piano soft slow sparse; the slowest, softest lo-fi
+sad lofi; ; lofi; 68-82; chords:felt-piano lead:nylon-guitar scale:minor sad; lonely piano or guitar over a dusty beat
+guitar lofi; lofi guitar, acoustic lofi; lofi; 70-88; chords:nylon-guitar lead:nylon-guitar; fingerpicked guitar loops
+piano lofi; lofi piano; lofi; 68-85; chords:felt-piano lead:real-knight; soft, worn piano loops
+japanese lofi; asian lofi, lofi japan; lofi; 70-88; lead:koto-pluck chords:mellow-ep scale:minor pentatonic; koto and flute colours on lo-fi beats
+anime lofi; ; lofi; 72-90; lead:music-box chords:felt-piano happy; nostalgic, wistful loops like an old cartoon
+bossa lofi; lofi bossa nova, bossa nova lofi; lofi; 75-90; chords:real-nylon rim:real-cross lead:real-realflute; bossa guitar on a dusty beat
+christmas lofi; lofi christmas, holiday lofi; lofi; 70-88; lead:real-glock shaker:real-sleigh chords:felt-piano happy; sleigh bells and warm keys on a slow beat
+game lofi; video game lofi, lofi video game; lofi; 72-90; lead:chip-pluck chords:mellow-ep; soft console melodies over lo-fi drums
+lofi trap; lo-fi trap; lofi; 130-150; hat:trap-hat bass:warm-808 snare:trap-snare; dusty samples with trap hats
+rainy lofi; rain lofi; lofi; 65-80; shaker:rain-stick chords:felt-piano soft wet; quiet keys with rain behind them

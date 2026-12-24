@@ -1,0 +1,44 @@
+[jerk]
+name: Jerk
+family: trap
+bpm: 145-165
+swing: 0
+scale: minor
+groove: kick x--x--x---x--x-- | clap --------x------- | snare --------x-----o- | hat x-x-x-xxx-x-xxxx | openhat ------x--------- | bass x--x--x---x--x-- | chords x---------------x---------x----- | lead x--x--x-x--x--x-
+groove: kick x-----x-x--x---- | clap ----x--x----x--- | hat x-xxx-x-x-xxx-xx | rim ---x------x---x- | bass x-----x-x--x---- | chords x-------x------- | lead x-x--x-xx--x-x--
+groove: kick x--x----x-x---x- | clap ----x-------x--x | hat xxx-x-xxx-x-xxx- | openhat --------------x- | bass x--x----x-x---x- | chords x---------x----- | lead --x-x--x--x-x--x
+sounds: kick trap-kick,blown-kick,hard-trap-kick,short-punchy-kick | clap snap-clap,trap-clap,dirty-trap-clap | snare rim-snare,snap-snare,short-trap-snare | hat trap-hat,tick-hat,crisp-hat | openhat trap-open-hat,noise-open-hat | rim trap-rim,rimshot,finger-snap | bass distorted-808,fuzz-808,punchy-808 | chords supersaw-pad,airy-pad,poly-synth-keys | lead future-pluck,bell-pluck,felt-piano,hyper-lead
+chords: 0 5; 0 3; 5 6 0 0
+feel: follow busy
+mix: bass drive .45 | lead reverb .35 delay .25 width .3 | chords reverb .35
+why: a jumpy, off-balance kick with a blown-out 808 right on it, restless hats and a glimmering synth or a loose piano loop
+
+[rage]
+name: Rage
+family: trap
+bpm: 145-168
+swing: 0
+scale: minor
+groove: kick x------x--x----- | clap --------x------- | hat x-x-x-x-x-x-x-x- | openhat --------------x- | bass x------x--x----- | chords x---------------- | lead x-xx-xx-x-xx-xx-
+groove: kick x--x------x--x-- | clap --------x------- | hat xxx-x-x-xxxxx-x- | bass x--x------x--x-- | chords x-------x------- | lead x--x--x-x--x--x-
+groove: kick x---------x---x- | snare --------x------- | hat x-x-x-xxx-x-x-xx | bass x---------x---x- | chords x--------------- | lead xx-xx-x-xx-xx-x-
+sounds: kick blown-kick,hard-trap-kick,dirty-trap-kick | clap trap-clap,dirty-trap-clap,snap-clap | snare trap-snare,dirty-trap-snare | hat trap-hat,tick-hat,dirty-trap-hat | openhat trap-open-hat,noise-open-hat | bass distorted-808,growl-808,fuzz-808 | chords supersaw-pad,poly-synth-keys,pulse-pad | lead supersaw-lead,hyper-lead,sync-lead,square-lead
+chords: 0 5; 0 6; 5 6 0 0
+feel: follow busy
+mix: bass drive .5 | lead width .45 reverb .25 drive .15 | chords width .4
+why: wide, buzzing synths repeating one short riff over an 808 that is distorted until it roars
+
+[neptunes]
+name: Neptunes bounce
+family: funk
+bpm: 92-116
+swing: 0
+scale: dorian
+groove: kick x--x--x---x----- | snare ----x-------x--- | hat --x---x---x---x- | rim x--x--x-x--x-x-- | bass x--x--x---x----- | chords x--x------x--x-- | lead ------x-x-----x-x-----x---x-x---
+groove: kick x-----x--x------x-----x--x-x---- | clap ----x-------x--- | rim --x--x----x--x-x | cowbell x---------x----- | bass x-----x--x------x-----x--x-x---- | chords --x---x---x---x- | lead x-x---x-------------x-x---x-----
+groove: kick x-x----x-x------ | snare ----x-------x-o- | shaker x-o-x-o-x-o-x-o- | tom -------------x-x | bass x-x----x-x------ | chords x-----x-----x--- | lead --------x-x-x---
+sounds: kick punchy-kick,knock,short-punchy-kick,click-kick | snare tight-snare,piccolo-snare,snap-snare | clap tight-clap,machine-clap | hat tight-crisp-hat,tick-hat,crisp-hat | rim click,knock,side-stick,real-claves | cowbell cowbell,agogo-high | shaker cabasa,real-shaker | tom synth-tom,machine-tom-low | bass funk-bass,fat-mono-bass,rubber-bass | chords funk-clav,stab-pluck,bright-ep | lead synth-pluck,square-pluck,blip-lead,real-clean
+chords: 0 3; 1 4; 0 0; 3 2 1 0
+feel: sevenths sparse
+mix: lead reverb .05 | chords reverb .05 | snare reverb 0
+why: very few, dry and short parts: knocking, clicking percussion with holes in it, a bouncing synth bass and choppy, jazzy keyboard stabs

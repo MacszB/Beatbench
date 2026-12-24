@@ -498,9 +498,8 @@ void PianoRoll::paint (juce::Graphics& g)
             const auto Y = [&] (double pitch) { return static_cast<float> ((HI - pitch + .5) * rowH - scrollY); };
             const auto slide = [&] (double at, double from, double to, double until)
             {
-                const double k = std::min (1.0, (until - at) / steps); // (cut short by the next note)
                 path.startNewSubPath (X (at), Y (from));
-                path.lineTo (X (at + steps * k), Y (from + (to - from) * k));
+                path.lineTo (X (at + model::glideWithin (steps, until - at)), Y (to));
             };
             double was = 0;
             bool any = false;

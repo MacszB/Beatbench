@@ -11,6 +11,13 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
+### 2026-12-24 (0.1.9, not released)
+
+The map of music (assistant/MusicMap, data/music, tools/make-music.py), the freeze (Autopilot on a background thread,
+platform/SaveLater, `--smooth-selftest [--project <file>]`), glide on short notes, "split the lead into 4", "the same chords".
+`[.helperread]` prints how a sentence is read; `[.musicnames]` with BB_MUSIC_LIST looks every artist up.
+Not done: nobody has judged the new styles by ear yet. Next step: listen, then release 0.1.9 when asked.
+
 ### 2026-12-24 (0.1.8)
 
 Offline AI (assistant/OfflineAi, io/Download, platform/HiddenProcess), vocal words and chops (data/vocals.json,

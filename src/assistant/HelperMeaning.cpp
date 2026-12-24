@@ -2,6 +2,7 @@
 
 #include "assistant/HelperCommands.h"
 #include "assistant/HelperWords.h"
+#include "assistant/MusicMap.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -757,6 +758,13 @@ String withoutNicknames (const String& message, const juce::var& S)
 {
     if (has (message.toLowerCase(), L"\\b(rename|call(ed)?|name[ds]?)\\b"))
         return message;
+    // (a kind of music or an artist is no nickname: the boom of "boom bap" isn't the kick)
+    if (const auto m = musicNamed (message); m && ! m->guessed && message.substring (m->start, m->start + m->length).containsChar (' '))
+    {
+        const String kept ("zqzq");
+        const auto name = message.substring (m->start, m->start + m->length);
+        return withoutNicknames (message.substring (0, m->start) + kept + message.substring (m->start + m->length), S).replace (kept, name);
+    }
     static const std::vector<std::pair<const wchar_t*, const wchar_t*>> names {
         { L"\\b(the|my|a|main|catchy|that|new|whole|nice) (little |main |whole )?tune\\b", L"$1 melody" },
         { L"\\b(the |that |those |them |my |this )(\\w+ )?(low(er)?|deep|growly|rumbly|bottom)( \\w+)? (notes?|parts?|stuff|things?|line|sounds?|one|bits?)\\b", L"the bass" },

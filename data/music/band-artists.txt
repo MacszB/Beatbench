@@ -1,0 +1,2960 @@
+# (band) after a name: the name alone is a word people use for other things (Yes, Low, Filter), so it has to be said in full.
+# (swing jazz, bebop and chicago blues: bpm is half of what a musician counts, see band-styles.txt)
+# --- rock and roll
+Chuck Berry; ; rock and roll; 160-182; lead:real-clean
+Little Richard; ; rock and roll; 165-185; hard lead:real-sax chords:real-knight
+Jerry Lee Lewis; ; rock and roll; 160-180; chords:real-knight lead:real-knight
+Elvis Presley; elvis, the king of rock and roll; rock and roll; 150-176;
+Buddy Holly; buddy holly and the crickets; rock and roll; 150-172; clean lead:real-clean
+Ritchie Valens; ; rock and roll; 140-170; bright
+Eddie Cochran; ; rock and roll; 150-170; lead:real-clean
+Bill Haley; bill haley and his comets, bill haley & his comets; rock and roll; 170-182; lead:real-clean bass:real-dbass
+Chubby Checker; ; rock and roll; 155-168; lead:real-sax
+Big Joe Turner; ; rock and roll; 140-165; lead:real-sax
+Lloyd Price; ; rock and roll; 120-150;
+Larry Williams; ; rock and roll; 160-180;
+# --- new orleans rhythm and blues
+Fats Domino; ; new orleans rhythm and blues; ;
+Professor Longhair; ; new orleans rhythm and blues; 110-150; busy
+Smiley Lewis; ; new orleans rhythm and blues; ;
+# --- bo diddley beat
+Bo Diddley; ; bo diddley beat; ;
+# --- jump blues
+Louis Jordan; louis jordan and his tympany five; jump blues; ; happy
+Wynonie Harris; ; jump blues; ;
+Roy Brown; ; jump blues; ;
+# --- rockabilly
+Carl Perkins; ; rockabilly; ;
+Gene Vincent; gene vincent and his blue caps; rockabilly; ;
+Wanda Jackson; ; rockabilly; ;
+Stray Cats; the stray cats, brian setzer; rockabilly; ; lead:real-clean
+Johnny Burnette; johnny burnette trio; rockabilly; ;
+Imelda May; ; rockabilly; ;
+# --- psychobilly
+The Cramps; ; psychobilly; 140-180; lofi wet
+Reverend Horton Heat; ; psychobilly; ;
+Tiger Army; ; psychobilly; ;
+The Meteors; ; psychobilly; ;
+# --- doo-wop
+The Platters; ; doo-wop; 96-120;
+The Drifters; ; doo-wop; 116-136; lead:real-violins
+Frankie Valli; the four seasons, frankie valli and the four seasons; doo-wop; 116-132;
+Dion; dion and the belmonts; doo-wop; ;
+The Penguins; ; doo-wop; ;
+Frankie Lymon; frankie lymon and the teenagers; doo-wop; 140-160;
+# --- boogie-woogie
+Albert Ammons; ; boogie-woogie; ;
+Meade Lux Lewis; ; boogie-woogie; ;
+Pete Johnson; ; boogie-woogie; ;
+# --- surf rock
+Dick Dale; ; surf rock; 160-178; fast lead:twang-pluck
+The Ventures; ; surf rock; ;
+Link Wray; ; surf rock; 100-140; distorted chords:crunch-guitar
+The Surfaris; ; surf rock; ;
+The Chantays; ; surf rock; ;
+Man or Astro-man?; man or astroman; surf rock; ;
+La Luz; ; surf rock; ; soft
+# --- vocal surf
+The Beach Boys; beach boys, brian wilson; vocal surf; 108-150;
+Jan and Dean; jan & dean; vocal surf; ;
+# --- british invasion
+The Beatles; beatles, the fab four; british invasion; 100-144; lead:real-clean
+The Kinks; ray davies; british invasion; ; chords:crunch-guitar
+The Hollies; hollies; british invasion; ;
+The Dave Clark Five; dave clark five; british invasion; ; hard
+Herman's Hermits; ; british invasion; ; happy
+Gerry and the Pacemakers; gerry & the pacemakers; british invasion; ;
+The Searchers; ; british invasion; ;
+# --- sixties pop
+The Monkees; monkees; sixties pop; ; happy
+The Mamas & the Papas; mamas and papas, the mamas and the papas, mamas & the papas, mamas and the papas; sixties pop; 108-126; chords:steel-guitar
+The Turtles; ; sixties pop; ;
+Tommy James; tommy james and the shondells; sixties pop; 120-138;
+Petula Clark; ; sixties pop; 118-132;
+Lulu; ; sixties pop; ;
+Nancy Sinatra; ; sixties pop; 84-120; lead:brass-stab
+Cilla Black; ; sixties pop; ;
+# --- girl group
+The Ronettes; ronettes, ronnie spector; girl group; ;
+The Shangri-Las; shangri las; girl group; ; dark
+The Crystals; ; girl group; ;
+The Shirelles; shirelles; girl group; ;
+Phil Spector; ; girl group; ;
+Lesley Gore; ; girl group; ;
+# --- sunshine pop
+The 5th Dimension; fifth dimension, 5th dimension; sunshine pop; ;
+The Association; ; sunshine pop; ;
+The Free Design; free design; sunshine pop; ;
+The Millennium; ; sunshine pop; ;
+# --- baroque pop
+The Zombies; ; baroque pop; 108-132; chords:reed-piano
+The Left Banke; left banke; baroque pop; ;
+Scott Walker; the walker brothers; baroque pop; 76-104; wet dark
+Burt Bacharach; ; baroque pop; 88-116; lead:real-trumpet
+Rufus Wainwright; ; baroque pop; ; chords:real-grand
+Andrew Bird; ; baroque pop; 92-120; lead:real-violin
+The Divine Comedy; divine comedy; baroque pop; ;
+Regina Spektor; ; baroque pop; ; chords:real-grand
+# --- bubblegum pop
+The Archies; ; bubblegum pop; ;
+1910 Fruitgum Company; ; bubblegum pop; ;
+# --- ye-ye
+Françoise Hardy; francoise hardy; ye-ye; 88-120; sad
+Serge Gainsbourg; ; ye-ye; 84-110; bass:real-pbass
+France Gall; ; ye-ye; ;
+Jacques Dutronc; ; ye-ye; ;
+# --- folk rock
+The Byrds; byrds; folk rock; ;
+Simon & Garfunkel; simon and garfunkel; folk rock; 88-124; soft
+Buffalo Springfield; ; folk rock; ;
+Donovan; ; folk rock; 90-116;
+The Lovin' Spoonful; lovin spoonful; folk rock; 108-126; happy
+Fairport Convention; ; folk rock; 96-124; lead:real-violin
+# --- garage rock
+The Sonics; ; garage rock; ; distorted
+The Seeds (band); ; garage rock; ;
+The Kingsmen; ; garage rock; ;
+? and the Mysterians; question mark and the mysterians; garage rock; 120-130;
+The Troggs; troggs; garage rock; ;
+13th Floor Elevators; the 13th floor elevators; garage rock; ; wet
+# --- freakbeat
+The Creation (band); ; freakbeat; ;
+The Pretty Things; pretty things; freakbeat; ;
+Small Faces; the small faces; freakbeat; 126-146; chords:drawbar-organ
+# --- classic rock
+The Rolling Stones; rolling stones, the stones, mick jagger, keith richards; classic rock; 104-136; chords:crunch-guitar
+The Who; pete townshend; classic rock; 116-140; hard
+Queen; freddie mercury, brian may; classic rock; 72-144; chords:real-grand lead:real-driveg
+The Eagles; eagles band, don henley, glenn frey; classic rock; 76-124; chords:steel-guitar clean
+Steve Miller Band; steve miller; classic rock; ; clean
+Bob Seger; ; classic rock; 96-124; chords:real-grand
+The Doobie Brothers; doobie brothers; classic rock; 104-124; clean
+Creedence Clearwater Revival; ccr, creedence; classic rock; 112-140; dry
+Peter Frampton; ; classic rock; ; lead:talk-lead
+Jimi Hendrix; hendrix, jimmy hendrix, the jimi hendrix experience; classic rock; 88-130; wet lead:wah-lead scale:minor pentatonic
+Santana; carlos santana; classic rock; 100-130; scale:dorian chords:rock-organ
+The Band (band); ; classic rock; ; clean chords:rock-organ
+Neil Young; neil young and crazy horse; classic rock; 84-124; distorted
+Dire Straits; mark knopfler; classic rock; 108-148; clean chords:real-clean lead:real-clean
+Blue Öyster Cult; blue oyster cult; classic rock; ; scale:minor
+Eric Clapton; clapton; classic rock; 90-124;
+Jeff Beck; ; classic rock; 92-124;
+The Black Crowes; black crowes; classic rock; ;
+Greta Van Fleet; ; classic rock; 84-132; hard
+Lenny Kravitz; ; classic rock; 88-130; dry
+Warren Zevon; ; classic rock; ; chords:real-grand
+# --- heartland rock
+Bruce Springsteen; springsteen; heartland rock; 108-150; lead:real-sax chords:real-grand
+Tom Petty; tom petty and the heartbreakers; heartland rock; 100-132;
+John Mellencamp; john cougar mellencamp; heartland rock; ;
+Bryan Adams; ; heartland rock; 72-140; chords:real-driveg
+Melissa Etheridge; ; heartland rock; ;
+The War on Drugs; war on drugs; heartland rock; 108-136; wet chords:80s-pad
+Sam Fender; ; heartland rock; 116-150; lead:real-sax
+The Gaslight Anthem; gaslight anthem; heartland rock; 130-170;
+# --- swamp rock
+Tony Joe White; ; swamp rock; ;
+John Fogerty; ; swamp rock; ;
+# --- hard rock
+Led Zeppelin; led zep, jimmy page, john bonham; hard rock; 80-140; snare:real-snarebig
+AC/DC; acdc, angus young; hard rock; 108-138; dry clean
+Deep Purple; ; hard rock; 116-160; chords:rock-organ
+Aerosmith; steven tyler; hard rock; 84-126;
+Guns N' Roses; guns and roses, gnr; hard rock; 90-126;
+Van Halen; eddie van halen; hard rock; 108-140; bright busy
+KISS; kiss band, gene simmons; hard rock; ;
+Scorpions; the scorpions band; hard rock; 96-130;
+Thin Lizzy; ; hard rock; 116-140; lead:real-driveg
+Alice Cooper; ; hard rock; ;
+Grand Funk Railroad; ; hard rock; ;
+Heart (band); ann wilson, nancy wilson; hard rock; ;
+Velvet Revolver; ; hard rock; ;
+Audioslave; chris cornell; hard rock; 80-116;
+Wolfmother; ; hard rock; 110-150;
+The Darkness; ; hard rock; ; bright
+Airbourne; ; hard rock; 120-150;
+Royal Blood; ; hard rock; 88-130; bass:distorted-bass
+Rival Sons; ; hard rock; ;
+Buckcherry; ; hard rock; ;
+Uriah Heep; ; hard rock; ; chords:rock-organ
+UFO; ; hard rock; ;
+Whitesnake; ; hard rock; 90-120; wet
+Montrose; ; hard rock; ;
+Halestorm; lzzy hale; hard rock; 90-140;
+Dorothy; ; hard rock; ;
+# --- blues rock
+Cream; jack bruce, ginger baker; blues rock; ; wet
+ZZ Top; billy gibbons; blues rock; 108-130; dry
+Stevie Ray Vaughan; srv, stevie ray vaughn; blues rock; 92-130; clean
+The Black Keys; black keys, dan auerbach; blues rock; 92-130; dry distorted
+The White Stripes; white stripes; blues rock; 96-140; distorted dry
+Jack White; ; blues rock; ; distorted
+Rory Gallagher; ; blues rock; ;
+Joe Bonamassa; ; blues rock; ; clean
+Gary Moore; ; blues rock; 72-120; wet
+Johnny Winter; ; blues rock; 120-150;
+George Thorogood; george thorogood and the destroyers; blues rock; ;
+Ten Years After; ; blues rock; 120-160;
+Gary Clark Jr.; gary clark junior; blues rock; ;
+Janis Joplin; big brother and the holding company; blues rock; 76-120; chords:rock-organ
+The Kills; ; blues rock; 96-126; dry
+Alabama Shakes; brittany howard; blues rock; 72-116; soft
+Robin Trower; ; blues rock; 76-104; wet
+# --- british blues
+John Mayall; john mayall and the bluesbreakers; british blues; ;
+Peter Green; ; british blues; ; clean wet
+Savoy Brown; ; british blues; ;
+# --- southern rock
+Lynyrd Skynyrd; skynyrd, lynard skynyrd; southern rock; 96-140;
+The Allman Brothers Band; allman brothers, duane allman, allman brothers band; southern rock; ; busy
+Molly Hatchet; ; southern rock; ;
+The Marshall Tucker Band; marshall tucker band; southern rock; ; lead:real-realflute
+Blackberry Smoke; ; southern rock; ;
+.38 Special; ; southern rock; ;
+Whiskey Myers; ; southern rock; ;
+# --- boogie rock
+Status Quo; ; boogie rock; ;
+Foghat; ; boogie rock; ;
+Canned Heat; ; boogie rock; ; lead:real-harmonica
+# --- australian pub rock
+Cold Chisel; ; australian pub rock; ;
+Rose Tattoo; ; australian pub rock; ;
+The Angels (band); ; australian pub rock; ;
+Midnight Oil; ; australian pub rock; 116-140; bright
+# --- glam rock
+David Bowie; bowie, ziggy stardust; glam rock; 100-138; lead:real-sax
+T. Rex; marc bolan; glam rock; 108-128;
+Slade; ; glam rock; ;
+Sweet; ; glam rock; ;
+Mott the Hoople; ; glam rock; ;
+Gary Glitter; ; glam rock; ;
+Suzi Quatro; ; glam rock; ;
+New York Dolls; the new york dolls; glam rock; ;
+Roxy Music; bryan ferry; glam rock; 104-130; lead:real-oboe
+Suede; the london suede; glam rock; 96-136; wet
+# --- arena rock
+Journey; steve perry; arena rock; 96-120; chords:real-grand
+Foreigner; ; arena rock; ;
+Styx; ; arena rock; ;
+REO Speedwagon; ; arena rock; 80-120;
+Survivor; ; arena rock; 104-112;
+Boston; boston band; arena rock; 108-126;
+Meat Loaf; jim steinman; arena rock; 120-168; chords:real-grand
+Europe (band); ; arena rock; ; lead:brass-lead
+Bon Jovi; jon bon jovi; arena rock; 112-140;
+Billy Squier; ; arena rock; 88-96;
+Night Ranger; ; arena rock; ;
+# --- aor
+Toto; ; aor; 88-124;
+Asia; ; aor; ;
+Richard Marx; ; aor; 72-120;
+Pat Benatar; ; aor; 110-140;
+# --- glam metal
+Mötley Crüe; motley crue; glam metal; ;
+Def Leppard; ; glam metal; 84-120; wet lead:real-driveg
+Poison; ; glam metal; ;
+Ratt; ; glam metal; ;
+Cinderella; ; glam metal; ;
+Skid Row; ; glam metal; 96-140;
+Warrant; ; glam metal; ;
+Twisted Sister; ; glam metal; 124-140;
+Steel Panther; ; glam metal; ;
+Quiet Riot; ; glam metal; ;
+Winger; ; glam metal; ;
+Dokken; ; glam metal; 110-150;
+Hanoi Rocks; ; glam metal; ;
+# --- psychedelic rock
+Pink Floyd; david gilmour, roger waters; psychedelic rock; 62-124; slow sparse lead:real-driveg
+The Doors; jim morrison; psychedelic rock; 96-134; clean dark
+Jefferson Airplane; ; psychedelic rock; ;
+Iron Butterfly; ; psychedelic rock; ;
+The Moody Blues; moody blues; psychedelic rock; ; chords:string-pad
+Khruangbin; ; psychedelic rock; 84-112; clean soft chords:real-clean lead:real-clean dry
+The Black Angels; black angels; psychedelic rock; ;
+King Gizzard & the Lizard Wizard; king gizzard, king gizz, king gizzard and the lizard wizard; psychedelic rock; 120-170; busy
+The Brian Jonestown Massacre; brian jonestown massacre; psychedelic rock; ;
+Allah-Las; ; psychedelic rock; ; clean
+Psychedelic Porn Crumpets; ; psychedelic rock; 110-160;
+Blue Cheer; ; psychedelic rock; ; distorted
+Syd Barrett; ; psychedelic rock; ;
+# --- neo-psychedelia
+Tame Impala; kevin parker; neo-psychedelia; 104-126; bass:real-pbass lead:warble-lead
+Pond; ; neo-psychedelia; ;
+Unknown Mortal Orchestra; umo; neo-psychedelia; 88-108; lofi chords:real-clean
+MGMT; ; neo-psychedelia; 100-124; lead:soft-synth-keys
+Temples; ; neo-psychedelia; ;
+The Flaming Lips; flaming lips; neo-psychedelia; 84-126;
+Spiritualized; ; neo-psychedelia; 72-110; chords:real-organ
+Spacemen 3; ; neo-psychedelia; ;
+Animal Collective; ; neo-psychedelia; 110-140; busy
+Crumb; ; neo-psychedelia; 84-108; soft
+Melody's Echo Chamber; ; neo-psychedelia; ;
+Mercury Rev; ; neo-psychedelia; 78-104;
+Babe Rainbow; ; neo-psychedelia; ;
+Kikagaku Moyo; ; neo-psychedelia; 84-120;
+# --- space rock
+Hawkwind; ; space rock; ;
+Gong (band); ; space rock; ;
+# --- krautrock
+Neu!; ; krautrock; ;
+Can (band); ; krautrock; 100-130;
+Faust; ; krautrock; ;
+Amon Düül II; amon duul, amon duul ii; krautrock; ;
+Stereolab; ; krautrock; 108-136; chords:drawbar-organ
+Beak>; ; krautrock; ;
+# --- progressive rock
+Genesis; genesis band; progressive rock; 92-132;
+Yes (band); yes the prog band, jon anderson; progressive rock; ; bright
+King Crimson; robert fripp; progressive rock; 80-140; hard
+Emerson, Lake & Palmer; emerson lake and palmer; progressive rock; ;
+Rush; geddy lee, neil peart; progressive rock; 100-148;
+Jethro Tull; ian anderson; progressive rock; ; lead:real-realflute
+Kansas; ; progressive rock; ; lead:real-violin
+Van der Graaf Generator; ; progressive rock; ; dark
+Gentle Giant; ; progressive rock; ;
+Camel; ; progressive rock; ; soft
+Porcupine Tree; steven wilson; progressive rock; 78-126; wet dark
+Peter Gabriel; ; progressive rock; 88-116;
+The Alan Parsons Project; alan parsons project, alan parsons; progressive rock; 90-120; wet
+Electric Light Orchestra; elo, jeff lynne; progressive rock; 108-134; lead:real-violins
+Supertramp; ; progressive rock; 96-130; chords:reed-piano
+Coheed and Cambria; coheed & cambria; progressive rock; 110-168; hard
+Focus (band); ; progressive rock; ;
+The Mars Volta; mars volta; progressive rock; 110-168; hard distorted
+# --- symphonic prog
+Renaissance (band); ; symphonic prog; ;
+Premiata Forneria Marconi; pfm; symphonic prog; ;
+Banco del Mutuo Soccorso; ; symphonic prog; ;
+# --- canterbury scene
+Soft Machine; ; canterbury scene; ;
+Caravan; ; canterbury scene; ;
+Hatfield and the North; ; canterbury scene; ;
+Robert Wyatt; ; canterbury scene; ;
+# --- neo-prog
+Marillion; ; neo-prog; ;
+IQ (band); ; neo-prog; ;
+# --- art rock
+Radiohead; thom yorke; indie rock; 72-120; lead:real-clean scale:minor wet
+Kate Bush; ; art pop; 88-126; chords:real-grand
+Muse; matt bellamy; alternative rock; 96-150; hard distorted bass:distorted-bass
+Talk Talk; ; synthpop; 88-116; sparse
+Brian Eno; ; ambient classical; 60-90; soft sparse wet
+Frank Zappa; zappa; progressive rock; 96-140; busy
+Captain Beefheart; ; experimental rock; 90-130; dry
+Anohni; antony and the johnsons; piano ballad; 66-88; soft chords:real-grand
+St. Vincent; annie clark; art pop; 100-128; distorted
+# --- jam band
+Grateful Dead; the grateful dead, jerry garcia; jam band; ;
+Phish; ; jam band; ;
+Dave Matthews Band; dave matthews; jam band; 96-124; chords:steel-guitar lead:real-violin
+Widespread Panic; ; jam band; ;
+Goose; ; jam band; ;
+Umphrey's McGee; ; jam band; ;
+The String Cheese Incident; string cheese incident; jam band; ;
+# --- yacht rock
+Christopher Cross; ; yacht rock; ;
+Kenny Loggins; ; yacht rock; 96-124;
+Michael McDonald; ; yacht rock; ;
+Boz Scaggs; ; yacht rock; ;
+Hall & Oates; hall and oates, daryl hall; yacht rock; 92-122;
+Ambrosia; ; yacht rock; ;
+Player (band); ; yacht rock; ;
+Robbie Dupree; ; yacht rock; ;
+Steely Dan; donald fagen, walter becker; yacht rock; 100-130; busy lead:real-sax chords:real-rhodes
+# --- soft rock
+Fleetwood Mac; stevie nicks, lindsey buckingham, fleetwod mac; soft rock; 100-138; dry lead:real-clean
+Elton John; ; soft rock; 68-134; chords:real-grand
+Billy Joel; ; soft rock; 72-140; chords:real-grand
+The Carpenters; karen carpenter; soft rock; ; soft lead:real-oboe
+Bread; ; soft rock; ; soft
+Air Supply; ; soft rock; ;
+Paul McCartney; wings band, paul mccartney and wings; soft rock; 88-128;
+John Lennon; ; soft rock; 72-100; chords:real-grand
+George Harrison; ; soft rock; 84-116; lead:real-clean
+10cc; ; soft rock; ;
+Chicago; peter cetera; soft rock; 72-120; lead:brass-section
+Gerry Rafferty; ; soft rock; ; lead:real-sax
+Lionel Richie; ; soft rock; 64-110; soft
+Barry Manilow; ; soft rock; ;
+America; ; soft rock; ; chords:steel-guitar
+Phil Collins; ; soft rock; 80-116; wet snare:gated-snare
+Todd Rundgren; ; soft rock; ;
+Norah Jones; ; soft rock; 68-96; chords:real-grand soft
+John Mayer; ; soft rock; 72-120; clean lead:real-clean chords:real-clean
+Coldplay; chris martin; soft rock; 72-138; wet chords:real-grand lead:real-clean
+Snow Patrol; ; soft rock; 76-120; wet
+Keane; ; soft rock; 84-124; chords:electric-grand
+Train (band); ; soft rock; ;
+Maroon 5; adam levine; soft rock; 94-128;
+The Fray; ; soft rock; ; chords:real-grand
+Goo Goo Dolls; the goo goo dolls; soft rock; 76-140; chords:steel-guitar
+# --- piano ballad
+Adele; ; piano ballad; 66-110;
+Sam Smith; ; piano ballad; 68-108; chords:real-grand
+Lewis Capaldi; ; piano ballad; ;
+Barbra Streisand; ; piano ballad; ; lead:real-violins
+Celine Dion; céline dion; piano ballad; 62-120; wet
+Randy Newman; ; piano ballad; ;
+Christina Perri; ; piano ballad; ;
+Birdy; ; piano ballad; ;
+Tom Odell; ; piano ballad; ;
+# --- power ballad
+Bonnie Tyler; ; power ballad; 74-130;
+Diane Warren; ; power ballad; ;
+# --- piano rock
+Ben Folds; ben folds five; piano rock; ;
+Jools Holland; ; piano rock; ;
+Something Corporate; ; piano rock; ;
+# --- singer-songwriter
+Joni Mitchell; ; singer-songwriter; 78-104; lead:real-clean
+Leonard Cohen; ; singer-songwriter; 66-96; dark chords:real-nylon
+Tracy Chapman; ; singer-songwriter; 78-104; dry
+Cat Stevens; yusuf islam; singer-songwriter; 84-116;
+Jackson Browne; ; singer-songwriter; ;
+Tori Amos; ; singer-songwriter; ; chords:real-grand
+Fiona Apple; ; singer-songwriter; 76-120; chords:real-grand dark
+Jeff Buckley; ; singer-songwriter; 62-100; wet lead:real-clean
+Elliott Smith; ; singer-songwriter; 76-116; lofi sad
+Ed Sheeran; ; singer-songwriter; 78-110; dry tom:real-cajon
+James Blunt; ; singer-songwriter; ;
+Damien Rice; ; singer-songwriter; 62-90; sad lead:real-celli
+Phoebe Bridgers; ; singer-songwriter; 72-124; sad wet
+Julien Baker; ; singer-songwriter; 66-96; sad chords:real-clean
+Lucy Dacus; ; singer-songwriter; 80-116;
+Noah Kahan; ; singer-songwriter; 92-144; lead:real-banjo hard
+Zach Bryan; ; singer-songwriter; 84-124; lead:real-harmonica lofi
+Gregory Alan Isakov; ; singer-songwriter; 70-96;
+Laura Marling; ; singer-songwriter; ;
+Lizzy McAlpine; ; singer-songwriter; 70-110;
+Gracie Abrams; ; singer-songwriter; 84-124;
+# --- laurel canyon
+Carole King; ; laurel canyon; ; chords:real-grand
+James Taylor; ; laurel canyon; ;
+Crosby, Stills, Nash & Young; csny, crosby stills nash and young, crosby stills and nash; laurel canyon; 80-120;
+Linda Ronstadt; ; laurel canyon; 88-132;
+# --- slowcore
+Low (band); ; slowcore; ;
+Red House Painters; mark kozelek; slowcore; ;
+Codeine; ; slowcore; ;
+Duster; ; slowcore; 72-100; lofi
+Mazzy Star; hope sandoval; slowcore; 66-92; lead:real-driveg
+Cigarettes After Sex; ; slowcore; 68-96; wet
+Bedhead; ; slowcore; ;
+Have a Nice Life; ; slowcore; 80-126; dark distorted
+# --- comedy rock
+Tenacious D; jack black; comedy rock; ;
+"Weird Al" Yankovic; weird al; comedy rock; ; lead:real-accordion
+# --- instrumental rock
+Joe Satriani; ; instrumental rock; ;
+Steve Vai; ; instrumental rock; ;
+Buckethead; ; instrumental rock; 90-150; hard
+Polyphia; tim henson; instrumental rock; 76-150; clean lead:real-clean kick:trap-kick
+Eric Johnson; ; instrumental rock; ;
+Guthrie Govan; ; instrumental rock; ;
+# --- roots rock
+Los Lobos; ; roots rock; ;
+# --- country rock
+Gram Parsons; the flying burrito brothers; country rock; ;
+Poco; ; country rock; ;
+# --- punk
+Ramones; the ramones; punk; 172-196;
+The Stooges; iggy pop, iggy and the stooges; punk; 120-160; distorted
+Buzzcocks; the buzzcocks; punk; ; bright
+Stiff Little Fingers; ; punk; ;
+The Damned (band); ; punk; 160-190;
+X-Ray Spex; ; punk; ; lead:real-sax
+The Undertones; ; punk; ;
+Social Distortion; ; punk; 130-170;
+Johnny Thunders; ; punk; ;
+Richard Hell; richard hell and the voidoids; punk; ;
+X (band); ; punk; ;
+The Vibrators; ; punk; ;
+Generation X; ; punk; ;
+Amyl and the Sniffers; ; punk; ;
+The Hives; ; punk; 150-180;
+# --- 77 punk
+Sex Pistols; the sex pistols, johnny rotten; 77 punk; ;
+The Clash; joe strummer; 77 punk; 120-176;
+UK Subs; ; 77 punk; ;
+Sham 69; ; 77 punk; ;
+# --- proto-punk
+MC5; ; proto-punk; ;
+The Velvet Underground; velvet underground, lou reed; proto-punk; 100-140; dry
+Patti Smith; patti smith group; proto-punk; 100-150; chords:real-grand
+The Modern Lovers; jonathan richman, modern lovers; proto-punk; ;
+Television (band); ; proto-punk; ; clean busy
+# --- street punk
+Cock Sparrer; ; street punk; ;
+The Exploited; ; street punk; 180-210;
+The Business (band); ; street punk; ;
+Rancid; ; street punk; 150-190;
+Dropkick Murphys; ; street punk; 140-184; lead:real-banjo
+# --- hardcore punk
+Black Flag; ; hardcore punk; 150-210;
+Minor Threat; ; hardcore punk; ;
+Bad Brains; ; hardcore punk; 170-230;
+Dead Kennedys; jello biafra; hardcore punk; 170-220; wet lead:twang-pluck
+Circle Jerks; ; hardcore punk; ;
+Misfits; the misfits, danzig misfits; hardcore punk; 170-210; dark
+Negative Approach; ; hardcore punk; ;
+Gorilla Biscuits; ; hardcore punk; ;
+Suicidal Tendencies; ; hardcore punk; 160-210;
+Turnstile; ; hardcore punk; 100-180; wet
+Fucked Up; ; hardcore punk; ;
+Gallows; ; hardcore punk; ;
+Trash Talk; ; hardcore punk; ;
+Scowl; ; hardcore punk; ;
+# --- new york hardcore
+Agnostic Front; ; new york hardcore; ;
+Madball; ; new york hardcore; ;
+Sick of It All; ; new york hardcore; ;
+Cro-Mags; ; new york hardcore; ;
+Biohazard; ; new york hardcore; 90-110;
+# --- beatdown hardcore
+Hatebreed; ; beatdown hardcore; 110-180;
+Terror (band); ; beatdown hardcore; ;
+Knocked Loose; ; beatdown hardcore; 100-190;
+Sunami; ; beatdown hardcore; ;
+Speed (band); ; beatdown hardcore; ;
+# --- melodic hardcore
+Rise Against; ; melodic hardcore; 150-196;
+Have Heart; ; melodic hardcore; ;
+Comeback Kid; ; melodic hardcore; ;
+La Dispute; ; melodic hardcore; 110-150; sad
+Touché Amoré; touche amore; melodic hardcore; ;
+Defeater; ; melodic hardcore; ;
+# --- post-hardcore
+Fugazi; ian mackaye; post-hardcore; 110-150; dry
+At the Drive-In; ; post-hardcore; ;
+Refused; ; post-hardcore; 110-180;
+Glassjaw; ; post-hardcore; ;
+Thrice; ; post-hardcore; 90-150;
+Thursday (band); ; post-hardcore; ;
+Alexisonfire; ; post-hardcore; ;
+Pierce the Veil; ptv; post-hardcore; 140-190; busy
+Sleeping with Sirens; ; post-hardcore; 130-180;
+Silverstein; ; post-hardcore; 130-180;
+Underoath; ; post-hardcore; 110-170;
+Senses Fail; ; post-hardcore; ;
+Saosin; ; post-hardcore; ;
+Drive Like Jehu; ; post-hardcore; ;
+Quicksand; ; post-hardcore; ;
+Dance Gavin Dance; ; post-hardcore; 120-180; busy clean
+Hot Water Music; ; post-hardcore; ;
+# --- d-beat
+Discharge; ; d-beat; ;
+Amebix; ; d-beat; 130-180;
+Tragedy (band); ; d-beat; ;
+Disfear; ; d-beat; ;
+Anti-Cimex; ; d-beat; ;
+# --- anarcho-punk
+Crass; ; anarcho-punk; ;
+Subhumans; ; anarcho-punk; ;
+Chumbawamba; ; anarcho-punk; 100-124; clean
+# --- powerviolence
+Infest; ; powerviolence; ;
+Weekend Nachos; ; powerviolence; ;
+# --- skate punk
+NOFX; ; skate punk; 180-215;
+Bad Religion; ; skate punk; 170-210;
+Pennywise; ; skate punk; ;
+Lagwagon; ; skate punk; ;
+Millencolin; ; skate punk; ;
+Descendents; the descendents; skate punk; 170-210;
+The Offspring; ; skate punk; 110-206;
+No Use for a Name; ; skate punk; ;
+Propagandhi; ; skate punk; ;
+Strung Out; ; skate punk; ;
+# --- pop punk
+Blink-182; blink182, travis barker blink, tom delonge; pop punk; 140-200;
+Green Day; billie joe armstrong; pop punk; 130-185; dry
+Sum 41; ; pop punk; 120-200;
+Simple Plan; ; pop punk; 140-180;
+New Found Glory; ; pop punk; 150-190;
+Good Charlotte; ; pop punk; 100-170;
+Neck Deep; ; pop punk; 150-190;
+The Story So Far; story so far; pop punk; 150-190;
+State Champs; ; pop punk; ;
+The Wonder Years; wonder years; pop punk; 140-190;
+All Time Low; ; pop punk; 150-180; clean
+Avril Lavigne; ; pop punk; 96-168; clean
+Bowling for Soup; ; pop punk; ; happy
+MXPX; ; pop punk; ;
+Yellowcard; ; pop punk; 140-180; lead:real-violin
+Boys Like Girls; ; pop punk; ;
+Mayday Parade; ; pop punk; 72-170; sad
+Real Friends; ; pop punk; ;
+Knuckle Puck; ; pop punk; ;
+The Starting Line; starting line; pop punk; ;
+Alkaline Trio; ; pop punk; ; dark
+Busted; ; pop punk; ;
+McFly; ; pop punk; ; happy
+Wheatus; ; pop punk; ;
+# --- pop-punk revival
+Jxdn; ; pop-punk revival; ;
+KennyHoopla; ; pop-punk revival; 140-176;
+Meet Me @ the Altar; meet me at the altar; pop-punk revival; ;
+Olivia Rodrigo; ; pop-punk revival; 76-170;
+Nessa Barrett; ; pop-punk revival; 88-150; dark
+# --- easycore
+A Day to Remember; adtr; easycore; ;
+Four Year Strong; ; easycore; ;
+Chunk! No, Captain Chunk!; chunk no captain chunk; easycore; ;
+Set Your Goals; ; easycore; ;
+# --- ska punk
+Sublime; bradley nowell; ska punk; 88-150;
+Reel Big Fish; ; ska punk; ; happy
+Less Than Jake; ; ska punk; ;
+Operation Ivy; ; ska punk; ;
+The Mighty Mighty Bosstones; mighty mighty bosstones; ska punk; ;
+Streetlight Manifesto; ; ska punk; 170-210; busy
+Goldfinger; ; ska punk; ;
+Save Ferris; ; ska punk; ;
+Catch 22; ; ska punk; ;
+# --- two tone
+The Specials; ; two tone; ;
+Madness; ; two tone; ; happy
+The Selecter; ; two tone; ;
+The Beat (band); the english beat; two tone; ;
+Bad Manners; ; two tone; ;
+No Doubt; ; two tone; 100-160;
+# --- folk punk
+AJJ; andrew jackson jihad; folk punk; ;
+Violent Femmes; ; folk punk; 140-170;
+Days N' Daze; ; folk punk; ;
+Against Me!; ; folk punk; 140-180;
+Pat the Bunny; ; folk punk; ;
+# --- celtic punk
+The Pogues; shane macgowan; celtic punk; 110-180;
+Flogging Molly; ; celtic punk; ;
+The Real McKenzies; real mckenzies; celtic punk; ;
+# --- gypsy punk
+Gogol Bordello; ; gypsy punk; ;
+# --- cowpunk
+The Gun Club; gun club; cowpunk; ; dark
+Jason & the Scorchers; jason and the scorchers; cowpunk; ;
+# --- horror punk
+Danzig; ; horror punk; 88-130; dark hard
+Christian Death; ; horror punk; ; wet
+45 Grave; ; horror punk; ;
+AFI; ; horror punk; 110-190;
+Balzac; ; horror punk; ;
+Creeper; ; horror punk; ;
+# --- riot grrrl
+Bikini Kill; kathleen hanna; riot grrrl; ;
+Bratmobile; ; riot grrrl; ;
+Sleater-Kinney; ; riot grrrl; 130-170;
+L7; ; riot grrrl; 110-150;
+Le Tigre; ; riot grrrl; 120-150;
+Babes in Toyland; ; riot grrrl; ;
+Dream Wife; ; riot grrrl; ;
+# --- egg punk
+Devo; ; egg punk; 130-170;
+The Coneheads; ; egg punk; ;
+Snooper; ; egg punk; ;
+# --- synth-punk
+Suicide (band); alan vega; synth-punk; ;
+The Screamers; ; synth-punk; ;
+# --- emo
+Sunny Day Real Estate; ; emo; ;
+Jimmy Eat World; ; emo; 72-170; clean
+Texas Is the Reason; ; emo; ;
+The Get Up Kids; get up kids; emo; ;
+Brand New; ; emo; 76-160;
+Dashboard Confessional; ; emo; ; chords:steel-guitar
+Taking Back Sunday; ; emo; 130-180;
+Citizen (band); ; emo; 90-150;
+Balance and Composure; ; emo; ;
+Movements (band); ; emo; 90-150; clean
+Title Fight; ; emo; 110-190; wet
+Turnover; ; emo; 100-140; wet clean
+Basement; ; emo; 100-150;
+Joyce Manor; ; emo; 150-190;
+Tigers Jaw; ; emo; ;
+# --- midwest emo
+American Football; ; midwest emo; ;
+Cap'n Jazz; ; midwest emo; ;
+Mom Jeans; ; midwest emo; 130-170;
+Modern Baseball; ; midwest emo; 110-170;
+The Promise Ring; promise ring; midwest emo; ;
+Joan of Arc (band); ; midwest emo; ;
+Owen; ; midwest emo; ; soft
+Hot Mulligan; ; midwest emo; 120-180;
+Origami Angel; ; midwest emo; 150-190; busy
+Free Throw; ; midwest emo; ;
+Marietta; ; midwest emo; ;
+Mineral; ; midwest emo; 80-140;
+Michael Cera Palin; ; midwest emo; ;
+Empire! Empire! (I Was a Lonely Estate); empire empire; midwest emo; ;
+# --- emo revival
+Algernon Cadwallader; ; emo revival; ;
+Snowing (band); ; emo revival; ;
+The World Is a Beautiful Place & I Am No Longer Afraid to Die; twiabp, world is a beautiful place & i am no longer afraid to die, the world is a beautiful place and i am no longer afraid to die, world is a beautiful place and i am no longer afraid to die; emo revival; ;
+Foxing; ; emo revival; ;
+Tiny Moving Parts; ; emo revival; 120-170; busy
+# --- emo pop
+My Chemical Romance; mcr, my chem, gerard way; emo pop; 92-190; hard
+Fall Out Boy; fob, pete wentz; emo pop; 88-180;
+Paramore; hayley williams; emo pop; 90-180;
+Panic! at the Disco; panic at the disco, patd, brendon urie; emo pop; 100-170;
+The Used (band); ; emo pop; ;
+Red Jumpsuit Apparatus; the red jumpsuit apparatus; emo pop; ;
+Hawthorne Heights; ; emo pop; ;
+Escape the Fate; ; emo pop; ;
+Cute Is What We Aim For; ; emo pop; ;
+The All-American Rejects; all american rejects; emo pop; ; clean
+# --- screamo
+Orchid; ; screamo; ;
+Saetia; ; screamo; ;
+Pg. 99; pageninetynine; screamo; ;
+City of Caterpillar; ; screamo; ;
+Envy (band); ; screamo; ; wet
+Loma Prieta; ; screamo; ;
+Jeromes Dream; ; screamo; ;
+# --- emocore
+Rites of Spring; ; emocore; ;
+# --- post-punk
+Joy Division; ian curtis; post-punk; 120-156; dark sparse
+Wire (band); ; post-punk; ; dry
+Gang of Four; ; post-punk; 120-150; dry hard
+Public Image Ltd; public image limited; post-punk; 100-130; wet bass:dub-bass
+The Fall (band); mark e smith; post-punk; ; lofi
+Magazine (band); ; post-punk; ;
+Killing Joke; ; post-punk; 116-140; hard distorted
+Television Personalities; ; post-punk; ; lofi
+The Chameleons; ; post-punk; ; wet
+Echo & the Bunnymen; echo and the bunnymen; post-punk; ; wet lead:real-violins
+The Psychedelic Furs; psychedelic furs; post-punk; 116-136; lead:real-sax
+The Sound (band); ; post-punk; ;
+The Comsat Angels; comsat angels; post-punk; ;
+Mission of Burma; ; post-punk; ; hard
+Pere Ubu; ; post-punk; ;
+The Raincoats; ; post-punk; ; lofi lead:real-violin
+The Slits; ; post-punk; 110-140; bass:dub-bass
+Delta 5; ; post-punk; ;
+Au Pairs; ; post-punk; ;
+Swans; ; post-punk; 60-110; hard slow dark
+The Birthday Party; birthday party; post-punk; ; distorted
+Nick Cave and the Bad Seeds; nick cave, nick cave & the bad seeds; post-punk; 66-120; dark chords:real-grand
+# --- gothic rock
+Bauhaus; peter murphy; gothic rock; 110-146;
+Siouxsie and the Banshees; siouxsie & the banshees, siouxsie sioux; gothic rock; ;
+The Cure; cure band, robert smith; gothic rock; 100-150; lead:real-clean
+Fields of the Nephilim; ; gothic rock; ;
+The Mission (band); ; gothic rock; ;
+The Cult (band); ; gothic rock; 110-140; hard
+Specimen; ; gothic rock; ;
+Alien Sex Fiend; ; gothic rock; ;
+Rosetta Stone; ; gothic rock; ;
+Type O Negative; ; gothic rock; 62-120; hard distorted slow
+# --- eighties goth
+The Sisters of Mercy; sisters of mercy, andrew eldritch; eighties goth; ;
+The March Violets; march violets; eighties goth; ;
+# --- darkwave
+Clan of Xymox; xymox; darkwave; ;
+Boy Harsher; ; darkwave; 108-124; bass:electro-bass
+Lebanon Hanover; ; darkwave; ; sad
+She Past Away; ; darkwave; ;
+Drab Majesty; ; darkwave; 104-124;
+Twin Tribes; ; darkwave; ;
+Lycia; ; darkwave; 76-110;
+TR/ST; trst; darkwave; ;
+The Cassandra Complex; cassandra complex; darkwave; ;
+Linea Aspera; ; darkwave; ;
+Selofan; ; darkwave; ;
+# --- coldwave
+Trisomie 21; ; coldwave; ;
+Asylum Party; ; coldwave; ;
+KaS Product; ; coldwave; ;
+Martin Dupont; ; coldwave; ;
+Little Nemo; ; coldwave; ;
+# --- russian doomer
+Molchat Doma; molchat doma band; russian doomer; ;
+Kino; viktor tsoi, кино; russian doomer; 110-140; clean
+Ploho; ; russian doomer; ;
+Buerak; ; russian doomer; ;
+Human Tetris; ; russian doomer; ;
+# --- post-punk revival
+Interpol; ; post-punk revival; 116-140; dark
+Editors; ; post-punk revival; ;
+Bloc Party; ; post-punk revival; 130-160; busy
+She Wants Revenge; ; post-punk revival; ;
+White Lies; ; post-punk revival; ; wet
+Franz Ferdinand; ; post-punk revival; 104-150;
+Yeah Yeah Yeahs; karen o; post-punk revival; 90-150; distorted
+Maxïmo Park; maximo park; post-punk revival; ;
+The Rakes; ; post-punk revival; ;
+Preoccupations; viet cong band; post-punk revival; ; dark
+# --- modern post-punk
+IDLES; idles band; modern post-punk; 120-160; hard
+Fontaines D.C.; ; modern post-punk; 100-160;
+Shame (band); ; modern post-punk; ;
+Dry Cleaning; ; modern post-punk; ;
+Squid; ; modern post-punk; ; busy
+Black Country, New Road; ; modern post-punk; 90-140; lead:real-violin
+black midi; ; modern post-punk; ; busy hard
+Wet Leg; ; modern post-punk; 116-140; bright
+Viagra Boys; ; modern post-punk; 120-140; lead:real-sax
+The Murder Capital; murder capital; modern post-punk; ;
+Protomartyr; ; modern post-punk; ;
+Yard Act; ; modern post-punk; ;
+Sleaford Mods; ; modern post-punk; ; lofi
+Parquet Courts; ; modern post-punk; 120-160;
+# --- no wave
+Sonic Youth; thurston moore, kim gordon; no wave; 108-150; wet
+James Chance; james chance and the contortions; no wave; ; lead:real-sax
+DNA (band); ; no wave; ;
+Lydia Lunch; teenage jesus and the jerks; no wave; ;
+# --- mutant disco
+ESG; ; mutant disco; ;
+Liquid Liquid; ; mutant disco; ;
+A Certain Ratio; ; mutant disco; ; lead:real-trumpet
+Bush Tetras; ; mutant disco; ;
+# --- dance-punk
+LCD Soundsystem; james murphy; dance-punk; 108-132;
+The Rapture; ; dance-punk; ;
+!!!; chk chk chk; dance-punk; ;
+Death from Above 1979; dfa 1979; dance-punk; 116-140; distorted bass:distorted-bass
+Radio 4; ; dance-punk; ;
+CSS; cansei de ser sexy; dance-punk; ;
+Test Icicles; ; dance-punk; ;
+Klaxons; ; dance-punk; ;
+# --- new wave
+Talking Heads; david byrne; mutant disco; 104-130;
+Blondie; debbie harry; new wave; 108-160;
+The B-52's; b-52s, the b52s; new wave; 120-175; happy
+The Cars; ric ocasek; new wave; 112-144;
+Elvis Costello; elvis costello and the attractions; new wave; 110-150; chords:drawbar-organ
+The Police; sting and the police; new wave; 118-150; sparse
+XTC; ; new wave; ;
+Oingo Boingo; danny elfman band; new wave; 140-170; lead:brass-stab
+Joe Jackson; ; new wave; 110-150; chords:real-grand
+The Go-Go's; go-go's; new wave; ; happy
+The Pretenders; chrissie hynde; new wave; 100-140;
+Missing Persons; ; new wave; ;
+A Flock of Seagulls; flock of seagulls; new wave; ; wet lead:real-clean
+Men at Work; ; new wave; 108-140; lead:real-realflute
+The Knack; ; new wave; ;
+INXS; ; new wave; 104-128;
+Billy Idol; ; new wave; 100-150; hard
+Simple Minds; ; new wave; ; wet
+# --- new romantic
+Duran Duran; ; new romantic; ;
+Spandau Ballet; ; new romantic; 88-116;
+Visage; ; new romantic; ;
+Ultravox; ; new romantic; ;
+Japan (band); david sylvian; new romantic; 88-116;
+Adam and the Ants; adam ant; new romantic; ;
+Culture Club; boy george; new romantic; 96-124;
+ABC; ; new romantic; ;
+# --- synthpop
+Depeche Mode; dave gahan, martin gore; synthpop; 96-126; dark
+New Order; ; synthpop; 114-134; bass:real-pbass
+Pet Shop Boys; ; synthpop; 110-126;
+The Human League; human league; synthpop; ;
+Kraftwerk; ; synthpop; 104-130; dry
+Gary Numan; tubeway army; synthpop; 104-126; dark
+Soft Cell; ; synthpop; ;
+Orchestral Manoeuvres in the Dark; omd, orchestral maneuvers in the dark; synthpop; ; bright
+Yazoo; yaz band; synthpop; ;
+Erasure; ; synthpop; 116-132; happy
+Eurythmics; annie lennox; synthpop; 108-134;
+a-ha; a ha band; synthpop; 112-168; bright
+Tears for Fears; ; synthpop; 94-116; wet
+Thompson Twins; ; synthpop; ;
+Heaven 17; ; synthpop; ;
+Alphaville; ; synthpop; 94-128;
+Bronski Beat; jimmy somerville; synthpop; 120-136;
+Howard Jones; ; synthpop; ;
+Yellow Magic Orchestra; ymo, ryuichi sakamoto ymo; synthpop; 110-134;
+Camouflage; ; synthpop; ;
+Ladytron; ; synthpop; ; dark
+# --- synth-pop revival
+CHVRCHES; chvrches band, churches band; synth-pop revival; ;
+La Roux; ; synth-pop revival; ;
+Future Islands; ; synth-pop revival; 108-130;
+M83; ; synth-pop revival; 88-118; wet hard
+Years & Years; years and years; synth-pop revival; ;
+Hurts; ; synth-pop revival; ;
+Nation of Language; ; synth-pop revival; ;
+# --- hi-nrg
+Dead or Alive; ; hi-nrg; ;
+Divine (singer); ; hi-nrg; ;
+Patrick Cowley; ; hi-nrg; ;
+Sylvester; ; hi-nrg; 120-134;
+# --- italo disco
+Giorgio Moroder; ; italo disco; 112-130;
+Savage (italo); ; italo disco; ;
+Gazebo; ; italo disco; ;
+Baltimora; ; italo disco; ;
+Ken Laszlo; ; italo disco; ;
+Sabrina; ; italo disco; ;
+Ryan Paris; ; italo disco; ;
+Modern Talking; ; italo disco; 104-124;
+Righeira; ; italo disco; ;
+# --- latin freestyle
+Exposé; ; latin freestyle; ;
+# --- stock aitken waterman
+Rick Astley; ; stock aitken waterman; ;
+Bananarama; ; stock aitken waterman; ;
+Jason Donovan; ; stock aitken waterman; ;
+# --- eighties pop
+Michael Jackson; mj, king of pop; eighties pop; 92-138; dry bass:fat-mono-bass
+Madonna; ; eighties pop; 100-130;
+Whitney Houston; ; eighties pop; 66-120;
+Cyndi Lauper; ; eighties pop; 76-126;
+George Michael; wham!; eighties pop; 64-160; clean
+Huey Lewis and the News; huey lewis; eighties pop; ;
+Starship; ; eighties pop; ;
+Pointer Sisters; the pointer sisters; eighties pop; 108-160;
+Belinda Carlisle; ; eighties pop; ;
+Debbie Gibson; ; eighties pop; ;
+Tiffany; ; eighties pop; ;
+Laura Branigan; ; eighties pop; 120-132;
+Irene Cara; ; eighties pop; ;
+Olivia Newton-John; ; eighties pop; 100-124;
+Gloria Estefan; miami sound machine; eighties pop; 92-124; busy
+Mike + the Mechanics; mike and the mechanics; eighties pop; ;
+Go West; ; eighties pop; ;
+# --- minneapolis sound
+Prince; prince and the revolution, the purple one; minneapolis sound; 64-146;
+Morris Day; morris day and the time; minneapolis sound; ;
+Sheila E.; ; minneapolis sound; ;
+Vanity 6; ; minneapolis sound; ;
+# --- sophisti-pop
+Prefab Sprout; ; sophisti-pop; ;
+The Style Council; style council; sophisti-pop; ;
+The Blue Nile; blue nile; sophisti-pop; 70-110; wet
+Swing Out Sister; ; sophisti-pop; ;
+Everything but the Girl; everything but the girl band; sophisti-pop; 88-126;
+Danny Wilson; ; sophisti-pop; ;
+# --- dream pop
+Cocteau Twins; elizabeth fraser; dream pop; 84-120;
+Beach House; ; dream pop; 72-104; chords:drawbar-organ snare:machine-snare
+Galaxie 500; ; dream pop; ; lofi
+Alvvays; ; dream pop; 110-160; bright
+Lush (band); ; dream pop; ;
+This Mortal Coil; ; dream pop; 60-90; sparse
+Slow Crush; ; dream pop; ; hard
+Hatchie; ; dream pop; ; bright
+Still Corners; ; dream pop; ;
+Men I Trust; ; dream pop; 92-124; soft bass:real-fbass chords:mellow-ep
+Beabadoobee; ; dream pop; 88-150; distorted
+Wolf Alice; ; dream pop; 90-150; distorted
+Japanese Breakfast; ; dream pop; 90-124;
+DIIV; ; dream pop; 118-150; lead:real-clean
+Warpaint; ; dream pop; 88-120;
+Day Wave; ; dream pop; ;
+Craft Spells; ; dream pop; ;
+# --- ethereal wave
+Dead Can Dance; ; ethereal wave; 70-110; tom:real-frame scale:dorian
+Love Spirals Downwards; ; ethereal wave; ;
+Black Tape for a Blue Girl; ; ethereal wave; ;
+# --- shoegaze
+My Bloody Valentine; mbv, kevin shields; shoegaze; 92-140; distorted
+Slowdive; ; shoegaze; 76-112; soft
+Ride (band); ; shoegaze; ; bright
+Swervedriver; ; shoegaze; ; hard
+Chapterhouse; ; shoegaze; ;
+Pale Saints; ; shoegaze; ;
+Catherine Wheel; ; shoegaze; ; hard
+Drop Nineteens; ; shoegaze; ;
+Medicine; ; shoegaze; ; distorted
+Nothing (band); ; shoegaze; 78-120; hard
+Ringo Deathstarr; ; shoegaze; ;
+Blonde Redhead; ; shoegaze; 84-124; clean
+Airiel; ; shoegaze; ;
+# --- nu gaze
+Whirr; ; nu gaze; ;
+Wisp; ; nu gaze; 80-116;
+Fleshwater; ; nu gaze; 90-140;
+Julie (band); ; nu gaze; ;
+They Are Gutting a Body of Water; tagabow; nu gaze; ; lofi
+Glare (band); ; nu gaze; ;
+Narrow Head; ; nu gaze; ;
+Superheaven; ; nu gaze; 84-116;
+# --- noise pop
+The Jesus and Mary Chain; jesus and mary chain; noise pop; ;
+Yuck; ; noise pop; ;
+Sleigh Bells; ; noise pop; 100-150; kick:blown-kick
+A Place to Bury Strangers; ; noise pop; ; hard
+The Raveonettes; raveonettes; noise pop; ;
+# --- noise rock
+Big Black; steve albini; noise rock; ; kick:machine-kick
+The Jesus Lizard; jesus lizard; noise rock; ;
+Shellac; ; noise rock; ; dry
+Unwound; ; noise rock; ;
+Lightning Bolt; ; noise rock; 150-210; fast busy
+Metz; ; noise rock; ;
+Daughters; ; noise rock; ; dark
+Chat Pile; ; noise rock; 80-120; slow
+Hella; ; noise rock; 150-200; busy
+Boris; ; noise rock; 66-150; wet
+# --- industrial rock
+Nine Inch Nails; nin, trent reznor; industrial rock; 84-136;
+Marilyn Manson; ; industrial rock; 88-130;
+Filter (band); ; industrial rock; ;
+Stabbing Westward; ; industrial rock; ;
+Gravity Kills; ; industrial rock; ;
+Orgy; ; industrial rock; ; bright
+Health (band); health the noise band; industrial rock; 90-130; wet
+# --- industrial metal
+Ministry; al jourgensen; industrial metal; 108-180; fast
+Rob Zombie; white zombie; industrial metal; 100-130;
+Fear Factory; ; industrial metal; 100-170;
+Godflesh; ; industrial metal; 64-100; slow
+Static-X; ; industrial metal; 120-140;
+KMFDM; ; industrial metal; ;
+Pitchshifter; ; industrial metal; ;
+Powerman 5000; ; industrial metal; ;
+3TEETH; ; industrial metal; ;
+Combichrist; ; industrial metal; 110-140;
+# --- neue deutsche harte
+Rammstein; till lindemann; neue deutsche harte; ;
+Oomph!; ; neue deutsche harte; ;
+Eisbrecher; ; neue deutsche harte; ;
+Megaherz; ; neue deutsche harte; ;
+# --- neue deutsche welle
+Nena; ; neue deutsche welle; 124-190; happy
+Trio (band); ; neue deutsche welle; ;
+DAF; deutsch amerikanische freundschaft; neue deutsche welle; 120-150; hard bass:electro-bass
+Falco; ; neue deutsche welle; 100-116;
+Ideal (band); ; neue deutsche welle; ;
+# --- electro-industrial
+Skinny Puppy; ; electro-industrial; ;
+Front Line Assembly; fla band; electro-industrial; ;
+Leæther Strip; leather strip, leaether strip; electro-industrial; ;
+Velvet Acid Christ; ; electro-industrial; ;
+:Wumpscut:; ; electro-industrial; ;
+Haujobb; ; electro-industrial; ;
+# --- ebm
+Die Krupps; ; ebm; ;
+A Split-Second; ; ebm; ;
+# --- aggrotech
+Suicide Commando; ; aggrotech; ;
+Grendel; ; aggrotech; ;
+Aesthetic Perfection; ; aggrotech; ;
+# --- futurepop
+VNV Nation; ; futurepop; ;
+Covenant; ; futurepop; ;
+Apoptygma Berzerk; ; futurepop; ;
+Assemblage 23; ; futurepop; ;
+# --- industrial
+Throbbing Gristle; ; industrial; 80-120; lofi sparse
+Einstürzende Neubauten; einsturzende neubauten; industrial; 90-120;
+Coil; ; industrial; 70-110; dark
+Cabaret Voltaire; ; industrial; 104-124;
+SPK; ; industrial; ;
+Laibach; ; industrial; 76-110;
+# --- digital hardcore
+# --- grunge
+Nirvana; kurt cobain, nirvana band; grunge; 96-140;
+Pearl Jam; eddie vedder; grunge; 84-130;
+Soundgarden; ; grunge; 76-120; scale:phrygian hard
+Alice in Chains; layne staley, jerry cantrell; grunge; 72-110; dark slow
+Mudhoney; ; grunge; ; distorted
+Stone Temple Pilots; stp band, scott weiland; grunge; ;
+Screaming Trees; ; grunge; ;
+Temple of the Dog; ; grunge; ;
+Mother Love Bone; ; grunge; ; bright
+Melvins; the melvins; grunge; 66-110; slow distorted
+Hole; courtney love; grunge; ;
+Silverchair; ; grunge; ;
+Bush; gavin rossdale; grunge; ;
+TAD; ; grunge; ;
+Green River; ; grunge; ;
+The Smashing Pumpkins; smashing pumpkins, billy corgan; grunge; 84-150; wet distorted
+Veruca Salt; ; grunge; ;
+# --- alternative rock
+Pixies; the pixies, black francis; alternative rock; 110-150;
+R.E.M.; rem band, michael stipe; college rock; 92-140; clean chords:real-clean
+Red Hot Chili Peppers; rhcp, chili peppers, john frusciante; funk rock; 84-126; clean dry chords:real-clean bass:slap-bass
+Foo Fighters; dave grohl; alternative rock; 120-160; hard
+Jane's Addiction; ; alternative rock; ; wet
+The Breeders; ; alternative rock; ;
+Dinosaur Jr.; j mascis; alternative rock; ; distorted
+Placebo; ; alternative rock; 104-150;
+Garbage; ; alternative rock; 98-126;
+Live (band); ; alternative rock; ;
+Counting Crows; ; roots rock; ; clean chords:drawbar-organ
+Third Eye Blind; ; pop rock; 90-140; clean
+Everclear; ; alternative rock; ;
+PJ Harvey; ; alternative rock; 84-130; dry
+The Cranberries; dolores o'riordan; jangle pop; 84-124; clean wet
+Weezer; rivers cuomo; power pop; 84-140; bright scale:major
+Alanis Morissette; ; alternative rock; 84-120;
+Incubus; ; alternative metal; 82-112; clean
+Cake; ; indie rock; 100-124; dry lead:real-trumpet
+Tool; maynard james keenan; alternative metal; 76-130; dark busy scale:phrygian
+A Perfect Circle; ; alternative metal; 76-110; wet dark
+Primus; les claypool; funk metal; 96-130; bass:slap-bass busy
+Faith No More; mike patton; funk metal; 92-130; bass:slap-bass chords:string-pad
+Skunk Anansie; ; alternative rock; ; hard
+Twenty One Pilots; 21 pilots, tyler joseph; pop rock; 80-170; chords:bright-piano kick:punchy-kick
+Imagine Dragons; ; pop rock; 80-140; hard tom:taiko
+Biffy Clyro; ; alternative rock; 110-160;
+Our Lady Peace; ; alternative rock; ;
+Evanescence; amy lee; alternative metal; 80-120; hard lead:real-grand
+# --- nineties alternative
+Collective Soul; ; nineties alternative; ;
+Gin Blossoms; ; nineties alternative; ; clean bright
+Blind Melon; ; nineties alternative; ; clean
+Toadies; ; nineties alternative; ;
+Local H; ; nineties alternative; ;
+Spin Doctors; ; nineties alternative; ; happy
+Matchbox Twenty; matchbox 20; nineties alternative; ; clean
+Eve 6; ; nineties alternative; ;
+# --- post-grunge
+Nickelback; chad kroeger; post-grunge; ; hard
+Creed; scott stapp; post-grunge; ;
+Staind; ; post-grunge; ; sad
+3 Doors Down; three doors down; post-grunge; ;
+Puddle of Mudd; ; post-grunge; ;
+Seether; ; post-grunge; ;
+Breaking Benjamin; ; post-grunge; ; hard
+Shinedown; ; post-grunge; ; hard
+Three Days Grace; ; post-grunge; ; hard
+Daughtry; ; post-grunge; ;
+Hinder; ; post-grunge; ;
+Lifehouse; ; post-grunge; ; soft
+Alter Bridge; ; post-grunge; 90-140; hard
+Theory of a Deadman; ; post-grunge; ;
+# --- funk rock
+Living Colour; ; funk rock; ;
+Fishbone; ; funk rock; 110-160;
+Infectious Grooves; ; funk rock; ;
+# --- rap rock
+Rage Against the Machine; ratm, rage against the machine band, tom morello, zack de la rocha; rap rock; ; hard
+Kid Rock; ; rap rock; ;
+Crazy Town; ; rap rock; ;
+Hollywood Undead; ; rap rock; 88-130;
+311; ; rap rock; ;
+Fever 333; ; rap rock; ;
+# --- indie rock
+The Strokes; julian casablancas; indie rock; 120-168; dry
+Arctic Monkeys; alex turner; indie rock; 84-172;
+The Killers; killers band, brandon flowers; indie rock; 118-148; chords:poly-synth-keys
+Pavement; ; indie rock; ; lofi
+Modest Mouse; ; indie rock; 90-140; busy
+Built to Spill; ; indie rock; 84-130; wet
+Vampire Weekend; ; indie rock; 120-170; clean bright
+Arcade Fire; ; indie rock; 100-150; wet chords:real-violins
+Cage the Elephant; ; indie rock; 80-140; distorted
+The Libertines; pete doherty; indie rock; ; lofi
+Kings of Leon; ; indie rock; 100-140; wet
+Spoon; ; indie rock; 90-130; dry chords:real-knight
+Wilco; ; indie rock; 84-120; chords:steel-guitar
+Death Cab for Cutie; ben gibbard; indie rock; 76-140; clean soft
+Car Seat Headrest; ; indie rock; 110-160; lofi
+Snail Mail; ; indie rock; 88-130; clean
+Soccer Mommy; ; indie rock; 88-130; soft
+Big Thief; adrianne lenker; indie rock; 80-120; soft chords:steel-guitar
+The National; matt berninger; indie rock; 84-140; dark soft
+Yo La Tengo; ; indie rock; 84-140; soft
+Guided by Voices; ; indie rock; ; lofi
+Neutral Milk Hotel; jeff mangum; indie rock; 90-150; lofi chords:steel-guitar lead:real-trumpet
+Broken Social Scene; ; indie rock; 100-140; wet
+Metric; ; indie rock; ;
+TV on the Radio; ; indie rock; 96-150; wet distorted
+Grizzly Bear; ; indie rock; 76-116; soft wet
+Dirty Projectors; ; indie rock; 84-120; busy
+Courtney Barnett; ; indie rock; 100-150; dry
+Kurt Vile; ; indie rock; 88-116; soft wet
+Ty Segall; ; indie rock; 120-170; distorted
+Thee Oh Sees; osees, oh sees; indie rock; 140-190; distorted fast
+Band of Horses; ; indie rock; 90-150; wet
+Minus the Bear; ; indie rock; 110-140; clean busy
+Two Door Cinema Club; ; indie rock; 120-160; clean fast bright
+Foals; ; indie rock; 104-130; clean busy
+The Wombats; ; indie rock; 130-170;
+Catfish and the Bottlemen; ; indie rock; 130-160;
+Declan McKenna; ; indie rock; 110-150;
+The 1975; matty healy; indie pop; 92-128; clean bright chords:real-clean
+Pinback; ; indie rock; ; clean
+Sebadoh; ; indie rock; ; lofi
+Liz Phair; ; indie rock; ; lofi
+# --- garage rock revival
+The Vines; ; garage rock revival; ;
+Jet; ; garage rock revival; ;
+Black Rebel Motorcycle Club; brmc; garage rock revival; 96-140; dark
+The Von Bondies; von bondies; garage rock revival; ;
+The Dirtbombs; dirtbombs; garage rock revival; ;
+# --- landfill indie
+Kaiser Chiefs; ; landfill indie; ;
+The Kooks; ; landfill indie; ; clean
+Razorlight; ; landfill indie; ;
+The Fratellis; fratellis; landfill indie; ;
+The Pigeon Detectives; pigeon detectives; landfill indie; ;
+Scouting for Girls; ; landfill indie; ; chords:real-grand
+# --- slacker rock
+Mac DeMarco; mac de marco; slacker rock; 84-116; clean wet lead:real-clean
+Beck; ; slacker rock; 84-120; dry
+Sparklehorse; ; slacker rock; ; soft
+Stephen Malkmus; ; slacker rock; ;
+# --- britpop
+Oasis; noel gallagher, liam gallagher; britpop; 76-130; distorted
+Blur; damon albarn blur; britpop; 90-140;
+Pulp; jarvis cocker; britpop; ; chords:poly-synth-keys
+Supergrass; ; britpop; 120-170; happy
+Elastica; ; britpop; ; dry
+The Verve; richard ashcroft; britpop; 72-104; wet lead:real-violins
+Ash; ; britpop; ;
+Ocean Colour Scene; ; britpop; ;
+Cast (band); ; britpop; ;
+Sleeper (band); ; britpop; ;
+# --- post-britpop
+Travis (band); ; post-britpop; ;
+Elbow; ; post-britpop; ;
+Doves; ; post-britpop; ;
+Embrace (band); ; post-britpop; ;
+Stereophonics; ; post-britpop; ; hard
+Starsailor; ; post-britpop; ;
+# --- madchester
+The Stone Roses; stone roses; madchester; ;
+Happy Mondays; ; madchester; ;
+Primal Scream; ; madchester; 96-124;
+Inspiral Carpets; ; madchester; ;
+The Charlatans; the charlatans uk; madchester; ;
+EMF; ; madchester; 100-108; hard
+Jesus Jones; ; madchester; ;
+# --- power pop
+Big Star; alex chilton; power pop; ;
+Cheap Trick; ; power pop; ; hard
+Badfinger; ; power pop; ;
+The Raspberries; ; power pop; ;
+Fountains of Wayne; ; power pop; ;
+Teenage Fanclub; ; power pop; ;
+Matthew Sweet; ; power pop; ;
+The Romantics; ; power pop; ;
+# --- jangle pop
+The Smiths; johnny marr, morrissey; jangle pop; 96-156;
+Real Estate; ; jangle pop; ; soft
+The La's; ; jangle pop; ;
+Rolling Blackouts Coastal Fever; rolling blackouts c.f.; jangle pop; ;
+The Bangles; ; jangle pop; ;
+The Church (band); ; jangle pop; ; wet
+Felt; ; jangle pop; ;
+# --- college rock
+The Replacements; replacements band, paul westerberg; college rock; ; hard
+Hüsker Dü; husker du, bob mould; college rock; 140-190; distorted
+Camper Van Beethoven; ; college rock; ;
+The Feelies; ; college rock; ;
+# --- paisley underground
+The Dream Syndicate; dream syndicate; paisley underground; ;
+The Rain Parade; rain parade; paisley underground; ;
+# --- indie pop
+Phoenix; ; indie pop; 110-150; clean
+Belle and Sebastian; belle & sebastian; indie pop; ; soft
+The Shins; shins band; indie pop; ;
+Camera Obscura; ; indie pop; ;
+Lord Huron; ; indie pop; 90-130; wet
+Magdalena Bay; ; indie pop; 108-128; chords:poly-synth-keys
+Rilo Kiley; jenny lewis; indie pop; ;
+Tegan and Sara; ; indie pop; 104-140;
+The Drums (band); ; indie pop; ; wet
+Vance Joy; ; indie pop; 80-126; chords:real-uke
+Young the Giant; ; indie pop; ;
+Jens Lekman; ; indie pop; ;
+Of Montreal; ; indie pop; 116-140; busy
+The New Pornographers; new pornographers; indie pop; ;
+Ra Ra Riot; ; indie pop; ; lead:real-violins
+Peter Bjorn and John; ; indie pop; ; lead:whistle-lead
+Hippo Campus; ; indie pop; ;
+COIN; ; indie pop; ;
+Saint Motel; ; indie pop; 104-130; lead:brass-section
+Dayglow; ; indie pop; ;
+Wallows; ; indie pop; 110-150;
+Last Dinosaurs; ; indie pop; ;
+Surf Curse; ; indie pop; 130-170; lofi
+Peach Pit; ; indie pop; 88-140; clean soft
+The Backseat Lovers; backseat lovers; indie pop; 72-140;
+# --- indietronica
+Foster the People; ; indietronica; ;
+Passion Pit; ; indietronica; 104-140;
+The Postal Service; postal service band, postal service; indietronica; ; soft
+Hot Chip; ; indietronica; 116-128;
+Empire of the Sun; ; indietronica; 112-128; wet
+Cut Copy; ; indietronica; 116-130;
+Miike Snow; ; indietronica; ; chords:bright-piano
+alt-J; ; indietronica; 76-120; sparse
+Glass Animals; ; indietronica; 72-120; chords:mellow-ep
+Metronomy; ; indietronica; ; dry
+The xx; the xx band; indietronica; 84-126; sparse dark chords:real-clean
+Grouplove; ; indietronica; ;
+Fitz and the Tantrums; ; indietronica; ; hard
+AWOLNATION; ; indietronica; ; hard
+The Naked and Famous; naked and famous; indietronica; ;
+# --- twee pop
+Heavenly (band); ; twee pop; ;
+Beat Happening; ; twee pop; ;
+Talulah Gosh; ; twee pop; ;
+The Pastels; ; twee pop; ;
+She & Him; zooey deschanel, she and him; twee pop; 96-130;
+Tullycraft; ; twee pop; ;
+# --- chillwave
+Toro y Moi; ; chillwave; 92-120;
+Washed Out; ; chillwave; ;
+Neon Indian; ; chillwave; 96-124;
+Ariel Pink; ; chillwave; ; lofi
+# --- bedroom pop
+Clairo; ; bedroom pop; 78-118;
+Rex Orange County; ; bedroom pop; 74-110; chords:real-rhodes
+Cuco; ; bedroom pop; 72-96; lead:soft-synth-keys
+Boy Pablo; ; bedroom pop; 100-140; bright
+girl in red; ; bedroom pop; 84-150;
+Gus Dapperton; ; bedroom pop; ;
+Dominic Fike; ; bedroom pop; 78-116; chords:real-clean
+mxmtoon; ; bedroom pop; 84-110; chords:real-uke
+Omar Apollo; ; bedroom pop; 72-112; bass:real-fbass
+Steve Lacy; ; bedroom pop; 76-116; lofi chords:real-clean bass:real-fbass
+Still Woozy; ; bedroom pop; 82-108;
+The Marías; the marias; bedroom pop; 76-104; wet
+Conan Gray; ; bedroom pop; 88-140;
+Faye Webster; ; bedroom pop; 72-96; lead:real-clean soft
+TV Girl; ; bedroom pop; 80-108; sampled
+Ricky Montgomery; ; bedroom pop; ;
+Roy Blair; ; bedroom pop; ;
+Jakob Ogawa; ; bedroom pop; ;
+Sales (band); ; bedroom pop; ; sparse
+Vansire; ; bedroom pop; ;
+Yellow Days; ; bedroom pop; ;
+Eyedress; ; bedroom pop; ; lofi wet
+Current Joys; ; bedroom pop; 110-150; lofi
+Joji; ; bedroom pop; 60-92; sad dark chords:real-grand
+Phum Viphurit; ; bedroom pop; ; clean
+d4vd; ; bedroom pop; 78-130; sad
+Strawberry Guy; ; bedroom pop; ; chords:real-grand
+# --- art pop
+Aurora; aurora aksnes; art pop; 88-126; wet
+Florence and the Machine; florence + the machine, florence welch; art pop; 96-150; hard chords:real-harp tom:real-tomlow
+Bat for Lashes; ; art pop; ;
+Christine and the Queens; ; art pop; ;
+Caroline Polachek; ; art pop; 88-124;
+Perfume Genius; ; art pop; ; chords:real-grand
+Mitski; ; art pop; 84-140; sad
+Lana Del Rey; lana del ray; sad pop; 62-92; slow wet sad lead:real-violins
+Weyes Blood; ; soft rock; 66-92; slow
+Sufjan Stevens; ; indie folk; 72-124; soft lead:real-banjo
+Imogen Heap; ; art pop; 76-120;
+Goldfrapp; ; art pop; 80-126;
+Marina; marina and the diamonds; art pop; 104-130; bright
+Mika; ; art pop; 104-130; happy
+# --- alt pop
+Lorde; ; alt pop; 80-120; sparse
+Billie Eilish; finneas, billie eilish and finneas; alt pop; 76-136; sparse dark
+Halsey; ; alt pop; 80-124;
+Troye Sivan; ; alt pop; 92-128;
+Melanie Martinez; ; alt pop; 76-116; lead:music-box dark
+Oliver Tree; ; alt pop; 88-140;
+Lauv; ; alt pop; 88-116;
+Gotye; ; alt pop; 120-130; lead:real-xylo
+Bastille; ; alt pop; 96-128; hard
+Milky Chance; ; alt pop; 100-122; chords:real-clean
+# --- dance pop
+Lady Gaga; ; dance pop; 100-130; hard
+Britney Spears; ; dance pop; 92-130;
+Katy Perry; ; dance pop; 110-130; bright
+Kylie Minogue; ; dance pop; 112-128;
+Kesha; ke$ha; dance pop; 120-134; distorted
+Dua Lipa; ; dance pop; 100-126; bass:real-fbass
+Taylor Swift; t swift, tswift; dance pop; 80-164;
+Ariana Grande; ; dance pop; 88-124;
+Selena Gomez; ; dance pop; 90-124;
+Demi Lovato; ; dance pop; 90-130;
+Miley Cyrus; ; dance pop; 92-130;
+Justin Timberlake; ; dance pop; 96-120;
+Pink (singer); p!nk; dance pop; 96-130; hard
+Jessie J; ; dance pop; ;
+Ellie Goulding; ; dance pop; 104-128;
+Rita Ora; ; dance pop; ;
+Carly Rae Jepsen; ; dance pop; 104-128; happy
+Sabrina Carpenter; ; dance pop; 96-122; clean
+Chappell Roan; ; dance pop; 96-150; bright
+Tate McRae; ; dance pop; 92-130; dark
+Ava Max; ; dance pop; ;
+Bebe Rexha; ; dance pop; ;
+Charlie Puth; ; dance pop; 88-120; clean chords:real-rhodes
+Shawn Mendes; ; dance pop; 80-126; chords:steel-guitar
+Harry Styles; ; dance pop; 88-174; clean chords:real-clean
+One Direction; ; dance pop; 104-140; bright chords:real-clean
+Jonas Brothers; nick jonas; dance pop; 100-140;
+Justin Bieber; ; dance pop; 84-124;
+Bruno Mars; ; dance pop; 72-150;
+Meghan Trainor; ; dance pop; 96-134; happy
+Sia; ; dance pop; 84-128;
+Shakira; ; dance pop; 92-128;
+Jennifer Lopez; jlo, j lo; dance pop; 96-130;
+Jack Antonoff; ; dance pop; 84-164; snare:gated-snare
+Cheryl; ; dance pop; ;
+Little Mix; ; dance pop; 100-126;
+Girls Aloud; ; dance pop; 120-132;
+Sugababes; ; dance pop; ;
+Fifth Harmony; ; dance pop; 96-120;
+Benson Boone; ; dance pop; 84-150; hard chords:real-grand
+Kim Petras; ; dance pop; ;
+Nelly Furtado; ; dance pop; ;
+Fergie; ; dance pop; ;
+The Black Eyed Peas; black eyed peas, will.i.am; dance pop; 96-130;
+Slayyyter; ; dance pop; ;
+Addison Rae; ; dance pop; 104-124; wet
+# --- teen pop
+Backstreet Boys; the backstreet boys; teen pop; ;
+NSYNC; n sync; teen pop; ;
+Christina Aguilera; ; teen pop; 84-116;
+Spice Girls; the spice girls; teen pop; 92-112;
+Hilary Duff; ; teen pop; ;
+Westlife; ; teen pop; 72-104; soft
+Take That; ; teen pop; 88-126;
+Steps (band); ; teen pop; ;
+S Club 7; s club; teen pop; ; happy
+New Kids on the Block; nkotb; teen pop; ;
+Hanson; ; teen pop; ; happy
+# --- europop
+Boney M.; ; europop; 112-128;
+Roxette; ; europop; 96-124; hard
+Alcazar; ; europop; ;
+# --- schlager
+Helene Fischer; ; schlager; ;
+Andreas Gabalier; ; schlager; ;
+# --- 70s pop
+Bee Gees; the bee gees; 70s pop; 96-124;
+The Partridge Family; partridge family; 70s pop; ;
+Captain & Tennille; captain and tennille; 70s pop; ;
+Neil Diamond; ; 70s pop; 88-128;
+Cher; ; 70s pop; 90-132;
+Leo Sayer; ; 70s pop; ;
+# --- pop rock
+OneRepublic; one republic, ryan tedder; pop rock; 92-126;
+Hozier; ; pop rock; 76-124; dark lead:vox-oh
+Kelly Clarkson; ; pop rock; 92-150;
+Michelle Branch; ; pop rock; ;
+Natalie Imbruglia; ; pop rock; ;
+Sheryl Crow; ; pop rock; 96-124;
+KT Tunstall; ; pop rock; ;
+Neon Trees; ; pop rock; ;
+Walk the Moon; ; pop rock; 120-150;
+American Authors; ; pop rock; 110-140; lead:real-banjo
+5 Seconds of Summer; 5sos; pop rock; ;
+Hot Chelle Rae; ; pop rock; ;
+Texas (band); ; pop rock; ;
+The Script (band); ; pop rock; ; chords:real-grand soft
+U2; bono, u2 band; pop rock; 100-132; wet lead:real-clean
+Måneskin; maneskin; pop rock; 100-150; hard distorted
+YUNGBLUD; ; pop rock; ; hard
+# --- christmas music
+Vince Guaraldi; charlie brown christmas; christmas music; 60-100; soft chords:real-grand
+Trans-Siberian Orchestra; ; christmas music; ; hard lead:real-driveg
+# --- worship music
+Hillsong United; hillsong, hillsong worship; worship music; ;
+Bethel Music; ; worship music; ;
+Elevation Worship; ; worship music; ;
+Chris Tomlin; ; worship music; ;
+Matt Redman; ; worship music; ;
+Passion (worship); ; worship music; ;
+# --- christian contemporary
+Casting Crowns; ; christian contemporary; ;
+MercyMe; ; christian contemporary; ;
+Lauren Daigle; ; christian contemporary; ;
+TobyMac; ; christian contemporary; ;
+for KING & COUNTRY; for king and country; christian contemporary; ; hard
+Amy Grant; ; christian contemporary; ;
+Michael W. Smith; ; christian contemporary; ;
+Switchfoot; ; christian contemporary; ; hard
+Skillet; ; christian contemporary; 110-140; hard distorted
+Brandon Lake; ; christian contemporary; 72-120; hard
+Forrest Frank; ; christian contemporary; 84-110; happy
+# --- city pop
+Mariya Takeuchi; ; city pop; ;
+Tatsuro Yamashita; ; city pop; ;
+Anri; ; city pop; ;
+Miki Matsubara; ; city pop; ;
+Taeko Ohnuki; taeko onuki; city pop; ; soft
+Junko Ohashi; ; city pop; ;
+Toshiki Kadomatsu; ; city pop; ;
+# --- j-pop
+Hikaru Utada; utada hikaru, utada; j-pop; 84-126;
+YOASOBI; ; j-pop; ; busy
+Kenshi Yonezu; ; j-pop; 88-150;
+Ado; ; j-pop; 110-180; hard
+Vaundy; ; j-pop; ;
+Fujii Kaze; ; j-pop; 84-120; chords:real-grand
+Aimyon; ; j-pop; 84-130; chords:steel-guitar
+Namie Amuro; ; j-pop; ;
+Ayumi Hamasaki; ; j-pop; ;
+Perfume (japan); ; j-pop; ;
+Kyary Pamyu Pamyu; ; j-pop; 120-136; happy
+Official HIGE DANdism; higedan; j-pop; ; chords:real-grand
+back number; ; j-pop; ;
+# --- anime opening
+LiSA; ; anime opening; 160-190; hard
+FLOW (band); ; anime opening; ;
+Asian Kung-Fu Generation; akfg; anime opening; ;
+Yoko Takahashi; ; anime opening; 128-140;
+JAM Project; ; anime opening; 150-180; hard
+Aimer; ; anime opening; 76-160; sad
+Eve (japan); ; anime opening; ;
+# --- j-rock
+RADWIMPS; ; j-rock; 84-190;
+ONE OK ROCK; ; j-rock; 90-180; hard
+Bump of Chicken; ; j-rock; ;
+King Gnu; ; j-rock; 88-150;
+Mrs. GREEN APPLE; ; j-rock; ; bright
+Number Girl; ; j-rock; 130-170; distorted
+Spitz; ; j-rock; ; soft
+the pillows; the pillows band; j-rock; ;
+Tokyo Jihen; sheena ringo, shiina ringo; j-rock; ; chords:real-grand
+Hitsujibungaku; ; j-rock; ; wet
+Maximum the Hormone; ; j-rock; 160-210; hard
+# --- visual kei
+X Japan; yoshiki; visual kei; 120-190; chords:real-grand
+Dir en grey; ; visual kei; ; dark
+LUNA SEA; ; visual kei; ;
+the GazettE; the gazette band; visual kei; ;
+Malice Mizer; ; visual kei; ; chords:harpsi
+L'Arc-en-Ciel; ; visual kei; ; clean
+Versailles; ; visual kei; ;
+# --- mandopop
+Jay Chou; ; mandopop; ;
+Teresa Teng; ; mandopop; ; soft
+JJ Lin; ; mandopop; ;
+Eason Chan; ; mandopop; ;
+G.E.M.; ; mandopop; ; hard
+Mayday; ; mandopop; ; hard
+# --- cantopop
+Leslie Cheung; ; cantopop; ;
+Faye Wong; ; cantopop; 76-116; wet
+Beyond; ; cantopop; ; hard
+Anita Mui; ; cantopop; ;
+Jacky Cheung; ; cantopop; ;
+# --- post-rock
+Explosions in the Sky; ; post-rock; ;
+Mogwai; ; post-rock; ; hard
+Godspeed You! Black Emperor; godspeed you black emperor, gybe; post-rock; 64-120; lead:real-violin
+Sigur Rós; sigur ros, jonsi; post-rock; 62-90; slow wet lead:airy-vox chords:real-celli
+This Will Destroy You; ; post-rock; ;
+Mono (japan); ; post-rock; ; wet lead:real-driveg
+Tortoise; ; post-rock; ; clean lead:real-vibes
+Caspian; ; post-rock; ;
+Russian Circles; ; post-rock; 90-130; hard distorted
+Slint; ; post-rock; 80-130; dry
+Do Make Say Think; ; post-rock; ;
+65daysofstatic; ; post-rock; 100-160; hard
+God Is an Astronaut; ; post-rock; 84-120; bright
+If These Trees Could Talk; ; post-rock; ;
+Maybeshewill; ; post-rock; ;
+Pelican; ; post-rock; 80-120; hard distorted
+# --- cinematic post-rock
+Hammock; ; cinematic post-rock; ; soft
+Lights & Motion; lights and motion; cinematic post-rock; ;
+# --- ambient rock
+Bark Psychosis; ; ambient rock; ;
+Labradford; ; ambient rock; ;
+Stars of the Lid; ; ambient rock; 50-64; sparse chords:slow-strings
+# --- math rock
+Battles; ; math rock; 120-140; hard
+Don Caballero; ; math rock; ; hard
+TTNG; this town needs guns; math rock; ;
+Toe; toe the japanese band; math rock; ; chords:real-rhodes
+CHON; ; math rock; 110-160; bright
+Covet; yvette young; math rock; ; bright wet
+Delta Sleep; ; math rock; ;
+Giraffes? Giraffes!; giraffes giraffes; math rock; ; fast
+Maps & Atlases; maps and atlases; math rock; ;
+Tera Melos; ; math rock; ; hard
+Piglet; ; math rock; ;
+And So I Watch You from Afar; asiwyfa; math rock; 130-170; hard
+Tricot; ; math rock; ;
+Elephant Gym; ; math rock; ; bass:real-fbass
+Faraquet; ; math rock; ;
+# --- math pop
+Everything Everything; ; math pop; ;
+Totorro; ; math pop; ;
+# --- japanese math rock
+Ling Tosite Sigure; ling tosite sigure band; japanese math rock; ; hard fast
+LITE; ; japanese math rock; ;
+mouse on the keys; ; japanese math rock; ; chords:real-grand
+# --- heavy metal
+Black Sabbath; tony iommi, ozzy and black sabbath; heavy metal; 68-160; dark slow
+Ozzy Osbourne; ozzy, randy rhoads; heavy metal; 100-140;
+Dio; ronnie james dio; heavy metal; 100-150;
+Accept; ; heavy metal; ;
+Motörhead; motorhead, lemmy; heavy metal; 140-200; distorted fast
+Avenged Sevenfold; a7x, synyster gates; heavy metal; 110-190;
+Volbeat; ; heavy metal; ; bright
+Lordi; ; heavy metal; ;
+Mercyful Fate; king diamond; heavy metal; ; scale:harmonic minor
+W.A.S.P.; wasp the band; heavy metal; ;
+Armored Saint; ; heavy metal; ;
+Disturbed; ; heavy metal; 90-120; hard
+Five Finger Death Punch; ffdp, 5fdp; heavy metal; 90-130; hard
+Ghost (band); papa emeritus, tobias forge; heavy metal; 96-150; clean chords:rock-organ
+Bullet for My Valentine; bfmv; heavy metal; 110-190;
+# --- nwobhm
+Iron Maiden; steve harris, bruce dickinson; nwobhm; 120-176;
+Judas Priest; rob halford; nwobhm; 110-190;
+Saxon; ; nwobhm; ;
+Diamond Head; ; nwobhm; ;
+Tygers of Pan Tang; ; nwobhm; ;
+Angel Witch; ; nwobhm; ;
+# --- power metal
+Helloween; ; power metal; ;
+Blind Guardian; ; power metal; ;
+DragonForce; dragon force; power metal; 190-210; fast
+Stratovarius; ; power metal; ;
+Gamma Ray; ; power metal; ;
+Sonata Arctica; ; power metal; ;
+HammerFall; ; power metal; ;
+Sabaton; ; power metal; 110-170; hard lead:synth-choir
+Rhapsody of Fire; ; power metal; ; wet lead:real-violins
+Powerwolf; ; power metal; ; chords:church-organ
+Gloryhammer; ; power metal; ;
+Angra; ; power metal; ;
+Edguy; ; power metal; ;
+# --- us power metal
+Iced Earth; ; us power metal; ;
+Manowar; ; us power metal; 100-160;
+Jag Panzer; ; us power metal; ;
+Savatage; ; us power metal; ; chords:real-grand
+# --- symphonic metal
+Nightwish; ; symphonic metal; ;
+Within Temptation; ; symphonic metal; ;
+Epica; ; symphonic metal; ;
+Therion; ; symphonic metal; ;
+Delain; ; symphonic metal; ;
+Apocalyptica; ; symphonic metal; ; chords:real-celli lead:real-celli
+# --- speed metal
+Exciter; ; speed metal; ;
+Venom; ; speed metal; 160-210; lofi distorted
+Razor (band); ; speed metal; ;
+Annihilator; ; speed metal; ;
+# --- thrash metal
+Slayer; kerry king, slayer band; thrash metal; 190-220; fast dark
+Sepultura; max cavalera; thrash metal; 100-200;
+Kreator; ; thrash metal; ;
+Sodom; ; thrash metal; ;
+Destruction; ; thrash metal; ;
+Celtic Frost; ; thrash metal; 84-190; dark
+Havok; ; thrash metal; ;
+Power Trip; ; thrash metal; ;
+Municipal Waste; ; thrash metal; ;
+Toxic Holocaust; ; thrash metal; ;
+Coroner; ; thrash metal; ; busy
+# --- bay area thrash
+Metallica; james hetfield, kirk hammett, lars ulrich; bay area thrash; 100-212;
+Megadeth; dave mustaine; bay area thrash; 120-205; busy
+Exodus; ; bay area thrash; ;
+Testament; ; bay area thrash; ;
+Death Angel; ; bay area thrash; ;
+Vio-lence; ; bay area thrash; ;
+# --- crossover thrash
+D.R.I.; dirty rotten imbeciles; crossover thrash; ;
+Anthrax; ; crossover thrash; 130-205;
+S.O.D.; stormtroopers of death; crossover thrash; ;
+Nuclear Assault; ; crossover thrash; ;
+# --- groove metal
+Pantera; dimebag darrell, dime bag darrell; groove metal; 88-150;
+Lamb of God; ; groove metal; 100-180;
+Machine Head; ; groove metal; 90-150;
+Exhorder; ; groove metal; ;
+DevilDriver; ; groove metal; ;
+Soulfly; ; groove metal; 90-130;
+Gojira; ; groove metal; 90-160; busy
+Prong; ; groove metal; ;
+# --- death metal
+Morbid Angel; ; death metal; ;
+Cannibal Corpse; ; death metal; ;
+Deicide; ; death metal; ;
+Suffocation; ; death metal; ;
+Bolt Thrower; ; death metal; 110-170;
+Vader; ; death metal; ;
+Immolation; ; death metal; ;
+Nile; ; death metal; ;
+Behemoth; ; death metal; 160-220; wet
+Dying Fetus; ; death metal; ;
+Blood Incantation; ; death metal; ; wet
+Tomb Mold; ; death metal; ;
+Gorguts; ; death metal; ; busy
+# --- old school death metal
+Death (band); chuck schuldiner; old school death metal; ;
+Obituary; ; old school death metal; 100-190;
+Autopsy; ; old school death metal; ;
+Possessed; ; old school death metal; ;
+Massacre; ; old school death metal; ;
+# --- swedish death metal
+Entombed; ; swedish death metal; ;
+Dismember; ; swedish death metal; ;
+Bloodbath; ; swedish death metal; ;
+Grave (band); ; swedish death metal; ;
+# --- technical death metal
+Necrophagist; ; technical death metal; ;
+Obscura; ; technical death metal; ;
+Archspire; ; technical death metal; 200-240; fast
+Cryptopsy; ; technical death metal; ;
+Beyond Creation; ; technical death metal; ;
+Decapitated; ; technical death metal; ;
+Cynic; ; technical death metal; ; clean
+Atheist; ; technical death metal; ;
+Spawn of Possession; ; technical death metal; ;
+# --- melodic death metal
+In Flames; ; melodic death metal; 110-190;
+At the Gates; ; melodic death metal; ;
+Dark Tranquillity; ; melodic death metal; ;
+Arch Enemy; ; melodic death metal; ;
+Children of Bodom; alexi laiho; melodic death metal; ; busy
+Amon Amarth; ; melodic death metal; 110-170;
+Carcass; ; melodic death metal; ;
+The Black Dahlia Murder; black dahlia murder; melodic death metal; 190-230; fast
+Insomnium; ; melodic death metal; 90-150; sad
+Soilwork; ; melodic death metal; ;
+# --- slam death metal
+Devourment; ; slam death metal; ;
+Kraanium; ; slam death metal; ;
+PeelingFlesh; peeling flesh; slam death metal; ;
+Abominable Putridity; ; slam death metal; ;
+# --- grindcore
+Napalm Death; ; grindcore; ;
+Terrorizer; ; grindcore; ;
+Pig Destroyer; ; grindcore; ;
+Nasum; ; grindcore; ;
+Brutal Truth; ; grindcore; ;
+Repulsion; ; grindcore; ;
+Wormrot; ; grindcore; ;
+Agoraphobic Nosebleed; ; grindcore; ; kick:hard-kick
+# --- black metal
+Bathory; quorthon; black metal; 90-200; lofi
+Immortal; ; black metal; ;
+Watain; ; black metal; ;
+Gorgoroth; ; black metal; ;
+Marduk; ; black metal; 190-216; fast
+Satyricon; ; black metal; 110-190;
+Enslaved; ; black metal; 90-170;
+Taake; ; black metal; ;
+Dissection; ; black metal; ;
+Blut Aus Nord; ; black metal; ; dark
+Deathspell Omega; ; black metal; ; dark busy
+Batushka; ; black metal; ; lead:dark-choir
+Mgła; mgla; black metal; ;
+# --- norwegian black metal
+Mayhem; ; norwegian black metal; ;
+Burzum; varg vikernes; norwegian black metal; 84-150; slow
+Darkthrone; ; norwegian black metal; ;
+Ulver; ; norwegian black metal; ;
+# --- symphonic black metal
+Emperor; ihsahn; symphonic black metal; ;
+Dimmu Borgir; ; symphonic black metal; ;
+Cradle of Filth; ; symphonic black metal; ;
+Limbonic Art; ; symphonic black metal; ;
+# --- atmospheric black metal
+Wolves in the Throne Room; ; atmospheric black metal; ;
+Agalloch; ; atmospheric black metal; 80-140; chords:steel-guitar
+Panopticon; ; atmospheric black metal; ; lead:real-banjo
+Summoning; ; atmospheric black metal; 70-110; slow
+Drudkh; ; atmospheric black metal; ;
+# --- depressive black metal
+Xasthur; ; depressive black metal; ;
+Shining (sweden); ; depressive black metal; ;
+Lifelover; ; depressive black metal; ;
+Silencer; ; depressive black metal; ;
+# --- blackgaze
+Deafheaven; ; blackgaze; ;
+Alcest; ; blackgaze; 90-160; soft
+Sadness (band); ; blackgaze; ;
+Møl; ; blackgaze; ;
+Svalbard; ; blackgaze; ;
+# --- viking metal
+Moonsorrow; ; viking metal; ;
+Windir; ; viking metal; ;
+# --- folk metal
+Finntroll; ; folk metal; ;
+Ensiferum; ; folk metal; ;
+Korpiklaani; ; folk metal; ;
+Eluveitie; ; folk metal; ;
+Skyclad; ; folk metal; ;
+# --- pirate metal
+Alestorm; ; pirate metal; ;
+Running Wild; ; pirate metal; ;
+# --- doom metal
+Electric Wizard; ; doom metal; ; wet
+Pentagram; ; doom metal; ;
+Saint Vitus; ; doom metal; ;
+Cathedral; ; doom metal; ;
+Pallbearer; ; doom metal; ;
+Khemmis; ; doom metal; ;
+Warning (band); ; doom metal; ; sad
+Windhand; ; doom metal; ; wet
+King Woman; ; doom metal; ; wet
+# --- epic doom metal
+Candlemass; ; epic doom metal; ;
+Solitude Aeturnus; ; epic doom metal; ;
+Solstice; ; epic doom metal; ;
+# --- funeral doom
+Bell Witch; ; funeral doom; ;
+Ahab; ; funeral doom; ;
+Skepticism (band); ; funeral doom; ;
+Evoken; ; funeral doom; ;
+Thergothon; ; funeral doom; ;
+# --- death-doom
+My Dying Bride; ; death-doom; ; lead:real-violin
+Paradise Lost; ; death-doom; 72-116;
+Swallow the Sun; ; death-doom; ;
+Hooded Menace; ; death-doom; ;
+# --- gothic metal
+Lacuna Coil; ; gothic metal; 84-120;
+HIM; ville valo; gothic metal; 96-140;
+Tristania; ; gothic metal; ;
+Theatre of Tragedy; ; gothic metal; ;
+Moonspell; ; gothic metal; ;
+Katatonia; ; gothic metal; 84-126; sad
+Anathema; ; gothic metal; 70-110; soft
+# --- stoner metal
+Sleep (band); ; stoner metal; ;
+High on Fire; ; stoner metal; 90-150; fast
+Weedeater; ; stoner metal; ;
+Bongzilla; ; stoner metal; ;
+# --- stoner rock
+Kyuss; ; stoner rock; ;
+Queens of the Stone Age; qotsa, josh homme; stoner rock; 100-150; dry
+Fu Manchu; ; stoner rock; 104-140;
+Monster Magnet; ; stoner rock; ; wet
+Clutch; ; stoner rock; 90-130; clean
+Truckfighters; ; stoner rock; ;
+All Them Witches; ; stoner rock; ; wet
+Red Fang; ; stoner rock; ;
+# --- sludge metal
+Eyehategod; ; sludge metal; ;
+Crowbar; ; sludge metal; ;
+Mastodon; ; sludge metal; 80-160; busy
+Baroness; ; sludge metal; 84-130; clean
+Acid Bath; ; sludge metal; ;
+Thou; ; sludge metal; ;
+Kylesa; ; sludge metal; ;
+# --- southern metal
+Down (band); ; southern metal; ;
+Corrosion of Conformity; ; southern metal; ;
+Black Label Society; zakk wylde; southern metal; ;
+# --- atmospheric sludge
+Neurosis; ; atmospheric sludge; ;
+Isis (band); ; atmospheric sludge; ;
+Cult of Luna; ; atmospheric sludge; ;
+Amenra; ; atmospheric sludge; ;
+Rosetta; ; atmospheric sludge; ;
+# --- drone metal
+Sunn O))); sunn; drone metal; ;
+Earth (band); ; drone metal; ; clean
+# --- nu metal
+Korn; jonathan davis, korn band; nu metal; 84-108;
+Limp Bizkit; fred durst, wes borland; nu metal; 86-106;
+Slipknot; corey taylor, joey jordison; nu metal; 88-190; fast hard
+Deftones; chino moreno; nu metal; 76-118; wet
+Papa Roach; ; nu metal; 88-120;
+Mudvayne; ; nu metal; 88-116; busy
+Coal Chamber; ; nu metal; ;
+P.O.D.; payable on death; nu metal; ;
+Sevendust; ; nu metal; ;
+Drowning Pool; ; nu metal; 110-130;
+Kittie; ; nu metal; ;
+Spineshank; ; nu metal; ;
+Ill Niño; ill nino; nu metal; ;
+Mushroomhead; ; nu metal; ;
+Saliva; ; nu metal; ;
+# --- alternative metal
+System of a Down; soad, serj tankian; alternative metal; 92-190; scale:harmonic minor busy
+Linkin Park; chester bennington, mike shinoda; alternative metal; 88-110; lead:soft-synth-keys
+Helmet; ; alternative metal; ; dry
+Chevelle; ; alternative metal; ;
+Godsmack; ; alternative metal; ; scale:phrygian
+10 Years; ; alternative metal; ;
+Bring Me the Horizon; bmth, oli sykes; alternative metal; 84-150; bright lead:supersaw-lead
+Sleep Token; ; alternative metal; 66-130; wet chords:real-grand
+Bad Omens; ; alternative metal; 84-140; dark
+Spiritbox; ; alternative metal; 84-140; scale:phrygian
+Loathe (band); ; alternative metal; 80-130; wet
+Nothing More; ; alternative metal; ;
+# --- metalcore
+Killswitch Engage; ; metalcore; 110-190;
+Parkway Drive; ; metalcore; 100-190;
+Architects; architects uk; metalcore; 100-160; wet
+August Burns Red; ; metalcore; 140-200; busy
+While She Sleeps; ; metalcore; ;
+Wage War; ; metalcore; ;
+Motionless in White; ; metalcore; ; lead:dark-choir
+Ice Nine Kills; ; metalcore; 110-190;
+Of Mice & Men; of mice and men; metalcore; ;
+The Devil Wears Prada; devil wears prada; metalcore; ;
+Miss May I; ; metalcore; ;
+I Prevail; ; metalcore; 80-150;
+Memphis May Fire; ; metalcore; ;
+Converge; ; metalcore; 120-210; distorted
+Zao; ; metalcore; ;
+Poison the Well; ; metalcore; ;
+Every Time I Die; ; metalcore; ;
+Bleeding Through; ; metalcore; ;
+Norma Jean; ; metalcore; ;
+# --- melodic metalcore
+As I Lay Dying; ; melodic metalcore; ;
+Trivium; ; melodic metalcore; 110-190;
+All That Remains; ; melodic metalcore; ;
+Unearth; ; melodic metalcore; ;
+Atreyu; ; melodic metalcore; ;
+Bury Tomorrow; ; melodic metalcore; ;
+# --- electronicore
+Asking Alexandria; ; electronicore; ;
+Attack Attack!; attack attack; electronicore; ;
+Enter Shikari; ; electronicore; ;
+I See Stars; ; electronicore; ;
+Electric Callboy; eskimo callboy; electronicore; 130-150; happy
+# --- nu-metalcore
+Ocean Grove; ; nu-metalcore; ;
+Alpha Wolf; ; nu-metalcore; ;
+Emmure; ; nu-metalcore; ;
+Attila; ; nu-metalcore; ;
+Thrown (band); ; nu-metalcore; ;
+# --- deathcore
+Suicide Silence; ; deathcore; ;
+Whitechapel; ; deathcore; ;
+Carnifex; ; deathcore; ;
+Chelsea Grin; ; deathcore; ;
+Thy Art Is Murder; ; deathcore; ;
+Job for a Cowboy; ; deathcore; ;
+All Shall Perish; ; deathcore; ;
+Slaughter to Prevail; ; deathcore; ;
+Born of Osiris; ; deathcore; 110-160; lead:trance-lead
+# --- blackened deathcore
+Lorna Shore; ; blackened deathcore; 110-200;
+Shadow of Intent; ; blackened deathcore; ;
+Worm Shepherd; ; blackened deathcore; ;
+# --- mathcore
+The Dillinger Escape Plan; dillinger escape plan; mathcore; ;
+Botch; ; mathcore; ;
+Car Bomb; ; mathcore; ;
+Coalesce; ; mathcore; ;
+Rolo Tomassi; ; mathcore; ;
+Frontierer; ; mathcore; ;
+# --- djent
+Periphery; misha mansoor; djent; 96-150;
+TesseracT; tesseract band; djent; ; wet
+Animals as Leaders; tosin abasi; djent; ; clean busy
+Monuments; ; djent; ;
+SikTh; ; djent; ; busy
+After the Burial; ; djent; ;
+Textures (band); ; djent; ;
+Veil of Maya; ; djent; ;
+Volumes (band); ; djent; ;
+Northlane; ; djent; ; wet
+Intervals (band); ; djent; ; bright
+Jinjer; ; djent; 90-140;
+Sithu Aye; ; djent; ; bright
+# --- thall
+Vildhjarta; ; thall; ;
+Humanity's Last Breath; ; thall; ;
+Meshuggah; ; thall; 90-140; dry sparse
+# --- progressive metal
+Dream Theater; john petrucci, mike portnoy; progressive metal; ;
+Opeth; mikael akerfeldt; progressive metal; 72-140; dark chords:steel-guitar
+Symphony X; ; progressive metal; ; scale:harmonic minor
+Queensrÿche; queensryche; progressive metal; 96-130;
+Fates Warning; ; progressive metal; ;
+Between the Buried and Me; btbam; progressive metal; 110-200;
+Haken; ; progressive metal; ;
+Leprous; ; progressive metal; ; clean
+Devin Townsend; strapping young lad; progressive metal; 90-170; wet
+Karnivool; ; progressive metal; ;
+The Ocean (band); ; progressive metal; ;
+# --- neoclassical metal
+Yngwie Malmsteen; yngwie; neoclassical metal; ;
+Jason Becker; ; neoclassical metal; ;
+Cacophony; ; neoclassical metal; ;
+# --- kawaii metal
+BABYMETAL; baby metal; kawaii metal; ;
+# --- dungeon synth
+Mortiis; ; dungeon synth; ;
+Old Tower; ; dungeon synth; ;
+# --- avant-garde metal
+Mr. Bungle; ; avant-garde metal; ;
+Imperial Triumphant; ; avant-garde metal; ;
+# --- delta blues
+Robert Johnson; ; delta blues; ;
+Son House; ; delta blues; ;
+Charley Patton; ; delta blues; ;
+Skip James; ; delta blues; ; sad
+Mississippi John Hurt; ; delta blues; ; soft
+Bukka White; ; delta blues; ;
+Lead Belly; leadbelly; delta blues; ;
+Big Bill Broonzy; ; delta blues; ;
+Mississippi Fred McDowell; fred mcdowell; hill country blues; ;
+Blind Lemon Jefferson; ; delta blues; ;
+# --- chicago blues
+Muddy Waters; ; chicago blues; 50-66;
+Howlin' Wolf; howling wolf; chicago blues; ; distorted
+Little Walter; ; chicago blues; ; lead:real-harmonica
+Willie Dixon; ; chicago blues; ;
+Sonny Boy Williamson; ; chicago blues; ; lead:real-harmonica
+Elmore James; ; chicago blues; ; lead:real-driveg
+Otis Rush; ; chicago blues; ;
+Magic Sam; ; chicago blues; ;
+Junior Wells; ; chicago blues; ; lead:real-harmonica
+Koko Taylor; ; chicago blues; ;
+Jimmy Reed; ; chicago blues; 54-64; lead:real-harmonica
+# --- electric blues
+Buddy Guy; ; electric blues; ;
+Otis Spann; ; electric blues; ; chords:real-knight lead:real-knight
+Hound Dog Taylor; ; electric blues; ; distorted
+Luther Allison; ; electric blues; ;
+# --- memphis blues
+B.B. King; ; memphis blues; 44-66; chords:brass-section
+Albert King; ; memphis blues; ;
+Bobby "Blue" Bland; ; memphis blues; ; soft
+W.C. Handy; ; memphis blues; ;
+# --- texas blues
+Freddie King; ; texas blues; ;
+Lightnin' Hopkins; ; texas blues; ; dry
+Clarence "Gatemouth" Brown; gatemouth brown; texas blues; ;
+Johnny "Guitar" Watson; ; texas blues; ;
+# --- west coast blues
+T-Bone Walker; ; west coast blues; ;
+Charles Brown; ; west coast blues; ; soft
+# --- piedmont blues
+Blind Blake; ; piedmont blues; ;
+Reverend Gary Davis; ; piedmont blues; ;
+Blind Willie McTell; ; piedmont blues; ;
+Sonny Terry and Brownie McGhee; sonny terry & brownie mcghee; piedmont blues; ; lead:real-harmonica
+Elizabeth Cotten; ; piedmont blues; ;
+# --- hill country blues
+R.L. Burnside; ; hill country blues; ;
+Junior Kimbrough; ; hill country blues; ;
+# --- boogie blues
+John Lee Hooker; ; boogie blues; ;
+# --- louisiana blues
+Slim Harpo; ; louisiana blues; ;
+Lightnin' Slim; ; louisiana blues; ;
+# --- soul blues
+Robert Cray; ; soul blues; ; clean
+Keb' Mo'; ; soul blues; ;
+Susan Tedeschi; tedeschi trucks band; soul blues; ;
+Christone "Kingfish" Ingram; kingfish ingram; soul blues; ;
+# --- classic female blues
+Bessie Smith; ; classic female blues; ;
+Ma Rainey; ; classic female blues; ;
+Mamie Smith; ; classic female blues; ;
+# --- gospel blues
+Blind Willie Johnson; ; gospel blues; ;
+Sister Rosetta Tharpe; ; gospel blues; ; lead:real-driveg
+# --- big band
+Duke Ellington; ; big band; 60-96;
+Count Basie; ; big band; ;
+Benny Goodman; ; big band; ; lead:real-clarinet
+Glenn Miller; ; big band; ; lead:real-clarinet
+Artie Shaw; ; big band; ; lead:real-clarinet
+Tommy Dorsey; ; big band; ; lead:real-trombone
+Buddy Rich; ; big band; 90-108; fast hard
+Woody Herman; ; big band; ;
+Stan Kenton; ; big band; ;
+Gene Krupa; ; big band; ;
+Gordon Goodwin; gordon goodwin's big phat band; big band; ;
+# --- swing music
+Cab Calloway; ; swing music; ;
+Lionel Hampton; ; swing music; ; lead:real-vibes
+Fletcher Henderson; ; swing music; ;
+Chick Webb; ; swing music; ;
+Lester Young; ; swing music; ; lead:real-sax
+Coleman Hawkins; ; swing music; ; lead:real-sax
+Big Bad Voodoo Daddy; ; swing music; ;
+Squirrel Nut Zippers; ; swing music; ;
+Brian Setzer Orchestra; ; swing music; ; lead:real-clean
+# --- vocal jazz
+Frank Sinatra; sinatra; vocal jazz; ;
+Ella Fitzgerald; ; vocal jazz; ;
+Billie Holiday; ; vocal jazz; 44-66; sad
+Nat King Cole; ; vocal jazz; ; chords:real-grand
+Dean Martin; ; vocal jazz; ;
+Tony Bennett; ; vocal jazz; ;
+Sarah Vaughan; ; vocal jazz; ;
+Michael Bublé; michael buble; vocal jazz; ; bright
+Diana Krall; ; vocal jazz; ; soft
+Dinah Washington; ; vocal jazz; ;
+Peggy Lee; ; vocal jazz; ; sparse
+Julie London; ; vocal jazz; ; soft sparse
+Harry Connick Jr.; harry connick; vocal jazz; ;
+Bobby Darin; ; vocal jazz; ;
+Nina Simone; ; vocal jazz; 50-100; chords:real-grand dark
+Jamie Cullum; ; vocal jazz; ;
+# --- 50s pop
+Bing Crosby; ; 50s pop; ;
+Perry Como; ; 50s pop; ;
+Patsy Cline; ; 50s pop; 44-62; chords:real-knight
+Doris Day; ; 50s pop; ;
+Andy Williams; ; 50s pop; ;
+The Andrews Sisters; andrews sisters; 50s pop; ;
+Johnny Mathis; ; 50s pop; ;
+# --- dixieland
+Louis Armstrong; satchmo; dixieland; ;
+King Oliver; ; dixieland; ;
+Sidney Bechet; ; dixieland; ; lead:real-clarinet
+Bix Beiderbecke; ; dixieland; ;
+Preservation Hall Jazz Band; ; dixieland; ;
+Jelly Roll Morton; ; dixieland; ; chords:real-knight
+# --- ragtime
+Scott Joplin; ; ragtime; ;
+Joseph Lamb; ; ragtime; ;
+Eubie Blake; ; ragtime; ;
+# --- stride piano
+Fats Waller; ; stride piano; ;
+James P. Johnson; ; stride piano; ;
+Art Tatum; ; stride piano; ;
+Willie "The Lion" Smith; ; stride piano; ;
+# --- gypsy jazz
+Django Reinhardt; django; gypsy jazz; ;
+Stéphane Grappelli; stephane grappelli; gypsy jazz; ; lead:real-violin
+Biréli Lagrène; bireli lagrene; gypsy jazz; ;
+# --- bebop
+Charlie Parker; ; bebop; ; lead:real-sax
+Dizzy Gillespie; ; bebop; ; lead:real-trumpet
+Thelonious Monk; ; bebop; 56-90; lead:real-grand
+Bud Powell; ; bebop; ; lead:real-grand
+Max Roach; ; bebop; ;
+Sonny Stitt; ; bebop; ; lead:real-sax
+Fats Navarro; ; bebop; ; lead:real-trumpet
+Kenny Clarke; ; bebop; ;
+# --- hard bop
+Art Blakey; art blakey and the jazz messengers, the jazz messengers; hard bop; ;
+Horace Silver; ; hard bop; ;
+Clifford Brown; ; hard bop; ; lead:real-trumpet
+Lee Morgan; ; hard bop; ; lead:real-trumpet
+Sonny Rollins; ; hard bop; ;
+Cannonball Adderley; ; hard bop; ;
+Hank Mobley; ; hard bop; ;
+Charles Mingus; ; hard bop; ; busy
+Dexter Gordon; ; hard bop; ;
+Kenny Burrell; ; hard bop; 56-80; lead:real-jazzg
+Wes Montgomery; ; hard bop; ; lead:real-jazzg
+Freddie Hubbard; ; hard bop; ; lead:real-trumpet
+Oscar Peterson; ; hard bop; 80-130; lead:real-grand
+Wynton Marsalis; ; hard bop; ; lead:real-trumpet
+# --- cool jazz
+Chet Baker; ; cool jazz; ;
+Gerry Mulligan; ; cool jazz; ; lead:real-sax
+Dave Brubeck; the dave brubeck quartet; cool jazz; 70-92; chords:real-grand lead:real-sax
+Paul Desmond; ; cool jazz; ; lead:real-sax
+Stan Getz; ; cool jazz; ; lead:real-sax
+Modern Jazz Quartet; the modern jazz quartet; cool jazz; ; lead:real-vibes
+Lennie Tristano; ; cool jazz; ; lead:real-grand
+# --- modal jazz
+Miles Davis; miles davis quintet; modal jazz; ; lead:real-mute
+John Coltrane; coltrane; modal jazz; 64-136; lead:real-sax
+McCoy Tyner; ; modal jazz; ; lead:real-grand
+Joe Henderson; ; modal jazz; ; lead:real-sax
+# --- post-bop
+Wayne Shorter; ; post-bop; ; lead:real-sax
+Tony Williams; ; post-bop; ;
+Bobby Hutcherson; ; post-bop; ; lead:real-vibes
+Andrew Hill; ; post-bop; ; lead:real-grand
+Joshua Redman; ; post-bop; ; lead:real-sax
+Brad Mehldau; ; post-bop; ; lead:real-grand
+Ambrose Akinmusire; ; post-bop; ;
+# --- piano trio jazz
+Bill Evans; ; piano trio jazz; ;
+Ahmad Jamal; ; piano trio jazz; ; sparse
+Vince Guaraldi Trio; ; piano trio jazz; ;
+Red Garland; ; piano trio jazz; ;
+Esbjörn Svensson Trio; est trio, esbjorn svensson trio; piano trio jazz; ;
+Erroll Garner; ; piano trio jazz; ;
+The Bad Plus; bad plus; piano trio jazz; ; hard
+# --- soul jazz
+Jimmy Smith; ; soul jazz; ;
+Grant Green; ; soul jazz; ; lead:real-jazzg
+Lou Donaldson; ; soul jazz; ;
+Brother Jack McDuff; jack mcduff; soul jazz; ;
+Dr. Lonnie Smith; ; soul jazz; ;
+Ramsey Lewis; ; soul jazz; ; chords:real-grand
+# --- spiritual jazz
+Alice Coltrane; ; spiritual jazz; ;
+Pharoah Sanders; ; spiritual jazz; ;
+Sun Ra; ; spiritual jazz; ;
+Kamasi Washington; ; spiritual jazz; 64-100; wet lead:real-sax
+Yusef Lateef; ; spiritual jazz; ; lead:real-realflute
+# --- free jazz
+Ornette Coleman; ; free jazz; ;
+Cecil Taylor; ; free jazz; ; lead:real-grand
+Albert Ayler; ; free jazz; ;
+Eric Dolphy; ; free jazz; ;
+Peter Brötzmann; peter brotzmann; free jazz; ;
+John Zorn; ; free jazz; ;
+# --- noir jazz
+Bohren & der Club of Gore; bohren und der club of gore, bohren and der club of gore; noir jazz; ;
+The Kilimanjaro Darkjazz Ensemble; kilimanjaro darkjazz ensemble; noir jazz; ;
+# --- latin jazz
+Mongo Santamaría; mongo santamaria; latin jazz; ;
+Cal Tjader; ; latin jazz; ; lead:real-vibes
+Arturo Sandoval; ; latin jazz; ;
+Eddie Palmieri; ; latin jazz; ;
+Chucho Valdés; chucho valdes; latin jazz; ;
+# --- jazz fusion
+Weather Report; jaco pastorius, joe zawinul; jazz fusion; ; lead:fat-lead
+Mahavishnu Orchestra; john mclaughlin; jazz fusion; ; hard fast
+Return to Forever; chick corea; jazz fusion; ; lead:fat-lead chords:real-rhodes
+Pat Metheny; pat metheny group; jazz fusion; ; soft clean lead:real-jazzg
+Allan Holdsworth; ; jazz fusion; ; lead:saw-lead
+Billy Cobham; ; jazz fusion; ; hard
+Stanley Clarke; ; jazz fusion; ; bass:slap-bass
+Jean-Luc Ponty; ; jazz fusion; ; lead:real-violin
+John Scofield; ; jazz fusion; ; lead:real-driveg
+Mike Stern; ; jazz fusion; ; lead:real-driveg
+Yellowjackets; ; jazz fusion; ; clean
+Casiopea; ; jazz fusion; 110-140; bright bass:slap-bass
+T-Square; t square band; jazz fusion; ; bright
+Marcus Miller; ; jazz fusion; ; bass:slap-bass lead:real-mute
+Brand X; ; jazz fusion; ;
+Dave Weckl; ; jazz fusion; ;
+# --- modern fusion
+Snarky Puppy; ; modern fusion; 88-120; lead:brass-section
+Vulfpeck; joe dart; modern fusion; 96-120; dry bass:real-fbass
+Jacob Collier; ; modern fusion; 72-120; busy
+Cory Wong; ; modern fusion; 100-122; chords:real-clean
+Mateus Asato; ; modern fusion; ; soft
+Domi & JD Beck; domi and jd beck; modern fusion; 90-140; busy dry
+Cory Henry; ; modern fusion; ; lead:rock-organ
+Tigran Hamasyan; ; modern fusion; 90-150; chords:real-grand
+Dirty Loops; ; modern fusion; ;
+# --- nu jazz
+Robert Glasper; ; nu jazz; 74-96; soft chords:real-grand
+BadBadNotGood; bbng; nu jazz; 80-120;
+Yussef Dayes; yussef kamaal; nu jazz; ; busy
+Nubya Garcia; ; nu jazz; ;
+Ezra Collective; ; nu jazz; 96-120; lead:real-trumpet
+Alfa Mist; ; nu jazz; 78-100; soft
+GoGo Penguin; ; nu jazz; 100-140; chords:real-grand lead:real-grand
+The Cinematic Orchestra; cinematic orchestra; nu jazz; 68-100; soft
+Jaga Jazzist; ; nu jazz; ;
+# --- jazz funk
+Herbie Hancock; herbie hancock headhunters; jazz funk; 88-116;
+Donald Byrd; ; jazz funk; ; lead:real-trumpet
+Roy Ayers; ; jazz funk; ; lead:real-vibes
+Grover Washington Jr.; grover washington; jazz funk; ;
+Bob James; ; jazz funk; 84-104; clean
+Lonnie Liston Smith; ; jazz funk; ; wet
+The Crusaders; ; jazz funk; ;
+Ronnie Laws; ; jazz funk; ;
+Azymuth; ; jazz funk; ;
+# --- acid jazz
+Jamiroquai; jay kay; acid jazz; 100-128; lead:brass-section
+The Brand New Heavies; brand new heavies; acid jazz; ;
+Incognito; ; acid jazz; ;
+Galliano; ; acid jazz; ;
+# --- smooth jazz
+Kenny G; ; smooth jazz; 72-96;
+George Benson; ; smooth jazz; 88-112; lead:real-jazzg
+David Sanborn; ; smooth jazz; ;
+Dave Koz; ; smooth jazz; ;
+Chris Botti; ; smooth jazz; ; lead:real-mute
+Fourplay; ; smooth jazz; ;
+Boney James; ; smooth jazz; ;
+Spyro Gyra; ; smooth jazz; 96-116; happy
+Norman Brown; ; smooth jazz; ; lead:real-jazzg
+Najee; ; smooth jazz; ;
+# --- ecm jazz
+Jan Garbarek; ; ecm jazz; ;
+Keith Jarrett; ; ecm jazz; ; lead:real-grand chords:real-grand
+Tord Gustavsen; ; ecm jazz; ; lead:real-grand
+Tomasz Stańko; tomasz stanko; ecm jazz; ; lead:real-trumpet
+# --- electro swing
+Caravan Palace; ; electro swing; ;
+Parov Stelar; ; electro swing; ;
+# --- brass band
+Rebirth Brass Band; ; brass band; ;
+Dirty Dozen Brass Band; ; brass band; ;
+Trombone Shorty; ; brass band; 96-116; lead:real-trombone hard
+Hot 8 Brass Band; ; brass band; ;
+# --- seventies funk
+Sly and the Family Stone; sly stone, sly & the family stone; seventies funk; 92-124;
+Tower of Power; ; seventies funk; ; lead:brass-stab busy
+Kool & the Gang; kool and the gang; seventies funk; 96-120; happy
+Earth, Wind & Fire; earth wind and fire, ewf; seventies funk; 96-128; bright lead:brass-section
+Average White Band; ; seventies funk; ;
+Ohio Players; ; seventies funk; ;
+Commodores; the commodores; seventies funk; ;
+War (band); ; seventies funk; 88-110; lead:real-harmonica
+Graham Central Station; larry graham; seventies funk; ; bass:slap-bass
+Betty Davis; ; seventies funk; ; distorted
+Mandrill; ; seventies funk; ;
+Rufus; rufus and chaka khan; seventies funk; ;
+Con Funk Shun; ; seventies funk; ;
+# --- james brown funk
+James Brown; the godfather of soul; james brown funk; ;
+The J.B.'s; fred wesley, maceo parker, j.b.'s; james brown funk; ;
+Lyn Collins; ; james brown funk; ;
+# --- p-funk
+Parliament; parliament-funkadelic, george clinton; p-funk; ;
+Funkadelic; ; p-funk; ; distorted lead:real-driveg
+Bootsy Collins; bootsy; p-funk; ;
+# --- new orleans funk
+The Meters; meters band; new orleans funk; ;
+Dr. John; dr john the night tripper; new orleans funk; ;
+Allen Toussaint; ; new orleans funk; ; chords:real-grand
+Galactic; ; new orleans funk; ;
+# --- 80s funk
+Zapp; zapp & roger, zapp and roger, roger troutman; 80s funk; ; lead:talk-lead
+Cameo; ; 80s funk; ;
+The Gap Band; gap band; 80s funk; ;
+Rick James; ; 80s funk; 104-122; bass:real-fbass
+Dazz Band; ; 80s funk; ;
+One Way; ; 80s funk; ;
+Midnight Star; ; 80s funk; ;
+# --- go-go
+Chuck Brown; chuck brown and the soul searchers; go-go; ;
+Trouble Funk; ; go-go; ;
+Rare Essence; ; go-go; ;
+# --- funk soul revival
+Lettuce; ; funk soul revival; ; hard
+The New Mastersounds; new mastersounds; funk soul revival; ;
+# --- gospel choir
+Kirk Franklin; ; gospel choir; 76-112; hard
+Hezekiah Walker; ; gospel choir; ;
+Mississippi Mass Choir; ; gospel choir; ;
+Edwin Hawkins; the edwin hawkins singers; gospel choir; ;
+Ricky Dillard; ; gospel choir; ;
+Sunday Service Choir; kanye sunday service; gospel choir; ;
+# --- contemporary gospel
+Tasha Cobbs Leonard; tasha cobbs; contemporary gospel; 66-84; slow
+Fred Hammond; ; contemporary gospel; ;
+CeCe Winans; bebe and cece winans; contemporary gospel; ; soft
+Donnie McClurkin; ; contemporary gospel; ;
+Tye Tribbett; ; contemporary gospel; 96-150; fast
+Marvin Sapp; ; contemporary gospel; ;
+Yolanda Adams; ; contemporary gospel; ;
+Mary Mary; ; contemporary gospel; 92-108;
+Maverick City Music; maverick city; contemporary gospel; ;
+Israel Houghton; ; contemporary gospel; ; busy
+Jonathan McReynolds; ; contemporary gospel; ;
+The Clark Sisters; clark sisters; contemporary gospel; ;
+Travis Greene; ; contemporary gospel; ;
+# --- traditional gospel
+Mahalia Jackson; ; traditional gospel; 60-96; slow
+Rev. James Cleveland; james cleveland; traditional gospel; ;
+Shirley Caesar; ; traditional gospel; ;
+Andraé Crouch; andrae crouch; traditional gospel; ;
+Thomas A. Dorsey; thomas dorsey; traditional gospel; ;
+# --- gospel quartet
+The Soul Stirrers; soul stirrers; gospel quartet; ;
+The Blind Boys of Alabama; blind boys of alabama; gospel quartet; ;
+The Dixie Hummingbirds; dixie hummingbirds; gospel quartet; ;
+# --- sacred steel
+Robert Randolph; robert randolph and the family band; sacred steel; ;
+# --- southern gospel
+The Gaither Vocal Band; gaither vocal band, bill gaither; southern gospel; ;
+# --- american folk revival
+Bob Dylan; dylan; american folk revival; 92-140;
+Woody Guthrie; ; american folk revival; ;
+Pete Seeger; ; american folk revival; ; lead:real-banjo
+Joan Baez; ; american folk revival; ;
+Phil Ochs; ; american folk revival; ;
+Peter, Paul and Mary; ; american folk revival; ; soft
+Odetta; ; american folk revival; ;
+Dave Van Ronk; ; american folk revival; ;
+# --- british folk
+Nick Drake; ; british folk; 76-104; soft sad lead:real-celli
+Pentangle; bert jansch, john renbourn; british folk; ;
+Sandy Denny; ; british folk; ;
+John Martyn; ; british folk; ; wet
+Steeleye Span; ; british folk; ;
+Martin Carthy; ; british folk; ;
+Lankum; ; british folk; ; dark lead:harmonium
+# --- contemporary folk
+Iron & Wine; iron and wine; contemporary folk; ;
+José González; jose gonzalez; contemporary folk; ; dry chords:real-nylon
+Ray LaMontagne; ; contemporary folk; ;
+Gillian Welch; ; contemporary folk; ; dry
+Alela Diane; ; contemporary folk; ;
+Glen Hansard; the swell season; contemporary folk; ;
+Townes Van Zandt; ; contemporary folk; ; sad
+John Prine; ; contemporary folk; 88-120; happy
+Nanci Griffith; ; contemporary folk; ;
+William Fitzsimmons; ; contemporary folk; ;
+# --- indie folk
+Bon Iver; justin vernon; indie folk; 66-110; wet lead:vox-oo
+Fleet Foxes; ; indie folk; 84-140; wet lead:vox-oh
+First Aid Kit; ; indie folk; ;
+Angus & Julia Stone; angus and julia stone; indie folk; ; soft
+The Tallest Man on Earth; tallest man on earth; indie folk; ; lead:real-banjo
+The Head and the Heart; head and the heart; indie folk; ;
+Ben Howard; ; indie folk; ; wet
+Daughter; ; indie folk; ; sad wet chords:real-clean
+City and Colour; ; indie folk; ;
+Beirut; zach condon; indie folk; ; lead:real-trumpet chords:real-uke
+Father John Misty; ; indie folk; 76-120; chords:real-grand
+The Staves; ; indie folk; ;
+Bear's Den; ; indie folk; ;
+Novo Amor; ; indie folk; ; wet
+The Paper Kites; paper kites; indie folk; ; soft
+Trampled by Turtles; ; indie folk; 120-150; lead:real-violin fast
+Gregory and the Hawk; ; indie folk; ;
+Hurray for the Riff Raff; ; indie folk; ;
+# --- stomp and holler
+Mumford & Sons; mumford and sons; stomp and holler; 100-150; lead:real-banjo
+The Lumineers; lumineers; stomp and holler; ;
+Of Monsters and Men; ; stomp and holler; ; lead:real-trumpet
+Edward Sharpe and the Magnetic Zeros; edward sharpe; stomp and holler; ;
+Phillip Phillips; ; stomp and holler; ;
+The Avett Brothers; avett brothers; stomp and holler; ; lead:real-banjo
+# --- acoustic pop
+Jack Johnson; ; acoustic pop; 76-104; happy
+Jason Mraz; ; acoustic pop; 76-110; happy
+Colbie Caillat; ; acoustic pop; ;
+Israel Kamakawiwoʻole; israel kamakawiwoole, iz the hawaiian singer; acoustic pop; ; chords:real-uke
+Tristan Prettyman; ; acoustic pop; ;
+# --- new weird america
+Devendra Banhart; ; new weird america; ;
+Joanna Newsom; ; new weird america; 80-120; chords:real-harp
+Vashti Bunyan; ; new weird america; ;
+# --- new weird america
+CocoRosie; ; new weird america; ;
+Espers; ; new weird america; ;
+Six Organs of Admittance; ; new weird america; ;
+# --- psychedelic folk
+The Incredible String Band; incredible string band; psychedelic folk; ;
+Linda Perhacs; ; psychedelic folk; ;
+Jessica Pratt; ; psychedelic folk; 72-100; soft
+# --- anti-folk
+The Moldy Peaches; kimya dawson, moldy peaches; anti-folk; ;
+Jeffrey Lewis; ; anti-folk; ;
+# --- neofolk
+Death in June; ; neofolk; ;
+Current 93; ; neofolk; ;
+Sol Invictus; ; neofolk; ;
+Rome (band); ; neofolk; ;
+Chelsea Wolfe; ; neofolk; 64-110; distorted
+# --- nordic folk
+# --- celtic
+The Chieftains; chieftains; celtic; ;
+The Dubliners; dubliners; celtic; ; lead:real-banjo
+Planxty; ; celtic; ;
+Altan; ; celtic; ;
+The Bothy Band; bothy band; celtic; ;
+Lúnasa; lunasa; celtic; ;
+# --- scottish folk
+Capercaillie; ; scottish folk; ;
+Silly Wizard; ; scottish folk; ;
+# --- celtic rock
+Runrig; ; celtic rock; ;
+Horslips; ; celtic rock; ;
+The Waterboys; waterboys; celtic rock; ;
+Big Country; ; celtic rock; 120-140;
+# --- sea shanty
+The Longest Johns; longest johns; sea shanty; ;
+Nathan Evans; ; sea shanty; ;
+Stan Rogers; ; sea shanty; ;
+# --- bluegrass
+Bill Monroe; bill monroe and his bluegrass boys; bluegrass; ;
+Flatt & Scruggs; earl scruggs, flatt and scruggs; bluegrass; ; lead:real-banjo
+Ralph Stanley; the stanley brothers; bluegrass; ;
+Alison Krauss; alison krauss and union station; bluegrass; 84-130; soft lead:real-violin
+Doc Watson; ; bluegrass; ; lead:steel-guitar
+Tony Rice; ; bluegrass; ; lead:steel-guitar
+Ricky Skaggs; ; bluegrass; ;
+Del McCoury; the del mccoury band; bluegrass; ;
+Rhonda Vincent; ; bluegrass; ;
+# --- progressive bluegrass
+Béla Fleck; bela fleck, bela fleck and the flecktones; progressive bluegrass; ; lead:real-banjo
+Punch Brothers; chris thile; progressive bluegrass; ;
+Nickel Creek; ; progressive bluegrass; ;
+New Grass Revival; ; progressive bluegrass; ;
+Molly Tuttle; ; progressive bluegrass; ; lead:steel-guitar
+Sam Bush; ; progressive bluegrass; ;
+# --- jamgrass
+Billy Strings; ; jamgrass; ; lead:steel-guitar
+Greensky Bluegrass; ; jamgrass; ;
+Yonder Mountain String Band; ; jamgrass; ;
+The Infamous Stringdusters; infamous stringdusters; jamgrass; ;
+# --- old-time
+The Carter Family; carter family, maybelle carter; old-time; ;
+Old Crow Medicine Show; ; old-time; ;
+Carolina Chocolate Drops; rhiannon giddens; old-time; ;
+Uncle Dave Macon; ; old-time; ; lead:real-banjo
+# --- outlaw country
+Johnny Cash; the man in black; outlaw country; 96-120; dry lead:twang-pluck
+Willie Nelson; ; outlaw country; 76-116; lead:real-nylon
+Waylon Jennings; ; outlaw country; ;
+Merle Haggard; ; outlaw country; 92-124;
+Kris Kristofferson; ; outlaw country; ;
+Hank Williams Jr.; bocephus; outlaw country; ; hard
+David Allan Coe; ; outlaw country; ;
+Billy Joe Shaver; ; outlaw country; ;
+Chris Stapleton; ; outlaw country; 66-108; slow lead:real-driveg
+Sturgill Simpson; ; outlaw country; ;
+Tyler Childers; ; outlaw country; 92-130; lead:real-violin
+Colter Wall; ; outlaw country; 80-110; sparse
+Jamey Johnson; ; outlaw country; ; slow
+Cody Jinks; ; outlaw country; ;
+Steve Earle; ; outlaw country; 96-132;
+# --- honky tonk
+Hank Williams; ; honky tonk; ; lead:real-violin
+George Jones; ; honky tonk; 80-120; sad
+Ernest Tubb; ; honky tonk; ;
+Lefty Frizzell; ; honky tonk; ;
+Webb Pierce; ; honky tonk; ;
+Kitty Wells; ; honky tonk; ;
+Dwight Yoakam; ; honky tonk; ; bright
+Midland; ; honky tonk; ;
+# --- bakersfield sound
+Buck Owens; buck owens and his buckaroos; bakersfield sound; ;
+# --- traditional country
+Dolly Parton; ; traditional country; 88-124; bright
+Loretta Lynn; ; traditional country; ;
+Tammy Wynette; ; traditional country; ;
+Conway Twitty; ; traditional country; ;
+Charley Pride; ; traditional country; ;
+Porter Wagoner; ; traditional country; ;
+Roger Miller; ; traditional country; ; happy
+Marty Robbins; ; traditional country; ;
+Jimmie Rodgers; ; traditional country; ;
+# --- nashville sound
+Jim Reeves; ; nashville sound; ;
+Chet Atkins; ; nashville sound; ; lead:real-clean
+Glen Campbell; ; nashville sound; 88-116;
+Kenny Rogers; ; nashville sound; ;
+Charlie Rich; ; nashville sound; ;
+Eddy Arnold; ; nashville sound; ;
+# --- western swing
+Bob Wills; bob wills and his texas playboys; western swing; ;
+Asleep at the Wheel; ; western swing; ;
+# --- cowboy songs
+Gene Autry; ; cowboy songs; ;
+Roy Rogers; sons of the pioneers; cowboy songs; ;
+# --- neotraditional country
+George Strait; ; neotraditional country; ;
+Randy Travis; ; neotraditional country; ;
+Alan Jackson; ; neotraditional country; ;
+Reba McEntire; reba; neotraditional country; ;
+Clint Black; ; neotraditional country; ;
+The Judds; ; neotraditional country; ;
+Jon Pardi; ; neotraditional country; ;
+Zach Top; ; neotraditional country; ;
+Lainey Wilson; ; neotraditional country; 84-120; hard
+# --- 90s country
+Garth Brooks; ; 90s country; ;
+Shania Twain; ; 90s country; 112-128; bright
+Brooks & Dunn; brooks and dunn; 90s country; ;
+Tim McGraw; ; 90s country; 76-124;
+Faith Hill; ; 90s country; ;
+The Chicks; dixie chicks, the dixie chicks; 90s country; ;
+Trisha Yearwood; ; 90s country; ;
+Martina McBride; ; 90s country; ;
+Billy Ray Cyrus; ; 90s country; ;
+Toby Keith; ; 90s country; ;
+# --- country pop
+Carrie Underwood; ; country pop; 76-150; hard
+Lady A; lady antebellum; country pop; ; soft
+Rascal Flatts; ; country pop; ;
+Keith Urban; ; country pop; ;
+Kacey Musgraves; ; country pop; 88-120; clean soft
+Kelsea Ballerini; ; country pop; ;
+Dan + Shay; dan and shay; country pop; 64-108; soft
+Maren Morris; ; country pop; ;
+Brad Paisley; ; country pop; ;
+Miranda Lambert; ; country pop; 84-140; hard
+Blake Shelton; ; country pop; ;
+Kenny Chesney; ; country pop; ; happy
+Zac Brown Band; zac brown; country pop; 76-130;
+Thomas Rhett; ; country pop; ;
+Megan Moroney; ; country pop; ;
+Ella Langley; ; country pop; ;
+Little Big Town; ; country pop; ;
+# --- bro-country
+Luke Bryan; ; bro-country; ;
+Florida Georgia Line; ; bro-country; ;
+Morgan Wallen; ; bro-country; 74-148; lead:real-clean
+Jason Aldean; ; bro-country; ;
+Sam Hunt; ; bro-country; 80-104; clean
+Cole Swindell; ; bro-country; ;
+HARDY; ; bro-country; ; distorted
+Bailey Zimmerman; ; bro-country; ;
+# --- country pop
+Luke Combs; ; country pop; ;
+# --- country rap
+Colt Ford; ; country rap; ;
+Shaboozey; ; country rap; ;
+Upchurch; ; country rap; ;
+Breland; ; country rap; ;
+# --- red dirt
+Turnpike Troubadours; ; red dirt; ; lead:real-violin
+Cross Canadian Ragweed; ; red dirt; ;
+Randy Rogers Band; ; red dirt; ;
+Koe Wetzel; ; red dirt; ; distorted
+Parker McCollum; ; red dirt; ;
+# --- americana
+Jason Isbell; jason isbell and the 400 unit; americana; ;
+Lucinda Williams; ; americana; ;
+Ryan Adams; whiskeytown; americana; ;
+Uncle Tupelo; ; americana; ;
+Son Volt; ; americana; ;
+Emmylou Harris; ; americana; 72-116; soft
+The Jayhawks; jayhawks; americana; ;
+Brandi Carlile; ; americana; 72-130;
+Nathaniel Rateliff; nathaniel rateliff and the night sweats; americana; 96-130; lead:brass-section
+Shovels & Rope; shovels and rope; americana; ;
+Charley Crockett; ; americana; ;
+Orville Peck; ; americana; 80-124; wet
+Ryan Bingham; ; americana; ;
+# --- country soul
+Bobbie Gentry; ; country soul; ;
+Mickey Guyton; ; country pop; ;
+# --- gothic country
+16 Horsepower; sixteen horsepower; gothic country; ;
+The Handsome Family; handsome family; gothic country; ;
+Those Poor Bastards; ; gothic country; ;
+Amigo the Devil; ; gothic country; ;
+# --- zydeco
+Clifton Chenier; ; zydeco; ;
+Buckwheat Zydeco; ; zydeco; ;
+# --- cajun
+Beausoleil; ; cajun; ;
+Michael Doucet; ; cajun; ;
+# --- tex-mex
+Flaco Jiménez; flaco jimenez; tex-mex; ;
+Freddy Fender; ; tex-mex; ;
+Texas Tornados; ; tex-mex; ;
+# --- polka
+Frankie Yankovic; ; polka; ;
+Brave Combo; ; polka; ;
+# --- klezmer
+The Klezmatics; klezmatics; klezmer; ;
+Giora Feidman; ; klezmer; ;
+Naftule Brandwein; ; klezmer; ;
+# --- balkan brass
+Goran Bregović; goran bregovic; balkan brass; ;
+Boban Marković; boban markovic; balkan brass; ;
+Fanfare Ciocărlia; fanfare ciocarlia; balkan brass; ;
+Taraf de Haïdouks; taraf de haidouks; balkan brass; ; lead:real-violin
+# --- flamenco
+Paco de Lucía; paco de lucia; flamenco; ;
+Camarón de la Isla; camaron de la isla; flamenco; ;
+Gipsy Kings; the gipsy kings; flamenco; ; happy
+Rodrigo y Gabriela; rodrigo and gabriela; flamenco; ;
+# --- tuareg rock
+Tinariwen; ; tuareg rock; ;
+Mdou Moctar; ; tuareg rock; 110-150; distorted
+Bombino; ; tuareg rock; ;
+Tamikrest; ; tuareg rock; ;
+# --- zamrock
+WITCH (zambia); ; zamrock; ;
+# --- anatolian rock
+Barış Manço; baris manco; anatolian rock; ;
+Erkin Koray; ; anatolian rock; ;
+Selda Bağcan; selda bagcan; anatolian rock; ;
+Altın Gün; altin gun; anatolian rock; ; clean
+Cem Karaca; ; anatolian rock; ;
+# --- rock en espanol
+Soda Stereo; gustavo cerati; rock en espanol; ;
+Café Tacvba; cafe tacuba, cafe tacvba; rock en espanol; ;
+Caifanes; ; rock en espanol; ; dark
+Maná; mana the mexican band, mana; rock en espanol; ;
+Enanitos Verdes; ; rock en espanol; ;
+Héroes del Silencio; heroes del silencio; rock en espanol; ; dark
+# --- french chanson
+Édith Piaf; edith piaf; french chanson; ;
+Jacques Brel; ; french chanson; ;
+Charles Aznavour; ; french chanson; ;
+Georges Brassens; ; french chanson; ; chords:real-nylon
+Zaz; ; french chanson; ;
+# --- musette
+Yann Tiersen; ; musette; 60-88; lead:real-accordion chords:real-grand
+Yvette Horner; ; musette; ;
+# --- baroque music
+Johann Sebastian Bach; bach, js bach; baroque music; ;
+George Frideric Handel; handel; baroque music; ; bright scale:major
+Henry Purcell; purcell; baroque music; ;
+Georg Philipp Telemann; telemann; baroque music; ; scale:major
+Domenico Scarlatti; scarlatti; baroque music; ; lead:real-harpsi busy
+Dieterich Buxtehude; buxtehude; baroque music; ; lead:real-organ chords:real-organ
+Johann Pachelbel; pachelbel; baroque music; 56-72; scale:major
+# --- concerto grosso
+Antonio Vivaldi; vivaldi; concerto grosso; ; busy
+Arcangelo Corelli; corelli; concerto grosso; ;
+Tomaso Albinoni; albinoni; concerto grosso; ; slow sad
+# --- french baroque
+Jean-Philippe Rameau; rameau; french baroque; ;
+François Couperin; couperin, francois couperin; french baroque; ;
+Jean-Baptiste Lully; lully; french baroque; ;
+Marin Marais; ; french baroque; ; lead:real-celli
+# --- renaissance
+Claudio Monteverdi; monteverdi; renaissance; ;
+John Dowland; dowland; renaissance; ; sad
+Giovanni Pierluigi da Palestrina; palestrina; renaissance; 60-76; lead:vox-ah chords:vox-oo
+William Byrd; ; renaissance; ;
+Josquin des Prez; josquin; renaissance; ; lead:vox-ah chords:vox-oo
+# --- medieval
+Hildegard von Bingen; hildegard of bingen; medieval; 56-70; slow lead:airy-vox
+Guillaume de Machaut; machaut; medieval; ;
+# --- classical period
+Wolfgang Amadeus Mozart; mozart; classical period; ;
+Joseph Haydn; haydn; classical period; ;
+Muzio Clementi; clementi; classical period; ; lead:real-grand
+Luigi Boccherini; boccherini; classical period; ;
+# --- romantic era
+Ludwig van Beethoven; beethoven, bethoven; romantic era; 60-140; hard
+Johannes Brahms; brahms; romantic era; ;
+Franz Schubert; schubert; romantic era; ; lead:real-grand
+Felix Mendelssohn; mendelssohn; romantic era; ; bright
+Hector Berlioz; berlioz; romantic era; ; hard
+Camille Saint-Saëns; saint-saens, camille saint saens; romantic era; ;
+Robert Schumann; schumann; romantic era; ; lead:real-grand
+Clara Schumann; ; romantic era; ; lead:real-grand
+César Franck; cesar franck; romantic era; ;
+# --- romantic piano
+Frédéric Chopin; chopin, frederic chopin; romantic piano; ;
+John Field; ; romantic piano; ;
+Fanny Mendelssohn; ; romantic piano; ;
+# --- piano etude
+Franz Liszt; liszt; piano etude; ;
+Niccolò Paganini; paganini, niccolo paganini; piano etude; ; lead:real-violin
+Carl Czerny; czerny; piano etude; ;
+Conlon Nancarrow; ; piano etude; ; lead:real-knight chords:real-knight
+# --- waltz
+Johann Strauss II; johann strauss; waltz; ;
+Dmitri Shostakovich; shostakovich; waltz; 76-130; dark scale:harmonic minor
+# --- russian romantic
+Pyotr Ilyich Tchaikovsky; tchaikovsky, tchaikovski; russian romantic; ;
+Sergei Rachmaninoff; rachmaninoff, rachmaninov; russian romantic; ; lead:real-grand chords:real-grand
+Nikolai Rimsky-Korsakov; rimsky-korsakov; russian romantic; ;
+Modest Mussorgsky; mussorgsky; russian romantic; ; dark
+Alexander Borodin; borodin; russian romantic; ;
+Alexander Scriabin; scriabin; russian romantic; ; lead:real-grand
+# --- late romantic
+Gustav Mahler; mahler; late romantic; ;
+Richard Wagner; wagner; late romantic; ;
+Anton Bruckner; bruckner; late romantic; ;
+Richard Strauss; ; late romantic; ;
+Edward Elgar; elgar; late romantic; ;
+# --- romantic nationalism
+Antonín Dvořák; dvorak, antonin dvorak; romantic nationalism; ;
+Edvard Grieg; grieg; romantic nationalism; ;
+Jean Sibelius; sibelius; romantic nationalism; ; dark
+Bedřich Smetana; smetana, bedrich smetana; romantic nationalism; ;
+Ralph Vaughan Williams; vaughan williams; romantic nationalism; ; soft lead:real-violin
+Isaac Albéniz; isaac albeniz; romantic nationalism; ; scale:phrygian lead:real-nylon
+# --- impressionism
+Claude Debussy; debussy; impressionism; ; lead:real-grand chords:real-grand
+Maurice Ravel; ravel; impressionism; ;
+Lili Boulanger; ; impressionism; ;
+Ottorino Respighi; respighi; impressionism; ;
+# --- minimalism
+Erik Satie; satie; minimalism; 56-76; slow sparse lead:real-grand chords:real-grand
+# --- modernist classical
+Igor Stravinsky; stravinsky; modernist classical; ; hard
+Béla Bartók; bela bartok, bartok; modernist classical; ;
+Sergei Prokofiev; prokofiev; modernist classical; ;
+Gustav Holst; holst; modernist classical; ; hard
+Edgard Varèse; edgard varese; modernist classical; ;
+Olivier Messiaen; messiaen; modernist classical; ;
+Charles Ives; ; modernist classical; ;
+# --- atonal music
+Arnold Schoenberg; schoenberg; atonal music; ;
+Alban Berg; ; atonal music; ;
+Anton Webern; webern; atonal music; ;
+Krzysztof Penderecki; penderecki; atonal music; ; lead:tremolo-strings
+György Ligeti; gyorgy ligeti, ligeti; atonal music; ; lead:dark-choir
+Pierre Boulez; ; atonal music; ;
+John Cage; ; atonal music; ;
+Karlheinz Stockhausen; stockhausen; atonal music; ;
+# --- american classical
+Aaron Copland; copland; american classical; ;
+Samuel Barber; ; american classical; ; sad slow
+George Gershwin; gershwin; american classical; ; lead:real-clarinet
+# --- opera
+Giuseppe Verdi; verdi; opera; ;
+Giacomo Puccini; puccini; opera; ;
+Gioachino Rossini; rossini; opera; ; happy fast
+Georges Bizet; bizet; opera; ;
+Luciano Pavarotti; pavarotti; opera; ;
+Andrea Bocelli; ; opera; 60-84; soft
+Maria Callas; ; opera; ;
+# --- operetta
+Gilbert and Sullivan; gilbert & sullivan; operetta; ;
+Jacques Offenbach; offenbach; operetta; ; fast
+# --- march music
+John Philip Sousa; sousa; march music; ;
+# --- spanish classical guitar
+Francisco Tárrega; francisco tarrega; spanish classical guitar; ;
+Andrés Segovia; andres segovia; spanish classical guitar; ;
+Joaquín Rodrigo; joaquin rodrigo; spanish classical guitar; ;
+Agustín Barrios; agustin barrios; spanish classical guitar; ;
+# --- choral music
+Eric Whitacre; ; choral music; ;
+John Rutter; ; choral music; ; scale:major
+Morten Lauridsen; ; choral music; ;
+# --- minimalist music
+Steve Reich; ; minimalist music; ;
+Philip Glass; ; minimalist music; ; lead:real-grand
+Terry Riley; ; minimalist music; ; lead:drawbar-organ
+John Adams; ; minimalist music; ; bright
+Michael Nyman; ; minimalist music; ; lead:real-grand
+La Monte Young; ; minimalist music; 50-64; sparse slow
+Julius Eastman; ; minimalist music; ; lead:real-grand
+# --- holy minimalism
+Arvo Pärt; arvo part; holy minimalism; ;
+Henryk Górecki; henryk gorecki, gorecki; holy minimalism; ;
+John Tavener; ; holy minimalism; ;
+# --- modern classical
+Ludovico Einaudi; einaudi; modern classical; ; lead:real-grand
+Max Richter; ; modern classical; 60-84; chords:slow-strings
+Nils Frahm; ; modern classical; 80-124;
+Ólafur Arnalds; olafur arnalds; modern classical; ;
+Hania Rani; ; modern classical; ;
+Jóhann Jóhannsson; johann johannsson; modern classical; ; dark slow
+Dustin O'Halloran; ; modern classical; ;
+Joep Beving; ; modern classical; ;
+Peter Broderick; ; modern classical; ; lead:real-violin
+Hauschka; ; modern classical; ;
+Library Tapes; ; modern classical; ;
+Ryuichi Sakamoto; ; modern classical; 60-96; lead:real-grand
+# --- film score
+James Horner; ; film score; ; wet lead:real-horn
+Jerry Goldsmith; ; film score; ;
+Alan Silvestri; ; film score; ; hard
+James Newton Howard; ; film score; ;
+Thomas Newman; ; film score; 72-100; lead:real-marimba
+Howard Shore; ; film score; 66-100; lead:real-horn
+Alexandre Desplat; ; film score; 84-120; soft
+Danny Elfman; ; film score; 90-140; dark scale:harmonic minor lead:real-xylo
+Michael Giacchino; ; film score; ;
+Ramin Djawadi; ; film score; 84-116; chords:real-cspic lead:real-celli
+Ludwig Göransson; ludwig goransson; film score; 80-124; lead:real-recorder
+Bear McCreary; ; film score; 80-130; lead:real-violin
+Craig Armstrong; ; film score; ; soft
+Clint Mansell; ; film score; 70-110; dark chords:staccato-strings
+Harry Gregson-Williams; ; film score; ;
+Brian Tyler; ; film score; 110-150; hard
+John Powell; ; film score; 110-150; bright
+Rachel Portman; ; film score; ; soft lead:real-clarinet
+Hildur Guðnadóttir; hildur gudnadottir, hildur guðnadottir; film score; 60-84; dark sparse lead:low-solo-string
+Nicholas Britell; ; film score; 70-100; chords:real-grand lead:real-celli
+Trent Reznor and Atticus Ross; atticus ross; film score; 76-120; dark chords:dark-pad lead:felt-piano
+# --- zimmer style
+Hans Zimmer; zimmer; zimmer style; ;
+Lorne Balfe; ; zimmer style; ;
+Junkie XL; tom holkenborg; zimmer style; 100-150;
+Steve Jablonsky; ; zimmer style; ;
+# --- epic orchestral
+Two Steps from Hell; thomas bergersen; epic orchestral; ;
+Audiomachine; ; epic orchestral; ;
+Immediate Music; ; epic orchestral; ;
+Carl Orff; ; epic orchestral; 84-120; lead:dark-choir
+# --- adventure score
+John Williams; ; adventure score; ;
+Erich Wolfgang Korngold; korngold; adventure score; ;
+Miklós Rózsa; miklos rozsa; adventure score; ;
+# --- horror score
+Bernard Herrmann; ; horror score; 80-130; chords:staccato-strings
+Christopher Young; ; horror score; ;
+Joseph Bishara; ; horror score; ;
+Charlie Clouser; ; horror score; 90-120; kick:hard-kick
+# --- giallo
+Goblin (italy); claudio simonetti; giallo; ;
+Fabio Frizzi; ; giallo; ;
+# --- spy music
+John Barry; ; spy music; ; wet
+Lalo Schifrin; ; spy music; 80-100; busy
+Henry Mancini; ; spy music; 56-76; lead:real-sax
+Monty Norman; ; spy music; ;
+# --- spaghetti western
+Ennio Morricone; morricone; spaghetti western; ;
+# --- sci-fi score
+Vangelis; ; sci-fi score; ;
+Jean-Michel Jarre; ; sci-fi score; 100-124; lead:arp-pluck
+Tangerine Dream; ; sci-fi score; 96-124; lead:arp-pluck
+Klaus Schulze; ; sci-fi score; ;
+Wendy Carlos; ; sci-fi score; ; lead:square-lead
+# --- studio ghibli music
+Joe Hisaishi; ; studio ghibli music; ;
+# --- fantasy score
+Yoko Kanno; ; fantasy score; ;
+# --- animated musical
+Alan Menken; ; animated musical; ;
+Robert B. Sherman and Richard M. Sherman; the sherman brothers, sherman brothers; animated musical; ;
+# --- cartoon music
+Carl Stalling; ; cartoon music; ;
+Raymond Scott; ; cartoon music; ;
+# --- video game music
+Koji Kondo; ; video game music; 100-150; happy
+Masashi Hamauzu; ; video game music; ; lead:real-grand
+Grant Kirkhope; ; video game music; ; happy lead:real-xylo
+Jeremy Soule; ; video game music; 66-96; slow wet
+Martin O'Donnell; marty o'donnell; video game music; ; lead:dark-choir
+Jesper Kyd; ; video game music; ; wet
+Darren Korb; ; video game music; 90-130; chords:steel-guitar
+Austin Wintory; ; video game music; ; soft lead:real-celli
+Gustavo Santaolalla; ; video game music; 60-90; sparse dry chords:real-nylon lead:real-nylon
+Akira Yamaoka; ; video game music; 76-110; dark chords:real-clean
+Christopher Larkin; ; video game music; 60-100; sad lead:real-violin
+Lena Raine; ; video game music; 80-130; lead:soft-synth-keys chords:felt-piano
+# --- jrpg music
+Nobuo Uematsu; ; jrpg music; ;
+Yasunori Mitsuda; ; jrpg music; ;
+Yoko Shimomura; ; jrpg music; ; lead:real-grand
+Keiichi Okabe; ; jrpg music; ; sad lead:airy-vox
+Koichi Sugiyama; ; jrpg music; ;
+# --- jrpg battle theme
+Motoi Sakuraba; ; jrpg battle theme; ;
+Falcom Sound Team jdk; falcom; jrpg battle theme; ;
+# --- djent
+Mick Gordon; ; djent; 100-140; bass:saw-bass
+# --- cozy game music
+ConcernedApe; eric barone; cozy game music; ;
+C418; daniel rosenfeld; cozy game music; 60-90; sparse wet chords:felt-piano lead:felt-piano
+# --- golden age broadway
+Rodgers and Hammerstein; rodgers & hammerstein, richard rodgers; golden age broadway; ;
+Cole Porter; ; golden age broadway; ;
+Irving Berlin; ; golden age broadway; ;
+Lerner and Loewe; lerner & loewe; golden age broadway; ;
+Leonard Bernstein; ; golden age broadway; 80-130; busy hard
+Jerry Herman; ; golden age broadway; ;
+Jule Styne; ; golden age broadway; ;
+# --- contemporary musical
+Stephen Sondheim; sondheim; contemporary musical; ; busy
+Lin-Manuel Miranda; hamilton musical; contemporary musical; 80-130;
+Jason Robert Brown; ; contemporary musical; ;
+Pasek and Paul; pasek & paul; contemporary musical; ;
+Jeanine Tesori; ; contemporary musical; ;
+Stephen Schwartz; ; contemporary musical; ;
+Sara Bareilles; ; contemporary musical; 84-120;
+# --- rock musical
+Jonathan Larson; ; rock musical; ;
+Galt MacDermot; ; rock musical; ;
+Richard O'Brien; rocky horror; rock musical; ;
+# --- megamusical
+Andrew Lloyd Webber; lloyd webber; megamusical; ;
+Claude-Michel Schönberg; boublil and schonberg, claude-michel schonberg; megamusical; ;
+# --- cabaret
+Kurt Weill; ; cabaret; ;
+The Dresden Dolls; dresden dolls, amanda palmer; cabaret; 60-100; hard
+The Tiger Lillies; tiger lillies; cabaret; ;
+Kander and Ebb; kander & ebb; cabaret; ;
+Tom Waits; ; cabaret; 50-90; distorted lead:real-tuba
+# --- circus music
+Julius Fučík; julius fucik; circus music; ;
+# --- new age
+Yanni; ; new age; 84-120; bright
+Kitaro; ; new age; ;
+Deuter; ; new age; ;
+George Winston; ; new age; ; lead:real-grand chords:real-grand
+William Ackerman; ; new age; ; lead:steel-guitar chords:steel-guitar
+Steven Halpern; ; new age; 50-62; sparse chords:real-rhodes
+Enigma; ; new age; 84-100; lead:dark-choir
+Deep Forest; ; new age; 84-104;
+Secret Garden; ; new age; ; lead:real-violin
+# --- celtic new age
+Enya; ; celtic new age; ;
+Clannad; ; celtic new age; ;
+Loreena McKennitt; ; celtic new age; 76-110; lead:real-harp
+# --- relaxing piano
+Yiruma; ; relaxing piano; 60-80;
+Brian Crain; ; relaxing piano; ;
+# --- native american flute
+R. Carlos Nakai; carlos nakai; native american flute; ;
+# --- harp music
+Andreas Vollenweider; ; harp music; ;
+# --- handpan music
+Hang Massive; ; handpan music; ;
+Manu Delago; ; handpan music; ;
+# --- meditation music
+Deva Premal; ; meditation music; ; lead:airy-vox
+Laraaji; ; meditation music; ; lead:real-psaltery

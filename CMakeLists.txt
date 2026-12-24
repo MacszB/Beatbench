@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.8 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.9 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -209,6 +209,7 @@ add_library(bb_assistant STATIC
     src/assistant/HelperCommands.h
     src/assistant/HelperEdits.cpp
     src/assistant/HelperSeveral.cpp
+    src/assistant/MusicMap.cpp
     src/assistant/HelperSeveral.h
     src/assistant/HelperStyles.cpp
     src/assistant/HelperMeaning.cpp
@@ -254,6 +255,7 @@ add_library(bb_io STATIC
     src/io/Analysis.cpp
     src/io/Analysis.h
     src/platform/AppPaths.cpp
+    src/platform/SaveLater.cpp
     src/platform/AppPaths.h)
 target_include_directories(bb_io PUBLIC src)
 target_link_libraries(bb_io PUBLIC bb_juce PRIVATE bb_warnings)
@@ -312,7 +314,7 @@ juce_add_binary_data(bb_notices
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
-    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt data/plugins.json)
+    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt data/plugins.json data/music.txt)
 
 add_library(bb_model STATIC
     src/model/JsValue.cpp
@@ -567,6 +569,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/BufferSourceTests.cpp
         tests/unit/InstrumentsTests.cpp
         tests/unit/GlideTests.cpp
+        tests/unit/SaveLaterTests.cpp
         tests/unit/MixerTests.cpp
         tests/unit/SchedulerTests.cpp
         tests/unit/GoldenSoundsTests.cpp
