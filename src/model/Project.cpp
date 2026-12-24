@@ -532,7 +532,7 @@ juce::var blank (double patLen, double newBpm, const SoundCatalog& sounds)
 juce::String layerFor (const juce::String& sound)
 {
     static const std::map<juce::String, juce::String> by { { "Leads", "pad" }, { "Pads", "pluck" }, { "Keys", "strings-ensemble" }, { "Plucks", "pad" }, { "Mallets & Bells", "pad" },
-                                                           { "Strings & Brass", "choir-pad" }, { "Chords & Stabs", "pad" }, { "Vox", "pad" }, { "Bass", "808" }, { "808s", "bass" },
+                                                           { "Strings & Brass", "choir-pad" }, { "Chords & Stabs", "pad" }, { "Vox", "pad" }, { "Vocal Words", "pad" }, { "Vocal Chops", "pad" }, { "Bass", "808" }, { "808s", "bass" },
                                                            { "Snares", "clap" }, { "Claps", "snare" }, { "Kicks", "real-kick" }, { "Hats", "shaker" }, { "Open Hats", "real-hatopen" },
                                                            { "Rims & Snaps", "clap" }, { "Percussion", "rim" } };
     const auto* s = SoundCatalog::builtIn().find (sound);

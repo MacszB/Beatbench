@@ -47,7 +47,7 @@ private:
         juce::uint32 used = 0;
     };
     juce::CriticalSection lock, zipLock;
-    std::unique_ptr<juce::ZipFile> zip;
+    std::vector<std::unique_ptr<juce::ZipFile>> zips;
     std::map<juce::String, Held> held;
     std::set<juce::String> wanted; // the project's recordings
     std::atomic<int> generation { 0 };

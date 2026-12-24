@@ -2,6 +2,7 @@
 // Run by hand: BB_HELPER_BENCH = a file of "sentence TAB what should change", BB_HELPER_SHOW = 1 to list the misses.
 #include "assistant/Actions.h"
 #include "assistant/Helper.h"
+#include "assistant/OfflineAi.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -299,13 +300,34 @@ TEST_CASE ("How often the helper does what's asked", "[.helperbench]")
     {
         if (l.trim().isEmpty())
             continue;
-        const auto sentence = l.upToFirstOccurrenceOf ("\t", false, false), wanted = l.fromFirstOccurrenceOf ("\t", false, false).trim();
+        const auto sentence = l.upToFirstOccurrenceOf ("\t", false, false), rest = l.fromFirstOccurrenceOf ("\t", false, false), wanted = rest.upToFirstOccurrenceOf ("\t", false, false).trim();
+        static const std::unique_ptr<assistant::OfflineAi> ai = []() -> std::unique_ptr<assistant::OfflineAi>
+        {
+            // BB_OFFLINE_AI = its folder: the real thing answers
+            const auto f = juce::SystemStats::getEnvironmentVariable ("BB_OFFLINE_AI", {});
+            if (f.isEmpty())
+                return nullptr;
+            auto a = std::make_unique<assistant::OfflineAi> (juce::File (f));
+            a->start (juce::SystemStats::getEnvironmentVariable ("BB_OFFLINE_CPU", {}).isEmpty());
+            return a;
+        }();
+        // a third column: what the offline AI made of it, commands between semicolons ("-": it only answered)
+        auto commands = rest.fromFirstOccurrenceOf ("\t", false, false).trim();
+        if (ai != nullptr)
+        {
+            const auto got = ai->understand (sentence, model::demo()).commands;
+            commands = got.isEmpty() ? String ("-") : got.joinIntoString (";");
+        }
         assistant::forgetTalk();
         model::ProjectState st;
         st.setProject (model::demo());
         const auto before = js::deepCopy (st.project());
         juce::Random rnd (3);
-        const auto r = assistant::local (sentence, st.project(), rnd);
+        static const int shortOnes = juce::SystemStats::getEnvironmentVariable ("BB_HELPER_SHORT", {}).getIntValue(); // up to this many words: the rules, when they do something
+        const bool rules = commands.isEmpty() || (StringArray::fromTokens (sentence, " ", "").size() <= shortOnes && ! assistant::local (sentence, st.project(), rnd).actions.isEmpty());
+        assistant::forgetTalk();
+        rnd.setSeed (3);
+        const auto r = rules ? assistant::local (sentence, st.project(), rnd) : commands == "-" ? assistant::LocalReply { "(an answer)", {} } : assistant::carryOut (StringArray::fromTokens (commands, ";", ""), st.project(), rnd);
         Outcome o;
         assistant::Hooks hooks;
         hooks.setMetronome = [] (bool) {};
@@ -332,4 +354,13 @@ TEST_CASE ("How often the helper does what's asked", "[.helperbench]")
             std::cout << "> " << sentence << "\n   want " << wanted.substring (0, 110) << "\n   [" << x.done.joinIntoString (" | ").substring (0, 160) << "] " << r.say.replace ("\n", " ").substring (0, 130) << "\n";
     }
     std::cout << "RIGHT " << right << " of " << all << "; did nothing useful " << lost << "; did something else " << harm << "\n";
+}
+
+// what the AI is told about the demo project, for scoring it outside the app
+TEST_CASE ("Prints the demo's channels", "[.helperdemo]")
+{
+    const auto S = model::demo();
+    for (auto& c : *js::get (S, "channels").getArray())
+        std::cout << js::get (c, "name").toString() << "\t" << js::get (c, "type").toString() << "\t" << num (c, "vol") << "\n";
+    std::cout << "bpm " << num (S, "bpm") << " key " << text (js::get (S, "key")) << " " << text (js::get (S, "scale")) << "\n";
 }

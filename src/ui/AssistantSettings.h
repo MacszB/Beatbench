@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assistant/OfflineAi.h"
 #include "assistant/Providers.h"
 #include "model/Settings.h"
 #include "ui/Theme.h"
@@ -40,6 +41,11 @@ private:
     juce::TextButton saveKeyButton { "Save key" }, testButton { "Test connection" }, removeButton { "Remove key" }, getKeyButton { "Open Google AI Studio" },
         consoleButton { "Open the Claude Console" };
     juce::HyperlinkButton terms, privacy;
+    juce::SharedResourcePointer<assistant::OfflineAiHome> offline;
+    juce::TextButton downloadButton, forgetButton { "Delete it" };
+    juce::ToggleButton cardToggle { "Use the graphics card (much faster on most PCs)" };
+    juce::String offlineState() const;
+    bool wasDownloading = false;
     juce::String status, keyState;
     juce::Colour statusColour;
     std::thread tester;

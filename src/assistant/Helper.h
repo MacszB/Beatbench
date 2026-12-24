@@ -15,6 +15,9 @@ struct LocalReply
     juce::Array<juce::var> actions;
 };
 LocalReply local (const juce::String& question, const juce::var& project, juce::Random& random);
+// Commands in the helper's own words ("turn up the kick", "tempo 90"), one after another: how the offline AI does things.
+// Those it can't carry out are left out, and `missed` lists them.
+LocalReply carryOut (const juce::StringArray& commands, const juce::var& project, juce::Random& random, juce::StringArray* missed = nullptr);
 // It has listened to a song: what it says about it. "Make a beat like it" and "yes" work from then on.
 juce::String heard (const SongFeel& f);
 // A link to a song on YouTube, Spotify and the like (they can't be downloaded from: listen instead).

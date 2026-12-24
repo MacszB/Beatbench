@@ -24,8 +24,8 @@ turn on or press.
 
 ## When Beatbench uses the internet
 
-Only in two cases, and only if you ask for it: the **assistant** with an online provider, and the **check
-for updates**.
+Only if you ask for it: the **assistant** with an online provider, the one-time download of the **offline AI**, the
+**free plug-ins** you install or look up, and the **check for updates**.
 
 ### The assistant
 
@@ -40,8 +40,20 @@ for updates**.
   or its sound never does.
 - If you turn on **web research**, the chosen provider may search the web for artists or songs you
   mention, on its side.
+- The **offline AI** (Settings, Assistant) is downloaded once, when you press Download: the program that runs it
+  (llama.cpp) from GitHub and the model (Qwen3.5 4B) from Hugging Face. Those sites see your IP address and which file
+  was fetched, as with any download. After that it runs on your PC: what you write to it and your project never leave
+  it, and it works without internet. **Delete it** in the same place removes its files
+  (`%LOCALAPPDATA%\BeatbenchNative\offline-ai`).
 - If you choose a **local model** (Ollama, LM Studio and the like), messages go to the address you
   enter, usually a program on your own PC.
+
+### Free plug-ins
+
+The list of free plug-ins comes with Beatbench; looking through it sends nothing. **Get it** opens the maker's page in
+your web browser, where the maker's own terms and privacy policy apply. **Install**, offered for some open-source
+plug-ins, downloads that one file from its project's release page on GitHub, which sees your IP address and which file
+was fetched.
 
 ### The check for updates
 

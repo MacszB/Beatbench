@@ -7,8 +7,8 @@ namespace bb::ui
 namespace
 {
 const juce::Colour mint (0xff5fd6bd);
-const juce::StringArray kinds { "builtin", "gemini", "claude", "local" };
-const juce::StringArray kindNames { "Built-in helper (no account)", "Gemini (Google)", "Claude (Anthropic)", "Local model (Ollama, LM Studio...)" };
+const juce::StringArray kinds { "builtin", "offline", "gemini", "claude", "local" };
+const juce::StringArray kindNames { "Built-in helper (no account)", "Offline AI (free, on this PC)", "Gemini (Google)", "Claude (Anthropic)", "Local model (Ollama, LM Studio...)" };
 juce::String modelKey (const juce::String& k) { return "aiModel_" + k; }
 } // namespace
 
@@ -40,7 +40,7 @@ AssistantSettings::AssistantSettings (model::Settings& s) : settings (s)
 {
     for (int i = 0; i < kinds.size(); ++i)
         providerBox.addItem (kindNames[i], i + 1);
-    providerBox.setTooltip ("Who answers in the assistant. The built-in helper needs no account but knows only a few things.");
+    providerBox.setTooltip ("Who answers in the assistant. The built-in helper and the offline AI need no account, and nothing you write leaves this PC.");
     providerBox.onChange = [this]
     {
         settings.set ("aiProvider", kinds[std::max (0, providerBox.getSelectedId() - 1)]);
@@ -100,6 +100,31 @@ AssistantSettings::AssistantSettings (model::Settings& s) : settings (s)
         });
         startTimerHz (10);
     };
+    downloadButton.onClick = [this]
+    {
+        if (offline->downloading())
+            offline->stopDownload();
+        else
+            offline->download();
+        startTimerHz (10);
+        rebuild();
+    };
+    forgetButton.setTooltip ("Frees its space on the disk. You can download it again later.");
+    forgetButton.onClick = [this]
+    {
+        const auto r = offline->ai.remove();
+        status = r.wasOk() ? juce::String ("Deleted. The built-in helper answers now.") : r.getErrorMessage();
+        statusColour = r.wasOk() ? colours::dim : juce::Colour (0xffff8a8a);
+        rebuild();
+        if (onChange)
+            onChange();
+    };
+    cardToggle.setTooltip ("Off: it uses only the processor. Turn it off if the offline AI doesn't start or games need the graphics card.");
+    cardToggle.onClick = [this]
+    {
+        settings.set ("aiOfflineCard", cardToggle.getToggleState());
+        offline->ai.stop();
+    };
     getKeyButton.onClick = [] { juce::URL ("https://aistudio.google.com/app/apikey").launchInDefaultBrowser(); };
     consoleButton.onClick = [] { juce::URL ("https://platform.claude.com/").launchInDefaultBrowser(); };
     for (auto* h : { &terms, &privacy })
@@ -108,7 +133,7 @@ AssistantSettings::AssistantSettings (model::Settings& s) : settings (s)
         h->setColour (juce::HyperlinkButton::textColourId, mint);
     }
     for (auto* c : std::initializer_list<juce::Component*> { &providerBox, &keyEdit, &modelEdit, &urlEdit, &saveKeyButton, &testButton, &removeButton, &getKeyButton,
-                                                             &consoleButton, &terms, &privacy })
+                                                             &consoleButton, &terms, &privacy, &downloadButton, &forgetButton, &cardToggle })
         addChildComponent (c);
     providerBox.setVisible (true);
     rebuild();
@@ -149,8 +174,37 @@ void AssistantSettings::saveKey()
         onChange();
 }
 
+juce::String AssistantSettings::offlineState() const
+{
+    const auto size = juce::String (static_cast<double> (assistant::OfflineAi::downloadBytes()) / 1e9, 1) + " GB";
+    if (offline->downloading())
+        return offline->doing() == "Checking" ? juce::String ("Checking that it arrived in one piece...")
+                                              : "Downloading: " + juce::String (juce::roundToInt (offline->progress() * 100)) + "% of " + size + ". You can close this window and keep working.";
+    if (offline->ai.installed())
+        return "Downloaded and ready. It wakes up when you write to it, and sleeps after ten quiet minutes.";
+    const auto wrong = offline->problem();
+    return wrong.isNotEmpty() ? wrong : "Not downloaded yet: a one-time download of " + size + ". Until then the built-in helper answers.";
+}
+
 void AssistantSettings::timerCallback()
 {
+    if (const bool now = offline->downloading(); now || wasDownloading)
+    {
+        if (now != wasDownloading)
+        {
+            rebuild();
+            if (! now && onChange)
+                onChange();
+        }
+        wasDownloading = now;
+        repaint();
+        if (! testing)
+        {
+            if (! now)
+                stopTimer();
+            return;
+        }
+    }
     const juce::ScopedLock sl (lock);
     if (! testDone)
         return;
@@ -165,6 +219,14 @@ void AssistantSettings::rebuild()
 {
     const auto k = kind();
     providerBox.setSelectedId (kinds.indexOf (k) + 1, juce::dontSendNotification);
+    const bool away = k != "builtin" && k != "offline"; // a server answers
+    if (k == "offline" && offline->downloading())
+        startTimerHz (10);
+    downloadButton.setVisible (k == "offline" && (offline->downloading() || ! offline->ai.installed()));
+    downloadButton.setButtonText (offline->downloading() ? "Stop" : offline->problem().isNotEmpty() ? "Try again" : "Download");
+    forgetButton.setVisible (k == "offline" && ! offline->downloading() && offline->ai.installed());
+    cardToggle.setVisible (k == "offline");
+    cardToggle.setToggleState (settings.get ("aiOfflineCard").isVoid() || static_cast<bool> (settings.get ("aiOfflineCard")), juce::dontSendNotification);
     const bool keyed = k == "gemini" || k == "claude";
     const bool hasKey = keyed && platform::KeyStore::system().read (keyName (k)).isNotEmpty();
     keyState = ! keyed ? juce::String() : hasKey ? juce::String ("A key is saved on this computer.") : juce::String ("No key yet.");
@@ -172,8 +234,8 @@ void AssistantSettings::rebuild()
     keyEdit.setTextToShowWhenEmpty (hasKey ? "Paste a new key to replace it" : "Paste the API key here", colours::dim);
     saveKeyButton.setVisible (keyed);
     removeButton.setVisible (hasKey);
-    testButton.setVisible (k != "builtin");
-    modelEdit.setVisible (k != "builtin");
+    testButton.setVisible (away);
+    modelEdit.setVisible (away);
     modelEdit.setText (settings.get (modelKey (k)).toString(), false);
     modelEdit.setTextToShowWhenEmpty (k == "claude" ? "claude-sonnet-5-5 (default)" : k == "gemini" ? "a current Flash model (default)" : "the server's first model (default)", colours::dim);
     urlEdit.setVisible (k == "local");
@@ -213,7 +275,9 @@ int AssistantSettings::idealHeight() const
         h += 90; // key row, state
     if (k == "local")
         h += 70;
-    if (k != "builtin")
+    if (k == "offline")
+        h += 250;
+    else if (k != "builtin")
         h += 110; // model, test, status
     if (k == "gemini" || k == "claude")
         h += 70; // what is sent, terms
@@ -257,6 +321,25 @@ void AssistantSettings::paint (juce::Graphics& g)
         label ("Any OpenAI-compatible server, such as Ollama (ollama serve).", { 12, y + 48, w, 20 });
         y += 70;
     }
+    if (k == "offline")
+    {
+        label ("A free AI that lives on this computer", { 12, y, w, 20 }, true);
+        label ("It understands everyday sentences much better than the built-in helper, needs no account and has no limits. It works without internet once it is downloaded, and nothing you write leaves this PC.", { 12, y + 22, w, 54 });
+        label (offlineState(), { 12, y + 84, w - 150, 40 });
+        if (offline->downloading())
+        {
+            const auto bar = juce::Rectangle<int> (12, y + 126, w, 5).toFloat();
+            g.setColour (colours::ink.withAlpha (.12f));
+            g.fillRoundedRectangle (bar, 2.5f);
+            g.setColour (mint);
+            g.fillRoundedRectangle (bar.withWidth (std::max (5.f, bar.getWidth() * static_cast<float> (offline->progress()))), 2.5f);
+        }
+        label ("It needs about 4 GB of free memory while it is awake. The model is Qwen3.5 4B by the Qwen team, run by llama.cpp; both are free and open. It can be wrong: Undo is under every change.", { 12, y + 174, w, 54 });
+        g.setColour (statusColour.isTransparent() ? colours::dim : statusColour);
+        g.setFont (font (Face::interRegular, 13));
+        g.drawFittedText (status, 12, y + 228, w, 20, juce::Justification::centredLeft, 1, 1.0f);
+        return;
+    }
     if (k != "builtin")
     {
         label ("Model", { 12, y, 200, 20 }, true);
@@ -297,6 +380,13 @@ void AssistantSettings::resized()
     {
         urlEdit.setBounds (12, y + 20, w, 28);
         y += 70;
+    }
+    if (k == "offline")
+    {
+        for (auto* b : { &downloadButton, &forgetButton })
+            b->setBounds (getWidth() - 12 - 130, y + 84, 130, 28);
+        cardToggle.setBounds (8, y + 140, w, 26);
+        return;
     }
     if (k != "builtin")
     {

@@ -366,7 +366,9 @@ Meaning songMeaning (const String& sentence, const juce::var& S)
         if (! from.isEmpty() && (in || out) && (song || has (t, L"\\bstay out\\b")) && ! has (t, L"\\b(pattern|loop|note|notes|step|steps)\\b"))
             if (const int bar = from[1].isNotEmpty() ? from[1].getIntValue() : from[2].getIntValue() + 1; bar > 1 && bar <= end && has (t, L"\\b(song|only|until|till|before|wait|out|after)\\b"))
             {
-                leaveOut (nearestBefore (t.upToFirstOccurrenceOf (from[0], false, false), S).any() ? nearestBefore (t.upToFirstOccurrenceOf (from[0], false, false), S) : who, 1, bar, "until bar " + String (bar));
+                // ("keep the bass out of the song until": the song isn't who)
+                const auto nearest = nearestBefore (replaced (t.upToFirstOccurrenceOf (from[0], false, false), L"\\b(out )?of the (song|track|arrangement|playlist)\\b", L" "), S);
+                leaveOut (nearest.any() ? nearest : who, 1, bar, "until bar " + String (bar));
                 return m;
             }
         // "no chords in the opening bars"

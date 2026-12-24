@@ -18,7 +18,7 @@ namespace
 {
 const Cats& melodicCats()
 {
-    static const Cats c { "Leads", "Plucks", "Keys", "Pads", "Mallets & Bells", "Strings & Brass", "Chords & Stabs", "Bass", "808s", "Vox" };
+    static const Cats c { "Leads", "Plucks", "Keys", "Pads", "Mallets & Bells", "Strings & Brass", "Chords & Stabs", "Bass", "808s", "Vox", "Vocal Chops" };
     return c;
 }
 bool isDrum (const juce::var& c) { return drumCats().contains (catOf (c)); }

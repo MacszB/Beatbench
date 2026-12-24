@@ -1,2 +1,4 @@
 // The recorded instruments (src/engine/Instruments.h), built into every program that plays sounds.
 BB_INSTRUMENTS RCDATA "instruments.zip"
+// The vocal words and chops (tools/make-vocals.py).
+BB_VOCALS RCDATA "vocals.zip"

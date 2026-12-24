@@ -349,6 +349,22 @@
       ],
       "shipped": true,
       "attribution": "The 1977 Tine Piano's samples are based on jRhodes3d by Jeff Learman - https://github.com/sfzinstruments/jlearman.jRhodes3d. Beatbench uses a selection of the recordings, made mono, trimmed, matched in level and compressed (tools/make-instruments.py). Music made with it needs no credit."
+    },
+    {
+      "name": "Kokoro-82M and misaki (the voices of the vocal library)",
+      "version": "1.0",
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "Apache-2.0.txt"
+      ],
+      "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "The Vocal Words and Vocal Chops were made with the open voice model Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M) and the pronunciations of misaki; the chops were tuned with the WORLD vocoder (tools/make-vocals.py). No real person's voice was recorded for them. Music made with them needs no credit."
     }
   ]
 }

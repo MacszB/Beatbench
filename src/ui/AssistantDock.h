@@ -2,6 +2,7 @@
 
 #include "assistant/Actions.h"
 #include "assistant/SongFeel.h"
+#include "assistant/OfflineAi.h"
 #include "assistant/Prompt.h"
 #include "assistant/Providers.h"
 #include "model/ProjectState.h"
@@ -63,6 +64,10 @@ private:
     Bubble& add (bool user, const juce::String& text);
     void finish (Bubble& b, const juce::String& say, const juce::Array<juce::var>& acts, const juce::String& note, const juce::Array<juce::var>& sources);
     void startHearing (const juce::String& say, std::function<assistant::SongFeel (juce::String& problem)> work);
+    bool offlineOn() const;
+    bool graphicsCard() const;
+    void askOffline (Bubble& b, const juce::String& text);
+    void offlineFailed (int index, const juce::String& text, const assistant::ProviderError& e);
     void local (Bubble& b, const juce::String& text, const juce::String& note);
     void layoutMessages();
     int topSpace = 0;
@@ -88,6 +93,11 @@ private:
     std::atomic<double> heardSeconds { -1 };
     bool hearing = false, dropHint = false;
     juce::Component::SafePointer<juce::Component> hearingBubble;
+
+    // the offline AI: what was said last and what came of it, for "a bit more"
+    juce::SharedResourcePointer<assistant::OfflineAiHome> offline;
+    juce::String before;
+    bool askingOffline = false;
 
     // the request on its own thread; what it streams is picked up by the timer
     std::unique_ptr<assistant::Provider> provider;

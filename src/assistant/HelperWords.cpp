@@ -65,7 +65,7 @@ const std::vector<Kind>& kinds()
         { L"\\b(chords?|chord progressions?|harmon(y|ies)|progressions?)\\b", { "Pads", "Keys", "Chords & Stabs" }, "pad" },
         { L"\\b(bells?|mallets?|marimbas?|vibraphones?|xylophones?|kalimbas?)\\b", { "Mallets & Bells" }, "bell" },
         { L"\\b(strings|violins?|cellos?|violas?|orchestras?|brass|trumpets?|trombones?|horns?|sax(es|ophones?)?|flutes?|clarinets?)\\b", { "Strings & Brass" }, "strings" },
-        { L"\\b(vox|choirs?|vocal chops?)\\b", { "Vox" }, "vox" },
+        { L"\\b(vox|choirs?|vocal chops?)\\b", { "Vox", "Vocal Chops" }, "vox" }, { L"\\b(vocals?|voices?|vocal words?|spoken words?)\\b", { "Vocal Words", "Vocal Chops", "Vox" }, "vocal" },
         { L"\\b(fx|sfx|risers?|sweeps?|impacts?|sound effects?)\\b", { "FX" }, "riser" },
     };
     return k;

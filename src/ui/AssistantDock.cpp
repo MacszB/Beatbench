@@ -285,6 +285,7 @@ AssistantDock::AssistantDock (model::ProjectState& st) : state (st)
     };
     input.setMultiLine (true, true);
     input.setReturnKeyStartsNewLine (false);
+    input.onTextChange = [this] { if (! input.isEmpty() && offlineOn()) offline->wake (graphicsCard()); }; // (ready by the time it is sent)
     input.onReturnKey = [this] { if (! busy) send (input.getText()); };
     input.setTextToShowWhenEmpty (juce::CharPointer_UTF8 ("Ask anything, like \xe2\x80\x9cwhere is the mixer?\xe2\x80\x9d or \xe2\x80\x9cmake a trap beat\xe2\x80\x9d"), colours::dim);
     input.setFont (font (Face::interRegular, 14));
@@ -309,6 +310,8 @@ AssistantDock::~AssistantDock()
     stopTimer();
     if (provider != nullptr)
         provider->cancel();
+    if (askingOffline)
+        offline->ai.cancel();
     stopHearing = true;
     if (worker.joinable())
         worker.join();
@@ -366,7 +369,9 @@ void AssistantDock::refreshMode()
 {
     const auto name = providerName ? providerName() : juce::String();
     mode = name.isEmpty() ? juce::String ("Built-in helper") : name;
-    footer = name.isEmpty() ? juce::String ("The built-in helper runs on this computer. Set up Gemini, Claude or a local model in Settings.")
+    if (offlineOn())
+        mode = "Offline AI";
+    footer = offlineOn() ? juce::String ("The offline AI runs on this computer: nothing you write leaves it. It can be wrong.") : name.isEmpty() ? juce::String ("The built-in helper answers. Settings, Assistant has a free offline AI that understands much more.")
                             : "Your messages and a summary of this project go to " + name + ".";
     const auto r = setting ? setting ("research").toString() : juce::String();
     research.setButtonText ("Research: " + (r.isEmpty() ? juce::String ("auto") : r));
@@ -390,6 +395,11 @@ void AssistantDock::send (const juce::String& raw)
     b.waiting = true;
     // (a song to listen to, or a link to one, is for the app itself, whoever answers otherwise)
     const bool ours = assistant::aboutListening (text);
+    if (! ours && offlineOn())
+    {
+        askOffline (b, text);
+        return;
+    }
     auto p = makeProvider && ! ours ? makeProvider() : nullptr;
     if (p == nullptr)
     {
@@ -479,6 +489,117 @@ void AssistantDock::send (const juce::String& raw)
             hist.push_back ({ "assistant", (sp.say.isEmpty() ? juce::String ("Done.") : sp.say) + (acts.isEmpty() ? juce::String() : juce::String ("\n(I made the changes described above.)")) });
         });
     });
+}
+
+bool AssistantDock::offlineOn() const { return setting && setting ("aiProvider").toString() == "offline" && offline->ai.installed(); }
+bool AssistantDock::graphicsCard() const { return ! setting || setting ("aiOfflineCard").isVoid() || static_cast<bool> (setting ("aiOfflineCard")); }
+
+// The offline AI says what a sentence asks for in the helper's own commands, and the helper carries them out. What the
+// helper knows by itself (short commands, where things are) it answers at once.
+void AssistantDock::askOffline (Bubble& b, const juce::String& text)
+{
+    const auto lost = [] (const assistant::LocalReply& r) { return r.actions.isEmpty() && r.say.startsWith ("I didn't understand"); };
+    if (juce::StringArray::fromTokens (text, " \n\t", "").size() <= 6)
+        if (const auto r = assistant::local (text, state.project(), random); ! lost (r))
+        {
+            b.waiting = false;
+            finish (b, r.say, r.actions, {}, {});
+            hist.push_back ({ "assistant", r.say });
+            before = "they said \"" + text + "\" and this happened: " + r.say.upToFirstOccurrenceOf ("\n", false, false).substring (0, 160);
+            return;
+        }
+    busy = askingOffline = true;
+    sendButton.setButtonText ("Stop");
+    if (! offline->ai.ready())
+        b.text = "Waking up the offline AI. The first answer takes a little longer...";
+    {
+        const juce::ScopedLock sl (lock);
+        partial.clear();
+        partialNew = false;
+    }
+    const int index = bubbles.indexOf (&b);
+    if (worker.joinable())
+        worker.join();
+    worker = std::thread ([this, text, index, was = before, card = graphicsCard(), project = js::deepCopy (state.project()), history = hist, alive = alive]
+    {
+        assistant::OfflineReply r;
+        std::optional<assistant::ProviderError> err;
+        juce::String words;
+        try
+        {
+            offline->ai.start (card);
+            r = offline->ai.understand (text, project, was);
+            // a question: the helper's own answer when it has one, else the AI writes one
+            if (r.commands.isEmpty())
+                words = offline->ai.answer (text, project, history, [this] (const juce::String& t)
+                {
+                    const juce::ScopedLock sl (lock);
+                    partial = t;
+                    partialNew = true;
+                });
+        }
+        catch (const assistant::ProviderError& e)
+        {
+            err = e;
+        }
+        juce::MessageManager::callAsync ([this, r, err, words, text, index, alive]
+        {
+            if (! *alive)
+                return;
+            if (worker.joinable())
+                worker.join();
+            busy = askingOffline = false;
+            sendButton.setButtonText ("Send");
+            if (index < 0 || index >= bubbles.size())
+                return; // cleared meanwhile
+            if (err)
+            {
+                offlineFailed (index, text, *err);
+                return;
+            }
+            auto& bubble = *bubbles[index];
+            bubble.waiting = false;
+            if (r.commands.isEmpty())
+            {
+                if (words.isEmpty())
+                {
+                    local (bubble, text, {});
+                    return;
+                }
+                finish (bubble, words, {}, {}, {}); // (the footer says it can be wrong)
+                hist.push_back ({ "assistant", words });
+                return;
+            }
+            juce::StringArray missed;
+            const auto did = assistant::carryOut (r.commands, state.project(), random, &missed);
+            if (did.actions.isEmpty())
+            {
+                // (it understood something the helper can't do like that: the helper's own reading, or its explanation)
+                local (bubble, text, {});
+                return;
+            }
+            finish (bubble, did.say, did.actions, missed.isEmpty() ? juce::String() : "I couldn't do this part: " + missed.joinIntoString ("; ") + ".", {});
+            hist.push_back ({ "assistant", did.say });
+            before = "they said \"" + text.substring (0, 200) + "\" and you did: " + r.commands.joinIntoString ("; ");
+        });
+    });
+}
+
+void AssistantDock::offlineFailed (int index, const juce::String& text, const assistant::ProviderError& e)
+{
+    auto& b = *bubbles[index];
+    b.waiting = false;
+    if (e.code == "cancelled")
+    {
+        const juce::ScopedLock sl (lock);
+        b.text = partial;
+        b.note = "Stopped.";
+        if (! hist.empty())
+            hist.pop_back();
+        layoutMessages();
+        return;
+    }
+    local (b, text, "The offline AI didn't answer (" + (e.detail.isNotEmpty() ? e.detail.upToFirstOccurrenceOf (".", false, false).substring (0, 120) : e.code) + "). The built-in helper answered instead.");
 }
 
 void AssistantDock::local (Bubble& b, const juce::String& text, const juce::String& note)
@@ -655,6 +776,8 @@ void AssistantDock::pressNext (int button)
 
 void AssistantDock::stop()
 {
+    if (askingOffline)
+        offline->ai.cancel();
     if (provider != nullptr)
         provider->cancel();
 }
@@ -662,6 +785,7 @@ void AssistantDock::stop()
 void AssistantDock::clear()
 {
     assistant::forgetTalk();
+    before.clear();
     stop();
     stopListening();
     hist.clear();

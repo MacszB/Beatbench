@@ -11,6 +11,8 @@ juce::File getAppDataDir()
     return dir;
 }
 
+juce::File getLocalDataDir() { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("BeatbenchNative"); }
+
 juce::File getAppDataFile (const juce::String& relativePath)
 {
     return getAppDataDir().getChildFile (relativePath);

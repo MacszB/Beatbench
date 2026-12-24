@@ -1,6 +1,8 @@
 #include "assistant/Helper.h"
 
+#include "assistant/Actions.h"
 #include "assistant/HelperCommands.h"
+#include "model/ProjectState.h"
 #include "assistant/HelperMeaning.h"
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperStyles.h"
@@ -1680,6 +1682,37 @@ bool isSongLink (const juce::String& text)
 }
 
 bool aboutListening (const juce::String& text) { return listening (text).has_value(); }
+
+LocalReply carryOut (const juce::StringArray& commands, const juce::var& S, juce::Random& rnd, juce::StringArray* missed)
+{
+    // on a copy as it goes, so each command sees what the ones before it did
+    model::ProjectState copy;
+    copy.setProject (js::deepCopy (S));
+    LocalReply out;
+    juce::StringArray said;
+    for (auto& c : commands)
+    {
+        auto r = localCore (c, copy.project(), rnd);
+        if (r.actions.isEmpty())
+        {
+            if (missed != nullptr)
+                missed->add (c);
+            continue;
+        }
+        Hooks none;
+        const auto did = run (copy, r.actions, none);
+        for (auto& [i, id] : did.made) // (the same ids when it is done for real)
+            js::set (r.actions[i], "as", id);
+        out.actions.addArray (r.actions);
+        said.addIfNotAlreadyThere (r.say);
+    }
+    // one window at the end is enough
+    for (int i = out.actions.size() - 1, seen = 0; i >= 0; --i)
+        if (js::get (out.actions[i], "do").toString() == "open" && seen++ > 0)
+            out.actions.remove (i);
+    out.say = said.joinIntoString (" ");
+    return out;
+}
 
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {

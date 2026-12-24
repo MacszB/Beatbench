@@ -3250,6 +3250,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
             if (arg.startsWith ("--assist-local="))
                 localUrl = arg.fromFirstOccurrenceOf ("=", false, false);
+        // --assist-offline=<folder>: the offline AI in that folder answers, and is asked harder things
+        for (auto& arg : juce::JUCEApplicationBase::getCommandLineParameterArray())
+            if (arg.startsWith ("--assist-offline="))
+            {
+                offlineAi->ai.useFolder (juce::File (arg.fromFirstOccurrenceOf ("=", false, false).unquoted()));
+                assistant.setting = [this] (const juce::String& k) { return k == "aiProvider" ? juce::var ("offline") : settings.get (k); };
+            }
         assistant.makeProvider = [localUrl]
         {
             return localUrl.isEmpty() ? std::unique_ptr<assistant::Provider>() : assistant::makeProvider ({ "local", {}, {}, localUrl, 10000 });
@@ -3281,6 +3288,35 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 return;
             if (! self->showAssistant)
                 self->setSidePanels (self->showBrowser, true);
+            if (juce::JUCEApplicationBase::getCommandLineParameters().contains ("--assist-offline="))
+            {
+                auto report = std::make_shared<juce::String>();
+                auto next = std::make_shared<std::function<void (int)>>();
+                *next = [self, ask, report, next] (int i)
+                {
+                    static const juce::StringArray qs { "honestly the bass is drowning out the tune whenever they play together", "do the same to the chords but even more this time please", "turn up the kick",
+                                                        "could the melody be on a flute, a bit quieter, and the whole thing slower", "what makes a lofi beat feel so relaxed compared to other styles?" };
+                    if (i == qs.size())
+                    {
+                        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+                        dir.getChildFile ("beatbench-assist-offline.txt").replaceWithText (*report);
+                        juce::FileOutputStream out (dir.getChildFile ("beatbench-assist-offline.png"));
+                        out.setPosition (0);
+                        out.truncate();
+                        juce::PNGImageFormat().writeImageToStream (self->createComponentSnapshot (self->getLocalBounds()), out);
+                        juce::JUCEApplicationBase::quit();
+                        return;
+                    }
+                    const auto begun = juce::Time::getMillisecondCounter();
+                    (*ask) (qs[i], [self, report, next, i, begun]
+                    {
+                        *report << qs[i] << "\n   " << juce::String ((juce::Time::getMillisecondCounter() - begun) / 1000.0, 1) << " s: " << self->assistant.lastReply().replace ("\n", " | ") << "\n";
+                        (*next) (i + 1);
+                    });
+                };
+                (*next) (0);
+                return;
+            }
             auto r = std::make_shared<juce::String>();
             const int pats = js::get (self->state.project(), "patterns").getArray()->size();
             *r << "answered by: " << (self->assistant.providerName() .isEmpty() ? juce::String ("the built-in helper") : self->assistant.providerName()) << "\n";
@@ -3324,7 +3360,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-assist-settings.json");
                     tmp.deleteFile();
                     model::Settings s (tmp);
-                    for (auto k : { "gemini", "claude", "local" })
+                    for (auto k : { "gemini", "claude", "local", "offline" })
                     {
                         s.set ("aiProvider", k);
                         ui::AssistantSettings a (s);
@@ -3742,6 +3778,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
 MainComponent::~MainComponent()
 {
     juce::Desktop::getInstance().removeGlobalMouseListener (&viewportPan);
+    offlineAi->onInstalled = nullptr;
     pluginWindows.clear(); // plug-in editors go before their plug-ins
     partListenAlive->store (-1); // a part preview still rendering stops
     juce::Desktop::getInstance().removeGlobalMouseListener (&learnClicks);
@@ -4466,6 +4503,11 @@ void MainComponent::wireAssistant()
     if (auto* a = settings.get ("ascPresets").getArray())
         h.userAscPresets = *a;
     settingsPanel.onAssistantChange = [this] { assistant.refreshMode(); };
+    offlineAi->onInstalled = [this]
+    {
+        assistant.refreshMode();
+        assistant.toast ("The offline AI is ready. Ask it anything.");
+    };
     assistant.refreshMode();
 
     // the tutorial: what its card sees and does

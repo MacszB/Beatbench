@@ -188,7 +188,7 @@ target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
 # The recorded instruments (tools/make-instruments.py) go into each program as a resource, 1:1
-set_source_files_properties(assets/instruments.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments.zip")
+set_source_files_properties(assets/instruments.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments.zip;${CMAKE_CURRENT_SOURCE_DIR}/assets/vocals.zip")
 function(bb_embed_instruments target)
     target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/assets/instruments.rc")
 endfunction()
@@ -216,10 +216,14 @@ add_library(bb_assistant STATIC
     src/assistant/HelperWords.h
     src/assistant/Providers.cpp
     src/assistant/Providers.h
+    src/assistant/OfflineAi.cpp
+    src/assistant/OfflineAi.h
+    src/platform/HiddenProcess.h
+    src/platform/windows/HiddenProcess.cpp
     src/platform/KeyStore.h
     src/platform/windows/KeyStoreWindows.cpp)
 target_include_directories(bb_assistant PUBLIC src)
-target_link_libraries(bb_assistant PUBLIC bb_engine bb_model PRIVATE bb_data bb_warnings)
+target_link_libraries(bb_assistant PUBLIC bb_engine bb_model bb_io PRIVATE bb_data bb_warnings)
 
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
@@ -234,6 +238,8 @@ add_library(bb_io STATIC
     src/platform/Loopback.h
     src/platform/windows/Loopback.cpp
     src/io/UpdateCheck.cpp
+    src/io/Download.cpp
+    src/io/Download.h
     src/io/UpdateCheck.h
     src/platform/CrashDump.h
     src/platform/windows/CrashDump.cpp
@@ -296,7 +302,7 @@ juce_add_binary_data(bb_notices
 juce_add_binary_data(bb_data
     NAMESPACE BinaryData
     HEADER_NAME BinaryData.h
-    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json)
+    SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt)
 
 add_library(bb_model STATIC
     src/model/JsValue.cpp
@@ -506,6 +512,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/SoundLibraryTests.cpp
         tests/unit/BattleTests.cpp
         tests/unit/HelperBench.cpp
+    tests/unit/OfflineAiTests.cpp
         tests/unit/SongFeelTests.cpp
         tests/unit/SamplerToolsTests.cpp
         tests/unit/MidiTests.cpp

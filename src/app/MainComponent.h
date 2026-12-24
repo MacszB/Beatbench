@@ -192,6 +192,7 @@ private:
     bool showBrowser = true, showAssistant = true;
     engine::LivePlayer live;
     model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
+    juce::SharedResourcePointer<assistant::OfflineAiHome> offlineAi;
     ui::AssistantDock assistant { state }; // after state: it keeps a reference to it
     ui::TourOverlay tour;
     ui::LessonPanel lessonPanel { state }; // the tutorial's card

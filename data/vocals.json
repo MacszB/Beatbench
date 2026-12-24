@@ -1,0 +1,3430 @@
+{
+ "generatedBy": "tools/make-vocals.py",
+ "count": 155,
+ "categories": [
+  {
+   "name": "Vocal Words",
+   "color": "#ef8fc0",
+   "kind": "drum",
+   "noun": "Vocal"
+  },
+  {
+   "name": "Vocal Chops",
+   "color": "#d79af0",
+   "kind": "synth",
+   "noun": "Vocal"
+  }
+ ],
+ "sounds": [
+  {
+   "id": "vox-word-system",
+   "name": "System",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"System\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-system.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-control",
+   "name": "Control",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Control\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-control.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-systemcontrol",
+   "name": "System control",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"System control\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-systemcontrol.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-signal",
+   "name": "Signal",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Signal\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-signal.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-digital",
+   "name": "Digital",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Digital\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-digital.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-machine",
+   "name": "Machine",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Machine\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-machine.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-reset",
+   "name": "Reset",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Reset\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-reset.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-static",
+   "name": "Static",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Static\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-static.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-future",
+   "name": "Future",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Future\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-future.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-energy",
+   "name": "Energy",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Energy\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-energy.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-overload",
+   "name": "Overload",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Overload\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-overload.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-access",
+   "name": "Access",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Access\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-access.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-connected",
+   "name": "Connected",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Connected\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-connected.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-power",
+   "name": "Power",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Power\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-power.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-frequency",
+   "name": "Frequency",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Frequency\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-frequency.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-gravity",
+   "name": "Gravity",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Gravity\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-gravity.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-error",
+   "name": "Error",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Error\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-error.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-loading",
+   "name": "Loading",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Loading\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-loading.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-activate",
+   "name": "Activate",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Activate\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-activate.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-computer",
+   "name": "Computer",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Computer\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-computer.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-electric",
+   "name": "Electric",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Electric\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-electric.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-transmission",
+   "name": "Transmission",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Transmission\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-transmission.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-welcome",
+   "name": "Welcome",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Welcome\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-welcome.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-zero",
+   "name": "Zero",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Zero\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-zero.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-infinity",
+   "name": "Infinity",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Infinity\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft robot techno electronic glitch digital",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-infinity.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-angel",
+   "name": "Angel",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Angel\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-angel.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-tonight",
+   "name": "Tonight",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Tonight\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-tonight.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-forever",
+   "name": "Forever",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Forever\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-forever.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-memory",
+   "name": "Memory",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Memory\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-memory.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-dreaming",
+   "name": "Dreaming",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Dreaming\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-dreaming.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-falling",
+   "name": "Falling",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Falling\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-falling.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-paradise",
+   "name": "Paradise",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Paradise\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-paradise.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-midnight",
+   "name": "Midnight",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Midnight\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-midnight.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-heaven",
+   "name": "Heaven",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Heaven\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-heaven.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-shadow",
+   "name": "Shadow",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Shadow\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-shadow.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-golden",
+   "name": "Golden",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Golden\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-golden.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-summer",
+   "name": "Summer",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Summer\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-summer.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-honey",
+   "name": "Honey",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Honey\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-honey.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-higher",
+   "name": "Higher",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Higher\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-higher.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-closer",
+   "name": "Closer",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Closer\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-closer.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-lonely",
+   "name": "Lonely",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Lonely\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-lonely.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-butterfly",
+   "name": "Butterfly",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Butterfly\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-butterfly.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-ocean",
+   "name": "Ocean",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Ocean\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-ocean.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-moonlight",
+   "name": "Moonlight",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Moonlight\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-moonlight.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-crystal",
+   "name": "Crystal",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Crystal\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-crystal.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-diamond",
+   "name": "Diamond",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Diamond\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-diamond.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-remember",
+   "name": "Remember",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Remember\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-remember.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-breathe",
+   "name": "Breathe",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Breathe\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-breathe.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-imagine",
+   "name": "Imagine",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Imagine\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-imagine.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-beautiful",
+   "name": "Beautiful",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Beautiful\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-beautiful.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-silence",
+   "name": "Silence",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Silence\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-silence.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-velvet",
+   "name": "Velvet",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Velvet\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-velvet.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-sunrise",
+   "name": "Sunrise",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Sunrise\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-sunrise.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-yesterday",
+   "name": "Yesterday",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Yesterday\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-yesterday.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-magic",
+   "name": "Magic",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Magic\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm dreamy emotional soft lofi rnb",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-magic.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-go",
+   "name": "Go",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Go\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-go.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-hey",
+   "name": "Hey",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Hey\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-hey.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-yeah",
+   "name": "Yeah",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Yeah\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-yeah.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-letsgo",
+   "name": "Let's go",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Let's go\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-letsgo.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-okay",
+   "name": "Okay",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Okay\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-okay.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-what",
+   "name": "What",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"What\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-what.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-wait",
+   "name": "Wait",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Wait\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-wait.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-drop",
+   "name": "Drop",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Drop\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-drop.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-bounce",
+   "name": "Bounce",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Bounce\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-bounce.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-louder",
+   "name": "Louder",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Louder\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-louder.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-again",
+   "name": "Again",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Again\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-again.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-ready",
+   "name": "Ready",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Ready\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-ready.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-stop",
+   "name": "Stop",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Stop\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-stop.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-listen",
+   "name": "Listen",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Listen\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-listen.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-runit",
+   "name": "Run it",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Run it\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-runit.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-turnitup",
+   "name": "Turn it up",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Turn it up\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-turnitup.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-onemoretime",
+   "name": "One more time",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"One more time\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-onemoretime.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-onetwothreefour",
+   "name": "One two three four",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"One two three four\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-onetwothreefour.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-move",
+   "name": "Move",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Move\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-move.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-jump",
+   "name": "Jump",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Jump\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-jump.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-dance",
+   "name": "Dance",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Dance\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-dance.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-work",
+   "name": "Work",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Work\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-work.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-fire",
+   "name": "Fire",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Fire\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-fire.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-money",
+   "name": "Money",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Money\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-money.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-boss",
+   "name": "Boss",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Boss\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-boss.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-run",
+   "name": "Run",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Run\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-run.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-play",
+   "name": "Play",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Play\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-play.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-rewind",
+   "name": "Rewind",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Rewind\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-rewind.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-faster",
+   "name": "Faster",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Faster\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-faster.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-getup",
+   "name": "Get up",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Get up\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british hype club trap drill house",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-getup.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-danger",
+   "name": "Danger",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Danger\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-danger.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-ghost",
+   "name": "Ghost",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Ghost\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-ghost.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-devil",
+   "name": "Devil",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Devil\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-devil.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-silent",
+   "name": "Silent",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Silent\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-silent.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-blood",
+   "name": "Blood",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Blood\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-blood.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-murder",
+   "name": "Murder",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Murder\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-murder.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-nightmare",
+   "name": "Nightmare",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Nightmare\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-nightmare.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-monster",
+   "name": "Monster",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Monster\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-monster.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-poison",
+   "name": "Poison",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Poison\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-poison.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-enemy",
+   "name": "Enemy",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Enemy\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-enemy.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-darkness",
+   "name": "Darkness",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Darkness\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-darkness.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-venom",
+   "name": "Venom",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Venom\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-venom.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-warning",
+   "name": "Warning",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Warning\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-warning.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-destroy",
+   "name": "Destroy",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Destroy\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-destroy.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-mystery",
+   "name": "Mystery",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Mystery\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm dark phonk trap cinematic",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-mystery.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-losecontrol",
+   "name": "Lose control",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Lose control\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-losecontrol.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-letitgo",
+   "name": "Let it go",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Let it go\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-letitgo.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-dontstop",
+   "name": "Don't stop",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Don't stop\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-dontstop.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-feelit",
+   "name": "Feel it",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Feel it\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-feelit.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-staywithme",
+   "name": "Stay with me",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Stay with me\", said by a deep man's voice",
+   "tags": "vocal voice word chop spoken male deep phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-staywithme.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-intothenight",
+   "name": "Into the night",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Into the night\", said by a light woman's voice",
+   "tags": "vocal voice word chop spoken female light phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-intothenight.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-icantsleep",
+   "name": "I can't sleep",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"I can't sleep\", said by a strong man's voice",
+   "tags": "vocal voice word chop spoken male strong phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-icantsleep.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-closeyoureyes",
+   "name": "Close your eyes",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Close your eyes\", said by a bright woman's voice",
+   "tags": "vocal voice word chop spoken female bright phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-closeyoureyes.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-takemehigher",
+   "name": "Take me higher",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Take me higher\", said by a soft British woman's voice",
+   "tags": "vocal voice word chop spoken female british soft phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-takemehigher.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-doyouhearme",
+   "name": "Do you hear me",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Do you hear me\", said by a British storyteller's voice",
+   "tags": "vocal voice word chop spoken male british phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-doyouhearme.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-neverlookback",
+   "name": "Never look back",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Never look back\", said by a cool woman's voice",
+   "tags": "vocal voice word chop spoken female cool phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-neverlookback.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-thisistheend",
+   "name": "This is the end",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"This is the end\", said by a cool man's voice",
+   "tags": "vocal voice word chop spoken male cool phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-thisistheend.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-comewithme",
+   "name": "Come with me",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Come with me\", said by a clear woman's voice",
+   "tags": "vocal voice word chop spoken female clear phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-comewithme.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-weareone",
+   "name": "We are one",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"We are one\", said by a lively man's voice",
+   "tags": "vocal voice word chop spoken male lively phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-weareone.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-canyoufeelit",
+   "name": "Can you feel it",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Can you feel it\", said by a whispering woman's voice",
+   "tags": "vocal voice word chop spoken female whisper soft asmr phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-canyoufeelit.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-whereareyou",
+   "name": "Where are you",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Where are you\", said by a man's voice",
+   "tags": "vocal voice word chop spoken male phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-whereareyou.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-allnightlong",
+   "name": "All night long",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"All night long\", said by a warm woman's voice",
+   "tags": "vocal voice word chop spoken female warm phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-allnightlong.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-followme",
+   "name": "Follow me",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Follow me\", said by a British woman's voice",
+   "tags": "vocal voice word chop spoken female british phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-followme.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-wakeup",
+   "name": "Wake up",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Wake up\", said by a British man's voice",
+   "tags": "vocal voice word chop spoken male british phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-wakeup.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-word-setmefree",
+   "name": "Set me free",
+   "cat": "Vocal Words",
+   "kind": "drum",
+   "color": "#ea8aba",
+   "desc": "\"Set me free\", said by a calm woman's voice",
+   "tags": "vocal voice word chop spoken female calm phrase hook house pop techno",
+   "eng": "real",
+   "p": {
+    "play": "hit",
+    "rel": 0,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/word-setmefree.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-ah",
+   "name": "Ah (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Ah\", sung by a warm woman's voice",
+   "tags": "vocal voice word chop sung singing female warm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-ah.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-ah-bella",
+   "name": "Ah (sung), bella",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Ah\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-ah-bella.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-ah-michael",
+   "name": "Ah (sung), michael",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Ah\", sung by a man's voice",
+   "tags": "vocal voice word chop sung singing male melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-ah-michael.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-oh",
+   "name": "Oh (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Oh\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-oh.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-oh-kore",
+   "name": "Oh (sung), kore",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Oh\", sung by a clear woman's voice",
+   "tags": "vocal voice word chop sung singing female clear melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-oh-kore.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-oh-onyx",
+   "name": "Oh (sung), onyx",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Oh\", sung by a deep man's voice",
+   "tags": "vocal voice word chop sung singing male deep melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-oh-onyx.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-ooh",
+   "name": "Ooh (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Ooh\", sung by a warm woman's voice",
+   "tags": "vocal voice word chop sung singing female warm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-ooh.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-ooh-aoede",
+   "name": "Ooh (sung), aoede",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Ooh\", sung by a light woman's voice",
+   "tags": "vocal voice word chop sung singing female light melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-ooh-aoede.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-eh",
+   "name": "Eh (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Eh\", sung by a cool woman's voice",
+   "tags": "vocal voice word chop sung singing female cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-eh.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-hey",
+   "name": "Hey (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Hey\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-hey.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-hey-puck",
+   "name": "Hey (sung), puck",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Hey\", sung by a lively man's voice",
+   "tags": "vocal voice word chop sung singing male lively melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-hey-puck.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-yeah",
+   "name": "Yeah (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Yeah\", sung by a calm woman's voice",
+   "tags": "vocal voice word chop sung singing female calm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-yeah.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-yeah-fenrir",
+   "name": "Yeah (sung), fenrir",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Yeah\", sung by a strong man's voice",
+   "tags": "vocal voice word chop sung singing male strong melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-yeah-fenrir.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-la",
+   "name": "La (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"La\", sung by a light woman's voice",
+   "tags": "vocal voice word chop sung singing female light melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-la.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-na",
+   "name": "Na (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Na\", sung by a clear woman's voice",
+   "tags": "vocal voice word chop sung singing female clear melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-na.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-love",
+   "name": "Love (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Love\", sung by a warm woman's voice",
+   "tags": "vocal voice word chop sung singing female warm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-love.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-you",
+   "name": "You (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"You\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-you.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-stay",
+   "name": "Stay (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Stay\", sung by a calm woman's voice",
+   "tags": "vocal voice word chop sung singing female calm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-stay.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-tonight",
+   "name": "Tonight (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Tonight\", sung by a cool woman's voice",
+   "tags": "vocal voice word chop sung singing female cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-tonight.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-higher",
+   "name": "Higher (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Higher\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-higher.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-forever",
+   "name": "Forever (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Forever\", sung by a warm woman's voice",
+   "tags": "vocal voice word chop sung singing female warm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-forever.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-baby",
+   "name": "Baby (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Baby\", sung by a light woman's voice",
+   "tags": "vocal voice word chop sung singing female light melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-baby.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-feel",
+   "name": "Feel (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Feel\", sung by a clear woman's voice",
+   "tags": "vocal voice word chop sung singing female clear melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-feel.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-falling",
+   "name": "Falling (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Falling\", sung by a warm woman's voice",
+   "tags": "vocal voice word chop sung singing female warm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-falling.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-alone",
+   "name": "Alone (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Alone\", sung by a calm woman's voice",
+   "tags": "vocal voice word chop sung singing female calm melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-alone.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-gone",
+   "name": "Gone (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Gone\", sung by a man's voice",
+   "tags": "vocal voice word chop sung singing male melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-gone.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-angel",
+   "name": "Angel (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Angel\", sung by a light woman's voice",
+   "tags": "vocal voice word chop sung singing female light melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-angel.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-heaven",
+   "name": "Heaven (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Heaven\", sung by a bright woman's voice",
+   "tags": "vocal voice word chop sung singing female bright melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-heaven.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-fire",
+   "name": "Fire (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Fire\", sung by a strong man's voice",
+   "tags": "vocal voice word chop sung singing male strong melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-fire.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-home",
+   "name": "Home (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Home\", sung by a cool man's voice",
+   "tags": "vocal voice word chop sung singing male cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      48,
+      0,
+      9,
+      "vocals/sung-home.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-away",
+   "name": "Away (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Away\", sung by a British woman's voice",
+   "tags": "vocal voice word chop sung singing female british melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-away.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-dream",
+   "name": "Dream (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Dream\", sung by a cool woman's voice",
+   "tags": "vocal voice word chop sung singing female cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-dream.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-sky",
+   "name": "Sky (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Sky\", sung by a soft British woman's voice",
+   "tags": "vocal voice word chop sung singing female british soft melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-sky.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-control",
+   "name": "Control (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"Control\", sung by a cool woman's voice",
+   "tags": "vocal voice word chop sung singing female cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-control.ogg"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vox-sung-system",
+   "name": "System (sung)",
+   "cat": "Vocal Chops",
+   "kind": "synth",
+   "color": "#da8aea",
+   "desc": "\"System\", sung by a cool woman's voice",
+   "tags": "vocal voice word chop sung singing female cool melodic pitched pop rnb house trap future",
+   "eng": "real",
+   "p": {
+    "play": "pluck",
+    "rel": 0.08,
+    "z": [
+     [
+      60,
+      0,
+      9,
+      "vocals/sung-system.ogg"
+     ]
+    ]
+   }
+  }
+ ]
+}

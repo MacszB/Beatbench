@@ -38,9 +38,9 @@ Instruments& Instruments::shared()
 
 Instruments::Instruments()
 {
-    const auto pack = platform::embedded ("BB_INSTRUMENTS");
-    if (pack.data != nullptr)
-        zip = std::make_unique<juce::ZipFile> (std::make_unique<juce::MemoryInputStream> (pack.data, pack.size, false));
+    for (const auto* name : { "BB_INSTRUMENTS", "BB_VOCALS" })
+        if (const auto pack = platform::embedded (name); pack.data != nullptr)
+            zips.push_back (std::make_unique<juce::ZipFile> (std::make_unique<juce::MemoryInputStream> (pack.data, pack.size, false)));
 }
 
 std::shared_ptr<const dsp::AudioData> Instruments::find (const juce::String& file)
@@ -56,11 +56,12 @@ std::shared_ptr<const dsp::AudioData> Instruments::find (const juce::String& fil
     juce::MemoryBlock ogg;
     {
         const juce::ScopedLock g (zipLock);
-        const int i = zip != nullptr ? zip->getIndexOfFileName (file) : -1;
-        if (i < 0)
+        for (auto& zip : zips)
+            if (const int i = zip->getIndexOfFileName (file); i >= 0)
+                if (const std::unique_ptr<juce::InputStream> in (zip->createStreamForEntry (i)); in != nullptr)
+                    in->readIntoMemoryBlock (ogg);
+        if (ogg.isEmpty())
             return nullptr;
-        if (const std::unique_ptr<juce::InputStream> in (zip->createStreamForEntry (i)); in != nullptr)
-            in->readIntoMemoryBlock (ogg);
     }
     auto data = decode (ogg); // (two threads may both decode it: the first one in is kept)
     if (data == nullptr)
@@ -146,7 +147,13 @@ void Instruments::close()
     pool.reset();
 }
 
-int Instruments::count() { return zip != nullptr ? zip->getNumEntries() : 0; }
+int Instruments::count()
+{
+    int n = 0;
+    for (auto& zip : zips)
+        n += zip->getNumEntries();
+    return n;
+}
 
 size_t Instruments::bytesHeld()
 {

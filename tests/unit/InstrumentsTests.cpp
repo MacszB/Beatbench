@@ -45,16 +45,17 @@ TEST_CASE ("Organic sounds: each has its recordings, in a category that exists",
     const auto& c = SoundCatalog::builtIn();
     auto& store = Instruments::shared();
     REQUIRE (store.count() > 0);
-    int organic = 0, zones = 0;
+    int organic = 0, vocals = 0, zones = 0;
     juce::StringArray names;
     for (auto& s : c.all())
     {
         INFO (s.id);
         CHECK_FALSE (names.contains (s.name, true)); // the assistant and projects find sounds by name
         names.add (s.name);
-        if (! s.organic())
+        if (s.engine != "real")
             continue;
-        ++organic;
+        organic += s.organic() ? 1 : 0;
+        vocals += s.organic() ? 0 : 1;
         CHECK (std::any_of (c.categories().begin(), c.categories().end(), [&s] (auto& k) { return k.name == s.cat && k.kind == s.kind; }));
         CHECK (s.gain > .01);
         auto* z = js::get (s.params, "z").getArray();
@@ -76,6 +77,7 @@ TEST_CASE ("Organic sounds: each has its recordings, in a category that exists",
         }
     }
     CHECK (organic >= 100);
+    CHECK (vocals >= 150);
     CHECK (zones == store.count()); // nothing in the pack that no sound plays
     CHECK (store.bytesHeld() < 165u * 1024 * 1024); // those a project doesn't use make room
 }
@@ -223,4 +225,30 @@ TEST_CASE ("Update check: GitHub answers with a version", "[.][network]")
     REQUIRE (r.wasOk());
     INFO (version);
     CHECK (bb::io::newerVersion (version, "0.0.1"));
+}
+
+TEST_CASE ("The vocal library: words to drop in, chops that play in tune", "[organic][vocals]")
+{
+    const auto& c = SoundCatalog::builtIn();
+    CHECK (c.inCategory ("Vocal Words").size() >= 100);
+    CHECK (c.inCategory ("Vocal Chops").size() >= 30);
+    CHECK (c.inCategory ("Vocal Words", SoundNature::organic).empty()); // (a voice model says them)
+    for (auto* word : { "vox-word-system", "vox-word-control", "vox-word-systemcontrol", "vox-sung-ah" })
+        REQUIRE (c.find (word) != nullptr);
+    CHECK (c.search ("control").front()->name.startsWith ("Control"));
+
+    // a sung chop is on the note it is given
+    for (auto [note, hz] : { std::pair { 60, 261.63 }, std::pair { 67, 392.0 } })
+    {
+        bb::engine::RenderOneOptions o;
+        o.pitch = note;
+        o.duration = 1;
+        o.seconds = 1.2;
+        o.step = false;
+        const auto x = bb::engine::renderOne ("vox-sung-ah", o);
+        REQUIRE (rms (x, .2, .8) > .005);
+        const auto at = tone (x, hz, .15, .6);
+        CHECK (at > 3 * tone (x, hz * 1.06, .15, .6));
+        CHECK (at > 3 * tone (x, hz / 1.06, .15, .6));
+    }
 }

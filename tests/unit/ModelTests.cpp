@@ -73,9 +73,9 @@ TEST_CASE ("The built-in sound catalog is the web app's B.SOUNDS", "[model][soun
 {
     const auto ids = parsed (fixture ("sound-ids.json"));
     const auto& all = bb::model::SoundCatalog::builtIn().all();
-    REQUIRE (static_cast<int> (all.size()) > ids.size()); // then the recorded ones (native only)
+    REQUIRE (static_cast<int> (all.size()) > ids.size()); // then the recorded ones and the vocals (native only)
     for (size_t i = 0; i < all.size(); ++i)
-        CHECK (all[i].organic() == (static_cast<int> (i) >= ids.size()));
+        CHECK ((all[i].engine == "real") == (static_cast<int> (i) >= ids.size()));
     for (int i = 0; i < ids.size(); ++i)
         CHECK (all[static_cast<size_t> (i)].id == ids[i].toString());
 
@@ -133,7 +133,7 @@ TEST_CASE ("Project files open as the web app opens them", "[model][file]")
 TEST_CASE ("SoundCatalog: categories, category lists, search and grooves", "[model][sounds]")
 {
     const auto& c = bb::model::SoundCatalog::builtIn();
-    REQUIRE (c.categories().size() == 20);
+    REQUIRE (c.categories().size() == 22); // the web app's 20, Vocal Words and Vocal Chops
     CHECK (c.categories().front().name == "Kicks");
     CHECK (c.categories().front().color == "#f0717d");
     size_t total = 0;

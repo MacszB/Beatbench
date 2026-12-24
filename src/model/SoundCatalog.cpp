@@ -58,7 +58,7 @@ const SoundCatalog& SoundCatalog::builtIn()
     static const SoundCatalog catalog = []
     {
         SoundCatalog c;
-        for (auto [text, size] : { std::pair { BinaryData::sounds_json, BinaryData::sounds_jsonSize }, std::pair { BinaryData::instruments_json, BinaryData::instruments_jsonSize } })
+        for (auto [text, size] : { std::pair { BinaryData::sounds_json, BinaryData::sounds_jsonSize }, std::pair { BinaryData::instruments_json, BinaryData::instruments_jsonSize }, std::pair { BinaryData::vocals_json, BinaryData::vocals_jsonSize } })
         {
             const auto result = c.add (juce::String::fromUTF8 (text, size));
             jassert (result.wasOk()); // both files are generated and tested

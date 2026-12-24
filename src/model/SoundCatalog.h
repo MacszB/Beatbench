@@ -18,7 +18,7 @@ struct SoundInfo
     double gain = 1.0; // `g`
     int order = 0;     // `ord`
     bool legacy() const { return engine.isEmpty(); }
-    bool organic() const { return engine == "real"; } // played from recordings, not synthesized
+    bool organic() const { return engine == "real" && ! cat.startsWith ("Vocal "); } // played from recordings, not synthesized (the vocals come from a voice model)
 };
 
 // Which sounds to list: all of them, the synthesized ones, or the recorded ones.
