@@ -71,7 +71,11 @@ public:
         setSize (600, 600);
         update();
     }
-    ~FinishView() override { stop(); }
+    ~FinishView() override
+    {
+        if (work != nullptr)
+            work->stop = true; // (nothing else: when Beatbench quits, the song is gone before this window)
+    }
 
     void ask (const FinishAsk& a)
     {

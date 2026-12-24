@@ -85,6 +85,21 @@ the channel's own **sidechain** (dip when another channel plays: amount and rele
 volume, width, a soft or hard **clipper** with clip drive and a scope (red when it cuts), and the
 **automatic sidechain** box.
 
+### Finish the song (mixing and mastering)
+
+Select **Master** in the mixer and press **Finish the song...** (also in the Export menu), or tell the assistant "master
+my song". Beatbench plays the whole song to itself, listens to every channel and then:
+
+- **Balances the channels:** how loud each one is for its part and the style, bass out of the sounds that don't need it,
+  the kick and bass dry and in the middle, some width and room for pads and melodies, and the bass dipping under the
+  kick. Sounds you placed left or right yourself stay there (except the kick and bass), and automated volumes stay too.
+- **Masters it:** a gentle tone correction, and as loud as you choose: **Streaming** (-14 LUFS), **Loud** (-9) or **Very
+  loud** (-7.5). Peaks stay under -1 dB, so it doesn't clip. When louder would only squash the drums, it stops and says so.
+- **Sound like:** choose a finished song you like and it goes for that song's tone and loudness.
+
+It lists what it did. **Hear it before** and **Hear it after** switch while the song plays, one undo takes everything back,
+and **Turn the finish off** removes only the mastering. Changed the song a lot since? Finish it again.
+
 ## Automatic sidechain
 
 The pumping-curve button next to the metronome opens the Sidechain window. Switch it **On** and bass,
@@ -122,7 +137,8 @@ each ducking channel shows how far it is down.
 **My sounds** at the top of the browser holds samples you import (Import… or drop WAV, MP3, OGG, FLAC or
 M4A files on it). Double-click a sound, or drag it onto the channel rack, to add it as a sampler channel;
 drop it on a channel to make that channel a sampler playing it (its notes and mix stay), or on the Sampler
-window. Built-in sounds drag the same way: onto empty rack space for a new channel, onto a channel to swap
+window. **Vocal Words** and **Vocal Chops** hold 113 spoken words and 42 sung syllables to chop, pitch and repeat like any other
+sound (computer-made voices, free to use in your songs). Built-in sounds drag the same way: onto empty rack space for a new channel, onto a channel to swap
 its sound, or onto the Sampler to sample them. Drag a pattern from the browser onto the playlist to place
 it. With **Find the note of new samplers** on (Settings > Samples), a sound put on a sampler is listened
 to and its root note set, so melodic samples play in tune.
@@ -191,6 +207,12 @@ records it while the song plays; the take lands in the playlist as it was played
   right-click it to open the plug-in's window or to MIDI-learn one of its parameters.
 - **Effects:** select a strip (or the master) in the mixer and press **Plug-in effects** to add, bypass,
   reorder or remove effects and open their windows. Strips stay in time even when an effect delays its sound.
+- **Free plug-ins:** the **?** menu, Settings > Plug-ins and + Add channel open a library of 544 free VST3 plug-ins. Pick
+  your genre on the left (29 of them, plus a starter set, vocals and dreamy electronic) to see which ones to use and why,
+  or search. 61 open-source ones install with one click: Beatbench downloads them from the project's own page, checks
+  that the file is the right one and unpacks it, without administrator rights. For the others the button opens the
+  maker's page, and it says whether you need an account. **Look for new plug-ins** finds what you installed. Beatbench
+  checked the downloads, but hasn't played every plug-in: if one misbehaves, press **Remove**.
 - **Automation:** + Automation in the playlist lists the plug-ins' parameters. Plug-ins and their settings
   are saved in the project and included in exports.
 
@@ -198,11 +220,16 @@ records it while the song plays; the take lands in the playlist as it was played
 
 Ask where something is, or for ideas such as “make a house beat” or “chords in D minor”. Every change it
 makes can be undone with one click. Without an account the built-in helper answers; in **Settings >
-Assistant** you can connect Gemini (free key), Claude or a local model, which research artists and songs
-you name. The built-in helper understands everyday requests: sounds and volumes ("make the kick louder", "swap the
+Assistant** you can download the **offline AI**, or connect Gemini (free key), Claude or a local model. The built-in helper understands everyday requests: sounds and volumes ("make the kick louder", "swap the
 snare"), steps and notes, tempo and key, effects, patterns, the song, layering ("layer the melody"), "make it
-fuller", and "polish it", which cleans up the low end, balances the mix and adds a soft clipper, then lists what it
-changed. Say "help" for the list.
+fuller", and "mix and master it", which listens to your song and finishes it (see Mixer). Ask "which free plug-ins for
+drill?" to get suggestions. Say "help" for the list.
+
+**The offline AI** is a real AI model (Qwen3.5 4B) that runs on your own PC: no account, no limits, no internet after the
+download. Choose **Offline AI** in Settings > Assistant and press **Download** (2.8 GB, once; it goes on where it stopped).
+It understands free sentences better than the built-in helper: 122 of 150 test sentences right, against 91. It needs about
+4 GB of free memory while it is awake, and wakes up at your first question (up to 15 seconds). With a graphics card it
+answers almost at once, without one in a few seconds. It is a small model and can be wrong; Undo is under every change.
 
 It also works on what you already have, and you can write to it as you would to a person:
 
@@ -222,7 +249,7 @@ It also works on what you already have, and you can write to it as you would to 
 
 **Learning from a song you like.** Drop an MP3, M4A, MP4, WAV, FLAC or Ogg file on the assistant. It works out the tempo, swing,
 key, chords, drums and where the song grows, on your computer, and you can keep working meanwhile. Then press **Make a
-beat like it**, or say "give my beat that feel". No file? Play the song in your browser and press **Listen**: it hears the
+beat like it**, or say "give my beat that feel". **Mix mine like it** mixes and masters your own song towards its tone. No file? Play the song in your browser and press **Listen**: it hears the
 PC's sound (not Beatbench's own) for about 20 seconds. A file is more exact, as it hears the whole song. These are good
 guesses, not a transcription: now and then the tempo comes out half or double, or the key is a neighbour of the real one.
 

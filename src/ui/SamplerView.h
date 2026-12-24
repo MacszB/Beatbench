@@ -152,6 +152,7 @@ private:
     juce::Viewport cardsView;
     juce::Component cards;
     std::vector<std::unique_ptr<Card>> cardList;
+    std::vector<std::unique_ptr<Card>> retired; // rows just replaced: a slider or button in them may still be in the middle of telling so
     juce::String builtFor;
 };
 } // namespace bb::ui

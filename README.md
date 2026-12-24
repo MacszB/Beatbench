@@ -2,8 +2,9 @@
 
 A beat-making studio for Windows: a channel rack, piano roll, playlist and mixer, nearly 600 built-in
 sounds (over 100 of them recordings of real instruments), a sampler, a vocal studio (record, noise cancel, auto-tune, voice changer, harmonies), automatic
-sidechain, MIDI keyboards, VST3 instruments and effects, and export to MP3, WAV or FLAC. A built-in
-assistant explains things and can make beats and melodies for you.
+sidechain, MIDI keyboards, VST3 instruments and effects with a library of free ones to get, one-button mixing and mastering, and
+export to MP3, WAV or FLAC. A built-in assistant explains things and can make beats and melodies for you, with a real AI
+that runs offline on your own PC if you like.
 
 ## Get it
 

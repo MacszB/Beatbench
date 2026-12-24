@@ -11,6 +11,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
+### 2026-12-24 (0.1.8)
+
+Offline AI (assistant/OfflineAi, io/Download, platform/HiddenProcess), vocal words and chops (data/vocals.json,
+tools/make-vocals.py), the free plug-in library (data/plugins, model/FreePlugins, io/PluginInstall, ui/FreePluginsWindow) and
+Finish the song (dsp/Loudness, dsp/MasterStage, mix/Finish, ui/FinishWindow). Self-tests: --freeplug-selftest,
+--finish-selftest. `bb-tests "[.finishshow]"` prints what the finish does to 18 genres.
+Not done: nobody has judged the finish, the vocals or the new styles by ear yet. None of the free plug-ins has been loaded
+in Beatbench (the 61 one-click ones were downloaded, checked and unpacked only).
+
 ### 2026-12-24 (0.1.7)
 
 The assistant: styles of artists and songs (assistant/HelperStyles), sounds that vary with the style, learning from a song

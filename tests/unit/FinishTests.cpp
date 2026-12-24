@@ -151,6 +151,31 @@ TEST_CASE ("Finish: a beat is balanced and mastered, exports as loud as promised
     CHECK (mix::finish (model::blank(), g).problem.isNotEmpty());
 }
 
+TEST_CASE ("Finish: towards a song: its tone and its loudness", "[mix][finish]")
+{
+    const auto S = beat ("make a house beat", 8);
+    mix::Goal plain, dark, bright;
+    plain.balance = dark.balance = bright.balance = false;
+    dark.like.emplace();
+    dark.like->lufs = -13;
+    dark.like->bands = { -8, 1, 0, -3, -7, -11, -15, -20, -26, -34 };
+    dark.likeName = "Dark one";
+    bright.like.emplace(); // (heard from the PC: its loudness isn't known)
+    bright.like->bands = { -20, -9, -4, -4, -4, -5, -6, -7, -8, -12 };
+    std::array<mix::Result, 3> r;
+    std::vector<std::thread> ts;
+    for (size_t i = 0; i < 3; ++i)
+        ts.emplace_back ([&, i] { r[i] = mix::finish (S, i == 0 ? plain : i == 1 ? dark : bright); });
+    for (auto& t : ts)
+        t.join();
+    const auto treble = [] (const mix::Sound& s) { return s.bands[8] - s.bands[2]; };
+    CHECK (r[1].after.lufs == Approx (-13).margin (.6));
+    CHECK (r[2].after.lufs == Approx (-9).margin (1.6));
+    CHECK (treble (r[1].after) < treble (r[0].after) - 1);
+    CHECK (treble (r[2].after) > treble (r[0].after) + 1);
+    CHECK (r[1].said.joinIntoString (" ").contains ("Dark one"));
+}
+
 // BB_FINISH_SHOW=1: what it does to a beat of each genre, in numbers
 TEST_CASE ("Finish: every genre, in numbers", "[.finishshow]")
 {

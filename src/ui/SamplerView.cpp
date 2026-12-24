@@ -1985,8 +1985,14 @@ juce::String SamplerView::structureKey() const
 
 void SamplerView::rebuildCards()
 {
-    cardList.clear();
     cards.removeAllChildren();
+    if (! cardList.empty())
+    {
+        for (auto& c : cardList)
+            retired.push_back (std::move (c));
+        juce::MessageManager::callAsync ([self = juce::Component::SafePointer<SamplerView> (this)] { if (self != nullptr) self->retired.clear(); });
+    }
+    cardList.clear();
     const auto ch = channel();
     const auto s = sample();
     if (! js::truthy (ch))

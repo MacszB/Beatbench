@@ -134,3 +134,17 @@ self-tests and pictures, and written down in this file.
   Beatbench's own sound, only after a press.
 - Web research isn't part of Gemini's free plan, so asking for it made every message that named an artist fail. The app
   now goes on without it.
+
+## 0.1.8 (2026-12-24, asked for by the user)
+
+- **Offline AI:** Qwen3.5 4B run by llama.cpp's server as a hidden process that only this PC can reach. Downloaded on request
+  (sizes and SHA-256 checked), not shipped. Messages of six words or fewer go to the rules first, which are exact for them.
+- **Vocal words and chops** are made with Kokoro (Apache-2.0) by `tools/make-vocals.py`: no recordings of real people.
+- **Free plug-ins:** `data/plugins.json` is made from `data/plugins/*.jsonl` by `tools/make-plugins.py`. One-click install only
+  for open-source plug-ins whose project publishes a plain zip, pinned to a version, size and SHA-256. Everything else opens
+  its maker's page: their licences don't let us pass them on. Installed under the user's own VST3 folder, no admin rights.
+- **Finish the song** (`mix/Finish`): decides from measurements (`dsp/Loudness`, BS.1770), not from guesses. The balance is
+  written into ordinary channel settings; the master is a project field, `finish`, run by `dsp/MasterStage` in place of
+  the plain limiter. Projects without it sound exactly as before (the golden tests hold this).
+  The levels for each kind of sound and the tone for each genre are our own starting values, not taken from a study.
+- A song heard through Listen gives its tone only: the PC may be turned down, so its loudness means nothing.
