@@ -114,7 +114,12 @@ private:
     std::atomic<double> sampleRate { 48000.0 };
 
     std::atomic<const Clip*> nextClip { nullptr }; // published by the message thread
-    std::deque<std::shared_ptr<const Clip>> keepAlive; // message thread only
+    // message thread only: the clips started, each with the block count when the next one replaced it. One is let go only
+    // when the audio thread has begun a block since and isn't reading it any more
+    struct Kept { std::shared_ptr<const Clip> clip; juce::uint64 replacedAt = 0; };
+    std::deque<Kept> keepAlive;
+    std::atomic<juce::uint64> blocksDone { 0 };
+    std::atomic<const Clip*> clipInUse { nullptr }, tailInUse { nullptr };
     const Clip* lastStarted = nullptr;                  // message thread only
     std::atomic<MonitorFx*> monFx { nullptr };
     engine::InputFeed feed;

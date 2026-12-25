@@ -1200,6 +1200,48 @@ TEST_CASE ("Helper: what a request is read as", "[.helperread]")
         }
 }
 
+TEST_CASE ("Helper: a pattern or a melody for one channel", "[assistant]")
+{
+    const auto wrote = [] (const Told& t, const juce::String& words)
+    {
+        INFO (t.say << " [" << t.done.joinIntoString (" | ") << "]");
+        CHECK (t.done.joinIntoString (" | ").contains (words));
+    };
+    // (a channel made just before, in the user's words of 24 December)
+    auto t = tell ("add vox");
+    also (*t, "vox pattern");
+    wrote (*t, "notes for Vox Ah");
+    CHECK_FALSE (t->say.contains ("vocal studio"));
+    also (*t, "write a melody on vox ah"); // (what the helper itself suggests)
+    wrote (*t, "notes for Vox Ah");
+    also (*t, "make a pattern for it");
+    wrote (*t, "notes for Vox Ah");
+    // none in the song yet: added first
+    wrote (*tell ("vox pattern"), "notes for Vox Ah");
+    // one that was there all along
+    const auto kick = tell ("kick pattern");
+    wrote (*kick, "Kick steps in");
+    CHECK_FALSE (kick->done.joinIntoString (" | ").contains ("Added channel"));
+    CHECK (tell ("where is the vocal studio")->say.contains ("vocal studio"));
+}
+
+TEST_CASE ("A channel is named after its new sound, unless the name is yours", "[assistant][model]")
+{
+    const auto named = [] (const juce::var& S, const juce::String& type) { for (auto& c : *js::get (S, "channels").getArray()) if (js::get (c, "type").toString() == type) return js::get (c, "name").toString(); return juce::String(); };
+    auto t = tell ("rename the lead to Hook");
+    also (*t, "change the hook to a kalimba");
+    CHECK (named (t->st.project(), "kalimba") == "Hook");
+    model::ProjectState st;
+    st.setProject (model::demo());
+    js::set (js::get (st.project(), "channels")[0], "name", "Kick 2");
+    assistant::Hooks none;
+    // (later actions of the same answer still say the old name)
+    const auto acts = juce::JSON::parse (R"([{"do":"sound","channel":"Kick 2","sound":"punchy-kick"},{"do":"mix","channel":"Kick 2","volume":0.5}])");
+    const auto r = assistant::run (st, *acts.getArray(), none);
+    CHECK (r.errors.isEmpty());
+    CHECK (js::get (js::get (st.project(), "channels")[0], "name").toString() == "Punchy Kick");
+}
+
 TEST_CASE ("Helper replies, printed", "[.helperlines]")
 {
     juce::StringArray lines;

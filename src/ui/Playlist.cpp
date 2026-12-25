@@ -47,7 +47,7 @@ int Playlist::tracks() const
     return t != nullptr ? t->size() : 0;
 }
 
-void Playlist::timerCallback()
+void Playlist::movePlayhead() // (with the screen while it plays; the timer for the rest)
 {
     // the playhead moves while playing in Song mode; Follow keeps it in view
     double ph = playheadStep ? playheadStep() : -1;
@@ -94,9 +94,9 @@ void Playlist::timerCallback()
             repaint();
         else
         {
-            repaint (oldCol);
-            repaint (colAt (ph));
-            repaint (0, 0, getWidth(), RU); // (the ruler shows the position too)
+            const auto moved = [this] (juce::Rectangle<int> r) { if (onPlayheadMoved) onPlayheadMoved (r); else repaint (r); };
+            moved (oldCol);
+            moved (colAt (ph));
         }
     }
 }
@@ -334,6 +334,20 @@ void Playlist::drawAudioClip (juce::Graphics& g, const juce::var& k, bool trackM
     }
 }
 
+void Playlist::paintPlayhead (juce::Graphics& g) // (on top of the finished picture: the line, and its handle in the ruler)
+{
+    if (lastPlayhead < 0 || js::get (state.project(), "mode").toString() != "song" || ! g.reduceClipRegion (getLocalBounds().withTrimmedLeft (TLW)))
+        return;
+    const float px = static_cast<float> (TLW + lastPlayhead * stepWidth() - scrollX);
+    g.setColour (juce::Colours::white.withAlpha (.9f));
+    g.fillRect (px, static_cast<float> (RU), 1.5f, static_cast<float> (getHeight()));
+    juce::Path cap;
+    cap.addRoundedRectangle (px - 5, 3.0f, 11, 13, 3);
+    cap.addTriangle (px - 5, 15.0f, px + 6, 15.0f, px + .5f, RU - 1.0f);
+    g.setColour (line.kind == 'p' ? accentOf (*this).brighter (.3f) : juce::Colours::white);
+    g.fillPath (cap);
+}
+
 void Playlist::paint (juce::Graphics& g)
 {
     const auto& S = state.project();
@@ -422,7 +436,7 @@ void Playlist::paint (juce::Graphics& g)
             if (! js::truthy (p))
                 continue;
             const auto r = clipRect (k);
-            if (r.getRight() < TLW || r.getX() > getWidth())
+            if (r.getRight() < TLW || r.getX() > getWidth() || ! g.clipRegionIntersects (r.getSmallestIntegerContainer().expanded (2)))
                 continue;
             const auto col = patternColour (S, p);
             const int t = static_cast<int> (js::toNumber (k, "t"));
@@ -540,13 +554,6 @@ void Playlist::paint (juce::Graphics& g)
         g.setColour (juce::Colours::white.withAlpha (.85f));
         g.fillRect (static_cast<float> (TLW + cutAt * sw - scrollX), y0, 1.5f, std::max (0.0f, LY - y0));
     }
-    // the playhead
-    if (lastPlayhead >= 0 && js::get (S, "mode").toString() == "song")
-    {
-        const float x = static_cast<float> (TLW + lastPlayhead * sw - scrollX);
-        g.setColour (juce::Colours::white.withAlpha (.9f));
-        g.fillRect (x, static_cast<float> (RU), 1.5f, static_cast<float> (getHeight()));
-    }
     if (const auto* cl = js::get (S, "clips").getArray(); (cl == nullptr || cl->isEmpty()) && ! boxSelecting)
         drawEmptyHint (g, area, "Click a row to place the pattern picked at the top left; drag a clip's end to make it longer");
     if (boxSelecting && boxMoved)
@@ -627,16 +634,6 @@ void Playlist::paint (juce::Graphics& g)
     tri.addTriangle (sxm, RU - 11.0f, sxm + 11, RU - 11.0f, sxm, static_cast<float> (RU));
     g.setColour (acc);
     g.fillPath (tri);
-    if (lastPlayhead >= 0 && js::get (S, "mode").toString() == "song")
-    {
-        // the playhead's handle
-        const float px = static_cast<float> (TLW + lastPlayhead * stepWidth() - scrollX);
-        juce::Path cap;
-        cap.addRoundedRectangle (px - 5, 3.0f, 11, 13, 3);
-        cap.addTriangle (px - 5, 15.0f, px + 6, 15.0f, px + .5f, RU - 1.0f);
-        g.setColour (line.kind == 'p' ? acc.brighter (.3f) : juce::Colours::white);
-        g.fillPath (cap);
-    }
     g.restoreState();
     g.setColour (juce::Colour (0xff111418));
     g.fillRect (0, RU - 1, getWidth(), 1);

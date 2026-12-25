@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/LayerCache.h"
 #include "model/ProjectState.h"
 #include "model/Settings.h"
 #include "ui/Widgets.h"
@@ -56,6 +57,7 @@ private:
     model::ProjectState& state;
     model::Settings& settings;
     std::unique_ptr<Curve> curve;
+    LayerCache* layer = nullptr;
     juce::TextButton onBtn { "On" }, offBtn { "Off" }, savePreset { "Save..." }, delPreset { "Delete" }, bypass { "Hold to bypass" }, fit { "Fit to hits" },
         velBtn { "Follow velocity" }, flip { "Reverse" }, snapBtn { "Snap" }, previewBtn { "Preview" };
     juce::TextButton moreBtn { "More settings" }; // a narrow window: the side panel instead of the curve

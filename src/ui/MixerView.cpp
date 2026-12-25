@@ -18,6 +18,7 @@ juce::Colour hex (const juce::String& s) { return juce::Colour::fromString ("ff"
 
 MixerView::MixerView (model::ProjectState& st) : state (st)
 {
+    layer = LayerCache::on (*this, [this] (juce::Graphics& g) { paintMoving (g); });
     effectsBtn.setTooltip ("VST3 effects on the selected strip (or the master), after its EQ: add, bypass, reorder, open their windows");
     effectsBtn.onClick = [this] { if (onEffects) onEffects (selected, &effectsBtn); };
     addAndMakeVisible (effectsBtn);
@@ -454,6 +455,54 @@ void MixerView::resized()
     ascEdit.setBounds (sx + 210, ay + 66, 70, 26);
 }
 
+// what moves while it plays, on top of the finished picture: the strips' meters, the spectrum and the master's scope
+void MixerView::paintMoving (juce::Graphics& g)
+{
+    for (size_t i = 0; i < strips.size(); ++i)
+    {
+        const bool master = strips[i].id == "master";
+        const auto r = stripBounds (static_cast<int> (i)).toFloat();
+        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
+        if (! g.clipRegionIntersects (m.getSmallestIntegerContainer()))
+            continue;
+        auto lv = shown.count (strips[i].id) != 0 ? shown[strips[i].id] : std::pair<float, float> {};
+        if (master && ! meterOf && masterLevel)
+            lv = { masterLevel(), masterLevel() };
+        for (int side = 0; side < 2; ++side)
+        {
+            const float v = side == 0 ? lv.first : lv.second;
+            const float level = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (v, -60.0f) + 60) / 60);
+            const auto bar = m.withWidth (4).withX (m.getX() + 1 + side * 5);
+            juce::ColourGradient grad (juce::Colour (0xff4fcfb4), 0, m.getBottom(), colours::coral, 0, m.getY(), false);
+            grad.addColour (.65, juce::Colour (0xff8fe0a0));
+            grad.addColour (.82, colours::sun);
+            g.setGradientFill (grad);
+            g.fillRoundedRectangle (bar.withTop (bar.getBottom() - bar.getHeight() * level), 2);
+        }
+    }
+    if (g.clipRegionIntersects (eqBox))
+        paintSpectrum (g, eqBox.toFloat());
+    if (selected == "master" && ! scope.empty() && g.clipRegionIntersects (scopeBox))
+    {
+        const auto& S = state.project();
+        auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
+        const auto accent = lf != nullptr ? lf->accent() : juce::Colour (0xff5fd6bd);
+        const float mid = static_cast<float> (scopeBox.getCentreY()), hh = static_cast<float> (scopeBox.getHeight()) / 2.0f * .9f;
+        juce::Path p;
+        float peak = 0;
+        for (int x = 0; x < scopeBox.getWidth(); ++x)
+        {
+            const float v = scope[static_cast<size_t> (x * static_cast<int> (scope.size()) / scopeBox.getWidth())];
+            peak = std::max (peak, std::abs (v));
+            const float y = mid - juce::jlimit (-1.0f, 1.0f, v) * hh;
+            x == 0 ? p.startNewSubPath (static_cast<float> (scopeBox.getX()), y) : p.lineTo (static_cast<float> (scopeBox.getX() + x), y);
+        }
+        const auto cm = js::get (js::get (S, "clip"), "mode").toString();
+        g.setColour (peak > .95f && cm.isNotEmpty() && cm != "off" ? colours::coral : accent);
+        g.strokePath (p, juce::PathStrokeType (1.4f));
+    }
+}
+
 void MixerView::paint (juce::Graphics& g)
 {
     g.fillAll (colours::bg1);
@@ -469,6 +518,8 @@ void MixerView::paint (juce::Graphics& g)
     for (size_t i = 0; i < strips.size(); ++i)
     {
         const auto r = stripBounds (static_cast<int> (i)).toFloat();
+        if (! g.clipRegionIntersects (r.getSmallestIntegerContainer().expanded (2)))
+            continue;
         const bool master = strips[i].id == "master";
         const auto obj = master ? S : model::chan (S, strips[i].id);
         const auto colour = master ? colours::ink : hex (js::get (obj, "color").toString());
@@ -495,20 +546,6 @@ void MixerView::paint (juce::Graphics& g)
         const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
         g.setColour (colours::bg0);
         g.fillRoundedRectangle (m, 3);
-        auto lv = shown.count (strips[i].id) != 0 ? shown[strips[i].id] : std::pair<float, float> {};
-        if (master && ! meterOf && masterLevel)
-            lv = { masterLevel(), masterLevel() };
-        for (int side = 0; side < 2; ++side)
-        {
-            const float v = side == 0 ? lv.first : lv.second;
-            const float level = juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (v, -60.0f) + 60) / 60);
-            const auto bar = m.withWidth (4).withX (m.getX() + 1 + side * 5);
-            juce::ColourGradient grad (juce::Colour (0xff4fcfb4), 0, m.getBottom(), colours::coral, 0, m.getY(), false);
-            grad.addColour (.65, juce::Colour (0xff8fe0a0));
-            grad.addColour (.82, colours::sun);
-            g.setGradientFill (grad);
-            g.fillRoundedRectangle (bar.withTop (bar.getBottom() - bar.getHeight() * level), 2);
-        }
         if (! master)
         {
             // mute and solo lights
@@ -538,7 +575,6 @@ void MixerView::paint (juce::Graphics& g)
         insert = chans->indexOf (selObj) + 1;
     g.drawText (master ? juce::String ("Master") : js::get (selObj, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 insert ")) + juce::String (insert),
                 32, stripH + 24 + 8, 400, 20, juce::Justification::centredLeft, false);
-    paintSpectrum (g, eqBox.toFloat());
     g.setColour (colours::dim);
     g.setFont (font (Face::interMedium, 12));
     for (auto& f : fx)
@@ -581,22 +617,6 @@ void MixerView::paint (juce::Graphics& g)
         // the master waveform; red when the clipper is cutting peaks
         g.setColour (colours::bg0);
         g.fillRoundedRectangle (scopeBox.toFloat(), 4);
-        if (! scope.empty())
-        {
-            const float mid = static_cast<float> (scopeBox.getCentreY()), hh = static_cast<float> (scopeBox.getHeight()) / 2.0f * .9f;
-            juce::Path p;
-            float peak = 0;
-            for (int x = 0; x < scopeBox.getWidth(); ++x)
-            {
-                const float v = scope[static_cast<size_t> (x * static_cast<int> (scope.size()) / scopeBox.getWidth())];
-                peak = std::max (peak, std::abs (v));
-                const float y = mid - juce::jlimit (-1.0f, 1.0f, v) * hh;
-                x == 0 ? p.startNewSubPath (static_cast<float> (scopeBox.getX()), y) : p.lineTo (static_cast<float> (scopeBox.getX() + x), y);
-            }
-            const auto cm = js::get (js::get (S, "clip"), "mode").toString();
-            g.setColour (peak > .95f && cm.isNotEmpty() && cm != "off" ? colours::coral : accent);
-            g.strokePath (p, juce::PathStrokeType (1.4f));
-        }
         const int ay = sy + 100;
         text ("Automatic sidechain", { sx, ay + 2, 150, 20 }, true);
         g.setColour (colours::bg0);
@@ -683,12 +703,13 @@ void MixerView::timerCallback()
         const auto v = meterOf ? meterOf (s.id) : std::pair<float, float> {};
         auto& d = shown[s.id];
         const auto next = std::pair<float, float> { std::max (v.first, d.first * .85f), std::max (v.second, d.second * .85f) };
-        const bool moved = std::abs (next.first - d.first) > 1e-4f || std::abs (next.second - d.second) > 1e-4f;
+        const auto shownAt = [] (float v) { return juce::roundToInt (juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (v, -60.0f) + 60) / 60) * 400); };
+        const bool moved = shownAt (next.first) != shownAt (d.first) || shownAt (next.second) != shownAt (d.second);
         d = next;
         if (moved) // only this strip's meter is drawn again (not the strips' faders and knobs)
         {
             const auto r = stripBounds (static_cast<int> (i));
-            repaint (juce::Rectangle<int> (r.getCentreX() - 21, r.getY() + 83, 12, r.getHeight() - 122));
+            layer->moved ({ r.getCentreX() - 21, r.getY() + 83, 12, r.getHeight() - 122 });
         }
     }
     // the spectrum (2048-point FFT, Hann) and the master's scope
@@ -716,11 +737,11 @@ void MixerView::timerCallback()
             const float db = static_cast<float> (20 * std::log10 (std::max (1e-9, amp)));
             sm[i] = std::max (db, sm[i] - 3.0f);
         }
-        repaint (eqBox.expanded (2));
+        layer->moved (eqBox.expanded (2));
         if (selected == "master")
         {
             scope.assign (x.end() - 1024, x.end());
-            repaint (scopeBox.expanded (2));
+            layer->moved (scopeBox.expanded (2));
         }
     }
 }

@@ -21,6 +21,7 @@ int stepX (int s) { return stepsX + s * 27 + (s / 4) * 4; }
 
 ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
 {
+    layer = LayerCache::on (*this, [this] (juce::Graphics& g) { paintPlayStep (g); });
     prevPat.setTooltip ("Previous pattern");
     nextPat.setTooltip ("Next pattern");
     patName.setTooltip ("The pattern being edited");
@@ -39,7 +40,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
         addChildComponent (b);
     knobLayer.setInterceptsMouseClicks (false, true); // (clicks between the knobs reach the rows)
     addAndMakeVisible (knobLayer);
-    const auto soundHint = juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to browse every sound.");
+    const auto soundHint = juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to hear and choose from every sound.");
     soundPrev.setTooltip (soundHint);
     soundNext.setTooltip (soundHint);
     soundName.setTooltip (soundHint);
@@ -60,10 +61,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
                 f (id);
             return;
         }
-        // every sound, by category (the web app's picker; the browser searches them)
-        juce::PopupMenu m;
-        addSoundMenus (m, js::get (model::chan (state.project(), id), "type").toString(), [this, id] (const model::SoundInfo& snd) { changeSound (id, snd.id); });
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&soundName));
+        pickSound (id);
     };
     stepToolsBtn.onClick = [this]
     {
@@ -438,6 +436,8 @@ void ChannelRack::paint (juce::Graphics& g)
     g.reduceClipRegion (getLocalBounds().withTrimmedTop (barHeight + 1));
     for (int i = 0; i < channels->size(); ++i)
     {
+        if (! g.clipRegionIntersects (rowBounds (i).expanded (2)))
+            continue;
         const auto& c = channels->getReference (i);
         const auto id = js::get (c, "id").toString();
         const auto colour = hex (js::get (c, "color").toString());
@@ -533,16 +533,6 @@ void ChannelRack::paint (juce::Graphics& g)
                 g.setColour ((group ? juce::Colour (0xff424958) : juce::Colour (0xff373e4a)).withMultipliedAlpha (alpha));
             }
             g.fillRoundedRectangle (cell, 5);
-            if (s == nowStep)
-            {
-                if (const float k = 1.0f - static_cast<float> ((juce::Time::getMillisecondCounterHiRes() - hitMs) / 240.0); v > 0 && k > 0)
-                {
-                    g.setColour (juce::Colours::white.withAlpha (.4f * k));
-                    g.fillRoundedRectangle (cell, 5);
-                }
-                g.setColour (juce::Colour (0xb0ffffff));
-                g.drawRoundedRectangle (cell.reduced (1), 4, 2);
-            }
             if (i == hoverRow && s == hoverStep)
             {
                 g.setColour (juce::Colours::white.withAlpha (v > 0 ? .22f : .10f));
@@ -851,10 +841,38 @@ void ChannelRack::mouseUp (const juce::MouseEvent&)
     }
 }
 
+// the step playing now, on top of the finished picture: outlined, and a lit one flashes as it plays
+void ChannelRack::paintPlayStep (juce::Graphics& g)
+{
+    const auto* channels = js::get (state.project(), "channels").getArray();
+    const auto p = pattern();
+    if (nowStep < 0 || channels == nullptr || nowStep >= static_cast<int> (js::toNumber (p, "len")) || ! g.reduceClipRegion (getLocalBounds().withTrimmedTop (barHeight + 1).withTrimmedBottom (inspHeight)))
+        return;
+    const float k = 1.0f - static_cast<float> ((juce::Time::getMillisecondCounterHiRes() - hitMs) / 240.0);
+    for (int i = 0; i < channels->size(); ++i)
+    {
+        const auto cell = stepBounds (i, nowStep).toFloat();
+        const auto& c = channels->getReference (i);
+        if (! g.clipRegionIntersects (cell.getSmallestIntegerContainer()) || js::get (c, "type").toString() == "audio")
+            continue;
+        const auto data = js::get (js::get (p, "data"), js::get (c, "id").toString());
+        if (js::get (data, "notes").size() > 0)
+            continue;
+        const auto* steps = js::get (data, "steps").getArray();
+        if (k > 0 && steps != nullptr && nowStep < steps->size() && js::toNumber (steps->getReference (nowStep)) > 0)
+        {
+            g.setColour (juce::Colours::white.withAlpha (.4f * k));
+            g.fillRoundedRectangle (cell, 5);
+        }
+        g.setColour (juce::Colour (0xb0ffffff));
+        g.drawRoundedRectangle (cell.reduced (1), 4, 2);
+    }
+}
+
 void ChannelRack::repaintColumn (int step)
 {
     if (step >= 0)
-        repaint (stepX (step) - 2, barHeight, 28, std::max (0, getHeight() - barHeight - inspHeight));
+        layer->moved ({ stepX (step) - 2, barHeight, 28, std::max (0, getHeight() - barHeight - inspHeight) });
 }
 
 void ChannelRack::setPlayStep (bool playing, double songStep)
@@ -1091,7 +1109,7 @@ void ChannelRack::channelMenu (int r)
     const auto id = rows[static_cast<size_t> (r)].id;
     const auto ch = model::chan (state.project(), id);
     const auto name = js::get (ch, "name").toString();
-    juce::PopupMenu m, steps, sounds;
+    juce::PopupMenu m, steps;
     m.addSectionHeader (name);
     m.addItem ("Rename...", [this, id] { renameChannel (id); });
     const auto type = js::get (ch, "type").toString();
@@ -1105,8 +1123,8 @@ void ChannelRack::channelMenu (int r)
     }
     else if (type != "vocal")
         m.addItem ("Sample this sound", [this, id] { if (onSampleChannel) onSampleChannel (id); });
-    addSoundMenus (sounds, type, [this, id] (const model::SoundInfo& s) { changeSound (id, s.id); });
-    m.addSubMenu ("Change sound", sounds);
+    if (type != "vocal" && type != "audio")
+        m.addItem ("Change sound...", [this, id] { pickSound (id); });
     if (type != "vocal" && type != "audio")
         m.addItem ("Piano roll (F7)", [this, id] { js::set (state.project(), "sel", id); state.changed(); if (onOpenRoll) onOpenRoll (id); });
     m.addItem ("Open in the mixer", [this, id] { if (onOpenMixer) onOpenMixer (id); });
@@ -1132,6 +1150,14 @@ void ChannelRack::channelMenu (int r)
                 layers.addItem (s->name + ", an octave up", [add, best] { add (best, 12); });
             layers.addSeparator();
         }
+        layers.addItem ("Browse and hear sounds...", [this, add, name]
+        {
+            SoundPicker::Request r;
+            r.title = "A sound to play along with " + name;
+            r.pick = [add] (const juce::String& snd) { add (snd, 0); };
+            if (onPickSound)
+                onPickSound (std::move (r));
+        });
         addSoundMenus (layers, {}, [add] (const model::SoundInfo& s) { add (s.id, 0); });
         m.addSubMenu ("Layer with another sound", layers);
     }
@@ -1183,13 +1209,65 @@ void ChannelRack::renameChannel (const juce::String& id)
         if (r == 1 && name.isNotEmpty())
         {
             state.commit();
-            js::set (model::chan (state.project(), id), "name", name);
+            auto ch = model::chan (state.project(), id);
+            if (name != js::get (ch, "name").toString())
+                js::set (ch, "ownName", true); // (yours: it stays when the sound changes)
+            js::set (ch, "name", name);
             state.changed();
         }
     }), true);
 }
 
 void ChannelRack::changeSound (const juce::String& id, const juce::String& soundId) { setSound (id, soundId); }
+
+void ChannelRack::pickSound (const juce::String& id)
+{
+    const auto ch = model::chan (state.project(), id);
+    if (! js::truthy (ch) || ! onPickSound)
+        return;
+    SoundPicker::Request r;
+    r.title = "Sound for " + js::get (ch, "name").toString();
+    r.current = js::get (ch, "type").toString();
+    r.pick = [this, id] (const juce::String& snd)
+    {
+        const auto was = js::get (model::chan (state.project(), id), "name").toString();
+        const auto type = js::get (model::chan (state.project(), id), "type").toString();
+        setSound (id, snd);
+        if (const auto* s = model::SoundCatalog::builtIn().find (snd); s != nullptr && type != snd && onToast)
+            onToast (was + " now plays " + s->name);
+    };
+    r.pickMine = [this, id] (const juce::String& item) { if (onDropLib) onDropLib ({ item }, id); };
+    r.tryOut = [this, id] (const juce::String& snd) { trySound (id, snd); };
+    onPickSound (std::move (r));
+}
+
+// The channel plays another sound for now, in the beat (no undo step); an empty id gives it back what it had.
+void ChannelRack::trySound (const juce::String& id, const juce::String& soundId)
+{
+    auto ch = model::chan (state.project(), id);
+    auto* o = ch.getDynamicObject();
+    if (o == nullptr)
+        return;
+    if (soundId.isEmpty())
+    {
+        if (auto* was = tried.getDynamicObject())
+        {
+            o->getProperties() = was->getProperties();
+            tried = juce::var();
+            state.changed();
+        }
+        return;
+    }
+    if (tried.isVoid())
+        tried = js::deepCopy (ch);
+    if (const auto* s = model::SoundCatalog::builtIn().find (soundId))
+    {
+        js::set (ch, "type", s->id);
+        js::set (ch, "color", s->color);
+        o->removeProperty ("smp");
+        state.changed();
+    }
+}
 
 void ChannelRack::syncInspector()
 {
@@ -1205,7 +1283,7 @@ void ChannelRack::syncInspector()
                              : type == "vst3"    ? juce::String ("Plug-in window...")
                              : type == "audio"   ? juce::String ("Mixer...")
                                                  : juce::String());
-    soundName.setTooltip (snd != nullptr ? juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to browse every sound.")
+    soundName.setTooltip (snd != nullptr ? juce::String ("The sound this channel plays. The arrows flip through similar sounds (hear them in the beat while it plays); click the name to hear and choose from every sound.")
                           : type == "sampler" ? juce::String ("Trim, fade, tune, stretch to the tempo, loop and chop this sample")
                           : type == "vocal"   ? juce::String ("Record, import, auto-tune and change the voice (F8)")
                           : type == "vst3"    ? juce::String ("The plug-in's own window")
@@ -1250,20 +1328,15 @@ void ChannelRack::stepSound (int delta)
 
 void ChannelRack::setSound (const juce::String& id, const juce::String& soundId)
 {
-    // B.setSound: the channel keeps its steps, notes and mixer settings; its sound and colour change, and
-    // its name when it was the old sound's (or the sampler's)
+    // B.setSound: the channel keeps its steps, notes and mixer settings; its sound, colour and name change (a name you
+    // gave it yourself stays)
     const auto* S = model::SoundCatalog::builtIn().find (soundId);
     auto ch = model::chan (state.project(), id);
     const auto type = js::get (ch, "type").toString();
     if (S == nullptr || ! js::truthy (ch) || type == soundId || type == "vocal")
         return;
     state.commit();
-    const auto* old = model::SoundCatalog::builtIn().find (type);
-    const auto name = js::get (ch, "name").toString();
-    const auto smp = js::get (ch, "smp");
-    const bool was = type == "sampler" && smp.isObject();
-    if (was ? name == js::get (smp, "name").toString() || name == "Sampler" || (name.startsWith ("Sampler ") && name.length() > 8 && name.substring (8).containsOnly ("0123456789")) : old == nullptr || name == old->name)
-        js::set (ch, "name", S->name);
+    model::renameToSound (ch, S->name);
     js::set (ch, "type", soundId);
     js::set (ch, "color", S->color);
     if (auto* o = ch.getDynamicObject())
@@ -1449,8 +1522,18 @@ void ChannelRack::clearAll()
 
 void ChannelRack::addChannelMenu()
 {
-    // a menu of the categories, each with its sounds (the sound picker comes later)
+    // every sound with a preview, or straight from a menu of the categories
     juce::PopupMenu menu;
+    menu.addItem ("Browse and hear sounds...", [this]
+    {
+        SoundPicker::Request r;
+        r.title = "Add a channel";
+        r.pick = [this] (const juce::String& snd) { addChannelOf (snd); };
+        r.pickMine = [this] (const juce::String& item) { if (onDropLib) onDropLib ({ item }, {}); };
+        if (onPickSound)
+            onPickSound (std::move (r));
+    });
+    menu.addSeparator();
     addSoundMenus (menu, {}, [this] (const model::SoundInfo& s)
     {
         state.commit();

@@ -92,3 +92,26 @@ TEST_CASE ("AudioEngine plays a one-shot clip from its start, then silence", "[e
     engine.renderBlock (out, 2, 4);
     CHECK (l[0] == 0.0f);
 }
+
+TEST_CASE ("Previews started one after another: none is freed while the audio thread may read it", "[engine][clip]")
+{
+    bb::AudioEngine engine;
+    engine.prepare (48000);
+    const auto clip = [] { auto c = std::make_shared<bb::AudioEngine::Clip>(); c->left.assign (48000, .1f); c->right = c->left; return c; };
+    std::vector<float> l (480), r (480);
+    float* out[] = { l.data(), r.data() };
+    std::weak_ptr<const bb::AudioEngine::Clip> first;
+    {
+        auto c = clip();
+        first = c;
+        engine.playClip (c);
+    }
+    engine.renderBlock (out, 2, 480); // the audio thread is on the first one now
+    for (int i = 0; i < 20; ++i)      // arrow keys held down, all within one block
+        engine.playClip (clip());
+    CHECK_FALSE (first.expired());
+    for (int i = 0; i < 4; ++i)
+        engine.renderBlock (out, 2, 480);
+    engine.playClip (clip());
+    CHECK (first.expired()); // moved on, faded out: let go
+}

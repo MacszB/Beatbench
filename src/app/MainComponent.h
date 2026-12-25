@@ -76,6 +76,7 @@ public:
     ~MainComponent() override;
 
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override { ui::FrameStats::end ("frame"); }
     void resized() override;
     bool keyPressed (const juce::KeyPress& key) override { return handleKey (key); }
     void parentHierarchyChanged() override;
@@ -185,6 +186,12 @@ private:
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
+    // the playheads move with the screen (not 30 times a second): the step heard, smoothed between audio blocks
+    void onScreen();
+    void movePlayheads();
+    double heardStep() const { return smoothAt > 0 && live.isPlaying() ? smoothStep : live.currentStep(); }
+    double smoothStep = 0, smoothAt = 0;
+    std::unique_ptr<juce::VBlankAttachment> screen;
 
     juce::AudioDeviceManager deviceManager;
     AudioEngine engine;
@@ -198,6 +205,7 @@ private:
     model::ProjectState state; // the open project (the demo song at first, as the web app) and its undo
     juce::SharedResourcePointer<assistant::OfflineAiHome> offlineAi;
     ui::AssistantDock assistant { state }; // after state: it keeps a reference to it
+    ui::SoundPicker soundPicker;
     ui::TourOverlay tour;
     ui::LessonPanel lessonPanel { state }; // the tutorial's card
     void lesson (const juce::String& genre); // a genre, "" to pick one, "continue" or "stop"

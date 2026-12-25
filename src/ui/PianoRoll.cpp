@@ -35,6 +35,7 @@ double musSpan (double span)
 
 PianoRoll::PianoRoll (model::ProjectState& st) : state (st)
 {
+    layer = LayerCache::on (*this, [this] (juce::Graphics& g) { paintPlayhead (g); });
     toolsButton.setTooltip ("Tools: quantize, humanize, legato, strum, octave up or down (the selected notes, or all of them)");
     toolsButton.onClick = [this] { showTools(); };
     addAndMakeVisible (toolsButton);
@@ -357,7 +358,7 @@ void PianoRoll::setPlayPos (bool playing, double songPos, bool follow)
     const auto area = gridArea();
     const auto column = [&] (double pos) { return juce::Rectangle<int> (static_cast<int> (KW + pos * stepWidth() - scrollX) - 2, 0, 6, getHeight()); };
     if (playPos >= 0)
-        repaint (column (playPos));
+        layer->moved (column (playPos));
     playPos = l;
     if (playPos < 0)
         return;
@@ -368,7 +369,16 @@ void PianoRoll::setPlayPos (bool playing, double songPos, bool follow)
         repaint();
         return;
     }
-    repaint (column (playPos));
+    layer->moved (column (playPos));
+}
+
+void PianoRoll::paintPlayhead (juce::Graphics& g) // (on top of the finished picture)
+{
+    const auto area = gridArea();
+    if (playPos < 0 || ! g.reduceClipRegion (area))
+        return;
+    g.setColour (juce::Colours::white.withAlpha (.9f));
+    g.fillRect (static_cast<float> (KW + playPos * stepWidth() - scrollX), static_cast<float> (area.getY()), 1.5f, static_cast<float> (area.getHeight()));
 }
 
 void PianoRoll::paint (juce::Graphics& g)
@@ -384,7 +394,7 @@ void PianoRoll::paint (juce::Graphics& g)
     for (int n = HI; n >= LO; --n)
     {
         const int y = static_cast<int> ((HI - n) * rowH - scrollY);
-        if (y > area.getBottom() || y + rowH < 0)
+        if (y > area.getBottom() || y + rowH < 0 || ! g.clipRegionIntersects ({ 0, y, getWidth(), rowH }))
             continue;
         // ivory shaded towards the player (left to right), black keys raised with a lit edge
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc9ced6), 0, 0, juce::Colour (0xffe6e9ee), static_cast<float> (KW), 0, false));
@@ -418,7 +428,7 @@ void PianoRoll::paint (juce::Graphics& g)
     for (int n = HI; n >= LO; --n)
     {
         const int y = static_cast<int> ((HI - n) * rowH - scrollY);
-        if (y > area.getBottom() || y + rowH < 0)
+        if (y > area.getBottom() || y + rowH < 0 || ! g.clipRegionIntersects ({ 0, y, getWidth(), rowH }))
             continue;
         g.setColour (isBlack (n) ? juce::Colour (0xff20242c) : juce::Colour (0xff282d36));
         if (scaleRows != nullptr)
@@ -443,6 +453,8 @@ void PianoRoll::paint (juce::Graphics& g)
         const float x = static_cast<float> (KW + js::toNumber (n, "s") * SW - scrollX);
         const float y = static_cast<float> ((HI - js::toNumber (n, "p")) * rowH - scrollY);
         const float w = static_cast<float> (std::max (3.0, js::toNumber (n, "l") * SW));
+        if (! g.clipRegionIntersects (juce::Rectangle<float> (x, y, w, static_cast<float> (rowH)).getSmallestIntegerContainer().expanded (2)))
+            return;
         if (ghost)
         {
             g.setColour (juce::Colours::white.withAlpha (.07f));
@@ -555,12 +567,6 @@ void PianoRoll::paint (juce::Graphics& g)
         g.fillRect (r);
         g.setColour (juce::Colour (0xaa5fd6bd));
         g.drawRect (r, 1);
-    }
-    if (playPos >= 0)
-    {
-        const float x = static_cast<float> (KW + playPos * SW - scrollX);
-        g.setColour (juce::Colours::white.withAlpha (.9f));
-        g.fillRect (x, static_cast<float> (area.getY()), 1.5f, static_cast<float> (area.getHeight()));
     }
     g.restoreState();
 

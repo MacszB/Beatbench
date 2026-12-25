@@ -151,6 +151,16 @@ public:
             g.setColour (juce::Colour (0xff14171c));
             g.drawEllipse (pt.x - 5, pt.y - 5, 10, 10, 2);
         }
+        // (how to edit it is the hint while the mouse is over it: drawn here, it ran into the points)
+    }
+
+    void paintNow (juce::Graphics& g)
+    {
+        const auto a = owner.asc();
+        const auto r = area();
+        const auto p = pts();
+        const double amt = js::toNumber (a, "amt");
+        const bool on = js::truthy (js::get (a, "on"));
         // where it is right now (playing or previewing)
         const auto& L = owner.liveNow;
         const bool previewing = owner.isPreviewing && owner.isPreviewing();
@@ -164,7 +174,6 @@ public:
             g.setColour (juce::Colours::white);
             g.fillEllipse (dot.x - 5, dot.y - 5, 10, 10);
         }
-        // (how to edit it is the hint while the mouse is over it: drawn here, it ran into the points)
     }
 
     int pointAt (juce::Point<float> m) const
@@ -267,6 +276,14 @@ public:
 SidechainView::SidechainView (model::ProjectState& st, model::Settings& s) : state (st), settings (s)
 {
     curve = std::make_unique<Curve> (*this);
+    layer = LayerCache::on (*this, [this] (juce::Graphics& g)
+    {
+        if (g.reduceClipRegion (curve->getBounds()))
+        {
+            g.setOrigin (curve->getPosition());
+            static_cast<Curve&> (*curve).paintNow (g);
+        }
+    });
     curve->setTooltip ("The dip after each hit: drag the points; double-click adds one, right-click removes it, Shift-drag a segment bends it");
     addAndMakeVisible (*curve);
     previewBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6 Preview"));
@@ -444,7 +461,7 @@ void SidechainView::timerCallback()
     if (! liveNow.valid && ! wasLive)
         return;
     wasLive = liveNow.valid;
-    curve->repaint();
+    layer->moved (curve->getBounds());
     // the bars: each target's depth times the reduction
     const auto a = asc();
     const double red = reduction();

@@ -98,6 +98,9 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
                 peak = std::max (peak, std::abs (outputs[ch][i]));
 
     outputPeak.store (peak, std::memory_order_relaxed);
+    clipInUse.store (clip, std::memory_order_relaxed);
+    tailInUse.store (tail, std::memory_order_relaxed);
+    blocksDone.fetch_add (1, std::memory_order_release);
 }
 
 void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
@@ -107,9 +110,22 @@ void AudioEngine::playClip (std::shared_ptr<const Clip> newClip)
     lastStarted = newClip.get();
     if (newClip != nullptr)
         clipPlaying.store (true);
-    keepAlive.push_back (std::move (newClip));
-    while (keepAlive.size() > 4) // the audio thread moves on within one block
+    const auto now = blocksDone.load (std::memory_order_acquire);
+    if (! keepAlive.empty())
+        keepAlive.back().replacedAt = now;
+    keepAlive.push_back ({ std::move (newClip), 0 });
+    // two blocks have ended since it was replaced: the second one began after that, so it saw the new clip
+    // (with no device running no block ends: they are kept, up to a limit)
+    const auto* inUse = clipInUse.load();
+    const auto* fading = tailInUse.load();
+    while (keepAlive.size() > 1)
+    {
+        const auto& old = keepAlive.front();
+        const bool done = now >= old.replacedAt + 2 && old.clip.get() != inUse && old.clip.get() != fading;
+        if (! done && keepAlive.size() < 200)
+            break;
         keepAlive.pop_front();
+    }
 }
 
 void AudioEngine::startRecording()

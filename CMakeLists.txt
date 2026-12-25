@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.9 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.10 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -250,6 +250,7 @@ add_library(bb_io STATIC
     src/io/UpdateCheck.h
     src/platform/CrashDump.h
     src/platform/windows/CrashDump.cpp
+    src/platform/windows/ThreadTime.cpp
     src/platform/windows/MediaFoundationDecoder.cpp
     src/platform/windows/MediaFoundationDecoder.h
     src/io/Analysis.cpp
@@ -410,6 +411,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/FinishWindow.h
     src/ui/PluginsPanel.h
     src/ui/SettingsPanel.h
+    src/ui/SoundPicker.cpp
+    src/ui/SoundPicker.h
     src/ui/ChannelRack.cpp
     src/ui/ChannelRack.h
     src/ui/PianoRoll.cpp

@@ -2122,6 +2122,48 @@ std::optional<LocalReply> finishing (const juce::String& q)
     return std::nullopt;
 }
 
+// "vox pattern", "a pattern for the kalimba", "write a melody on vox ah", "make a part for it": something to play for one channel
+// that isn't one of the usual parts (the lead, the bass, the chords and the drums have writers of their own). Says it the way
+// the group writer knows ("make a pattern for them", them being this channel); empty: not that.
+static juce::String partForOne (const juce::String& t, const juce::var& S, Talk& k)
+{
+    using words::match, words::targetsIn, words::besidesNames, words::idOf, words::catOf, words::drumCats, words::soundFor, words::soundNameOf, words::plain;
+    static constexpr auto of = L"^(?:(?:please |can you |now )?(?:make|write|create|do|add|give|build|compose|generate|i want|i need)\\s+)?(?:me\\s+)?(?:(?:an?|the|some|another|new|different|good|nice|cool)\\s+)*(patterns?|parts?|melody|rhythm|riff|notes)\\s+(?:for|on|with|using)\\s+(?:(?:the|my|that|this|new)\\s+)*(.+)$";
+    static constexpr auto named = L"^(?:(?:please |can you |now )?(?:make|write|create|do|add|give|build|compose|generate|i want|i need)\\s+)?(?:me\\s+)?(?:(?:an?|the|my|some|another|new)\\s+)*(.+?)\\s+(patterns?|parts?|melody|rhythm|riff|notes)$";
+    juce::String who, what;
+    if (const auto m = match (t, of); ! m.isEmpty())
+    {
+        what = m[1];
+        who = m[2].trim();
+    }
+    else if (const auto n = match (t, named); ! n.isEmpty())
+    {
+        who = n[1].trim();
+        what = n[2];
+    }
+    else
+        return {};
+    // (these are understood already, or name no channel)
+    if (has (who, L"^((lead|main) )?(leads?|melod(y|ies)|bass( ?line)?|808s?|chords?|pads?|drums?( kit)?|beats?|song|synths?|verse|chorus|intro|outro|drop|bridge|vocals?|voice|sing(er|ing)|everything|all|them|these|those|both|counter.*|top.*|call.*)$") || has (who, L"\\b(and|but|then|,|bars?|bpm|key|minor|major|like|style)\\b"))
+        return {};
+    juce::var ch;
+    if (has (who, L"^(it|that|this|this one|that one|that channel|this channel|channel)$"))
+        ch = k.about.size() == 1 ? model::chan (S, k.about.front()) : juce::var();
+    else if (const auto tg = targetsIn (who, S); tg.list.size() == 1 && ! tg.all && besidesNames (who, S).isEmpty())
+        ch = tg.list.front();
+    if (js::truthy (ch))
+    {
+        if (const auto type = js::get (ch, "type").toString(); type == "vocal" || type == "audio")
+            return {};
+        k.group = k.about = { idOf (ch) };
+        return juce::String (what == "melody" && ! drumCats().contains (catOf (ch)) ? "make a melody" : "make a pattern") + " for them";
+    }
+    // none yet, but a sound of that name: added first
+    if (const auto id = soundFor (who); id.isNotEmpty() && (who == "vox" || plain (soundNameOf (id)) == plain (who)))
+        return "add 1 " + who + " and make a pattern for them";
+    return {};
+}
+
 LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
     if (auto f = finishing (q))
@@ -2185,6 +2227,9 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
     // "bigger", after the pad was made louder
     if (asked == q && k.about.size() == 1 && has (t, L"^((a (little |tiny )?bit|a little|much|way|even|more|less|slightly|and|also|too) )*(\\w+er|punchy|dark|bright|soft|hard|wide|warm|simple|boring|busy)$") && ! has (t, L"\\b(faster|slower|another|other|never|whatever|louder|quieter|over|after|under)\\b"))
         asked = (has (t, L"\\btoo\\b") ? "it's " : "make it ") + words::replaced (t, L"^(and|also) ", L"");
+    if (asked == q)
+        if (const auto one = partForOne (t, S, k); one.isNotEmpty())
+            asked = one;
     const auto wasAbout = k.about;
     auto r = localCore (asked, S, rnd);
     if (r.actions.isEmpty() && ! k.about.empty() && ! k.instead && t.length() < 40 && r.say.startsWith ("I didn't understand") && ! words::targetsIn (t, S).any())

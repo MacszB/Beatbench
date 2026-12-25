@@ -19,6 +19,9 @@ juce::String nid();
 // B.mkCh(type, o): a channel playing sound `type` (unknown types play `lead`).
 juce::var mkCh (const juce::String& type, const juce::var& overrides = {}, const SoundCatalog& sounds = SoundCatalog::builtIn());
 
+// A channel's sound changed: its name becomes the new sound's, unless the user named the channel themself (ownName).
+void renameToSound (juce::var& ch, const juce::String& sound);
+
 // B.mkPat(name, len)
 juce::var mkPat (const juce::String& name, double len = 16);
 

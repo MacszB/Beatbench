@@ -167,3 +167,16 @@ self-tests and pictures, and written down in this file.
   program closes or reads the file again.
 - **A slide takes at most three quarters of its note** (`model::glideWithin`). The web app lets a slow glide run past
   the note's end, so it never arrives; that was a defect, not a feature. Live keys have no known length and keep the full time.
+
+## 0.1.10 (2026-12-25, asked for by the user)
+
+- **A window is a picture with a moving layer on top** (`ui/LayerCache`): `repaint()` makes the changed part of the picture again,
+  `moved()` only draws the playhead or meters over it. Before, every step of a playhead drew all the notes, grid lines and
+  rows beneath it. Playing with five windows on a 2560 x 1392 screen, one picture went from about 13 ms to about 0.6 ms.
+- **Playheads follow the screen**: about 72 times a second on a 144 Hz one, 60 on a 60 Hz one, 30 with Light meters. The clock runs on between audio
+  blocks and is pulled gently to what is heard.
+- **A new sound renames the channel**, as the user asked. A name typed in Rename, or asked of the assistant, is marked `ownName`
+  in the project and stays. Projects from before have no mark, so their channels are renamed when their sound changes.
+- **Trying a sound in the beat** changes the project without an undo step and puts the channel back before anything is
+  chosen, so choosing is one undo.
+- **A preview clip is freed when the audio thread has let go of it**, not after a fixed number of newer ones.

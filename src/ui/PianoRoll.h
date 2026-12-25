@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/LayerCache.h"
 #include "ui/Glide.h"
 
 #include "model/ProjectState.h"
@@ -27,6 +28,8 @@ public:
     // roll.js ph: the playhead where this pattern is playing (-1: hidden); follow keeps it in view
     void setPlayPos (bool playing, double songPos, bool follow);
     double playPos = -1;
+    void paintPlayhead (juce::Graphics&);
+    LayerCache* layer = nullptr;
     // roll.js rph: the playhead can be dragged while this pattern plays; playback carries on from where it is
     // let go (in Song mode within the clip that is playing)
     std::function<void (double songStep)> onSeek;

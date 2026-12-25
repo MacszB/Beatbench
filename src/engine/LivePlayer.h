@@ -37,6 +37,7 @@ public:
     bool isPlaying() const noexcept { return playing.load(); }
     // The song step being heard now (fractional), for the position display and playheads.
     double currentStep() const noexcept;
+    double secondsPerStep() const noexcept { return stepSeconds.load(); }
 
     // Audio thread: adds the rendered audio to the outputs (silence if the renderer is behind).
     void read (float* const* outputs, int numOutputs, int numSamples) noexcept;

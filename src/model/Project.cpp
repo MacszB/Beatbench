@@ -79,6 +79,12 @@ juce::String nid()
     return id;
 }
 
+void renameToSound (juce::var& ch, const juce::String& sound)
+{
+    if (sound.isNotEmpty() && ! js::truthy (js::get (ch, "ownName")))
+        js::set (ch, "name", sound.substring (0, 40));
+}
+
 juce::var mkCh (const juce::String& type, const juce::var& overrides, const SoundCatalog& sounds)
 {
     const auto& s = soundOrLead (type, sounds);

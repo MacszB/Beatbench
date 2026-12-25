@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/LayerCache.h"
 #include "model/ProjectState.h"
 #include "ui/Guide.h"
 #include "ui/Widgets.h"
@@ -62,6 +63,8 @@ public:
 private:
     int lightTick = 0;
     void paintSpectrum (juce::Graphics&, juce::Rectangle<float> box);
+    void paintMoving (juce::Graphics&);
+    LayerCache* layer = nullptr;
     void setAsc (const std::function<void (juce::var& a)>& f);
     std::map<juce::String, std::pair<float, float>> shown; // meter levels on screen (falling slowly)
     std::vector<float> sm;                                // the spectrum, smoothed

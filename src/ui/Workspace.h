@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "ui/FrameStats.h"
 #include "ui/Theme.h"
 #include "ui/Widgets.h"
 #include "ui/WindowLayout.h"
@@ -28,6 +29,7 @@ public:
 
     std::function<void()> onPin, onMax, onClose;
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override { FrameStats::end (id); }
     void resized() override;
 
 private:
@@ -97,6 +99,7 @@ public:
     void show (const juce::String& id); // opened if closed, and brought to the front (never closed)
     // the self-tests: drag a window by its title bar to workspace x, in steps, as the OS sends the events
     // (each measured from where the window is then); returns the largest gap between mouse and window
+    void openOnlyForTest (const juce::StringArray& ids); // these windows open, the others closed (--frames-selftest)
     double dragTitleForTest (const juce::String& id, int toX, int steps, bool alt = false);
     double resizeForTest (const juce::String& id, int byX, int steps); // its right edge dragged: ms per step
     void pin (const juce::String& id);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/LayerCache.h"
 #include "ui/Glide.h"
 
 #include "model/ProjectState.h"
@@ -69,7 +70,7 @@ public:
     bool sliceForTest (const juce::var& clip, double step) { return sliceAt (clip, step); }
 
 private:
-    void timerCallback() override;
+    void timerCallback() override { if (line.kind != 0 || ! playheadStep || playheadStep() < 0) movePlayhead(); }
     double barWidth() const { return 64 * zoom; }
     double stepWidth() const { return barWidth() / 16; }
     double stepAt (int x) const { return (x - TLW + scrollX) / stepWidth(); }
@@ -104,6 +105,11 @@ private:
     double zoom = 1, scrollX = 0, scrollY = 0;
     int trackH = 50;
     double lastPlayhead = -1, cutAt = -1;
+public:
+    void movePlayhead();
+    void paintPlayhead (juce::Graphics&);
+    std::function<void (juce::Rectangle<int>)> onPlayheadMoved; // only the playhead moved there (its window keeps the picture under it)
+private:
     // the playhead (while the song plays) or the start marker (its triangle in the ruler), being dragged
     struct LineDrag
     {

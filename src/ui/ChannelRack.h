@@ -2,8 +2,10 @@
 
 #include <set>
 
+#include "ui/LayerCache.h"
 #include "model/ProjectState.h"
 #include "ui/Guide.h"
+#include "ui/SoundPicker.h"
 #include "ui/Widgets.h"
 
 #include <functional>
@@ -41,6 +43,8 @@ public:
     // B.setSound: the channel plays another built-in sound (keeps its steps, notes and mix)
     void setSound (const juce::String& channelId, const juce::String& soundId);
     void addChannelOf (const juce::String& soundId); // B.addChannel
+    void pickSound (const juce::String& channelId);  // every sound, heard before it is chosen
+    std::function<void (SoundPicker::Request)> onPickSound;
 
     // drops from the browser: a sound swaps a channel's sound or adds a channel; My sounds likewise
     bool isInterestedInDragSource (const SourceDetails&) override;
@@ -64,6 +68,8 @@ public:
     int nowStep = -1;
     double hitMs = 0;
     void repaintColumn (int step);
+    void paintPlayStep (juce::Graphics&);
+    LayerCache* layer = nullptr;
     int hoverRow = -1, hoverStep = -1; // the step under the mouse (lit a little: you see where a click lands)
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
@@ -125,6 +131,8 @@ private:
     void renameChannel (const juce::String& id);
     void moveChannel (const juce::String& id, int delta);
     void changeSound (const juce::String& id, const juce::String& soundId);
+    void trySound (const juce::String& id, const juce::String& soundId);
+    juce::var tried; // the channel as it was, while it tries another sound
     void patternSettingsChanged();
     juce::ComboBox lengthBox, grooveBox;
     juce::TextButton clonePat { "Clone" }, renamePat { "Rename" };

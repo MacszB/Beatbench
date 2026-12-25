@@ -120,6 +120,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
         }
     };
     int index = -1; // the action's place in the list
+    std::vector<std::pair<juce::String, juce::String>> renamed; // channels named after their new sound: the old name and the id (later actions may still say the old one)
     const auto born = [&] (const juce::var& made)
     {
         const auto as = str (acts[index], "as");
@@ -165,6 +166,14 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
     for (auto a : acts)
     {
         ++index;
+        for (auto& [old, id] : renamed)
+            if (const auto name = str (a, "channel"); name.equalsIgnoreCase (old))
+                if (auto& all = arr (S, "channels"); std::none_of (all.begin(), all.end(), [&] (auto& c) { return get (c, "name").toString().equalsIgnoreCase (name) || get (c, "id").toString() == name; }))
+                {
+                    a = js::deepCopy (a);
+                    set (a, "channel", id);
+                    break;
+                }
         try
         {
             const auto what = str (a, "do").trim();
@@ -305,10 +314,10 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (get (c, "type").toString() != t)
                 {
                     touch();
-                    const auto* old = cat.find (get (c, "type").toString());
                     const auto was = get (c, "name").toString();
-                    if (old == nullptr || get (c, "name").toString() == old->name)
-                        set (c, "name", soundName (t));
+                    model::renameToSound (c, soundName (t));
+                    if (get (c, "name").toString() != was)
+                        renamed.emplace_back (was, get (c, "id").toString());
                     set (c, "type", t);
                     set (c, "color", cat.find (t)->color);
                     out.done.add (was + " now plays " + soundName (t));
@@ -908,6 +917,8 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 touch();
                 out.done.add ("Renamed " + get (o, "name").toString() + " to " + to);
                 set (o, "name", to);
+                if (has (a, "channel"))
+                    set (o, "ownName", true); // (it stays when the sound changes)
             }
             else if (what == "deleteChannel")
             {

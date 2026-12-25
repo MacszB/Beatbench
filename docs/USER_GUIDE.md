@@ -23,6 +23,11 @@ bass, melody, layering, mixing and arranging.
   percussion, bass, leads, pads, keys, plucks, bells, strings and brass, chords, vox and FX). Press
   **+ Add channel** to browse them, click the arrows beside a channel's sound to flip through similar
   ones while the beat plays, or drag a sound from the browser onto a channel to swap it.
+- **Change a channel's sound:** click the sound's name under the channel rack, or right-click the channel and pick
+  **Change sound...**. Every sound is there by category, with a search and your own sounds. Click one or use the arrow keys
+  to hear it; Enter, a double-click or **Use this sound** takes it, Escape changes nothing. **Try it in the beat** plays the
+  sound with the channel's own notes while the beat runs. The channel is renamed after its new sound, unless you
+  named it yourself.
 - **Synthetic or organic:** the switch under the browser's search box lists **All** sounds, only the
   **Synthetic** ones (made by the computer) or only the **Organic** ones: recordings of real instruments,
   such as a grand piano, guitars, strings, brass, woodwinds, a drum kit and hand percussion. Organic sounds

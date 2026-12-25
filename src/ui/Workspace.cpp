@@ -49,6 +49,7 @@ void FloatingWindow::setContent (juce::Component* c)
 
 void FloatingWindow::paint (juce::Graphics& g)
 {
+    FrameStats::begin (id);
     const auto r = getLocalBounds().toFloat();
     g.setColour (colours::bg1);
     g.fillRoundedRectangle (r, 8);
@@ -181,6 +182,14 @@ void Workspace::toggle (const juce::String& id)
     apply();
     if (windows.buried (id) && onToast)
         onToast (WindowLayout::title (id) + " is under a window that stays on top: right-click its button up top to keep it on top too");
+}
+
+void Workspace::openOnlyForTest (const juce::StringArray& ids)
+{
+    for (const auto& id : WindowLayout::ids())
+        if (windows.win (id).open != ids.contains (id))
+            ids.contains (id) ? windows.open (id) : windows.close (id);
+    apply();
 }
 
 double Workspace::dragTitleForTest (const juce::String& id, int toX, int steps, bool alt)

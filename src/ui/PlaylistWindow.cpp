@@ -25,6 +25,15 @@ juce::String loopText (const juce::var& lp)
 
 PlaylistWindow::PlaylistWindow (model::ProjectState& st, Playlist& g, model::Settings& s) : state (st), grid (g), settings (s)
 {
+    auto* layer = LayerCache::on (*this, [this] (juce::Graphics& gr)
+    {
+        if (gr.reduceClipRegion (grid.getBounds()))
+        {
+            gr.setOrigin (grid.getPosition());
+            grid.paintPlayhead (gr);
+        }
+    });
+    grid.onPlayheadMoved = [this, layer] (juce::Rectangle<int> r) { layer->moved (r.translated (grid.getX(), grid.getY()).getIntersection (grid.getBounds())); };
     // the view from the settings (B.L lsnap, lsnapOn, ltool, follow)
     const auto sz = settings.get ("lsnap");
     grid.snap = sz.isVoid() ? 16 : static_cast<int> (sz);
