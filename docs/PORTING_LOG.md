@@ -11,7 +11,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
-### 2026-12-25 (0.1.10, not released)
+### 2026-12-25 (0.1.10)
 
 Drawing made cheap (ui/LayerCache: a window is kept as a picture, the playheads and meters are drawn on top), playheads that move
 with the screen (MainComponent::onScreen), the sound picker (ui/SoundPicker), channels named after their sound
@@ -19,9 +19,9 @@ with the screen (MainComponent::onScreen), the sound picker (ui/SoundPicker), ch
 (`partForOne`). Self-tests: --frames-selftest [--project <file>] (what drawing and edits cost; the window must be in view, Windows
 draws nothing behind a full-screen game) and --picker-selftest.
 Fixed on the way: many previews within one audio block could free one the audio thread was still reading.
-Not done: nobody has used the picker with a mouse yet. Next step: release 0.1.10 when asked.
+Not done: nobody has used the picker with a mouse yet.
 
-### 2026-12-24 (0.1.9, not released)
+### 2026-12-24 (0.1.9)
 
 The map of music (assistant/MusicMap, data/music, tools/make-music.py), the freeze (Autopilot on a background thread,
 platform/SaveLater, `--smooth-selftest [--project <file>]`), glide on short notes, "split the lead into 4", "the same chords".
