@@ -206,3 +206,5 @@ self-tests and pictures, and written down in this file.
 - **A line is made again only when it changes**, away from the window, and swapped in at the same place in the loop.
 - **Into the beat: a sampler channel for each line**, playing its loop from step 1 and following the tempo. Notes would lose the slides, so
   "To the piano roll" is a choice of its own.
+- **One effect in several places is one instance for each place**, linked: knob changes are passed on right away, the rest of the state (a
+  loaded sample, a drawn curve) when a preset is picked or the window closes. A shared instance would mix the channels together.

@@ -24,6 +24,9 @@ The Graph (F4), asked for with a video of a beat made only of equations: src/gra
 notes and the examples), ui/GraphView, a looping clip in the engine, the assistant's `graph` action, `--graph-selftest`. In the self-test
 the graph and the song were less than 0.001 beat apart, and drawing all curves took 7 to 11 ms (only when something changes).
 
+Plug-in effects are placed by ticks and can be set alike (model/EffectPlaces, engine/LinkedPlugins, ui/EffectPlacesPanel, ui/PluginWindow). Tried with
+the two test plug-ins only, not with commercial ones.
+
 Not done: nobody has judged the vocals or the graph's sounds by ear yet. Next step: listen, then release 0.1.11 when asked.
 
 ### 2026-12-25 (0.1.10)

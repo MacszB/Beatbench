@@ -270,8 +270,11 @@ records it while the song plays; the take lands in the playlist as it was played
   on its own first, so one that crashes is only marked broken.
 - **Instruments:** + Add channel > Plug-ins. The channel plays from steps, the piano roll and MIDI keyboards;
   right-click it to open the plug-in's window or to MIDI-learn one of its parameters.
-- **Effects:** select a strip (or the master) in the mixer and press **Plug-in effects** to add, bypass,
-  reorder or remove effects and open their windows. Strips stay in time even when an effect delays its sound.
+- **Effects:** right-click a channel and choose **Plug-in effects...**, or select a strip (or the master) in the mixer and press
+  **Plug-in effects**. Pick a plug-in under **+ Add effect**, then tick where it goes: one channel, several, all of them, or the
+  whole song. Its window opens, and the bar on top says where it plays; **Where it plays...** changes that at any time.
+  With **Same settings on all of them** on, a knob you turn in one turns in all of them. The same menu bypasses, moves and removes effects.
+  Strips stay in time even when an effect delays its sound.
 - **Free plug-ins:** the **?** menu, Settings > Plug-ins and + Add channel open a library of 544 free VST3 plug-ins. Pick
   your genre on the left (29 of them, plus a starter set, vocals and dreamy electronic) to see which ones to use and why,
   or search. 61 open-source ones install with one click: Beatbench downloads them from the project's own page, checks

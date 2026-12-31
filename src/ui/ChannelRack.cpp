@@ -1128,6 +1128,7 @@ void ChannelRack::channelMenu (int r)
     if (type != "vocal" && type != "audio")
         m.addItem ("Piano roll (F7)", [this, id] { js::set (state.project(), "sel", id); state.changed(); if (onOpenRoll) onOpenRoll (id); });
     m.addItem ("Open in the mixer", [this, id] { if (onOpenMixer) onOpenMixer (id); });
+    m.addItem ("Plug-in effects...", [this, id] { if (onEffects) onEffects (id); });
     m.addSeparator();
     if (type != "vocal" && type != "audio")
     {

@@ -16,6 +16,7 @@
 
 #include "engine/RenderOne.h"
 #include "ui/AboutWindows.h"
+#include "ui/PluginWindow.h"
 #include "engine/SongRender.h"
 #include "io/WavWriter.h"
 #include "io/Mp3Writer.h"
@@ -390,6 +391,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         mixerView.select (chId);
     };
     mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
+    rack.onEffects = [this] (const juce::String& chId) { effectMenu (chId, nullptr); };
     rack.extendChannelMenu = [this] (juce::PopupMenu& m, const juce::String& chId)
     {
         if (auto* p = pluginFor (chId, "inst"))
@@ -1953,8 +1955,41 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 for (auto& d : self->pluginCatalog->effects())
                     if (d.name == "BB Test Gain")
                         gainId = d.createIdentifierString();
-                self->addEffect (chId, gainId);
-                self->addEffect ("master", gainId);
+                self->addEffect ({ chId }, gainId);
+                // from the synth to the whole song as well, set alike: a knob in one turns in the other
+                {
+                    const auto uid = js::get (model::effectList (self->state.project(), chId)[0], "uid").toString();
+                    const auto value = [self] (const juce::String& u) { return juce::String (self->fxSlots[u]->instance().getParameters()[0]->getValue(), 3); };
+                    auto& gain = *self->fxSlots[uid]->instance().getParameters()[0];
+                    const float was = gain.getValue();
+                    gain.setValueNotifyingHost (.3f);
+                    self->placeEffect (uid, { chId, "master" }, true);
+                    const auto other = js::get (model::effectList (self->state.project(), "master")[0], "uid").toString();
+                    *rep << "on " << self->placesText (uid) << ": " << value (uid) << " and " << value (other);
+                    gain.setValueNotifyingHost (.6f);
+                    self->linkedFx.flushForTest();
+                    *rep << ", turned to " << value (uid) << " and " << value (other);
+                    self->fxSlots[other]->instance().getParameters()[0]->setValueNotifyingHost (was);
+                    self->linkedFx.flushForTest();
+                    *rep << ", and back from the other one " << value (uid) << " and " << value (other) << "\n";
+                    const auto shot = [] (juce::Component& c, const juce::String& n)
+                    {
+                        const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-vst3-" + n + ".png");
+                        f.deleteFile();
+                        juce::FileOutputStream out (f);
+                        juce::PNGImageFormat().writeImageToStream (c.createComponentSnapshot (c.getLocalBounds()), out);
+                    };
+                    self->showEffectWindow (uid);
+                    if (auto w = self->pluginWindows.find ("fx:" + uid); w != self->pluginWindows.end())
+                        shot (*w->second->getContentComponent(), "effect");
+                    ui::EffectPlacesAsk a;
+                    a.title = "Where should BB Test Gain play?";
+                    a.button = "Apply";
+                    a.strips = self->effectStrips ({ chId, "master" });
+                    const auto panel = ui::makeEffectPlaces (a);
+                    shot (*panel, "places");
+                    self->pluginWindows.clear();
+                }
                 *rep << "effects: " << self->fxSlots.size() << " slots made; the synth's strip has "
                      << js::get (model::chan (self->state.project(), chId), "fx").size() << ", the master " << js::get (self->state.project(), "masterFx").size() << "\n";
                 // the mixer window reads the master meter too: closed while this measures
@@ -7388,6 +7423,7 @@ void MainComponent::syncFx (bool rateChanged)
     // its instance while it stays; its bypass follows the project
     const double sr = pluginRate;
     auto& S = state.project();
+    model::ownEffectIds (S); // (a cloned channel's effects are its own)
     std::vector<std::pair<juce::String, juce::var>> strips;
     if (auto* chans = js::get (S, "channels").getArray())
         for (auto& c : *chans)
@@ -7408,7 +7444,10 @@ void MainComponent::syncFx (bool rateChanged)
             if (auto it = fxSlots.find (js::get (slot, "uid").toString()); it != fxSlots.end())
                 it->second->bypass = js::truthy (js::get (slot, "bypass"));
     if (sig == fxSignature && ! rateChanged)
+    {
+        linkEffects();
         return;
+    }
     fxSignature = sig;
     auto chains = std::make_shared<engine::FxChains>();
     std::map<juce::String, std::shared_ptr<engine::PluginFx>> keep;
@@ -7440,29 +7479,174 @@ void MainComponent::syncFx (bool rateChanged)
         }
     fxSlots = keep;
     live.setFx (chains);
+    linkEffects();
+    refreshPluginWindows();
 }
 
-void MainComponent::addEffect (const juce::String& stripId, const juce::String& pluginId)
+// The effects that are set alike follow each other from now on
+void MainComponent::linkEffects()
+{
+    std::vector<engine::LinkedPlugins::One> all;
+    juce::String sig;
+    for (auto& [uid, fx] : fxSlots)
+        if (const auto slot = model::effectSlot (state.project(), uid); js::truthy (js::get (slot, "linked")))
+        {
+            all.push_back ({ js::get (slot, "group").toString(), &fx->instance(), fx });
+            sig << uid << ":" << juce::String::toHexString (reinterpret_cast<juce::pointer_sized_int> (fx.get())) << ",";
+        }
+    if (sig == linkSignature)
+        return;
+    linkSignature = sig;
+    linkedFx.set (std::move (all));
+}
+
+juce::String MainComponent::stripName (const juce::String& strip) const
+{
+    return strip == "master" ? juce::String ("the whole song") : js::get (model::chan (state.project(), strip), "name").toString();
+}
+
+juce::String MainComponent::placesText (const juce::String& uid) const
+{
+    juce::StringArray names;
+    for (auto& p : model::effectPlaces (state.project(), uid))
+        names.addIfNotAlreadyThere (stripName (p.strip));
+    if (names.size() > 4)
+        return juce::String (names.size()) + " places";
+    return names.joinIntoString (", ");
+}
+
+void MainComponent::addEffect (const juce::StringArray& strips, const juce::String& pluginId, bool linked)
+{
+    const auto desc = pluginCatalog->find (pluginId);
+    if (! desc || strips.isEmpty())
+        return;
+    const auto uid = juce::Uuid().toString().substring (0, 8);
+    edit ([&] (juce::var& S)
+    {
+        model::addEffectTo (S, strips[0], js::obj ({ { "uid", uid }, { "id", pluginId }, { "name", desc->name }, { "state", "" }, { "bypass", false } }));
+        if (strips.size() > 1)
+            model::placeEffect (S, uid, strips, linked);
+    });
+    toast.show (desc->name + " added to " + placesText (uid), [this] { undo (false); });
+}
+
+// The strips as ticks: the song first, then the channels in the rack's order
+std::vector<ui::EffectPlacesAsk::Strip> MainComponent::effectStrips (const juce::StringArray& on) const
+{
+    std::vector<ui::EffectPlacesAsk::Strip> out { { "master", "The whole song (master)", ui::colours::coral, on.contains ("master") } };
+    if (auto* chans = js::get (state.project(), "channels").getArray())
+        for (auto& c : *chans)
+        {
+            const auto id = js::get (c, "id").toString();
+            out.push_back ({ id, js::get (c, "name").toString(), juce::Colour::fromString ("ff" + js::get (c, "color").toString().trimCharactersAtStart ("#")), on.contains (id) });
+        }
+    return out;
+}
+
+void MainComponent::askEffectPlaces (const juce::String& pluginId, const juce::String& first, juce::Rectangle<int> near)
 {
     const auto desc = pluginCatalog->find (pluginId);
     if (! desc)
         return;
+    const juce::Component::SafePointer<MainComponent> self (this);
+    ui::EffectPlacesAsk a;
+    a.title = "Where should " + desc->name + " go?";
+    a.button = "Add";
+    a.strips = effectStrips ({ first });
+    a.onDone = [self, pluginId] (const juce::StringArray& strips, bool linked)
+    {
+        if (self == nullptr)
+            return;
+        self->addEffect (strips, pluginId, linked);
+        // its window opens, as there is nothing to hear before it is set
+        const auto list = model::effectList (self->state.project(), strips[0]);
+        if (list.isArray() && list.size() > 0)
+            self->showEffectWindow (js::get (list[list.size() - 1], "uid").toString());
+    };
+    juce::CallOutBox::launchAsynchronously (ui::makeEffectPlaces (std::move (a)), near, nullptr);
+}
+
+void MainComponent::changeEffectPlaces (const juce::String& uid, juce::Rectangle<int> near)
+{
+    const auto slot = model::effectSlot (state.project(), uid);
+    if (! slot.isObject())
+        return;
+    juce::StringArray on;
+    for (auto& p : model::effectPlaces (state.project(), uid))
+        on.add (p.strip);
+    const juce::Component::SafePointer<MainComponent> self (this);
+    ui::EffectPlacesAsk a;
+    a.title = "Where should " + js::get (slot, "name").toString() + " play?";
+    a.button = "Apply";
+    a.strips = effectStrips (on);
+    a.linked = on.size() < 2 || js::truthy (js::get (slot, "linked"));
+    a.onDone = [self, uid] (const juce::StringArray& strips, bool linked) { if (self != nullptr) self->placeEffect (uid, strips, linked); };
+    juce::CallOutBox::launchAsynchronously (ui::makeEffectPlaces (std::move (a)), near, nullptr);
+}
+
+void MainComponent::placeEffect (const juce::String& uid, const juce::StringArray& strips, bool linked)
+{
+    syncPluginStates(); // (the copies start as it is set now)
+    const auto name = js::get (model::effectSlot (state.project(), uid), "name").toString();
+    juce::String left = uid;
     edit ([&] (juce::var& S)
     {
-        auto slot = js::obj ({ { "uid", juce::Uuid().toString().substring (0, 8) }, { "id", pluginId }, { "name", desc->name }, { "state", "" }, { "bypass", false } });
-        auto list = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
-        if (! list.isArray())
-        {
-            list = juce::Array<juce::var>();
-            if (stripId == "master")
-                js::set (S, "masterFx", list);
-            else
-                js::set (model::chan (S, stripId), "fx", list);
-            list = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
-        }
-        list.getArray()->add (slot);
+        const auto was = model::effectPlaces (S, uid);
+        model::placeEffect (S, uid, strips, linked);
+        for (auto& p : was)
+            if (! model::effectSlot (S, left).isObject())
+                left = p.uid;
     });
-    toast.show (desc->name + " added to " + (stripId == "master" ? juce::String ("the master") : js::get (model::chan (state.project(), stripId), "name").toString()), [this] { undo (false); });
+    if (linked)
+        if (auto it = fxSlots.find (left); it != fxSlots.end())
+            linkedFx.copyAll (it->second->instance());
+    refreshPluginWindows();
+    toast.show (name + " plays on " + placesText (left), [this] { undo (false); });
+}
+
+void MainComponent::refreshPluginWindows()
+{
+    for (auto& [key, w] : pluginWindows)
+        if (auto* p = dynamic_cast<ui::PluginWindow*> (w.get()))
+            p->refresh();
+}
+
+void MainComponent::showEffectWindow (const juce::String& uid)
+{
+    const auto it = fxSlots.find (uid);
+    if (it == fxSlots.end())
+    {
+        toast.show ("That plug-in isn't on this computer (or couldn't be loaded): scan for plug-ins in Settings > Plug-ins.");
+        return;
+    }
+    const auto key = "fx:" + uid;
+    if (auto w = pluginWindows.find (key); w != pluginWindows.end())
+    {
+        w->second->toFront (true);
+        return;
+    }
+    auto* ed = it->second->instance().createEditorAndMakeActive();
+    if (ed == nullptr)
+    {
+        toast.show ("This plug-in has no window of its own");
+        return;
+    }
+    pluginWindows[key] = std::make_unique<ui::PluginWindow> (js::get (model::effectSlot (state.project(), uid), "name").toString(), ed,
+                                                            [this, uid] { return placesText (uid); },
+                                                            [this, uid] (juce::Component& at) { changeEffectPlaces (uid, at.getScreenBounds()); },
+                                                            [this, key, uid]
+    {
+        juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), key, uid]
+        {
+            if (self == nullptr)
+                return;
+            // what isn't a knob goes along now (a loaded sample, a drawn curve)
+            if (auto slot = self->fxSlots.find (uid); slot != self->fxSlots.end())
+                self->linkedFx.copyAll (slot->second->instance());
+            self->syncPluginStates();
+            self->pluginWindows.erase (key);
+        });
+    });
 }
 
 void MainComponent::paramMenu (juce::PopupMenu& into, juce::AudioProcessor& p, const std::function<void (int, const juce::String&, float)>& pick)
@@ -7541,6 +7725,7 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
 {
     // a strip's effect slots: each with its window, bypass, order and removal; and + Add effect
     const auto list = stripId == "master" ? js::get (state.project(), "masterFx") : js::get (model::chan (state.project(), stripId), "fx");
+    const auto at = near != nullptr ? near->getScreenBounds() : juce::Rectangle<int> (1, 1).withPosition (juce::Desktop::getMousePosition());
     juce::PopupMenu m;
     m.addSectionHeader (stripId == "master" ? juce::String ("Master effects") : js::get (model::chan (state.project(), stripId), "name").toString() + " effects");
     const int n = list.isArray() ? list.size() : 0;
@@ -7560,37 +7745,9 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
         const bool off = js::truthy (js::get (slot, "bypass"));
         const bool here = fxSlots.count (uid) != 0;
         juce::PopupMenu sub;
-        sub.addItem ("Show its window", here, false, [this, uid, name = js::get (slot, "name").toString()]
-        {
-            auto it = fxSlots.find (uid);
-            if (it == fxSlots.end())
-                return;
-            const auto key = "fx:" + uid;
-            if (auto w = pluginWindows.find (key); w != pluginWindows.end())
-            {
-                w->second->toFront (true);
-                return;
-            }
-            auto* ed = it->second->instance().createEditorAndMakeActive();
-            if (ed == nullptr)
-            {
-                toast.show ("This plug-in has no window of its own");
-                return;
-            }
-            struct Win final : juce::DocumentWindow
-            {
-                Win (const juce::String& t, std::function<void()> closed) : DocumentWindow (t, juce::Colour (0xff1b1f26), DocumentWindow::closeButton), onClosed (std::move (closed)) {}
-                void closeButtonPressed() override { onClosed(); }
-                std::function<void()> onClosed;
-            };
-            auto w = std::make_unique<Win> (name, [this, key] { juce::MessageManager::callAsync ([this, key] { syncPluginStates(); pluginWindows.erase (key); }); });
-            w->setUsingNativeTitleBar (true);
-            w->setContentOwned (ed, true);
-            w->setAlwaysOnTop (true);
-            w->centreWithSize (w->getWidth(), w->getHeight());
-            w->setVisible (true);
-            pluginWindows[key] = std::move (w);
-        });
+        sub.addItem ("Show its window", here, false, [this, uid] { showEffectWindow (uid); });
+        const auto places = model::effectPlaces (state.project(), uid).size();
+        sub.addItem (places > 1 ? "Where it plays (" + juce::String (static_cast<int> (places)) + ")..." : juce::String ("Where it plays..."), [this, uid, at] { changeEffectPlaces (uid, at); });
         if (here)
         {
             juce::PopupMenu learn;
@@ -7607,7 +7764,7 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
     auto fx = pluginCatalog->effects();
     std::sort (fx.begin(), fx.end(), [] (const auto& a, const auto& b) { return a.name.compareIgnoreCase (b.name) < 0; });
     for (auto& d : fx)
-        add.addItem (d.name + (d.manufacturerName.isNotEmpty() ? "  (" + d.manufacturerName + ")" : juce::String()), [this, stripId, pid = d.createIdentifierString()] { addEffect (stripId, pid); });
+        add.addItem (d.name + (d.manufacturerName.isNotEmpty() ? "  (" + d.manufacturerName + ")" : juce::String()), [this, stripId, at, pid = d.createIdentifierString()] { askEffectPlaces (pid, stripId, at); });
     if (! fx.empty())
         add.addSeparator();
     add.addItem ("Find free plug-ins...", [this] { freePlugins(); });
@@ -7729,14 +7886,9 @@ ui::FreePluginsHost MainComponent::freePluginsHost()
             self->addPluginChannel (id);
             return;
         }
-        // an effect: on which channel?
-        juce::PopupMenu m;
-        m.addItem ("The whole song (master)", [self, id] { if (self != nullptr) self->addEffect ("master", id); });
-        m.addSeparator();
-        if (auto* chans = js::get (self->state.project(), "channels").getArray())
-            for (auto& c : *chans)
-                m.addItem (js::get (c, "name").toString(), [self, id, ch = js::get (c, "id").toString()] { if (self != nullptr) self->addEffect (ch, id); });
-        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+        // an effect: on which channels?
+        const auto sel = js::get (self->state.project(), "sel").toString();
+        self->askEffectPlaces (id, sel.isNotEmpty() ? sel : juce::String ("master"), juce::Rectangle<int> (1, 1).withPosition (juce::Desktop::getMousePosition()));
     };
     return h;
 }

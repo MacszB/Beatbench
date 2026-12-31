@@ -27,7 +27,7 @@ public:
     std::function<void (const juce::String& text)> onNote;  // nothing changed: a refusal or a note (no Undo)
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
-    std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer, onOpenVocal; // the channel in the piano roll / mixer / vocal studio
+    std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer, onOpenVocal, onEffects; // the channel in the piano roll / mixer / vocal studio, its VST3 effects
     void copyCell (const juce::String& channelId);  // its steps and notes in this pattern (Ctrl C)
     // several channels picked (Ctrl-click names, Ctrl A all, Ctrl D none): moved, muted, cloned, copied,
     // cleared or deleted together, each action one undo step

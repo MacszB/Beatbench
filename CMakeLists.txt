@@ -161,6 +161,7 @@ add_library(bb_engine STATIC
     src/engine/DemoVocal.cpp
     src/engine/PluginVoice.cpp
     src/engine/PluginFx.cpp
+    src/engine/LinkedPlugins.cpp
     src/engine/LivePlayer.h
     src/engine/VocalChain.cpp
     src/engine/VocalChain.h
@@ -322,6 +323,7 @@ juce_add_binary_data(bb_data
     SOURCES data/sounds.json data/instruments.json data/grooves.json data/settings.json data/assistant-rules.txt data/assistant-nav.json data/vocals.json data/offline-ai.txt data/offline-ai-grammar.txt data/plugins.json data/music.txt)
 
 add_library(bb_model STATIC
+    src/model/EffectPlaces.cpp
     src/model/JsValue.cpp
     src/model/JsValue.h
     src/model/Project.cpp
@@ -415,6 +417,9 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/FinishWindow.h
     src/ui/AiVocalWindow.cpp
     src/ui/AiVocalWindow.h
+    src/ui/EffectPlacesPanel.cpp
+    src/ui/EffectPlacesPanel.h
+    src/ui/PluginWindow.h
     src/ui/GraphView.cpp
     src/ui/GraphView.h
     src/ui/PluginsPanel.h
@@ -633,6 +638,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
         tests/unit/AiVocalTests.cpp
+        tests/unit/EffectPlacesTests.cpp
         tests/unit/GraphTests.cpp
     tests/unit/HelperVocalTests.cpp
         tests/unit/WindowLayoutTests.cpp)

@@ -4,6 +4,9 @@
 
 #include "vocals/Feedback.h"
 #include "ui/AiVocalWindow.h"
+#include "engine/LinkedPlugins.h"
+#include "model/EffectPlaces.h"
+#include "ui/EffectPlacesPanel.h"
 #include "ui/GraphView.h"
 #include "ui/FinishWindow.h"
 #include "ui/FreePluginsWindow.h"
@@ -309,7 +312,19 @@ private:
     std::unique_ptr<juce::AudioPluginInstance> makePlugin (const juce::var& slotOrPlug, double sampleRate, juce::String& err, bool offline = false);
     // fresh instances of every plug-in in the project for an offline render (export) at this rate
     std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const engine::FxChains>> makeRenderPlugins (double sampleRate);
-    void addEffect (const juce::String& stripId, const juce::String& pluginId); // a channel id, or "master"
+    // plug-in effects, each in one or more places: a strip is a channel id or "master"
+    void addEffect (const juce::StringArray& strips, const juce::String& pluginId, bool linked = true);
+    void askEffectPlaces (const juce::String& pluginId, const juce::String& firstStrip, juce::Rectangle<int> near); // a new one: where?
+    void changeEffectPlaces (const juce::String& uid, juce::Rectangle<int> near);
+    void placeEffect (const juce::String& uid, const juce::StringArray& strips, bool linked);
+    void showEffectWindow (const juce::String& uid);
+    void linkEffects();
+    void refreshPluginWindows();
+    std::vector<ui::EffectPlacesAsk::Strip> effectStrips (const juce::StringArray& on) const;
+    juce::String stripName (const juce::String& strip) const;
+    juce::String placesText (const juce::String& uid) const; // "Kick, Snare"
+    engine::LinkedPlugins linkedFx; // the ones set alike
+    juce::String linkSignature;
     void effectMenu (const juce::String& stripId, juce::Component* near);
     // plug-in parameters: a menu of them (in groups), a lane for one, MIDI learn for one
     static void paramMenu (juce::PopupMenu& into, juce::AudioProcessor& p, const std::function<void (int index, const juce::String& name, float value)>& pick);
