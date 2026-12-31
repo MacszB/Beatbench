@@ -1,5 +1,8 @@
-#include "graph/Graph.h"
+#include "engine/SongRender.h"
+#include "graph/Voices.h"
 #include "model/JsValue.h"
+#include "model/Project.h"
+#include "sampler/SampleStore.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -245,6 +248,127 @@ TEST_CASE ("Graph: a curve is notes", "[graph]")
     CHECK (g[2].start == 8);
     CHECK (g[2].length == 2);
     CHECK (Score (one ("0 {x < 0}"), song).notes (0).empty());
+}
+
+namespace
+{
+// a line played from the piano roll by its own sounds
+std::vector<float> played (const std::vector<Voice>& voices, double bpm, int bars, double sr)
+{
+    namespace js = bb::js;
+    auto S = bb::model::demo();
+    js::set (S, "bpm", bpm);
+    js::set (S, "swing", 0.0);
+    js::set (S, "master", 1.0);
+    js::set (S, "autos", juce::Array<juce::var>());
+    js::set (S, "channels", juce::Array<juce::var>());
+    const auto pattern = bb::model::mkPat ("Graph", bars * 16);
+    for (auto& v : voices)
+    {
+        const auto c = bb::model::mkSampler (bb::sampler::SampleStore::shared().store ({ v.sound }, v.sampleRate, "line"), "line");
+        applyTo (c, v);
+        js::set (c, "vol", 1.0);
+        js::get (S, "channels").getArray()->add (c);
+        juce::Array<juce::var> notes;
+        for (auto& n : v.notes)
+            notes.add (js::obj ({ { "p", n.pitch }, { "s", n.start }, { "l", n.length }, { "v", n.velocity } }));
+        js::set (bb::model::cell (pattern, js::get (c, "id").toString()), "notes", notes);
+    }
+    js::set (S, "patterns", juce::Array<juce::var> { pattern });
+    js::set (S, "cur", js::get (pattern, "id"));
+    js::set (S, "clips", juce::Array<juce::var> { js::obj ({ { "id", "k" }, { "t", 0 }, { "p", js::get (pattern, "id") }, { "s", 0.0 } }) });
+    bb::engine::SongRenderOptions o;
+    o.sampleRate = sr;
+    o.tail = false;
+    o.bypassDynamics = true;
+    const auto r = bb::engine::renderSong (S, o);
+    return { r.left.begin(), r.left.end() };
+}
+} // namespace
+
+TEST_CASE ("Graph: a line in the piano roll sounds like the graph", "[graph]")
+{
+    const Tune song; // height 0 is A2, note 45
+    // one steady tone for every note, with the line's fade
+    auto v = voices (Score (one ("12 + pick(x, 0, 3, 7, 12)", "e^(-2{x})", Sound::saw), song), 0);
+    REQUIRE (v.size() == 1);
+    REQUIRE (v[0].notes.size() == 4);
+    CHECK (v[0].holds);
+    CHECK (v[0].notes[2].pitch == 45 + 19);
+    CHECK (v[0].notes[2].start == 8);
+    CHECK (v[0].notes[2].length == Catch::Approx (4).margin (.1));
+    CHECK (v[0].decay == Catch::Approx (.75).epsilon (.2)); // (e^-2 a beat at 120: 3 x .25 s)
+    // a kick keeps its drop, as one hit
+    v = voices (Score (one ("40e^(-14{x}) - 14", "1 - {x}^2"), song), 0);
+    REQUIRE (v.size() == 1);
+    CHECK_FALSE (v[0].holds);
+    REQUIRE (v[0].notes.size() == 4);
+    CHECK (v[0].notes[0].pitch == 31);
+    CHECK (v[0].notes[3].start == 12);
+    // an accent is a louder note
+    v = voices (Score (one ("36", "e^(-8{4x}) * pick(4x, .5, .3, 1, .3)", Sound::noise), song), 0);
+    REQUIRE (v.size() == 1);
+    REQUIRE (v[0].notes.size() == 16);
+    CHECK (v[0].notes[2].velocity > .95);
+    CHECK (v[0].notes[0].velocity == Catch::Approx (.29).margin (.05));
+    // a slide that is a tune becomes its notes; a riser stays one sound
+    CHECK (voices (Score (one ("12 + 7sin(pi x/2)"), song), 0)[0].notes.size() > 8);
+    v = voices (Score (one ("6x + .8sin(40pi x)", "x/4", Sound::saw), song), 0);
+    REQUIRE (v.size() == 1);
+    CHECK (v[0].notes.size() == 1);
+    CHECK (v[0].beats == Catch::Approx (4).margin (.1));
+    // raw waves and a buzz too; silence and half an equation are nothing
+    CHECK (voices (Score (one ("sin(tau 200 t)", "", Sound::wave), song), 0)[0].notes.size() == 1);
+    CHECK (voices (Score (one ("pick(64x, 0, 12)"), song), 0)[0].notes.size() == 1);
+    CHECK (voices (Score (one ("0 {x < 0}"), song), 0).empty());
+    CHECK (voices (Score (one ("0", "0"), song), 0).empty());
+    CHECK (voices (Score (one ("6 +"), song), 0).empty());
+    CHECK (voices (Score (one (""), song), 0).empty());
+
+    // every line of the examples: as loud at every moment as it is in the graph
+    constexpr double sr = 44100;
+    for (auto& e : examples())
+    {
+        Tune t = song;
+        t.bpm = e.madeFor;
+        const Score s (e, t);
+        for (int i = 0; i < static_cast<int> (e.lines.size()); ++i)
+        {
+            const auto parts = voices (s, i);
+            const auto a = s.render (i, sr), b = played (parts, t.bpm, e.bars, sr);
+            REQUIRE (b.size() > a.size() / 2);
+            const auto level = [&] (const std::vector<float>& x, size_t from, size_t n) { double q = 0; for (size_t k = from; k < std::min (from + n, x.size()); ++k) q += static_cast<double> (x[k]) * x[k]; return std::sqrt (q / static_cast<double> (n)); };
+            const auto step = static_cast<size_t> (60 / t.bpm / 4 * sr);
+            // (the song starts a moment later than the graph does)
+            double best = 9, ratio = 0;
+            for (size_t late = 0; late < static_cast<size_t> (.08 * sr); late += 220)
+            {
+                double off = 0, all = 0, other = 0;
+                for (size_t k = 0; k + step <= a.size(); k += step)
+                {
+                    const double x = level (a, k, step), y = level (b, k + late, step);
+                    off += (x - y) * (x - y);
+                    all += x * x;
+                    other += y * y;
+                }
+                if (const double d = std::sqrt (off / all); d < best)
+                {
+                    best = d;
+                    ratio = 10 * std::log10 (other / all);
+                }
+            }
+            size_t count = 0;
+            for (auto& p : parts)
+                count += p.notes.size();
+            CAPTURE (e.title, e.lines[static_cast<size_t> (i)].name, parts.size(), count, best, ratio);
+            if (juce::SystemStats::getEnvironmentVariable ("BB_GRAPH_SAY", {}).isNotEmpty())
+                printf ("%-14s %-18s %d sound%s %3d notes, %s, apart %.2f, %+.1f dB\n", e.title.toRawUTF8(), e.lines[static_cast<size_t> (i)].name.toRawUTF8(), static_cast<int> (parts.size()), parts.size() == 1 ? " " : "s",
+                        static_cast<int> (count), parts[0].holds ? "tone" : "hit ", best, ratio);
+            CHECK (parts.size() <= 3);
+            CHECK (best < .35);
+            CHECK (std::abs (ratio) < 2);
+        }
+    }
 }
 
 TEST_CASE ("Graph: the examples", "[graph]")

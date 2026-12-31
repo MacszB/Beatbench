@@ -180,8 +180,10 @@ curve there is silence. 0 is your song's key note and 12 is an octave above it. 
 3. **Build up** starts with the first line and adds one more every time round.
 4. Click a line to choose its sound (sine, square, bell, cowbell, noise and more), how loud it is (an equation of its own, from 0
    to 1), its volume and its grit. **In key** makes the curve step through the notes of your song's key.
-5. **Add all to the beat** makes a new pattern with every line as a sound of its own. **To the piano roll** turns one line into notes
-   for any instrument. Both are one step for Undo.
+5. **Add all to the beat** makes a new pattern with every line as notes in the piano roll, played by an instrument made of that line's
+   own sound, so it sounds like the graph and you can move, stretch and delete notes. **To the piano roll** does it for one line. A long
+   glide that wanders like a tune becomes a row of notes, and tiny wobbles in the pitch are left out; for those, **As one loop** adds the
+   line as one sound, exactly as it is here. Each is one step for Undo.
 
 Some things to type (**Formulas** lists them all, and a click puts one in your equation):
 

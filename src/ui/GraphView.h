@@ -1,6 +1,6 @@
 #pragma once
 
-#include "graph/Graph.h"
+#include "graph/Voices.h"
 #include "ui/Widgets.h"
 
 #include <functional>
@@ -30,7 +30,8 @@ struct GraphHost
     std::function<std::optional<double>()> songBeat;               // while the song plays: its beat
     struct Part { juce::String name; juce::Colour colour; std::vector<float> sound; double volume = 1; };
     std::function<void (const juce::String& title, int bars, std::vector<Part>)> useSounds; // a new pattern with these
-    std::function<void (const juce::String& title, const juce::String& name, juce::Colour, int bars, std::vector<graph::Score::Note>)> useNotes;
+    struct Tune { juce::String name; juce::Colour colour; double volume = 1; std::vector<graph::Voice> voices; };
+    std::function<void (const juce::String& title, int bars, std::vector<Tune>)> useNotes;  // a new pattern with their notes, in the piano roll
     std::function<void (double bpm)> setTempo;
 };
 
@@ -51,7 +52,7 @@ public:
 
     // for the self-test
     void typeForTest (int line, const juce::String& y);
-    void notesForTest (int line) { notesOf (line); }
+    void soundForTest (int line) { useLines ({ line }); }
     bool busy() const;
     double drawMs() const; // the last time all curves were drawn
     static juce::Colour colourOf (int line);
@@ -78,7 +79,7 @@ private:
     void helpMenu();
     void addMenu();
     void useLines (std::vector<int> lines);
-    void notesOf (int line);
+    void notesOf (const std::vector<int>& lines); // into the piano roll, in one new pattern
     std::vector<int> heardLines() const;         // the ones that play now, in order
     double beatNow() const;                      // where it is, in beats from the start of the loop
     int shownLines() const;                      // building up: how many are heard so far

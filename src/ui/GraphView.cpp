@@ -570,10 +570,10 @@ public:
         key.setClickingTogglesState (true);
         key.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff5fd6bd).withAlpha (.4f));
         key.onClick = [this] { change ([this] (graph::Line& l) { l.inKey = key.getToggleState(); }); };
-        use.setTooltip ("This line as a sound in a new pattern. It follows the song's tempo.");
+        use.setTooltip ("This line as one looping sound, exactly as it is here. It follows the song's tempo.");
         use.onClick = [this] { owner.useLines ({ owner.chosen }); };
-        notes.setTooltip ("This line as notes, for any instrument. A curve that slides becomes a row of notes.");
-        notes.onClick = [this] { owner.notesOf (owner.chosen); };
+        notes.setTooltip ("This line as notes you can change in the piano roll, played with its own sound");
+        notes.onClick = [this] { owner.notesOf ({ owner.chosen }); };
         for (auto* c : std::initializer_list<juce::Component*> { &loud, &key, &use, &notes })
             addAndMakeVisible (c);
     }
@@ -593,7 +593,6 @@ public:
         const bool pitched = l.sound != graph::Sound::noise && l.sound != graph::Sound::wave;
         key.setToggleState (l.inKey && pitched, juce::dontSendNotification);
         key.setEnabled (pitched);
-        notes.setEnabled (pitched);
         repaint();
     }
     void paint (juce::Graphics& g) override
@@ -657,7 +656,7 @@ private:
     juce::OwnedArray<juce::TextButton> chips;
     juce::TextEditor loud;
     juce::Slider volume, grit;
-    juce::TextButton key { "In key" }, use { "Add to the beat" }, notes { "To the piano roll" };
+    juce::TextButton key { "In key" }, use { "As one loop" }, notes { "To the piano roll" };
     std::vector<std::pair<juce::Rectangle<int>, juce::String>> labels;
 };
 
@@ -685,14 +684,14 @@ GraphView::GraphView (GraphHost h) : host (std::move (h)), maker (std::make_shar
     };
     tempo.onClick = [this] { if (host.setTempo) host.setTempo (mine.madeFor); };
     useAll.setComponentID ("useAll");
-    useAll.setTooltip ("Every line that is on, as a sound of its own in a new pattern. They follow the song's tempo.");
+    useAll.setTooltip ("Every line that is on, as notes in the piano roll, in a new pattern. Each keeps its own sound.");
     useAll.onClick = [this]
     {
         std::vector<int> all;
         for (int i = 0; i < static_cast<int> (mine.lines.size()); ++i)
             if (mine.lines[static_cast<size_t> (i)].on)
                 all.push_back (i);
-        useLines (std::move (all));
+        notesOf (all);
     };
     addLine.onClick = [this] { addMenu(); };
     listView.setViewedComponent (&list, false);
@@ -1152,10 +1151,9 @@ void GraphView::addMenu()
 void GraphView::lineMenu (int i, juce::Component& at)
 {
     const auto lines = static_cast<int> (mine.lines.size());
-    const auto& l = mine.lines[static_cast<size_t> (i)];
     juce::PopupMenu m;
-    m.addItem ("Add to the beat as a sound", [this, i] { useLines ({ i }); });
-    m.addItem ("Add to the piano roll as notes", l.sound != graph::Sound::noise && l.sound != graph::Sound::wave, false, [this, i] { notesOf (i); });
+    m.addItem ("Add to the piano roll", [this, i] { notesOf ({ i }); });
+    m.addItem ("Add to the beat as one loop", [this, i] { useLines ({ i }); });
     m.addSeparator();
     m.addItem ("Rename...", [this, i]
     {
@@ -1227,15 +1225,23 @@ void GraphView::useLines (std::vector<int> lines)
     host.useSounds (mine.title.isNotEmpty() ? mine.title : juce::String ("Graph"), mine.bars, std::move (out));
 }
 
-void GraphView::notesOf (int i)
+void GraphView::notesOf (const std::vector<int>& lines)
 {
     saveNow();
-    if (i < 0 || i >= static_cast<int> (mine.lines.size()) || ! host.useNotes)
+    if (lines.empty() || ! host.useNotes)
         return;
     if (playing)
         stop();
-    const auto& l = mine.lines[static_cast<size_t> (i)];
-    host.useNotes (mine.title.isNotEmpty() ? mine.title : juce::String ("Graph"), l.name.isNotEmpty() ? l.name : u ("y") + sub (i + 1), colourOf (i), mine.bars, score->notes (i));
+    std::vector<GraphHost::Tune> out;
+    for (const int i : lines)
+    {
+        if (i < 0 || i >= static_cast<int> (mine.lines.size()))
+            continue;
+        const auto& l = mine.lines[static_cast<size_t> (i)];
+        if (auto v = graph::voices (*score, i); ! v.empty())
+            out.push_back ({ l.name.isNotEmpty() ? l.name : u ("y") + sub (i + 1), colourOf (i), l.volume, std::move (v) });
+    }
+    host.useNotes (mine.title.isNotEmpty() ? mine.title : juce::String ("Graph"), mine.bars, std::move (out));
 }
 
 juce::String GraphView::about() const

@@ -57,6 +57,10 @@ public:
     void at (int line, const double* x, int n, double* y, double* loud) const;
     // the whole loop as sound. stop (asked now and then): give up and return nothing
     std::vector<float> render (int line, double sampleRate, const std::function<bool()>& stop = {}) const;
+    // a line's sound with another curve: heights and loudness for these beats. waves: so many of them in two seconds, to go round
+    // without a seam (0: as it comes)
+    using Curve = std::function<void (const double* beats, int n, double* y, double* loud)>;
+    std::vector<float> synth (int line, size_t samples, double sampleRate, double waves, const Curve& curve, const std::function<bool()>& stop = {}) const;
     // what makes a difference to its sound, so that it's only made again when it has to be
     juce::String signature (int line) const;
     struct Note { int pitch = 60; double start = 0, length = 1, velocity = .8; }; // in steps (4 to a beat)

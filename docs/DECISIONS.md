@@ -204,8 +204,9 @@ self-tests and pictures, and written down in this file.
   own. x is beats and y is semitones over the song's key, so one curve is both what you see and what you hear, at any tempo and in any
   key. The equations are read by a small parser of our own (graph/Formula): plain words for mistakes, and no other library.
 - **A line is made again only when it changes**, away from the window, and swapped in at the same place in the loop.
-- **Into the beat: a sampler channel for each line**, playing its loop from step 1 and following the tempo. Notes would lose the slides, so
-  "To the piano roll" is a choice of its own.
+- **Into the beat: notes, on a sampler channel made of the line's own sound** (graph/Voices). A line of steady notes becomes one looping tone with
+  an envelope fitted to its loudness curve; hits that slide (kicks, 808s) become one sample with the slide in it. Loudness becomes velocity. In the
+  tests every line of the examples stays within about 1 dB of the graph. "As one loop" keeps the exact curve for what notes can't say.
 - **One effect in several places is one instance for each place**, linked: knob changes are passed on right away, the rest of the state (a
   loaded sample, a drawn curve) when a preset is picked or the window closes. A shared instance would mix the channels together.
 - **A channel's own mix in a pattern** is kept in the pattern (`pattern.mix[channel]`, which the web app ignores). Only the engine sees it as a

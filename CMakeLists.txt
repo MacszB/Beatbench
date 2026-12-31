@@ -565,7 +565,9 @@ add_library(bb_graph STATIC
     src/graph/Formula.cpp
     src/graph/Formula.h
     src/graph/Graph.cpp
-    src/graph/Graph.h)
+    src/graph/Graph.h
+    src/graph/Voices.cpp
+    src/graph/Voices.h)
 target_include_directories(bb_graph PUBLIC src)
 target_link_libraries(bb_graph PUBLIC bb_juce PRIVATE bb_model bb_warnings)
 target_link_libraries(BeatbenchNative PRIVATE bb_graph)

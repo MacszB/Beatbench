@@ -237,9 +237,20 @@ void Score::at (int line, const double* x, int n, double* outY, double* outLoud)
 
 std::vector<float> Score::render (int line, double sr, const std::function<bool()>& stop) const
 {
+    const auto total = static_cast<size_t> (std::llround (mine.beats() / (song.bpm / 60 / sr)));
+    auto out = synth (line, total, sr, 0, [this, line] (const double* x, int n, double* h, double* v) { at (line, x, n, h, v); }, stop);
+    // the end meets the start without a click
+    const auto fade = std::min (out.size(), static_cast<size_t> (.003 * sr));
+    for (size_t i = 0; i < fade; ++i)
+        out[out.size() - 1 - i] *= static_cast<float> (i) / static_cast<float> (fade);
+    return out;
+}
+
+std::vector<float> Score::synth (int line, size_t total, double sr, double waves, const Curve& curve, const std::function<bool()>& stop) const
+{
     const auto& l = mine.lines[static_cast<size_t> (line)];
     const double perSample = song.bpm / 60 / sr;
-    const auto total = static_cast<size_t> (std::llround (mine.beats() / perSample));
+    const double second = l.sound == Sound::bell ? 3.5 : waves > 0 ? std::round (1.483 * waves) / waves : 1.483; // (the second wave of a bell or a cowbell)
     std::vector<float> out (total, 0.0f);
     constexpr int size = 1024;
     std::array<double, size> x, h, v;
@@ -254,7 +265,7 @@ std::vector<float> Score::render (int line, double sr, const std::function<bool(
         const int n = static_cast<int> (std::min<size_t> (size, total - from));
         for (int i = 0; i < n; ++i)
             x[static_cast<size_t> (i)] = static_cast<double> (from + static_cast<size_t> (i)) * perSample;
-        at (line, x.data(), n, h.data(), v.data());
+        curve (x.data(), n, h.data(), v.data());
         for (int i = 0; i < n; ++i)
         {
             const double y0 = h[static_cast<size_t> (i)];
@@ -292,7 +303,7 @@ std::vector<float> Score::render (int line, double sr, const std::function<bool(
                     break;
                 }
                 case Sound::bell: s = .75 * std::sin (twoPi * phase + 1.4 * std::min (1.0, 2500 / hz) * std::sin (twoPi * phase2)); break;
-                case Sound::cowbell: s = .3 * (squareAt (phase, step) + squareAt (phase2, std::min (.45, step * 1.483))); break;
+                case Sound::cowbell: s = .3 * (squareAt (phase, step) + squareAt (phase2, std::min (.45, step * second))); break;
                 case Sound::noise:
                 {
                     // noise around three octaves above the note
@@ -312,7 +323,7 @@ std::vector<float> Score::render (int line, double sr, const std::function<bool(
                 }
             }
             phase = turn (phase + step);
-            phase2 = turn (phase2 + std::min (.45, step * (l.sound == Sound::bell ? 3.5 : 1.483)));
+            phase2 = turn (phase2 + std::min (.45, step * second));
             if (l.grit > 0)
                 s = .8 * std::tanh (drive * s * level) * even * (.25 + .75 * level); // (it breaks up as it gets louder, and still fades)
             else
@@ -320,10 +331,6 @@ std::vector<float> Score::render (int line, double sr, const std::function<bool(
             out[from + static_cast<size_t> (i)] = static_cast<float> (s * gate);
         }
     }
-    // the end meets the start without a click
-    const auto fade = std::min (total, static_cast<size_t> (.003 * sr));
-    for (size_t i = 0; i < fade; ++i)
-        out[total - 1 - i] *= static_cast<float> (i) / static_cast<float> (fade);
     return out;
 }
 

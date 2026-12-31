@@ -3742,16 +3742,18 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     break;
                 case 9:
                 {
-                    say ("in the beat");
+                    say ("in the piano roll");
+                    shot (*self, "roll");
+                    self->workspace.show ("rack");
                     shot (*self, "rack");
                     // the pattern sounds like the graph
                     *rep << "saved in the project: " << js::get (js::get (self->state.project(), "graph"), "title").toString() << "\n";
                     self->undo (false);
                     say ("undone");
-                    v.notesForTest (0);
+                    v.soundForTest (0);
                     break;
                 }
-                case 10: say ("as notes"); shot (*self, "roll"); v.setSize (840, 480); shot (v, "small"); break;
+                case 10: say ("one line as a loop"); shot (*self, "loop"); v.setSize (840, 480); shot (v, "small"); break;
                 default:
                     temp.getChildFile ("beatbench-graph-selftest.txt").replaceWithText (*rep);
                     juce::JUCEApplicationBase::quit();
@@ -8183,32 +8185,42 @@ ui::GraphHost MainComponent::graphHost()
         workspace.show ("rack");
         toast.show ("\"" + title + "\" is a new pattern with " + (n == 1 ? juce::String ("1 sound") : juce::String (n) + " sounds"), [this] { undo (false); });
     };
-    h.useNotes = [this] (const juce::String& title, const juce::String& name, juce::Colour colour, int bars, std::vector<graph::Score::Note> notes)
+    // the same pattern as notes: each line an instrument made of its own sound
+    h.useNotes = [this] (const juce::String& title, int bars, std::vector<ui::GraphHost::Tune> lines)
     {
-        if (notes.empty())
-            return toast.show ("There are no notes in this line yet");
-        double middle = 0;
-        for (auto& x : notes)
-            middle += x.pitch / static_cast<double> (notes.size());
+        if (lines.empty())
+            return toast.show ("There are no notes in it yet");
+        const auto n = static_cast<int> (lines.size());
+        int count = 0;
         edit ([&] (juce::var& S)
         {
-            auto c = model::mkCh (middle < 48 ? "bass" : "lead");
-            js::set (c, "name", name);
-            js::set (c, "ownName", true);
-            js::set (c, "color", "#" + colour.toDisplayString (false).toLowerCase());
-            js::get (S, "channels").getArray()->add (c);
-            const auto pattern = model::mkPat (title + ": " + name, bars * 16);
+            const auto pattern = model::mkPat (n == 1 ? title + ": " + lines.front().name : title, bars * 16);
             js::get (S, "patterns").getArray()->add (pattern);
             js::set (S, "cur", js::get (pattern, "id"));
-            js::set (S, "mode", "pattern");
-            js::set (S, "sel", js::get (c, "id"));
-            juce::Array<juce::var> list;
-            for (auto& x : notes)
-                list.add (js::obj ({ { "p", x.pitch }, { "s", x.start }, { "l", x.length }, { "v", x.velocity } }));
-            js::set (model::cell (pattern, js::get (c, "id").toString()), "notes", list);
+            js::set (S, "mode", "pattern"); // (Play plays it)
+            bool first = true;
+            for (auto& one : lines)
+                for (size_t k = 0; k < one.voices.size(); ++k)
+                {
+                    auto& v = one.voices[k];
+                    const auto name = one.name + (k > 0 ? " " + juce::String (static_cast<int> (k) + 1) : juce::String());
+                    auto c = newSampler (S, sampler::SampleStore::shared().store ({ std::move (v.sound) }, v.sampleRate, name), name);
+                    graph::applyTo (c, v);
+                    js::set (c, "ownName", true);
+                    js::set (c, "color", "#" + one.colour.toDisplayString (false).toLowerCase());
+                    js::set (c, "vol", one.volume);
+                    js::get (S, "channels").getArray()->add (c);
+                    juce::Array<juce::var> list;
+                    for (auto& x : v.notes)
+                        list.add (js::obj ({ { "p", x.pitch }, { "s", x.start }, { "l", x.length }, { "v", x.velocity } }));
+                    count += list.size();
+                    js::set (model::cell (pattern, js::get (c, "id").toString()), "notes", list);
+                    if (std::exchange (first, false))
+                        js::set (S, "sel", js::get (c, "id"));
+                }
         });
         workspace.show ("roll");
-        toast.show (juce::String (static_cast<int> (notes.size())) + " notes, in a new pattern", [this] { undo (false); });
+        toast.show ("\"" + title + "\" is a new pattern: " + (n == 1 ? juce::String() : juce::String (n) + " sounds, ") + juce::String (count) + (count == 1 ? " note" : " notes"), [this] { undo (false); });
     };
     return h;
 }
