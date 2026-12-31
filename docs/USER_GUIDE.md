@@ -147,7 +147,9 @@ Press **Make an AI vocal...** under My sounds in the browser, **AI vocal...** in
 2. Pick one of 16 voices and a style. **Spoken** says it. **On one note** sings and holds it on a note you choose, so it plays
    in tune in the piano roll. **Auto-tuned** moves the voice's ups and downs onto the song's key.
 3. Add an effect if you like (whisper, robot, demon, tiny, phone, stutter, wide, harmony) and change the speed and pitch.
-4. Press Enter or **Make it**. It plays, and it is in My sounds, in the folder **AI vocals**. **Add to the beat** puts it on the
+4. **Hear it first:** every voice, style and effect plays when you click it, and so do speed, pitch, note and length when you let go of
+   them. They all say "Turn the music up tonight", so you can compare. **Preview** plays the settings again. Previews aren't kept.
+5. Press Enter or **Make it**. It plays, and it is in My sounds, in the folder **AI vocals**. **Add to the beat** puts it on the
    channel rack.
 
 If a name or a slang word comes out wrong, spell it the way it sounds ("kay tra nah da"). You can also ask the assistant: "make a

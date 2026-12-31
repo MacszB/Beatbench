@@ -3542,12 +3542,40 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 run->tries = 0;
                 switch (run->step++)
                 {
-                    case 0: self->aiVocal ({ "Lose control", 2, 0, 0, true, false }); break;
-                    case 1: tell ("typed"); shot (run->v, "made"); say ("add a girl singing \"take me higher\" to the beat"); break;
-                    case 2: break; // (the assistant's comes in a moment)
-                    case 3: tell ("the assistant"); say ("make a robot voice that says Kaytranada in the club"); break;
-                    case 4: break;
+                    case 0:
+                    case 1:
+                    case 2:
+                    case 3:
+                    case 4:
                     case 5:
+                    case 6:
+                    {
+                        // previews: a voice, a style, an effect, five voices clicked at once, back to the first, then the sliders
+                        static double began = 0;
+                        const auto now = juce::Time::getMillisecondCounterHiRes();
+                        const int n = run->step - 1;
+                        if (n > 0)
+                            run->rep << "preview " << n << ": within " << juce::String (now - began, 0) << " ms, playing " << (self->engine.isClipPlaying (self->previewClip) ? "yes" : "no")
+                                     << ", My sounds " << static_cast<int> (self->library.allItems().size()) << "\n";
+                        if (n == 3)
+                            shot (run->v, "preview");
+                        if (n == 0)
+                            self->aiVocal(); // (with the app behind it again)
+                        began = now;
+                        if (n == 0) ui::aiVocalPick (0, -1, -1);
+                        if (n == 1) ui::aiVocalPick (-1, 1, -1);
+                        if (n == 2) ui::aiVocalPick (-1, -1, 2);
+                        if (n == 3) for (int i : { 3, 4, 9, 12, 14 }) ui::aiVocalPick (i, -1, -1);
+                        if (n == 4) { ui::aiVocalPick (0, 0, 0); }
+                        if (n == 5) ui::aiVocalSlide (2, 7);
+                        if (n == 6) { self->stopPreview(); ui::aiVocalSlide (1, 0); self->aiVocal ({ "Lose control", 2, 0, 0, true, false }); }
+                        break;
+                    }
+                    case 7: tell ("typed"); shot (run->v, "made"); say ("add a girl singing \"take me higher\" to the beat"); break;
+                    case 8: break; // (the assistant's comes in a moment)
+                    case 9: tell ("the assistant"); say ("make a robot voice that says Kaytranada in the club"); break;
+                    case 10: break;
+                    case 11:
                         tell ("the assistant again");
                         shot (run->v, "three");
                         shot (&self->browser, "browser");
@@ -7669,6 +7697,27 @@ void MainComponent::aiVocal (const ui::AiVocalAsk& ask)
         self->addSampler (sid, it != nullptr ? it->name : sampler::SampleStore::shared().nameOf (sid), root.value_or (60));
     };
     h.play = [self] (const juce::String& sid) { if (self != nullptr) self->previewSample (sid); };
+    h.hear = [self] (const voice::Made& m)
+    {
+        if (self == nullptr || m.channels.empty())
+            return;
+        // at the device's rate, as loud as a sound from My sounds is previewed
+        const double ratio = m.sampleRate / self->engine.getSampleRate();
+        const auto at = [ratio] (const std::vector<float>& x)
+        {
+            auto in = x;
+            in.resize (x.size() + 64, 0.0f); // (the last samples need some after them)
+            std::vector<float> y (static_cast<size_t> (static_cast<double> (x.size()) / ratio));
+            juce::LagrangeInterpolator().process (ratio, in.data(), y.data(), static_cast<int> (y.size()));
+            juce::FloatVectorOperations::multiply (y.data(), .72f, static_cast<int> (y.size()));
+            return y;
+        };
+        auto clip = std::make_shared<AudioEngine::Clip>();
+        clip->left = at (m.channels.front());
+        clip->right = m.channels.size() > 1 ? at (m.channels.back()) : clip->left;
+        self->previewClip = clip.get();
+        self->engine.playClip (std::move (clip));
+    };
     h.stop = [self] { if (self != nullptr) self->stopPreview(); };
     h.isPlaying = [self] { return self != nullptr && self->engine.isClipPlaying (self->previewClip); };
     h.song = [self] (voice::Ask& a)

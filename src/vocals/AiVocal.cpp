@@ -79,6 +79,8 @@ int singerFor (const String& said)
     return -1;
 }
 
+const char* const sampleWords = "Turn the music up tonight";
+
 const std::vector<Named>& ways()
 {
     static const std::vector<Named> all { { "spoken", "Spoken", "Said the way a person would" }, { "note", "On one note", "Sung and held on one note, so you can play it like an instrument in the piano roll" }, { "tune", "Auto-tuned", "The ups and downs of the voice, moved onto the notes of the song's key" } };
@@ -709,6 +711,7 @@ void Voices::sleep()
 {
     const std::scoped_lock g (lock);
     model = nullptr;
+    spoken.clear();
     isAwake = false;
 }
 
@@ -723,22 +726,36 @@ Made Voices::make (const Ask& a)
     const auto tokens = Pronounce::shared().tokens (said.sounds);
     if (tokens.size() > 400)
         return fail ("That's too long for one sound. Make it in two or three parts.");
+    const int who = std::clamp (a.singer, 0, static_cast<int> (singers().size()) - 1);
+    const double pace = std::clamp (a.speed * (a.way == Way::note ? .8 : a.way == Way::tune ? .85 : 1), .4, 2.0); // (singing takes its time)
+    const auto key = String (who) + " " + String (pace, 3) + " " + said.sounds;
     Sound speech;
     {
         const std::scoped_lock g (lock);
-        if (model == nullptr)
+        const auto had = std::find_if (spoken.begin(), spoken.end(), [&key] (auto& s) { return s.first == key; });
+        if (had != spoken.end())
+            speech = had->second;
+        else
         {
-            if (! installed())
-                return fail ("The voices aren't downloaded yet.");
-            auto fresh = std::make_unique<Model> (folder);
-            if (const auto bad = fresh->start(); bad.isNotEmpty())
+            if (model == nullptr)
+            {
+                if (! installed())
+                    return fail ("The voices aren't downloaded yet.");
+                auto fresh = std::make_unique<Model> (folder);
+                if (const auto bad = fresh->start(); bad.isNotEmpty())
+                    return fail (bad);
+                model = std::move (fresh);
+                isAwake = true;
+            }
+            if (const auto bad = model->speak (tokens, singers()[static_cast<size_t> (who)], pace, speech); bad.isNotEmpty())
                 return fail (bad);
-            model = std::move (fresh);
-            isAwake = true;
+            if (speech.size() < static_cast<size_t> (modelRate) * 8) // (32 of them: a few MB)
+            {
+                if (spoken.size() >= 32)
+                    spoken.erase (spoken.begin());
+                spoken.emplace_back (key, speech);
+            }
         }
-        const double pace = a.speed * (a.way == Way::note ? .8 : a.way == Way::tune ? .85 : 1); // (singing takes its time)
-        if (const auto bad = model->speak (tokens, singers()[static_cast<size_t> (std::clamp (a.singer, 0, static_cast<int> (singers().size()) - 1))], std::clamp (pace, .4, 2.0), speech); bad.isNotEmpty())
-            return fail (bad);
     }
     m = shape (std::move (speech), a);
     m.guessed = said.guessed;
@@ -810,25 +827,48 @@ void VoicesHome::download()
 void VoicesHome::make (const Ask& ask, std::function<void (const Made&)> made)
 {
     ++waiting;
-    const std::scoped_lock g (lock);
-    queue.emplace_back (ask, std::move (made));
+    {
+        const std::scoped_lock g (lock);
+        queue.emplace_back (ask, std::move (made));
+    }
+    work();
+}
+
+void VoicesHome::preview (const Ask& ask, std::function<void (const Made&)> made)
+{
+    {
+        const std::scoped_lock g (lock);
+        newest.emplace (ask, std::move (made));
+    }
+    work();
+}
+
+void VoicesHome::work()
+{
     if (! worker.joinable())
         worker = std::thread ([this]
         {
             for (;;)
             {
                 std::pair<Ask, std::function<void (const Made&)>> job;
+                bool real = false;
                 {
                     std::unique_lock l (lock);
-                    wake.wait (l, [this] { return quitting || ! queue.empty(); });
+                    wake.wait (l, [this] { return quitting || ! queue.empty() || newest; });
                     if (quitting)
                         return;
-                    job = std::move (queue.front());
-                    queue.erase (queue.begin());
+                    if (real = ! queue.empty(); real)
+                    {
+                        job = std::move (queue.front());
+                        queue.erase (queue.begin());
+                    }
+                    else
+                        job = *std::exchange (newest, std::nullopt);
                 }
                 auto result = std::make_shared<const Made> (voices.make (job.first));
                 used = juce::Time::getMillisecondCounter();
-                --waiting;
+                if (real)
+                    --waiting;
                 juce::MessageManager::callAsync ([result, f = std::move (job.second)] { f (*result); });
             }
         });

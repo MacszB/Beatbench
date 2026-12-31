@@ -32,6 +32,7 @@ int singerFor (const juce::String& words); // "a deep man", "whispering girl", "
 enum class Way { spoken, note, tune };   // as said; held on one note; auto-tuned to the key
 enum class Effect { none, whisper, robot, demon, tiny, phone, stutter, wide, harmony };
 struct Named { const char* id; const char* name; const char* about; };
+extern const char* const sampleWords; // what the previews say
 const std::vector<Named>& ways();
 const std::vector<Named>& effects();
 Effect effectFor (const juce::String& words); // "a robot voice", "like a phone call"; none when none is meant
@@ -82,6 +83,7 @@ private:
     class Model;
     juce::File folder;
     std::unique_ptr<Model> model;
+    std::vector<std::pair<juce::String, std::vector<double>>> spoken; // the last ones, so another effect or pitch doesn't wait for the model
     std::mutex lock;
     std::atomic<bool> isAwake { false };
 };
@@ -102,10 +104,13 @@ public:
     juce::String problem() const;
     // makes one after the other; made is called on the message thread
     void make (const Ask& ask, std::function<void (const Made&)> made);
+    // the same, but only the last one asked for: one still waiting is forgotten, and is never told
+    void preview (const Ask& ask, std::function<void (const Made&)> made);
     bool busy() const { return waiting > 0; }
 
 private:
     void timerCallback() override;
+    void work(); // (message thread)
     std::thread loader, worker;
     std::atomic<bool> loading { false }, halt { false };
     std::atomic<double> done { 0 };
@@ -114,6 +119,7 @@ private:
     mutable std::mutex lock;
     std::condition_variable wake;
     std::vector<std::pair<Ask, std::function<void (const Made&)>>> queue;
+    std::optional<std::pair<Ask, std::function<void (const Made&)>>> newest;
     bool quitting = false;
     juce::String what, wrong;
 };

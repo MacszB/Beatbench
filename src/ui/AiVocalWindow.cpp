@@ -53,34 +53,23 @@ public:
         text.onTextChange = [this] { update(); };
         text.onEscapeKey = [this] { if (auto* w = findParentComponentOfClass<juce::DialogWindow>()) w->closeButtonPressed(); };
         for (auto& s : voice::singers())
-            singer.addItem (juce::String (s.name) + ", " + s.about, singer.getNumItems() + 1);
-        singer.setTitle ("Voice");
-        singer.setTooltip ("None of them is a real person");
-        singer.onChange = [this]
-        {
-            choice().singer = singer.getSelectedId() - 1;
-            choice().note = voice::singers()[static_cast<size_t> (choice().singer)].note; // (where this one sings comfortably)
-            note.setSelectedId (choice().note, juce::dontSendNotification);
-        };
+            chip (singerButtons, s.name, juce::String (s.name) + ": " + s.about + ". Click to hear it.", [this] (int i)
+            {
+                choice().singer = i;
+                choice().note = voice::singers()[static_cast<size_t> (i)].note; // (where this one sings comfortably)
+                note.setSelectedId (choice().note, juce::dontSendNotification);
+            });
         for (auto& w : voice::ways())
-        {
-            auto* b = wayButtons.add (new juce::TextButton (w.name));
-            const int i = wayButtons.size() - 1;
-            b->setTooltip (w.about);
-            b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
-            b->setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i + 1 < static_cast<int> (voice::ways().size()) ? juce::Button::ConnectedOnRight : 0));
-            b->onClick = [this, i] { choice().way = i; update(); };
-            addAndMakeVisible (b);
-        }
+            chip (wayButtons, w.name, juce::String (w.about) + ". Click to hear it.", [] (int i) { choice().way = i; });
         for (auto& e : voice::effects())
-            effect.addItem (e.name, effect.getNumItems() + 1);
-        effect.setTitle ("Effect");
-        effect.onChange = [this] { choice().effect = effect.getSelectedId() - 1; update(); };
+            chip (effectButtons, e.name, juce::String (e.about) + ". Click to hear it.", [] (int i) { choice().effect = i; });
+        again.setTooltip ("Hear these settings again. Previews aren't kept in My sounds.");
+        again.onClick = [this] { playing == previewId ? hush() : preview(); };
         for (int n = 36; n <= 76; ++n)
             note.addItem (model::noteNames()[static_cast<size_t> (n % 12)] + juce::String (n / 12 - 1), n);
         note.setTitle ("Note");
         note.setTooltip ("The note it is held on. In the piano roll it plays every other note from there.");
-        note.onChange = [this] { choice().note = note.getSelectedId(); };
+        note.onChange = [this] { choice().note = note.getSelectedId(); preview(); };
         const auto slider = [this] (juce::Slider& s, double lo, double hi, double step, double normal, const char* unit, const char* title, double Choice::* field)
         {
             s.setSliderStyle (juce::Slider::LinearHorizontal);
@@ -89,7 +78,7 @@ public:
             s.setTextValueSuffix (unit);
             s.setDoubleClickReturnValue (true, normal);
             s.setTitle (title);
-            s.onValueChange = [&s, field] { choice().*field = s.getValue(); };
+            s.onValueChange = [this, &s, field] { choice().*field = s.getValue(); soon = juce::Time::getMillisecondCounter() + 350; }; // (heard once it is let go)
             addAndMakeVisible (s);
         };
         slider (speed, .5, 2, .05, 1, " x", "Speed", &Choice::speed);
@@ -112,15 +101,26 @@ public:
         away.onStateChange = [this] { if (sure && ! away.isOver()) { sure = false; away.setButtonText ("Delete the voices"); } };
         view.setViewedComponent (&list, false);
         view.setScrollBarsShown (true, false);
-        for (auto* c : std::initializer_list<juce::Component*> { &text, &singer, &effect, &note, &go, &get, &away, &view })
+        for (auto* c : std::initializer_list<juce::Component*> { &text, &again, &note, &go, &get, &away, &view })
             addAndMakeVisible (c);
-        setSize (640, 660);
+        setSize (720, 680);
         show();
         startTimerHz (15);
     }
 
     void setHost (AiVocalHost h) { host = std::move (h); }
-    bool busy() const { return making > 0; }
+    bool busy() const { return making > 0 || wanted.isNotEmpty() || soon != 0; }
+    void slide (double to, double tone)
+    {
+        speed.setValue (to, juce::sendNotificationSync);
+        pitch.setValue (tone, juce::sendNotificationSync);
+    }
+    void pick (int s, int w, int e)
+    {
+        for (auto [group, i] : { std::pair { &singerButtons, s }, { &wayButtons, w }, { &effectButtons, e } })
+            if (i >= 0 && i < group->size())
+                (*group)[i]->onClick();
+    }
     void ask (const AiVocalAsk& a)
     {
         if (a.text.isNotEmpty())
@@ -266,16 +266,88 @@ private:
         if (host.stop)
             host.stop();
         playing.clear();
-        list.repaint();
+        update();
     }
 
-    void make (bool use = false)
+    // one choice: click it to choose and hear it, click it again to stop or hear it once more
+    void chip (juce::OwnedArray<juce::TextButton>& group, const juce::String& name, const juce::String& about, std::function<void (int)> choose)
     {
-        if (text.getText().trim().isEmpty() || ! home->voices.installed())
+        auto* b = group.add (new juce::TextButton (name));
+        b->setTooltip (about);
+        b->setColour (juce::TextButton::buttonOnColourId, mint.withAlpha (.4f));
+        b->onClick = [this, b, i = group.size() - 1, choose = std::move (choose)]
+        {
+            if (b->getToggleState() && playing == previewId)
+                return hush();
+            if (! b->getToggleState())
+                choose (i);
+            preview();
+        };
+        addAndMakeVisible (b);
+    }
+
+    // the default sentence with the settings as they are
+    void preview()
+    {
+        soon = 0;
+        if (! home->voices.installed() || home->downloading())
             return update();
+        const auto a = settings (voice::sampleWords);
+        // what makes a difference to the sound
+        juce::String key;
+        key << a.singer << " " << static_cast<int> (a.way) << " " << static_cast<int> (a.effect) << " " << a.speed << " " << a.pitch;
+        if (a.way == voice::Way::note)
+            key << " n" << a.note << " " << a.seconds;
+        if (a.way == voice::Way::tune || a.effect == voice::Effect::harmony)
+            key << " k" << a.key << (a.minor ? "m" : "");
+        if (a.effect == voice::Effect::stutter)
+            key << " b" << a.bpm;
+        if (playing.isNotEmpty())
+            hush();
+        for (auto& [k, m] : previews())
+            if (k == key)
+            {
+                wanted.clear();
+                hearPreview (*m);
+                return update();
+            }
+        wanted = key;
+        home->preview (a, [self = juce::Component::SafePointer<AiVocalView> (this), key] (const voice::Made& m)
+        {
+            if (m.problem.isEmpty())
+            {
+                previews().emplace_back (key, std::make_shared<const voice::Made> (m));
+                if (previews().size() > 40)
+                    previews().erase (previews().begin());
+            }
+            if (self == nullptr || self->wanted != key) // (something else was chosen meanwhile)
+                return;
+            self->wanted.clear();
+            if (m.problem.isNotEmpty())
+                self->note1 = m.problem;
+            else
+                self->hearPreview (m);
+            self->update();
+        });
+        update();
+    }
+    void hearPreview (const voice::Made& m)
+    {
+        if (host.hear)
+            host.hear (m);
+        playing = previewId;
+    }
+    static std::vector<std::pair<juce::String, std::shared_ptr<const voice::Made>>>& previews()
+    {
+        static std::vector<std::pair<juce::String, std::shared_ptr<const voice::Made>>> p;
+        return p;
+    }
+
+    voice::Ask settings (const juce::String& words) const
+    {
         const auto& c = choice();
         voice::Ask a;
-        a.text = text.getText().trim();
+        a.text = words;
         a.singer = c.singer;
         a.way = static_cast<voice::Way> (c.way);
         a.effect = static_cast<voice::Effect> (c.effect);
@@ -285,6 +357,16 @@ private:
         a.seconds = c.seconds;
         if (host.song)
             host.song (a);
+        return a;
+    }
+
+    void make (bool use = false)
+    {
+        if (text.getText().trim().isEmpty() || ! home->voices.installed())
+            return update();
+        const auto a = settings (text.getText().trim());
+        wanted.clear(); // (a preview on its way isn't heard over it)
+        soon = 0;
         ++making;
         note1.clear();
         home->make (a, [self = juce::Component::SafePointer<AiVocalView> (this), keep = host.keep, use] (const voice::Made& m) { done (self.getComponent(), keep, use, m); });
@@ -345,8 +427,6 @@ private:
     void show()
     {
         const auto& c = choice();
-        singer.setSelectedId (c.singer + 1, juce::dontSendNotification);
-        effect.setSelectedId (c.effect + 1, juce::dontSendNotification);
         note.setSelectedId (c.note, juce::dontSendNotification);
         speed.setValue (c.speed, juce::dontSendNotification);
         pitch.setValue (c.pitch, juce::dontSendNotification);
@@ -359,8 +439,10 @@ private:
         if (playing.isNotEmpty() && host.isPlaying && ! host.isPlaying())
         {
             playing.clear();
-            list.repaint();
+            update();
         }
+        if (soon != 0 && juce::Time::getMillisecondCounter() >= soon && ! speed.isMouseButtonDown (true) && ! pitch.isMouseButtonDown (true) && ! seconds.isMouseButtonDown (true))
+            preview();
         const bool here = home->voices.installed() && ! home->downloading();
         if (home->downloading() || here != wasHere)
             update();
@@ -375,8 +457,11 @@ private:
     void update()
     {
         wasHere = home->voices.installed() && ! home->downloading();
-        for (int i = 0; i < wayButtons.size(); ++i)
-            wayButtons[i]->setToggleState (i == choice().way, juce::dontSendNotification);
+        for (auto [list_, on] : { std::pair { &singerButtons, choice().singer }, { &wayButtons, choice().way }, { &effectButtons, choice().effect } })
+            for (int i = 0; i < list_->size(); ++i)
+                (*list_)[i]->setToggleState (i == on, juce::dontSendNotification);
+        again.setVisible (wasHere);
+        again.setButtonText (playing == previewId ? "Stop" : "Preview");
         const bool held = choice().way == static_cast<int> (voice::Way::note);
         note.setVisible (held);
         seconds.setVisible (held);
@@ -385,10 +470,9 @@ private:
         view.setVisible (wasHere);
         go.setEnabled (wasHere && text.getText().trim().isNotEmpty());
         away.setVisible (wasHere);
-        away.setEnabled (making == 0);
+        away.setEnabled (! busy());
         away.setButtonText (sure ? "Click again to delete" : "Delete the voices");
         go.setButtonText (making > 0 ? "Making it..." : "Make it");
-        effect.setTooltip (voice::effects()[static_cast<size_t> (choice().effect)].about);
         resized();
         repaint();
         list.repaint();
@@ -411,6 +495,12 @@ private:
         g.drawText ("AI vocals", head.withHeight (26), juce::Justification::centredLeft, false);
         draw (head.withTrimmedTop (28), "Type something and a voice says or sings it, on this computer. Each one lands in My sounds, ready for your beat.", colours::dim);
         drawCard (g, options);
+        const auto& who = voice::singers()[static_cast<size_t> (choice().singer)];
+        g.setFont (body);
+        g.setColour (colours::ink);
+        g.drawText (! wasHere ? juce::String (who.name) + ", " + who.about + ". Once the voices are here, everything below plays when you click it."
+                              : (wanted.isNotEmpty() ? "Getting it ready: " : juce::String()) + who.name + ", " + who.about + ". Click anything below to hear \"" + voice::sampleWords + "\"",
+                    hint, juce::Justification::centredLeft, true);
         g.setFont (label);
         g.setColour (colours::dim);
         for (auto& [r, s] : labels)
@@ -447,32 +537,61 @@ private:
     void resized() override
     {
         auto r = getLocalBounds().reduced (20, 16);
-        head = r.removeFromTop (68);
+        head = r.removeFromTop (54);
         away.setBounds (head.getRight() - 150, head.getY(), 150, 24);
-        text.setBounds (r.removeFromTop (68));
-        r.removeFromTop (12);
+        text.setBounds (r.removeFromTop (60));
+        r.removeFromTop (10);
         const bool held = note.isVisible();
-        options = r.removeFromTop (held ? 164 : 126);
+        options = r.removeFromTop (held ? 240 : 208);
         auto o = options.reduced (14, 10);
         labels.clear();
         const auto row = [&o]
         {
-            const auto l = o.removeFromTop (30);
-            o.removeFromTop (8);
+            const auto l = o.removeFromTop (28);
+            o.removeFromTop (4);
             return l;
         };
         const auto named = [this] (juce::Rectangle<int>& l, const char* s, int w) { labels.emplace_back (l.removeFromLeft (w), s); };
         auto l = row();
-        named (l, "Voice", 58);
-        singer.setBounds (l);
+        again.setBounds (l.removeFromRight (90).withTrimmedBottom (2));
+        l.removeFromRight (8);
+        hint = l;
+        const auto fill = [] (juce::Rectangle<int> l2, const juce::OwnedArray<juce::TextButton>& list_, int from, int to, int columns)
+        {
+            const float w = static_cast<float> (l2.getWidth() + 4) / static_cast<float> (columns);
+            for (int i = from; i < to; ++i)
+            {
+                const int x = juce::roundToInt (w * static_cast<float> (i - from)), x2 = juce::roundToInt (w * static_cast<float> (i - from + 1));
+                list_[i]->setBounds (l2.getX() + x, l2.getY(), x2 - x - 4, l2.getHeight());
+            }
+        };
+        const auto& all = voice::singers();
+        const int women = static_cast<int> (std::count_if (all.begin(), all.end(), [] (auto& s) { return ! s.man(); })); // (they come first)
+        l = row();
+        named (l, "Women", 58);
+        fill (l, singerButtons, 0, women, women);
+        l = row();
+        named (l, "Men", 58);
+        fill (l, singerButtons, women, singerButtons.size(), women);
         l = row();
         named (l, "Style", 58);
-        auto e = l.removeFromRight (std::max (170, l.getWidth() / 3));
-        named (e, "Effect", 50);
-        effect.setBounds (e);
-        l.removeFromRight (14);
-        for (int i = 0; i < wayButtons.size(); ++i)
-            wayButtons[i]->setBounds (l.removeFromLeft (l.getWidth() / (wayButtons.size() - i)));
+        fill (l, wayButtons, 0, wayButtons.size(), 4);
+        l = row();
+        named (l, "Effect", 58);
+        // (each as wide as its word: "Whisper" and "Harmony" were cut short)
+        std::vector<int> wide;
+        int words = 0;
+        for (auto* b : effectButtons)
+        {
+            wide.push_back (static_cast<int> (std::ceil (juce::GlyphArrangement::getStringWidth (getLookAndFeel().getTextButtonFont (*b, l.getHeight()), b->getButtonText()))));
+            words += wide.back() + 4;
+        }
+        const int air = std::max (0, l.getWidth() + 4 - words) / std::max (1, effectButtons.size());
+        for (int i = 0; i < effectButtons.size(); ++i)
+        {
+            effectButtons[i]->setBounds (l.removeFromLeft (wide[static_cast<size_t> (i)] + air));
+            l.removeFromLeft (4);
+        }
         l = row();
         auto half = l.removeFromLeft (l.getWidth() / 2 - 7);
         named (half, "Speed", 58);
@@ -511,15 +630,18 @@ private:
     AiVocalHost host;
     juce::SharedResourcePointer<voice::VoicesHome> home;
     juce::TextEditor text;
-    juce::ComboBox singer, effect, note;
-    juce::OwnedArray<juce::TextButton> wayButtons;
+    juce::ComboBox note;
+    juce::OwnedArray<juce::TextButton> singerButtons, wayButtons, effectButtons;
     juce::Slider speed, pitch, seconds;
-    juce::TextButton go { "Make it" }, get, away;
+    juce::TextButton go { "Make it" }, get, away, again;
     List list;
     juce::Viewport view;
-    juce::Rectangle<int> head, options, status, below;
+    juce::Rectangle<int> head, options, hint, status, below;
     std::vector<std::pair<juce::Rectangle<int>, juce::String>> labels;
-    juce::String note1, playing;
+    inline static const juce::String previewId { "preview" };
+    juce::String note1, playing; // the vocal heard now: its id, or the preview's
+    juce::String wanted;         // the preview being made
+    juce::uint32 soon = 0;       // when to preview what a slider was moved to
     int making = 0;
     bool sure = false, wasHere = false, waiting = false, waitingToUse = false;
 };
@@ -542,7 +664,7 @@ juce::Component* showAiVocal (juce::Component* parent, const AiVocalHost& host, 
         o.resizable = true;
         aiWindow = o.launchAsync();
         if (aiWindow != nullptr)
-            aiWindow->setResizeLimits (560, 520, 1200, 1400);
+            aiWindow->setResizeLimits (720, 540, 1200, 1400);
     }
     auto* v = view();
     if (v == nullptr)
@@ -551,6 +673,16 @@ juce::Component* showAiVocal (juce::Component* parent, const AiVocalHost& host, 
     v->setHost (host);
     v->ask (ask);
     return v;
+}
+void aiVocalPick (int singer, int way, int effect)
+{
+    if (auto* v = view())
+        v->pick (singer, way, effect);
+}
+void aiVocalSlide (double speed, double pitch)
+{
+    if (auto* v = view())
+        v->slide (speed, pitch);
 }
 bool aiVocalBusy() { return view() != nullptr && view()->busy(); }
 } // namespace bb::ui

@@ -28,6 +28,7 @@ TEST_CASE ("typed words for a vocal are understood", "[voice]")
              { "i want a producer tag that says Mac on the beat", "Mac on the beat", "", "spoken", "none", false },
              { "make a vocal that says dance to the beat", "dance to the beat", "", "spoken", "none", false },
              { "put a voice saying bounce on the track", "bounce", "", "spoken", "none", true },
+             { "make a vocal that says midnight by echo", "midnight", "echo", "spoken", "none", false },
              { "make a vocal that says midnight by onyx", "midnight", "onyx", "spoken", "none", false } })
     {
         CAPTURE (l.said);

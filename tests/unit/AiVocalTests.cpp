@@ -156,6 +156,9 @@ TEST_CASE ("AI vocals, for real", "[.voices]")
         Ask a;
         a.text = p[3];
         a.singer = std::max (0, singerFor (p[0]));
+        for (size_t i = 0; i < singers().size(); ++i)
+            if (p[0] == singers()[i].id)
+                a.singer = static_cast<int> (i);
         const auto index = [] (const std::vector<Named>& all, const juce::String& id) { for (size_t i = 0; i < all.size(); ++i) if (id == all[i].id) return static_cast<int> (i); return 0; };
         a.way = static_cast<Way> (index (ways(), p[1]));
         a.effect = static_cast<Effect> (index (effects(), p[2]));
@@ -197,7 +200,10 @@ TEST_CASE ("the voices are downloaded and checked", "[.voicedownload]")
     CHECK (last > .99);
     bb::voice::Ask a;
     a.text = "It works";
-    CHECK (v.make (a).problem.isEmpty());
+    const auto first = v.make (a);
+    CHECK (first.problem.isEmpty());
+    const auto same = v.make (a); // (remembered: the same sound)
+    CHECK (same.channels == first.channels);
     CHECK (v.remove().wasOk());
     CHECK_FALSE (v.installed());
 }

@@ -16,6 +16,7 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 AI vocals: vocals/Pronounce (assets/speech.zip, tools/make-speech.py), vocals/AiVocal (Kokoro through ONNX Runtime, WORLD),
 ui/AiVocalWindow, assistant/HelperVocals and the `aiVocal` action. Self-test: --aivocal-selftest --voices <folder>. By hand:
 `[.voices]` (BB_VOICES, BB_VOICE_OUT, BB_VOICE_LINES) makes real vocals, `[.voicedownload]` (BB_VOICE_DOWNLOAD) does the real download.
+Previews (`VoicesHome::preview`, only the newest waiting one is made; the model's speech is remembered, so effects and pitch are quick).
 Not done: nobody has judged the vocals by ear yet. Next step: listen, then release 0.1.11 when asked.
 
 ### 2026-12-25 (0.1.10)

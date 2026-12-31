@@ -104,7 +104,12 @@ std::optional<LocalReply> vocalWords (const juce::String& q)
 
     const auto a = (about + " " + verb).toLowerCase();
     auto act = js::obj ({ { "do", "aiVocal" }, { "text", text } });
-    const int who = voice::singerFor (a);
+    int who = voice::singerFor (a);
+    // ("by Echo", "with Heart's voice": named, though the words alone mean something else)
+    if (const auto named = match (a, L"\\b(?:by|with|using) (heart|echo)\\b(?! ?(?:effect|and))"); ! named.isEmpty())
+        for (size_t i = 0; i < voice::singers().size(); ++i)
+            if (named[1] == voice::singers()[i].id)
+                who = static_cast<int> (i);
     if (who >= 0)
         js::set (act, "voice", voice::singers()[static_cast<size_t> (who)].id);
     const auto count = juce::StringArray::fromTokens (text, " ", "").size();
