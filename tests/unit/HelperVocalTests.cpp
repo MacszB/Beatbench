@@ -12,24 +12,26 @@ TEST_CASE ("typed words for a vocal are understood", "[voice]")
 {
     struct Line { const char* said; const char* text; const char* voice; const char* style; const char* effect; bool add; };
     for (auto& l : std::vector<Line> {
-             { "make a vocal that says lose control", "lose control", "", "spoken", "none", false },
-             { "Make a vocal that says \"Don't stop the music\" please", "Don't stop the music", "", "spoken", "none", false },
-             { "can you make a vocal saying I'm falling again", "I'm falling again", "", "spoken", "none", false },
-             { "add a girl singing \"take me higher\" to the beat", "take me higher", "heart", "note", "none", true },
-             { "add a vocal that says run the city to my song", "run the city", "", "spoken", "none", true },
-             { "say drop the bass in a deep voice", "drop the bass", "onyx", "spoken", "none", false },
-             { "say lose control", "lose control", "", "spoken", "none", false },
-             { "create a robot voice that says welcome to the machine", "welcome to the machine", "", "spoken", "robot", false },
-             { "make a man say let's go with a british accent and add it to the beat", "let's go", "george", "spoken", "none", true },
-             { "sing I can't stop thinking about you", "I can't stop thinking about you", "", "tune", "none", false },
+             { "make a vocal that says lose control", "lose control", "", "song", "none", false },
+             { "Make a vocal that says \"Don't stop the music\" please", "Don't stop the music", "", "song", "none", false },
+             { "can you make a vocal saying I'm falling again", "I'm falling again", "", "song", "none", false },
+             { "add a girl singing \"take me higher\" to the beat", "take me higher", "heart", "song", "none", true },
+             { "add a vocal that says run the city to my song", "run the city", "", "song", "none", true },
+             { "say drop the bass in a deep voice", "drop the bass", "onyx", "song", "none", false },
+             { "say lose control", "lose control", "", "song", "none", false },
+             { "create a robot voice that says welcome to the machine", "welcome to the machine", "", "song", "robot", false },
+             { "make a man say let's go with a british accent and add it to the beat", "let's go", "george", "song", "none", true },
+             { "sing I can't stop thinking about you", "I can't stop thinking about you", "", "song", "none", false },
              { "make an auto-tuned voice singing all night long baby", "all night long baby", "", "tune", "none", false },
              { "whisper close your eyes", "close your eyes", "nicole", "spoken", "whisper", false },
-             { "generate a voice that says 'destroy them all' in a demon voice", "destroy them all", "", "spoken", "demon", false },
+             { "generate a voice that says 'destroy them all' in a demon voice", "destroy them all", "", "song", "demon", false },
              { "i want a producer tag that says Mac on the beat", "Mac on the beat", "", "spoken", "none", false },
-             { "make a vocal that says dance to the beat", "dance to the beat", "", "spoken", "none", false },
-             { "put a voice saying bounce on the track", "bounce", "", "spoken", "none", true },
-             { "make a vocal that says midnight by echo", "midnight", "echo", "spoken", "none", false },
-             { "make a vocal that says midnight by onyx", "midnight", "onyx", "spoken", "none", false } })
+             { "make a vocal that says dance to the beat", "dance to the beat", "", "song", "none", false },
+             { "put a voice saying bounce on the track", "bounce", "", "song", "none", true },
+             { "make a vocal that says hello in a normal voice", "hello", "", "spoken", "none", false },
+             { "sing baby", "baby", "", "note", "none", false },
+             { "make a vocal that says midnight by echo", "midnight", "echo", "song", "none", false },
+             { "make a vocal that says midnight by onyx", "midnight", "onyx", "song", "none", false } })
     {
         CAPTURE (l.said);
         const auto r = assistant::vocalWords (l.said);

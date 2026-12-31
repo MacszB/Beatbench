@@ -2,6 +2,7 @@
 
 #include "assistant/Helper.h"
 #include "assistant/HelperWords.h"
+#include "vocals/Perform.h"
 
 #include <functional>
 #include <optional>
@@ -35,6 +36,7 @@ struct Key
     bool known = false; // set in the project, or heard in its notes
 };
 Key songKey (const juce::var& project);
+voice::Feel songFeel (const juce::var& project); // for a vocal performed to it
 
 // one part of a message; false: it's about something else
 bool editCommand (const juce::String& lowerCase, const juce::String& raw, words::Context& cx, words::Reply& r, const Writer& w);

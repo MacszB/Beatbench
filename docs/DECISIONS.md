@@ -189,6 +189,13 @@ self-tests and pictures, and written down in this file.
   network code (no winhttp, no collector address in the DLL). Its telemetry switch is turned off as well.
 - **Words become sounds in our own code** (vocals/Pronounce: a word list, endings, letter rules), so no other program has to be
   shipped for it. Words that were guessed are named in the window, so they can be respelled.
+- **Names come from the CMU dictionary and a list of our own** (data/voice/names.txt); misaki's lists have few of them.
+- **Other languages: rules of our own** (data/voice/letters.txt), checked by letting a speech recogniser write the result down; other
+  alphabets go through Windows' own ICU. It is an accent, not a native voice, and the guide says so. A second, larger voice model per
+  language was not worth the download.
+- **"To your song" plans, then reshapes** (vocals/Perform): the voice model works out how long each sound is and is made to tell, so
+  the syllables are known exactly. A search then picks the sixteenths and the notes. Same words, song and take: the same result.
+  Beatbench's own rules decide rapped or sung from the drums and notes (assistant::songFeel). It is the default style.
 - **Singing is speech reshaped** with the WORLD vocoder, as for the built-in vocal chops: one small download does
   everything. A real singing model wasn't tried.
 - **My sounds keeps an AI vocal's note** (`root`), so the sampler doesn't listen for it: speech has no single note, and a guess would

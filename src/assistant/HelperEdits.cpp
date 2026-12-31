@@ -636,6 +636,88 @@ Key songKey (const juce::var& S)
     return k;
 }
 
+voice::Feel songFeel (const juce::var& S)
+{
+    voice::Feel f;
+    const double bpm = std::max (40.0, js::toNumber (js::get (S, "bpm")));
+    f.swing = std::clamp (js::toNumber (js::get (S, "swing")), 0.0, 1.0);
+    double onThree = 0, onTwoAndFour = 0, kicks = 0, onEveryBeat = 0, hits = 0, bars = 0, ringing = 0, played = 0;
+    bool eights = false;
+    const auto* chans = js::get (S, "channels").getArray();
+    const auto* pats = js::get (S, "patterns").getArray();
+    if (chans == nullptr || pats == nullptr)
+        return f;
+    for (auto& pat : *pats)
+    {
+        double here = 0;
+        for (auto& c : *chans)
+        {
+            if (isVocal (c))
+                continue;
+            const auto part = partIn (c, pat);
+            if (part.empty())
+                continue;
+            if (isDrum (c))
+            {
+                const auto cat = catOf (c);
+                std::vector<int> at;
+                for (int i = 0; i < part.len; ++i)
+                    if (part.steps[static_cast<size_t> (i)] > 0)
+                        at.push_back (i);
+                for (auto& n : part.notes)
+                    at.push_back (juce::roundToInt (n.s));
+                for (const int i : at)
+                {
+                    const int s = i % 16;
+                    if (cat == "Snares" || cat == "Claps")
+                        (s == 8 ? onThree : s == 4 || s == 12 ? onTwoAndFour : hits) += 1;
+                    if (cat == "Kicks")
+                    {
+                        ++kicks;
+                        onEveryBeat += s % 4 == 0 ? 1 : 0;
+                    }
+                }
+                here += static_cast<double> (at.size());
+                bars = std::max (bars, part.len / 16.0);
+                hits += static_cast<double> (at.size()) / (part.len / 16.0);
+            }
+            else
+            {
+                eights = eights || catOf (c) == "808s";
+                for (auto& n : part.notes)
+                {
+                    f.notes[static_cast<size_t> ((juce::roundToInt (n.p) % 12 + 12) % 12)] += std::min (8.0, n.l);
+                    if (! isBass (c))
+                    {
+                        ringing += n.l;
+                        ++played;
+                    }
+                }
+            }
+        }
+        f.heard = f.heard || here > 0;
+    }
+    f.heard = f.heard || played > 0;
+    const bool drums = kicks + onThree + onTwoAndFour + hits > 0;
+    f.halfTime = bpm >= 110 && onThree > onTwoAndFour;
+    const bool four = kicks >= 4 && onEveryBeat / kicks > .85 && ! f.halfTime;
+    const double pace = f.halfTime ? bpm / 2 : bpm;
+    f.energy = ! drums ? .25 : std::clamp (.25 + hits / 40 + (pace - 80) / 200 + (f.halfTime && eights ? .15 : 0), .1, 1.0);
+    // sung over house, slow chords and few drums; rapped over busy half-time ones
+    f.melodic = std::clamp (.45 + (four ? .25 : 0) + (played > 0 ? std::clamp ((ringing / played - 2) * .06, -.1, .25) : -.1) + (drums ? 0 : .2) - (f.halfTime ? .2 : 0) - (eights ? .1 : 0) - (! four && pace < 100 && drums ? .1 : 0), .1, .95);
+    const auto k = songKey (S);
+    f.about << juce::String (bpm, bpm == std::floor (bpm) ? 0 : 1) << " BPM";
+    if (k.known)
+        f.about << ", " << model::noteNames()[static_cast<size_t> (k.root)] << " " << k.scale.replaceCharacter ('-', ' ');
+    if (f.halfTime)
+        f.about << ", half-time drums";
+    else if (four)
+        f.about << ", a kick on every beat";
+    if (f.swing >= .05)
+        f.about << ", swing";
+    return f;
+}
+
 // ---------------------------------------------------------------------------
 bool editCommand (const String& t, const String& raw, Context& cx, Reply& r, const Writer& w)
 {

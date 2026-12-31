@@ -3,6 +3,7 @@
 #include "assistant/HelperWords.h"
 #include "model/JsValue.h"
 #include "vocals/AiVocal.h"
+#include "vocals/OtherLanguages.h"
 
 namespace bb::assistant
 {
@@ -97,7 +98,10 @@ std::optional<LocalReply> vocalWords (const juce::String& q)
         }
     }
     text = text.trim().substring (0, 200);
-    if (! text.containsAnyOf ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"))
+    bool letters = text.containsAnyOf ("0123456789");
+    for (auto c = text.getCharPointer(); ! c.isEmpty(); ++c)
+        letters = letters || voice::OtherLanguages::isLetter (*c);
+    if (! letters)
         return std::nullopt;
     if (has (text.toLowerCase(), L"^(?:something|anything|some ?words?|words|lyrics|stuff|what(?:ever)? i (?:want|type|write|say).*|my (?:words|lyrics|text).*)$"))
         return open (how);
@@ -114,18 +118,20 @@ std::optional<LocalReply> vocalWords (const juce::String& q)
         js::set (act, "voice", voice::singers()[static_cast<size_t> (who)].id);
     const auto count = juce::StringArray::fromTokens (text, " ", "").size();
     const bool sung = has (a, L"\\b(?:sing(?:s|ing|ers?)?|sung|choir|chant\\w*)\\b");
-    const juce::String way = has (a, L"\\bon (?:one|a single) note\\b") ? "note" : has (a, L"\\bauto.?tun\\w*|\\bin (?:the )?key\\b") ? "tune" : sung ? (count <= 3 ? "note" : "tune") : "spoken";
+    const juce::String way = has (a, L"\\bon (?:one|a single) note\\b") ? "note" : has (a, L"\\bauto.?tun\\w*|\\bin (?:the )?key\\b") ? "tune" : has (a, L"\\b(?:tags?|voice.?overs?|spoken|speak\\w*|talk\\w*|normal(?:ly)?|narrat\\w*|announce\\w*|whisper\\w*)\\b") ? "spoken" : sung && count <= 1 ? "note" : "song";
     js::set (act, "style", way);
     const auto effect = voice::effectFor (a);
     js::set (act, "effect", voice::effects()[static_cast<size_t> (effect)].id);
     const bool add = has (a, L"^\\s*(?:add|put|drop|throw in|insert)\\b") || has (a, L"\\b(?:add|put) (?:it|that|this)\\b|\\b(?:in|into|to|on|onto|over|for) (?:the|my|this) (?:beat|song|track|rack|channel rack|project|playlist)\\b");
     js::set (act, "add", add);
 
-    juce::String say = "I'm making a vocal that " + juce::String (way == "spoken" ? "says" : "sings") + " \"" + text + "\"";
+    juce::String say = "I'm making a vocal that " + juce::String (sung || way == "note" || way == "tune" ? "sings" : "says") + " \"" + text + "\"";
     if (who >= 0)
         say << " with " << voice::singers()[static_cast<size_t> (who)].name << ", " << voice::singers()[static_cast<size_t> (who)].about;
     if (effect != voice::Effect::none)
         say << (who >= 0 ? " and the " : " with the ") << juce::String (voice::effects()[static_cast<size_t> (effect)].name).toLowerCase() << " effect";
+    if (way == "song")
+        say << ", in time with your song and on its notes";
     say << ". It goes into My sounds, under AI vocals" << (add ? ", and onto the channel rack." : ".") << " For your first one, the window asks you to download the voices.";
     return LocalReply { say, { act } };
 }

@@ -2,6 +2,7 @@
 
 #include "model/Lookup.h"
 #include "ui/Theme.h"
+#include "vocals/OtherLanguages.h"
 
 #include <algorithm>
 
@@ -15,7 +16,8 @@ constexpr int longestText = 200;
 // what was chosen last, for as long as Beatbench runs
 struct Choice
 {
-    int singer = 2, way = 0, effect = 0;
+    int singer = 2, way = static_cast<int> (voice::Way::song), effect = 0, take = 0;
+    juce::String language; // empty: found out
     double speed = 1, pitch = 0, seconds = 1.2;
     int note = 57;
 };
@@ -63,6 +65,28 @@ public:
             chip (wayButtons, w.name, juce::String (w.about) + ". Click to hear it.", [] (int i) { choice().way = i; });
         for (auto& e : voice::effects())
             chip (effectButtons, e.name, juce::String (e.about) + ". Click to hear it.", [] (int i) { choice().effect = i; });
+        // (the one that listens to the song comes first)
+        wayButtons.move (static_cast<int> (voice::Way::song), 0);
+        other.setTooltip ("The same words with another rhythm and melody. Says what you typed, or the test sentence. Make it keeps the one you heard last.");
+        other.onClick = [this]
+        {
+            ++choice().take;
+            preview (text.getText().trim());
+        };
+        language.addItem ("Automatic", 1);
+        for (size_t i = 0; i < voice::languages().size(); ++i)
+            language.addItem (voice::languages()[i].name, static_cast<int> (i) + 2);
+        language.setTitle ("Language");
+        language.setTooltip ("What your words are read as. The voices are English, so other languages have an accent.");
+        language.setSelectedId (1, juce::dontSendNotification);
+        for (size_t i = 0; i < voice::languages().size(); ++i)
+            if (choice().language == voice::languages()[i].id)
+                language.setSelectedId (static_cast<int> (i) + 2, juce::dontSendNotification);
+        language.onChange = [this]
+        {
+            const int i = language.getSelectedId() - 2;
+            choice().language = i >= 0 ? voice::languages()[static_cast<size_t> (i)].id : "";
+        };
         again.setTooltip ("Hear these settings again. Previews aren't kept in My sounds.");
         again.onClick = [this] { playing == previewId ? hush() : preview(); };
         for (int n = 36; n <= 76; ++n)
@@ -101,7 +125,7 @@ public:
         away.onStateChange = [this] { if (sure && ! away.isOver()) { sure = false; away.setButtonText ("Delete the voices"); } };
         view.setViewedComponent (&list, false);
         view.setScrollBarsShown (true, false);
-        for (auto* c : std::initializer_list<juce::Component*> { &text, &again, &note, &go, &get, &away, &view })
+        for (auto* c : std::initializer_list<juce::Component*> { &text, &language, &again, &other, &note, &go, &get, &away, &view })
             addAndMakeVisible (c);
         setSize (720, 680);
         show();
@@ -117,7 +141,7 @@ public:
     }
     void pick (int s, int w, int e)
     {
-        for (auto [group, i] : { std::pair { &singerButtons, s }, { &wayButtons, w }, { &effectButtons, e } })
+        for (auto [group, i] : { std::pair { &singerButtons, s }, { &wayButtons, w < 0 ? -1 : wayPlace (w) }, { &effectButtons, e } })
             if (i >= 0 && i < group->size())
                 (*group)[i]->onClick();
     }
@@ -132,7 +156,7 @@ public:
             choice().note = voice::singers()[static_cast<size_t> (choice().singer)].note;
         }
         if (a.way >= 0)
-            choice().way = std::min (a.way, 2);
+            choice().way = std::min (a.way, static_cast<int> (voice::ways().size()) - 1);
         if (a.effect >= 0)
             choice().effect = std::min (a.effect, static_cast<int> (voice::effects().size()) - 1);
         show();
@@ -286,13 +310,18 @@ private:
         addAndMakeVisible (b);
     }
 
-    // the default sentence with the settings as they are
-    void preview()
+    // where a style's button is
+    static int wayPlace (int way) { return way == static_cast<int> (voice::Way::song) ? 0 : way + 1; }
+
+    // the default sentence (or these words) with the settings as they are
+    void preview (const juce::String& words = {})
     {
         soon = 0;
         if (! home->voices.installed() || home->downloading())
             return update();
-        const auto a = settings (voice::sampleWords);
+        auto a = settings (words.isNotEmpty() ? words : juce::String (voice::sampleWords));
+        if (words.isEmpty())
+            a.language = "en";
         // what makes a difference to the sound
         juce::String key;
         key << a.singer << " " << static_cast<int> (a.way) << " " << static_cast<int> (a.effect) << " " << a.speed << " " << a.pitch;
@@ -302,6 +331,14 @@ private:
             key << " k" << a.key << (a.minor ? "m" : "");
         if (a.effect == voice::Effect::stutter)
             key << " b" << a.bpm;
+        if (a.way == voice::Way::song)
+        {
+            key << " s" << a.bpm << " " << a.key << (a.minor ? "m " : " ") << a.take << " " << a.feel.swing << " " << a.feel.energy << " " << a.feel.melodic << (a.feel.halfTime ? "h" : "");
+            for (const double n : a.feel.notes)
+                key << " " << n;
+        }
+        if (words.isNotEmpty())
+            key << " " << a.language << ":" << words;
         if (playing.isNotEmpty())
             hush();
         for (auto& [k, m] : previews())
@@ -355,8 +392,11 @@ private:
         a.pitch = c.pitch;
         a.note = c.note;
         a.seconds = c.seconds;
+        a.language = c.language;
+        a.take = c.take;
         if (host.song)
             host.song (a);
+        song = a.feel.heard ? "Your song: " + a.feel.about : juce::String ("Your song is empty, so this follows a plain ") + juce::String (juce::roundToInt (a.bpm)) + " BPM beat";
         return a;
     }
 
@@ -382,7 +422,9 @@ private:
             t.name = m.name;
             const auto& who = voice::singers()[static_cast<size_t> (m.ask.singer)];
             t.about = who.name;
-            if (m.ask.way != voice::Way::spoken)
+            if (m.ask.way == voice::Way::song)
+                t.about << ", to your song: " << length (m);
+            else if (m.ask.way != voice::Way::spoken)
                 t.about << ", " << juce::String (voice::ways()[static_cast<size_t> (m.ask.way)].name).toLowerCase();
             if (m.root)
                 t.about << " (" << model::noteNames()[static_cast<size_t> (*m.root % 12)] << *m.root / 12 - 1 << ")";
@@ -415,6 +457,11 @@ private:
         else
         {
             self->note1 = "\"" + t.name + "\" is in My sounds, under AI vocals.";
+            if (m.ask.way == voice::Way::song)
+                self->note1 << " It is " << length (m) << " long at " << juce::roundToInt (m.ask.bpm) << " BPM: put it on the first step of a bar.";
+            for (auto& l : voice::languages())
+                if (m.language == l.id && m.language != "en" && m.ask.language.isEmpty())
+                    self->note1 << " Read as " << (m.language == "xx" ? "another language" : l.name) << ".";
             if (! m.guessed.isEmpty())
                 self->note1 << " I guessed how to say " << m.guessed.joinIntoString (", ") << ": if it's wrong, spell it the way it sounds.";
             self->hear (t.id);
@@ -424,9 +471,17 @@ private:
         self->update();
     }
 
+    // "a bar and a half"
+    static juce::String length (const voice::Made& m)
+    {
+        const double b = std::ceil (m.plan.bars (m.ask.bpm) * 4 - .15) / 4;
+        return b <= .25 ? "a beat" : b < 1 ? juce::String (juce::roundToInt (b * 4)) + " beats" : juce::String (b) + (juce::approximatelyEqual (b, 1.0) ? " bar" : " bars");
+    }
+
     void show()
     {
         const auto& c = choice();
+        settings ({}); // (what the song is like now)
         note.setSelectedId (c.note, juce::dontSendNotification);
         speed.setValue (c.speed, juce::dontSendNotification);
         pitch.setValue (c.pitch, juce::dontSendNotification);
@@ -457,7 +512,7 @@ private:
     void update()
     {
         wasHere = home->voices.installed() && ! home->downloading();
-        for (auto [list_, on] : { std::pair { &singerButtons, choice().singer }, { &wayButtons, choice().way }, { &effectButtons, choice().effect } })
+        for (auto [list_, on] : { std::pair { &singerButtons, choice().singer }, { &wayButtons, wayPlace (choice().way) }, { &effectButtons, choice().effect } })
             for (int i = 0; i < list_->size(); ++i)
                 (*list_)[i]->setToggleState (i == on, juce::dontSendNotification);
         again.setVisible (wasHere);
@@ -465,6 +520,8 @@ private:
         const bool held = choice().way == static_cast<int> (voice::Way::note);
         note.setVisible (held);
         seconds.setVisible (held);
+        other.setVisible (choice().way == static_cast<int> (voice::Way::song));
+        other.setEnabled (wasHere);
         get.setVisible (! wasHere);
         get.setButtonText (home->downloading() ? "Stop" : "Download the voices (" + juce::String (juce::roundToInt (static_cast<double> (voice::Voices::downloadBytes()) / 1e6)) + " MB)");
         view.setVisible (wasHere);
@@ -504,7 +561,7 @@ private:
         g.setFont (label);
         g.setColour (colours::dim);
         for (auto& [r, s] : labels)
-            g.drawText (s, r, juce::Justification::centredLeft, false);
+            g.drawText (s, r, juce::Justification::centredLeft, true);
         if (wasHere)
         {
             draw (status, note1.isNotEmpty() ? note1 : juce::String ("Press Enter to make it."), note1.isNotEmpty() ? colours::ink : colours::dim);
@@ -530,7 +587,7 @@ private:
             return;
         }
         const auto wrong = home->problem();
-        draw (r.withHeight (64), wrong.isNotEmpty() && wrong != "Stopped." ? wrong : juce::String ("The voices are downloaded once. They run on your computer, so nothing you type is sent anywhere. The voices speak English, none of them is a real person, and what you make is free to use in your music."),
+        draw (r.withHeight (64), wrong.isNotEmpty() && wrong != "Stopped." ? wrong : juce::String ("The voices are downloaded once. They run on your computer, so nothing you type is sent anywhere. They speak English, and other languages with an accent. None of them is a real person, and what you make is free to use in your music."),
               wrong.isNotEmpty() && wrong != "Stopped." ? colours::sun : colours::ink);
     }
 
@@ -539,19 +596,23 @@ private:
         auto r = getLocalBounds().reduced (20, 16);
         head = r.removeFromTop (54);
         away.setBounds (head.getRight() - 150, head.getY(), 150, 24);
-        text.setBounds (r.removeFromTop (60));
-        r.removeFromTop (10);
-        const bool held = note.isVisible();
-        options = r.removeFromTop (held ? 240 : 208);
-        auto o = options.reduced (14, 10);
+        auto top = r.removeFromTop (60);
+        auto side = top.removeFromRight (170);
+        text.setBounds (top.withTrimmedRight (10));
         labels.clear();
+        labels.emplace_back (side.removeFromTop (24), "Language");
+        language.setBounds (side.removeFromTop (28));
+        r.removeFromTop (10);
+        const bool held = note.isVisible(), performed = other.isVisible();
+        options = r.removeFromTop (held || performed ? 240 : 208);
+        auto o = options.reduced (14, 10);
         const auto row = [&o]
         {
             const auto l = o.removeFromTop (28);
             o.removeFromTop (4);
             return l;
         };
-        const auto named = [this] (juce::Rectangle<int>& l, const char* s, int w) { labels.emplace_back (l.removeFromLeft (w), s); };
+        const auto named = [this] (juce::Rectangle<int>& l, const juce::String& s, int w) { labels.emplace_back (l.removeFromLeft (w), s); };
         auto l = row();
         again.setBounds (l.removeFromRight (90).withTrimmedBottom (2));
         l.removeFromRight (8);
@@ -609,6 +670,12 @@ private:
             named (l, "Length", 50);
             seconds.setBounds (l);
         }
+        if (performed)
+        {
+            l = row();
+            other.setBounds (l.removeFromRight (120));
+            named (l, song, l.getWidth() - 8);
+        }
         r.removeFromTop (12);
         if (! wasHere)
         {
@@ -630,15 +697,16 @@ private:
     AiVocalHost host;
     juce::SharedResourcePointer<voice::VoicesHome> home;
     juce::TextEditor text;
-    juce::ComboBox note;
+    juce::ComboBox note, language;
     juce::OwnedArray<juce::TextButton> singerButtons, wayButtons, effectButtons;
     juce::Slider speed, pitch, seconds;
-    juce::TextButton go { "Make it" }, get, away, again;
+    juce::TextButton go { "Make it" }, get, away, again, other { "Another take" };
     List list;
     juce::Viewport view;
     juce::Rectangle<int> head, options, hint, status, below;
     std::vector<std::pair<juce::Rectangle<int>, juce::String>> labels;
     inline static const juce::String previewId { "preview" };
+    mutable juce::String song; // what it is like
     juce::String note1, playing; // the vocal heard now: its id, or the preview's
     juce::String wanted;         // the preview being made
     juce::uint32 soon = 0;       // when to preview what a slider was moved to

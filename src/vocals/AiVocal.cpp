@@ -83,7 +83,8 @@ const char* const sampleWords = "Turn the music up tonight";
 
 const std::vector<Named>& ways()
 {
-    static const std::vector<Named> all { { "spoken", "Spoken", "Said the way a person would" }, { "note", "On one note", "Sung and held on one note, so you can play it like an instrument in the piano roll" }, { "tune", "Auto-tuned", "The ups and downs of the voice, moved onto the notes of the song's key" } };
+    static const std::vector<Named> all { { "spoken", "Spoken", "Said the way a person would" }, { "note", "On one note", "Sung and held on one note, so you can play it like an instrument in the piano roll" }, { "tune", "Auto-tuned", "The ups and downs of the voice, moved onto the notes of the song's key" },
+                                          { "song", "To your song", "Performed: every syllable on the beat of your song and on its notes, rapped or sung to fit it" } };
     return all;
 }
 
@@ -333,6 +334,80 @@ void toTune (Parts& p, int key, bool minor)
     }
 }
 
+// Performed: the words where the plan has them, on its notes, the stressed ones louder.
+Parts performed (const Parts& p, const Performance& plan, const Feel& feel, double usual)
+{
+    Parts q;
+    q.fft = p.fft;
+    const auto n = static_cast<size_t> (plan.seconds / frame) + 1;
+    const double sing = std::clamp (feel.melodic, 0.0, 1.0), pull = .6 + .38 * sing;
+    size_t leg = 0, syllable = 0, rest = 0;
+    double slide = 0;
+    std::vector<double> middles; // (how high each syllable was spoken)
+    const auto source = [&plan] (double t, size_t& k)
+    {
+        while (k + 2 < plan.walk.size() && plan.walk[k + 1].first <= t)
+            ++k;
+        const auto [a, x] = plan.walk[k];
+        const auto [b, y] = plan.walk[std::min (k + 1, plan.walk.size() - 1)];
+        return b > a ? x + (y - x) * std::clamp ((t - a) / (b - a), 0.0, 1.0) : x;
+    };
+    for (size_t j = 0, k = 0; j < plan.sung.size(); ++j)
+    {
+        std::vector<double> v;
+        for (double t = plan.sung[j].vowel; t < plan.sung[j].vowelEnd; t += frame)
+            if (const auto i = std::min (p.size() - 1, static_cast<size_t> (source (t, k) / frame)); p.f0[i] > 0)
+                v.push_back (noteOf (p.f0[i]));
+        middles.push_back (v.empty() ? usual : middle (v));
+    }
+    for (size_t i = 0; i < n; ++i)
+    {
+        const double t = static_cast<double> (i) * frame, at = std::clamp (source (t, leg) / frame, 0.0, static_cast<double> (p.size() - 1));
+        const auto lo = static_cast<size_t> (at), hi = std::min (p.size() - 1, lo + 1);
+        const double w = at - static_cast<double> (lo);
+        // (a syllable's own consonants belong to it)
+        while (syllable + 1 < plan.sung.size() && t >= plan.sung[syllable + 1].start - (plan.sung[syllable + 1].vowel - plan.sung[syllable + 1].start) * .2)
+            ++syllable;
+        const auto& s = plan.sung[syllable];
+        while (rest < plan.rests.size() && t > plan.rests[rest].second)
+            ++rest;
+        double loud = s.gain * s.gain;
+        if (rest < plan.rests.size())
+        {
+            const auto [a, b] = plan.rests[rest];
+            const double fade = .012, quiet = std::min (std::clamp ((t - a + fade) / fade, 0.0, 1.0), std::clamp ((b - t) / fade, 0.0, 1.0));
+            loud *= std::max (1e-7, (1 - quiet) * (1 - quiet));
+        }
+        if (s.last) // (a long note dies away)
+            loud *= std::pow (std::clamp ((s.end + .03 - t) / std::max (.05, (s.vowelEnd - s.vowel) * .35), .05, 1.0), 1.2);
+        std::vector<double> c (p.colour[lo].size()), br (c.size());
+        for (size_t k = 0; k < c.size(); ++k)
+        {
+            c[k] = std::exp (std::log (p.colour[lo][k]) * (1 - w) + std::log (p.colour[hi][k]) * w) * loud;
+            br[k] = p.breath[lo][k] * (1 - w) + p.breath[hi][k] * w;
+        }
+        q.colour.push_back (std::move (c));
+        q.breath.push_back (std::move (br));
+        q.level.push_back (p.level[lo]);
+        const auto near = static_cast<size_t> (std::lround (at));
+        if (p.f0[near] <= 0)
+        {
+            q.f0.push_back (0);
+            continue;
+        }
+        // to the note with a quick slide, a little of how it was spoken left in it
+        const double said = noteOf (p.f0[near]) - middles[syllable], into = t - s.vowel, held = s.vowelEnd - s.vowel;
+        double want = s.note + std::clamp (said, -3.0, 3.0) * (1 - pull) - (into < .06 ? .6 * (1 - std::max (0.0, into) / .06) : 0);
+        if (held > .28)
+            want += .28 * sing * std::clamp ((into - .2) / .25, 0.0, 1.0) * std::sin (2 * std::numbers::pi * 5.4 * into);
+        if (s.last && sing < .5) // (rapped: a line falls at its end)
+            want -= 3 * (1 - sing) * std::pow (std::clamp ((into - held * .45) / std::max (.05, held * .7), 0.0, 1.0), 1.5);
+        slide = slide == 0 ? want : slide + (want - slide) * (.16 + .1 * sing);
+        q.f0.push_back (hz (slide));
+    }
+    return q;
+}
+
 // a bigger (below 0) or smaller mouth: the colour moved up or down in frequency
 void resize (Parts& p, double semis)
 {
@@ -414,14 +489,16 @@ void add (Sound& to, const Sound& x, double gain, double lateSeconds)
 }
 } // namespace
 
-Made shape (Sound speech, const Ask& a)
+Made shape (Sound speech, const Ask& a, const Spoken& spoken)
 {
     Made m;
     m.ask = a;
     double loudest = 0;
     for (const double v : speech)
         loudest = std::max (loudest, std::abs (v));
-    auto x = loudest > 1e-4 ? trimmed (speech) : Sound();
+    auto syllables = a.way == Way::song ? syllablesOf (spoken) : std::vector<Syllable>();
+    const bool performing = ! syllables.empty();
+    auto x = loudest <= 1e-4 ? Sound() : performing ? std::move (speech) : trimmed (speech);
     if (x.size() < modelRate / 25)
     {
         m.problem = "Nothing could be heard in that. Try other words.";
@@ -437,7 +514,41 @@ Made shape (Sound speech, const Ask& a)
             p = onNote (p, a.note, a.seconds);
             m.root = a.note;
         }
-        else if (a.way == Way::tune)
+        else if (performing)
+        {
+            const double usual = usualNote (p);
+            std::vector<double> tone;
+            for (auto& s : syllables)
+            {
+                std::vector<double> v;
+                for (auto i = static_cast<size_t> (std::max (0.0, s.vowel / frame)); i < std::min (p.size(), static_cast<size_t> (s.vowelEnd / frame) + 1); ++i)
+                    if (p.f0[i] > 0)
+                        v.push_back (noteOf (p.f0[i]));
+                tone.push_back (v.empty() ? 0 : middle (v) - usual);
+            }
+            // an "m" has a voice from its start, also where it wasn't found
+            for (auto& s : syllables)
+                if (s.hummed)
+                {
+                    const auto b = static_cast<size_t> (std::max (0.0, s.from / frame));
+                    auto e = b;
+                    while (e < p.size() && p.f0[e] <= 0 && e < b + 24)
+                        ++e;
+                    if (e > b && e < p.size() && p.f0[e] > 0)
+                        for (auto i = b; i < e; ++i)
+                        {
+                            p.f0[i] = p.f0[e];
+                            p.breath[i] = p.breath[e];
+                        }
+                }
+            // (a t or a p begins with silence)
+            const double top = *std::max_element (p.level.begin(), p.level.end());
+            while (syllables[0].from + .02 < syllables[0].vowel && p.level[std::min (p.size() - 1, static_cast<size_t> (syllables[0].from / frame))] < top * .03)
+                syllables[0].from += frame;
+            m.plan = perform (syllables, a.feel, a.bpm, a.key, a.minor, usual, tone, a.take);
+            p = performed (p, m.plan, a.feel, usual);
+        }
+        else if (a.way != Way::spoken)
             toTune (p, a.key, a.minor);
         double moved = a.pitch;
         if (wants (Effect::robot) && a.way == Way::spoken)
@@ -519,6 +630,10 @@ Made shape (Sound speech, const Ask& a)
             s = std::move (y);
         }
     }
+    if (performing)
+        for (auto& s : sides)
+            for (size_t i = 0; i < std::min<size_t> (s.size(), 96); ++i)
+                s[i] *= static_cast<double> (i) / 96;
     // one level for all of them, a little bite on top (the model is dull up there); the same for both sides
     double loud = 1e-9, peak = 1e-9;
     for (auto& s : sides)
@@ -545,7 +660,7 @@ Made shape (Sound speech, const Ask& a)
                 loud = std::max (loud, e / static_cast<double> (n));
         }
     }
-    const double drive = wants (Effect::phone) ? 3 : wants (Effect::demon) ? 1.8 : 1.1, level = .2 / std::sqrt (loud);
+    const double drive = wants (Effect::phone) ? 3 : wants (Effect::demon) ? 1.8 : performing ? 1.15 + .5 * std::clamp (a.feel.energy, 0.0, 1.0) : 1.1, level = .2 / std::sqrt (loud);
     for (auto& s : sides)
     {
         for (auto& v : s)
@@ -600,7 +715,19 @@ public:
         if (bad.isEmpty())
             bad = check (api->AddSessionConfigEntry (o, "session.intra_op.allow_spinning", "0")); // (the beat needs the processor too)
         if (bad.isEmpty())
-            bad = check (api->CreateSession (env, folder.getChildFile (modelName).getFullPathName().toWideCharPointer(), o, &session));
+        {
+            // The model works out how long each sound is, but doesn't tell. A model's file is a list of parts, and parts at
+            // its end are added to the ones before: this one says "that is a result, too".
+            juce::MemoryBlock file;
+            if (! folder.getChildFile (modelName).loadFileAsData (file))
+                bad = "The voices' file can't be read. Download the voices again.";
+            const auto n = static_cast<char> (std::strlen (lengthsName));
+            const char part[] { 0x3a, static_cast<char> (n + 4), 0x62, static_cast<char> (n + 2), 0x0a, n }; // (graph: output: name)
+            file.append (part, sizeof (part));
+            file.append (lengthsName, static_cast<size_t> (n));
+            if (bad.isEmpty())
+                bad = check (api->CreateSessionFromArray (env, file.getData(), file.getSize(), o, &session));
+        }
         if (o != nullptr)
             api->ReleaseSessionOptions (o);
         if (bad.isEmpty())
@@ -608,7 +735,7 @@ public:
         return bad;
     }
 
-    String speak (const std::vector<int64_t>& sounds, const Singer& who, double speed, Sound& out)
+    String speak (const std::vector<int64_t>& sounds, const Singer& who, double speed, Sound& out, Sound& lengths)
     {
         juce::MemoryBlock voice;
         const auto f = folder.getChildFile (String (who.file) + ".bin");
@@ -621,30 +748,41 @@ public:
         auto* style = static_cast<float*> (voice.getData()) + std::min (rowsHere - 1, sounds.size()) * styleSize;
         float pace = static_cast<float> (speed);
         const int64_t idShape[] { 1, static_cast<int64_t> (ids.size()) }, styleShape[] { 1, styleSize }, one[] { 1 };
-        OrtValue *in[3] {}, *result = nullptr;
+        OrtValue *in[3] {}, *result[2] {};
         auto bad = check (api->CreateTensorWithDataAsOrtValue (memory, ids.data(), ids.size() * sizeof (int64_t), idShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &in[0]));
         if (bad.isEmpty())
             bad = check (api->CreateTensorWithDataAsOrtValue (memory, style, styleSize * sizeof (float), styleShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[1]));
         if (bad.isEmpty())
             bad = check (api->CreateTensorWithDataAsOrtValue (memory, &pace, sizeof (float), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[2]));
         const char* const names[] { "input_ids", "style", "speed" };
-        const char* const outs[] { "waveform" };
+        const char* const outs[] { "waveform", lengthsName };
         if (bad.isEmpty())
-            bad = check (api->Run (session, nullptr, names, in, 3, outs, 1, &result));
-        OrtTensorTypeAndShapeInfo* info = nullptr;
-        size_t n = 0;
-        float* data = nullptr;
-        if (bad.isEmpty())
-            bad = check (api->GetTensorTypeAndShape (result, &info));
-        if (bad.isEmpty())
-            bad = check (api->GetTensorShapeElementCount (info, &n));
-        if (bad.isEmpty())
-            bad = check (api->GetTensorMutableData (result, reinterpret_cast<void**> (&data)));
-        if (bad.isEmpty())
-            out.assign (data, data + n);
-        if (info != nullptr)
-            api->ReleaseTensorTypeAndShapeInfo (info);
-        for (auto* v : { in[0], in[1], in[2], result })
+            bad = check (api->Run (session, nullptr, names, in, 3, outs, 2, result));
+        for (auto [value, to] : { std::pair { result[0], &out }, { result[1], &lengths } })
+        {
+            OrtTensorTypeAndShapeInfo* info = nullptr;
+            size_t n = 0;
+            float* data = nullptr;
+            if (bad.isEmpty())
+                bad = check (api->GetTensorTypeAndShape (value, &info));
+            if (bad.isEmpty())
+                bad = check (api->GetTensorShapeElementCount (info, &n));
+            if (bad.isEmpty())
+                bad = check (api->GetTensorMutableData (value, reinterpret_cast<void**> (&data)));
+            if (bad.isEmpty())
+                to->assign (data, data + n);
+            if (info != nullptr)
+                api->ReleaseTensorTypeAndShapeInfo (info);
+        }
+        for (auto& l : lengths) // (counted in fortieths of a second)
+            l /= 40;
+        if (lengths.size() > 1) // (what is heard comes a little before that: 45 ms in 12 tries with four voices)
+        {
+            const double early = std::min (.045, lengths.front());
+            lengths.front() -= early;
+            lengths.back() += early;
+        }
+        for (auto* v : { in[0], in[1], in[2], result[0], result[1] })
             if (v != nullptr)
                 api->ReleaseValue (v);
         return bad;
@@ -659,6 +797,7 @@ private:
         api->ReleaseStatus (s);
         return "The voices didn't start: " + why.substring (0, 200);
     }
+    static constexpr const char* lengthsName = "/encoder/Clip_output_0";
     juce::File folder;
     juce::DynamicLibrary dll;
     const OrtApi* api = nullptr;
@@ -715,26 +854,51 @@ void Voices::sleep()
     isAwake = false;
 }
 
+// Said the way a line is performed: "runnin'", and with more behind it when the song is hard.
+static String loosened (const String& sounds, const Feel& feel)
+{
+    const String stress = String::charToString (0x2c8), ing = String::charToString (0x26a) + String::charToString (0x14b), in = String::charToString (0x26a) + "n";
+    juce::StringArray out;
+    for (auto w : juce::StringArray::fromTokens (sounds, " ", {}))
+    {
+        const auto bare = w.trimCharactersAtEnd (".,!?;:");
+        if (feel.melodic < .6 && bare.endsWith (ing) && bare.length() > 4 && ! bare.endsWith (stress + ing) && bare.containsAnyOf (stress))
+            w = bare.dropLastCharacters (2) + in + w.substring (bare.length());
+        out.add (w);
+    }
+    auto s = out.joinIntoString (" ");
+    if (feel.energy > .55 && s.endsWithChar ('.'))
+        s = s.dropLastCharacters (1) + "!";
+    return s;
+}
+
 Made Voices::make (const Ask& a)
 {
     Made m;
     m.ask = a;
     const auto fail = [&m] (const String& why) { m.problem = why; return m; };
-    const auto said = Pronounce::shared().say (a.text, a.language);
+    auto said = Pronounce::shared().say (a.text, a.language);
+    if (a.way == Way::song)
+        said.sounds = loosened (said.sounds, a.feel);
     if (said.sounds.isEmpty())
         return fail ("Type a word or a sentence first.");
     const auto tokens = Pronounce::shared().tokens (said.sounds);
     if (tokens.size() > 400)
         return fail ("That's too long for one sound. Make it in two or three parts.");
     const int who = std::clamp (a.singer, 0, static_cast<int> (singers().size()) - 1);
-    const double pace = std::clamp (a.speed * (a.way == Way::note ? .8 : a.way == Way::tune ? .85 : 1), .4, 2.0); // (singing takes its time)
+    const double pace = std::clamp (a.speed * (a.way == Way::note ? .8 : a.way == Way::tune ? .85 : a.way == Way::song ? 1.05 - .15 * a.feel.melodic : 1), .4, 2.0); // (singing takes its time)
     const auto key = String (who) + " " + String (pace, 3) + " " + said.sounds;
     Sound speech;
+    Spoken timing;
+    timing.sounds = said.sounds;
     {
         const std::scoped_lock g (lock);
-        const auto had = std::find_if (spoken.begin(), spoken.end(), [&key] (auto& s) { return s.first == key; });
+        const auto had = std::find_if (spoken.begin(), spoken.end(), [&key] (auto& s) { return s.key == key; });
         if (had != spoken.end())
-            speech = had->second;
+        {
+            speech = had->sound;
+            timing.lengths = had->lengths;
+        }
         else
         {
             if (model == nullptr)
@@ -747,17 +911,17 @@ Made Voices::make (const Ask& a)
                 model = std::move (fresh);
                 isAwake = true;
             }
-            if (const auto bad = model->speak (tokens, singers()[static_cast<size_t> (who)], pace, speech); bad.isNotEmpty())
+            if (const auto bad = model->speak (tokens, singers()[static_cast<size_t> (who)], pace, speech, timing.lengths); bad.isNotEmpty())
                 return fail (bad);
             if (speech.size() < static_cast<size_t> (modelRate) * 8) // (32 of them: a few MB)
             {
                 if (spoken.size() >= 32)
                     spoken.erase (spoken.begin());
-                spoken.emplace_back (key, speech);
+                spoken.push_back ({ key, speech, timing.lengths });
             }
         }
     }
-    m = shape (std::move (speech), a);
+    m = shape (std::move (speech), a, timing);
     m.guessed = said.guessed;
     m.language = said.language;
     // called what it says

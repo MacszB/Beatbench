@@ -143,14 +143,24 @@ each ducking channel shows how far it is down.
 Press **Make an AI vocal...** under My sounds in the browser, **AI vocal...** in the vocal studio, or pick it under
 **+ Add channel**. The first time, press **Download the voices** (about 101 MB, once).
 
-1. Type a word or a sentence (English, up to 200 characters).
-2. Pick one of 16 voices and a style. **Spoken** says it. **On one note** sings and holds it on a note you choose, so it plays
+1. Type a word or a sentence (up to 200 characters).
+2. Pick one of 16 voices and a style. **To your song** performs it: Beatbench looks at your song's tempo, swing, key, notes and
+   drums, puts every syllable on the beat and gives it a note that fits. It raps over hard half-time drums and sings more over
+   a house beat or slow chords. **Another take** does the same words with another rhythm and melody. **Spoken** says it. **On one note** sings and holds it on a note you choose, so it plays
    in tune in the piano roll. **Auto-tuned** moves the voice's ups and downs onto the song's key.
 3. Add an effect if you like (whisper, robot, demon, tiny, phone, stutter, wide, harmony) and change the speed and pitch.
 4. **Hear it first:** every voice, style and effect plays when you click it, and so do speed, pitch, note and length when you let go of
    them. They all say "Turn the music up tonight", so you can compare. **Preview** plays the settings again. Previews aren't kept.
 5. Press Enter or **Make it**. It plays, and it is in My sounds, in the folder **AI vocals**. **Add to the beat** puts it on the
    channel rack.
+
+A vocal made **To your song** fits the tempo and key the song had then: put it on the first step of a bar, and make it again if you
+change the tempo or the key. The window says how many bars it takes.
+
+The voices know about 240,000 words, with many brands, artists and slang words. They also read other languages and alphabets
+(Spanish, French, Danish, Polish, Greek, Russian, Hindi, Japanese, Korean, Chinese and more), but they are English voices, so it
+comes with a strong accent. **Language** is found out by itself; choose it if the guess is wrong. Arabic, Hebrew, Thai and rare
+Japanese kanji can only be guessed, because their spelling doesn't tell everything.
 
 If a name or a slang word comes out wrong, spell it the way it sounds ("kay tra nah da"). You can also ask the assistant: "make a
 vocal that says lose control", "add a girl singing \"take me higher\" to the beat", "say drop the bass in a deep voice".

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vocals/Perform.h"
+
 #include <juce_events/juce_events.h>
 
 #include <atomic>
@@ -29,7 +31,7 @@ struct Singer
 const std::vector<Singer>& singers();
 int singerFor (const juce::String& words); // "a deep man", "whispering girl", "Nova"; -1: none is meant
 
-enum class Way { spoken, note, tune };   // as said; held on one note; auto-tuned to the key
+enum class Way { spoken, note, tune, song }; // as said; held on one note; auto-tuned to the key; performed to the song's beat and notes
 enum class Effect { none, whisper, robot, demon, tiny, phone, stutter, wide, harmony };
 struct Named { const char* id; const char* name; const char* about; };
 extern const char* const sampleWords; // what the previews say
@@ -50,7 +52,9 @@ struct Ask
     double pitch = 0;     // semitones higher or lower
     int key = 9;          // the tune's and the harmony's: 0 is C
     bool minor = true;
-    double bpm = 120;     // the stutter's
+    double bpm = 120;     // the stutter's, and the song's
+    Feel feel;            // the song, for Way::song
+    int take = 0;         // the same words another way (Way::song)
 };
 struct Made
 {
@@ -61,11 +65,12 @@ struct Made
     juce::StringArray guessed;                // words it had to guess
     juce::String language;                    // what the words were read as: "en"
     juce::String name;                        // what to call it
+    Performance plan;                         // what falls where (Way::song)
     Ask ask;
 };
 
 // what happens to the model's speech (24 kHz), for the tests too
-Made shape (std::vector<double> speech, const Ask& ask);
+Made shape (std::vector<double> speech, const Ask& ask, const Spoken& spoken = {});
 
 class Voices
 {
@@ -85,7 +90,8 @@ private:
     class Model;
     juce::File folder;
     std::unique_ptr<Model> model;
-    std::vector<std::pair<juce::String, std::vector<double>>> spoken; // the last ones, so another effect or pitch doesn't wait for the model
+    struct Speech { juce::String key; std::vector<double> sound, lengths; };
+    std::vector<Speech> spoken; // the last ones, so another effect or pitch doesn't wait for the model
     std::mutex lock;
     std::atomic<bool> isAwake { false };
 };

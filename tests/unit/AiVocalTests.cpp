@@ -1,4 +1,7 @@
+#include "assistant/HelperEdits.h"
 #include "io/WavWriter.h"
+#include "model/Project.h"
+#include "model/SoundCatalog.h"
 #include "vocals/AiVocal.h"
 #include "vocals/Pronounce.h"
 
@@ -185,6 +188,135 @@ TEST_CASE ("AI vocals: singing and effects", "[voice]")
 
 // Real words with the real voices: BB_VOICES=<the folder they were downloaded to>, BB_VOICE_OUT=<where the .wav files go>,
 // BB_VOICE_LINES=<file: voice, way, effect, text, separated by tabs>
+TEST_CASE ("AI vocals: performed to a song", "[voice]")
+{
+    // "turn the music up, baby tonight": as the model would say it, 70 ms a sound
+    Spoken said;
+    said.sounds = juce::String (juce::CharPointer_UTF8 ("tˈɜɹn ðə mjˈuzɪk ˌʌp, bˈAbi tənˈIt."));
+    said.lengths.push_back (.1);
+    for (auto c = said.sounds.getCharPointer(); ! c.isEmpty(); ++c)
+        said.lengths.push_back (*c == 0x2c8 || *c == 0x2cc ? .025 : *c == ' ' ? .025 : *c == ',' ? .3 : .07);
+    said.lengths.push_back (.1);
+    const auto s = syllablesOf (said);
+    REQUIRE (s.size() == 9);
+    CHECK (s[0].stress == 1);
+    CHECK (s[1].stress == 0);
+    CHECK (s[4].stress == .5);
+    CHECK (s[4].pause == .5);
+    CHECK (s[8].pause == 1);
+    CHECK (s[2].hummed);
+    CHECK_FALSE (s[0].hummed);
+    CHECK_FALSE (s[2].wordEnd);
+    CHECK (s[3].wordEnd);
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        CHECK (s[i].from <= s[i].vowel);
+        CHECK (s[i].vowel < s[i].vowelEnd);
+        CHECK (s[i].vowelEnd <= s[i].to);
+        if (i > 0)
+            CHECK (s[i].from >= s[i - 1].to - 1e-9);
+    }
+    double onStrong = 0, all = 0;
+    for (const double bpm : { 70.0, 92.0, 120.0, 140.0, 174.0 })
+        for (const double sing : { .1, .9 })
+            for (int take = 0; take < 6; ++take)
+            {
+                CAPTURE (bpm, sing, take);
+                Feel f;
+                f.melodic = sing;
+                f.swing = take == 1 ? .4 : 0;
+                f.halfTime = bpm == 140;
+                f.notes[9] = f.notes[0] = f.notes[4] = 1; // A minor
+                const auto p = perform (s, f, bpm, 9, true, 57, {}, take);
+                REQUIRE (p.sung.size() == s.size());
+                CHECK (p.stepsInBeat == (f.halfTime && take % 3 == 2 ? 3 : 4));
+                CHECK (p.sung[0].step == 0);
+                const double lead = p.sung[0].vowel;
+                CHECK (lead <= .0751);
+                double strong = 0;
+                for (size_t i = 0; i < p.sung.size(); ++i)
+                {
+                    const auto& g = p.sung[i];
+                    // on the grid of the song, one after the other, on notes of its key
+                    CHECK (std::abs (g.vowel - lead - stepTime (g.step, p.stepsInBeat, bpm, f.swing)) < 1e-6);
+                    CHECK (g.vowelEnd > g.vowel);
+                    CHECK (g.end >= g.vowelEnd);
+                    if (i > 0)
+                    {
+                        CHECK (g.step > p.sung[i - 1].step);
+                        CHECK (g.vowel >= p.sung[i - 1].end - 1e-6);
+                    }
+                    const int pc = (static_cast<int> (g.note) + 3) % 12;
+                    CHECK ((pc == 0 || pc == 2 || pc == 3 || pc == 5 || pc == 7 || pc == 8 || pc == 10));
+                    CHECK (std::abs (g.note - 57) < 13);
+                    strong += s[i].stress == 1 && g.step % (p.stepsInBeat / 2) == 0 ? 1 : 0;
+                }
+                CHECK (strong >= 2); // (of four)
+                onStrong += strong;
+                all += 4;
+                CHECK (std::abs (p.seconds - (s.back().to - s[0].from)) < 3);
+                // time only runs forward, in the result and in the speech
+                for (size_t i = 1; i < p.walk.size(); ++i)
+                {
+                    CHECK (p.walk[i].first >= p.walk[i - 1].first - 1e-9);
+                    CHECK (p.walk[i].second >= p.walk[i - 1].second - 1e-9);
+                }
+                // the same every time; another take is another one
+                const auto again = perform (s, f, bpm, 9, true, 57, {}, take);
+                CHECK (again.seconds == p.seconds);
+                CHECK (again.sung[3].note == p.sung[3].note);
+            }
+    CHECK (onStrong / all > .75);
+    const auto first = perform (s, {}, 120, 9, true, 57, {}, 0);
+    int others = 0;
+    for (int take = 1; take < 5; ++take)
+    {
+        const auto p = perform (s, {}, 120, 9, true, 57, {}, take);
+        for (size_t i = 0; i < s.size(); ++i)
+            others += p.sung[i].step != first.sung[i].step || p.sung[i].note != first.sung[i].note ? 1 : 0;
+    }
+    CHECK (others > 8);
+    // one short word, a long text, and nothing at all
+    Spoken yo { "jO.", { .1, .07, .2, .1, .1 } };
+    CHECK (perform (syllablesOf (yo), {}, 120, 9, true, 57, {}, 0).sung.size() == 1);
+    CHECK (syllablesOf ({}).empty());
+    CHECK (perform ({}, {}, 120, 9, true, 57, {}, 0).sung.empty());
+    Spoken much;
+    much.lengths.push_back (.1);
+    for (int i = 0; i < 130; ++i)
+    {
+        much.sounds << "bi ";
+        much.lengths.insert (much.lengths.end(), { .05, .1, .03 });
+    }
+    CHECK (perform (syllablesOf (much), {}, 120, 9, true, 57, {}, 0).sung.size() == 130);
+    // through to the sound: the hum, on the plan's note
+    Ask a;
+    a.way = Way::song;
+    a.feel.melodic = 1;
+    Spoken la { "mA.", { .05, .05, .8, .05, .05 } };
+    const auto m = shape (hum(), a, la);
+    REQUIRE (m.problem.isEmpty());
+    REQUIRE (m.plan.sung.size() == 1);
+    CHECK (std::abs (static_cast<double> (m.channels[0].size()) / 44100 - m.plan.seconds) < .1);
+    const double hz = 440 * std::pow (2, (m.plan.sung[0].note - 69) / 12);
+    CHECK (at (m.channels[0], hz, 44100) > 4 * at (m.channels[0], hz * 1.12, 44100));
+}
+
+TEST_CASE ("AI vocals: what a song is like", "[voice]")
+{
+    using namespace bb;
+    const auto& sounds2 = model::SoundCatalog::builtIn();
+    const auto demo = assistant::songFeel (model::demo (sounds2));
+    CHECK (demo.heard);
+    CHECK_FALSE (demo.halfTime);
+    CHECK (demo.about.contains ("122 BPM"));
+    CHECK (demo.about.contains ("kick on every beat"));
+    CHECK (demo.notes[9] > 0);
+    const auto empty = assistant::songFeel (model::blank (16, 140, sounds2));
+    CHECK_FALSE (empty.heard);
+    CHECK (empty.notes[0] == 0);
+}
+
 TEST_CASE ("AI vocals, for real", "[.voices]")
 {
     const juce::File folder (juce::SystemStats::getEnvironmentVariable ("BB_VOICES", {})), out (juce::SystemStats::getEnvironmentVariable ("BB_VOICE_OUT", {}));
@@ -208,6 +340,16 @@ TEST_CASE ("AI vocals, for real", "[.voices]")
         a.way = static_cast<Way> (index (ways(), p[1]));
         a.effect = static_cast<Effect> (index (effects(), p[2]));
         a.note = singers()[static_cast<size_t> (a.singer)].note;
+        // (the song: bpm, melodic, key, take)
+        if (const auto f = juce::StringArray::fromTokens (p[4], " ", {}); f.size() > 3)
+        {
+            a.bpm = f[0].getDoubleValue();
+            a.feel.melodic = f[1].getDoubleValue();
+            a.key = f[2].getIntValue();
+            a.take = f[3].getIntValue();
+            a.feel.halfTime = a.bpm > 130;
+            a.feel.energy = .6;
+        }
         const auto t0 = juce::Time::getMillisecondCounterHiRes();
         const auto m = v.make (a);
         const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
@@ -220,7 +362,13 @@ TEST_CASE ("AI vocals, for real", "[.voices]")
             b.copyFrom (static_cast<int> (c), 0, m.channels[c].data(), static_cast<int> (m.channels[c].size()));
         const auto f = out.getChildFile (juce::String (n++).paddedLeft ('0', 2) + ".wav");
         REQUIRE (bb::io::writeWav (f, b, 44100, 16).wasOk());
-        std::cout << f.getFileName() << "\t" << l << "\t" << juce::String (static_cast<double> (b.getNumSamples()) / 44100, 2) << " s, made in " << juce::roundToInt (ms) << " ms; " << Pronounce::shared().say (a.text).sounds.toStdString() << (m.guessed.isEmpty() ? "" : "  guessed " + m.guessed.joinIntoString (", ").toStdString()) << "\n";
+        std::cout << f.getFileName() << "\t" << l << "\t" << juce::String (static_cast<double> (b.getNumSamples()) / 44100, 2) << " s, made in " << juce::roundToInt (ms) << " ms; " << Pronounce::shared().say (a.text).sounds.toStdString() << [&m]
+        {
+            juce::String s;
+            for (auto& g : m.plan.sung)
+                s << " " << g.step << ":" << g.note << (g.last ? "|" : "");
+            return s.toStdString();
+        }() << (m.guessed.isEmpty() ? "" : "  guessed " + m.guessed.joinIntoString (", ").toStdString()) << "\n";
     }
 }
 

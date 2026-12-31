@@ -367,6 +367,22 @@
       "attribution": "The Vocal Words and Vocal Chops were made with the open voice model Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M) and the pronunciations of misaki (https://github.com/hexgrad/misaki); the chops were tuned with the WORLD vocoder (tools/make-vocals.py). AI vocals use the same voices, downloaded when asked for (https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), and misaki's word lists (tools/make-speech.py). No real person's voice was recorded for them. Music made with them needs no credit."
     },
     {
+      "name": "CMU Pronouncing Dictionary (how AI vocals say names)",
+      "version": "74790861f652b15e4ac49015a90074ad62a27690",
+      "license": "BSD-2-Clause",
+      "licenseFiles": [
+        "CMUdict-BSD.txt"
+      ],
+      "source": "https://github.com/cmusphinx/cmudict",
+      "usedIn": [
+        "app",
+        "tools",
+        "tests"
+      ],
+      "shipped": true,
+      "attribution": "AI vocals use the CMU Pronouncing Dictionary, Copyright (C) 1993-2015 Carnegie Mellon University (https://github.com/cmusphinx/cmudict), for names that misaki's lists don't have (tools/make-speech.py)."
+    },
+    {
       "name": "ONNX Runtime",
       "version": "1.30.0",
       "license": "MIT",

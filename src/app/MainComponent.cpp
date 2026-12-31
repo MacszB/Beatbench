@@ -3557,8 +3557,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         if (n > 0)
                             run->rep << "preview " << n << ": within " << juce::String (now - began, 0) << " ms, playing " << (self->engine.isClipPlaying (self->previewClip) ? "yes" : "no")
                                      << ", My sounds " << static_cast<int> (self->library.allItems().size()) << "\n";
-                        if (n == 3)
-                            shot (run->v, "preview");
+                        if (n == 3 || n == 5)
+                            shot (run->v, n == 3 ? "preview" : "song");
                         if (n == 0)
                             self->aiVocal(); // (with the app behind it again)
                         began = now;
@@ -3566,7 +3566,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         if (n == 1) ui::aiVocalPick (-1, 1, -1);
                         if (n == 2) ui::aiVocalPick (-1, -1, 2);
                         if (n == 3) for (int i : { 3, 4, 9, 12, 14 }) ui::aiVocalPick (i, -1, -1);
-                        if (n == 4) { ui::aiVocalPick (0, 0, 0); }
+                        if (n == 4) ui::aiVocalPick (0, static_cast<int> (voice::Way::song), 0);
                         if (n == 5) ui::aiVocalSlide (2, 7);
                         if (n == 6) { self->stopPreview(); ui::aiVocalSlide (1, 0); self->aiVocal ({ "Lose control", 2, 0, 0, true, false }); }
                         break;
@@ -3574,9 +3574,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     case 7: tell ("typed"); shot (run->v, "made"); say ("add a girl singing \"take me higher\" to the beat"); break;
                     case 8: break; // (the assistant's comes in a moment)
                     case 9: tell ("the assistant"); say ("make a robot voice that says Kaytranada in the club"); break;
-                    case 10: break;
+                    case 10: self->aiVocal ({ juce::String (juce::CharPointer_UTF8 ("君が大好き, Привет København")), 2, static_cast<int> (voice::Way::song), 0, true, false }); break;
                     case 11:
-                        tell ("the assistant again");
+                        tell ("the assistant again, and other alphabets");
                         shot (run->v, "three");
                         shot (&self->browser, "browser");
                         if (! self->workspace.layout().win ("voc").open)
@@ -5216,8 +5216,10 @@ void MainComponent::wireAssistant()
         if (const auto v = js::get (a, "voice").toString(); v.isNotEmpty())
             if (k.singer = pick (voice::singers(), v); k.singer < 0)
                 k.singer = voice::singerFor (v);
-        // (not named: as spoken, without an effect, rather than whatever the last one was)
-        k.way = k.start ? std::max (0, pick (voice::ways(), js::get (a, "style").toString())) : -1;
+        // (not named: performed to the song, without an effect, rather than whatever the last one was)
+        if (k.start)
+            if (k.way = pick (voice::ways(), js::get (a, "style").toString()); k.way < 0)
+                k.way = static_cast<int> (voice::Way::song);
         k.effect = k.start ? std::max (0, pick (voice::effects(), js::get (a, "effect").toString())) : -1;
         juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), k] { if (self != nullptr) self->aiVocal (k); });
     };
@@ -7728,6 +7730,7 @@ void MainComponent::aiVocal (const ui::AiVocalAsk& ask)
         a.key = k.root;
         a.minor = ! k.scale.contains ("maj") && k.scale != "mixolydian" && k.scale != "lydian";
         a.bpm = static_cast<double> (js::get (self->state.project(), "bpm"));
+        a.feel = assistant::songFeel (self->state.project());
     };
     ui::showAiVocal (this, h, ask);
 }
