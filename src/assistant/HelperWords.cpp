@@ -1,4 +1,5 @@
 #include "assistant/HelperWords.h"
+#include "model/PatternMix.h"
 
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -285,7 +286,8 @@ double Context::value (const juce::var& ch, const char* key, double dflt)
 {
     if (const auto it = now.find (idOf (ch) + "." + key); it != now.end())
         return it->second;
-    const auto v = js::get (ch, key);
+    const auto from = model::isMixKey (key) ? model::mixOf (S, model::stripIn (S, idOf (ch))) : ch; // (as the open pattern hears it)
+    const auto v = js::get (from.isObject() ? from : ch, key);
     return js::isNullish (v) ? dflt : js::toNumber (v);
 }
 Targets Context::resolve (const String& t, bool orSelected)

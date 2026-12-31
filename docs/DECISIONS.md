@@ -208,3 +208,7 @@ self-tests and pictures, and written down in this file.
   "To the piano roll" is a choice of its own.
 - **One effect in several places is one instance for each place**, linked: knob changes are passed on right away, the rest of the state (a
   loaded sample, a drawn curve) when a preset is picked or the window closes. A shared instance would mix the channels together.
+- **A channel's own mix in a pattern** is kept in the pattern (`pattern.mix[channel]`, which the web app ignores). Only the engine sees it as a
+  strip: `model::forEngine` makes a channel of it with that pattern's notes, so playback, exports, ducking, automation and plug-ins need nothing
+  special. A VST3 instrument is loaded once more for each own mix and linked to the first, as one instance has only one output. It is opt-in: older
+  projects sound the same, and one change still reaches every pattern unless the user says otherwise.

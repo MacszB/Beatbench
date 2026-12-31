@@ -1,4 +1,5 @@
 #include "assistant/Actions.h"
+#include "model/PatternMix.h"
 
 #include "model/Portamento.h"
 #include "model/JsValue.h"
@@ -718,10 +719,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (! truthy (c))
                     fail ("no channel " + str (a, "channel"));
                 touch();
+                auto mix = model::mixOf (S, model::stripIn (S, get (c, "id").toString())); // (a mix of its own in the open pattern?)
                 const auto put = [&] (const char* from, const char* to, double lo, double hi, bool round = false)
                 {
                     if (has (a, from))
-                        set (c, to, round ? std::round (clamp (num (a, from), lo, hi)) : clamp (num (a, from), lo, hi));
+                        set (model::isMixKey (to) ? mix : c, to, round ? std::round (clamp (num (a, from), lo, hi)) : clamp (num (a, from), lo, hi));
                 };
                 put ("vol", "vol", 0, 1);
                 put ("pan", "pan", -1, 1);
@@ -739,7 +741,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                     set (c, "glideLeg", truthy (get (a, "legato")));
                 if (const auto eq = get (a, "eq"); truthy (eq))
                 {
-                    auto& e = arr (c, "eq");
+                    auto& e = arr (mix, "eq");
                     while (e.size() < 3)
                         e.add (0);
                     int i = 0;
@@ -791,7 +793,8 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (truthy (s) && get (s, "id") == get (c, "id"))
                     fail ("a channel cannot duck itself");
                 touch();
-                model::setDuck (c, truthy (s) ? get (s, "id").toString() : juce::String(), has (a, "amount") ? std::optional<double> (clamp (num (a, "amount"), 0, 1)) : std::nullopt,
+                auto mix = model::mixOf (S, model::stripIn (S, get (c, "id").toString()));
+                model::setDuck (mix, truthy (s) ? get (s, "id").toString() : juce::String(), has (a, "amount") ? std::optional<double> (clamp (num (a, "amount"), 0, 1)) : std::nullopt,
                                 has (a, "release") ? std::optional<double> (clamp (num (a, "release"), .04, .6)) : std::nullopt);
                 out.done.add (truthy (s) ? get (c, "name").toString() + " ducks when " + get (s, "name").toString() + " plays" : "Sidechain off for " + get (c, "name").toString());
             }

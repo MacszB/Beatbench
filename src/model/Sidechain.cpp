@@ -1,4 +1,5 @@
 #include "model/Sidechain.h"
+#include "model/PatternMix.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -235,7 +236,7 @@ juce::Array<juce::var> ascCandidates (const juce::var& S, const juce::var& a)
 
 bool ascIn (const juce::var& a, const juce::var& c)
 {
-    const auto o = js::get (js::get (a, "chans"), js::get (c, "id").toString());
+    const auto o = js::get (js::get (a, "chans"), channelOfStrip (js::get (c, "id").toString()));
     if (o.isObject() && ! js::isNullish (js::get (o, "on")))
         return js::truthy (js::get (o, "on"));
     return ! isDrum (c);
@@ -243,7 +244,7 @@ bool ascIn (const juce::var& a, const juce::var& c)
 
 double ascDepth (const juce::var& a, const juce::var& c)
 {
-    const auto o = js::get (js::get (a, "chans"), js::get (c, "id").toString());
+    const auto o = js::get (js::get (a, "chans"), channelOfStrip (js::get (c, "id").toString()));
     if (o.isObject() && ! js::isNullish (js::get (o, "depth")))
         return js::toNumber (js::get (o, "depth"));
     return 1;

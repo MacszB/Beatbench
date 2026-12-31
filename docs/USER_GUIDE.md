@@ -270,6 +270,10 @@ records it while the song plays; the take lands in the playlist as it was played
   on its own first, so one that crashes is only marked broken.
 - **Instruments:** + Add channel > Plug-ins. The channel plays from steps, the piano roll and MIDI keyboards;
   right-click it to open the plug-in's window or to MIDI-learn one of its parameters.
+- **They follow the song:** plug-ins get its tempo, bar and loop, so stutters, echoes and arpeggios stay on the beat.
+- **Another mix in one pattern:** open the pattern, select the channel in the mixer and press **Only in** and the pattern's name. Its volume,
+  pan, EQ, sends, tone, sidechain and plug-in effects are then its own there, starting as a copy; the strip says "own". The mixer shows the mix of the
+  open pattern. **Same in every pattern** goes back (Ctrl+Z brings the own mix back). Mute, solo, the sound itself and song automation stay shared.
 - **Effects:** right-click a channel and choose **Plug-in effects...**, or select a strip (or the master) in the mixer and press
   **Plug-in effects**. Pick a plug-in under **+ Add effect**, then tick where it goes: one channel, several, all of them, or the
   whole song. Its window opens, and the bar on top says where it plays; **Where it plays...** changes that at any time.

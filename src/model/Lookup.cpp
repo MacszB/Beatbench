@@ -1,4 +1,5 @@
 #include "model/Lookup.h"
+#include "model/PatternMix.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -161,8 +162,8 @@ juce::String autoName (const juce::var& S, const juce::var& a)
     if (k.startsWith ("plug:"))
     {
         // a VST3 parameter: named when the lane was made (the plug-in knows its names, the project doesn't)
-        const auto c = chan (S, ch);
-        return (ch == "g" ? juce::String ("Master") : js::truthy (c) ? js::get (c, "name").toString() : juce::String ("?")) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "))
+        const auto who = stripName (S, ch);
+        return (who.isNotEmpty() ? who : juce::String ("?")) + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 "))
              + js::get (a, "name").toString();
     }
     if (ch == "g")

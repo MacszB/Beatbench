@@ -1,4 +1,5 @@
 #include "app/MainComponent.h"
+#include "model/PatternMix.h"
 
 #include "platform/SaveLater.h"
 #include "app/StartupMarks.h"
@@ -391,7 +392,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         mixerView.select (chId);
     };
     mixerView.onEffects = [this] (const juce::String& stripId, juce::Component* near) { effectMenu (stripId, near); };
-    rack.onEffects = [this] (const juce::String& chId) { effectMenu (chId, nullptr); };
+    rack.onEffects = [this] (const juce::String& chId) { effectMenu (model::stripIn (state.project(), chId), nullptr); };
+    rack.onSyncPlugins = [this] { syncPluginStates(); };
+    mixerView.onOwnMix = [this] (const juce::String& chId, bool own) { giveOwnMix (chId, own); };
     rack.extendChannelMenu = [this] (juce::PopupMenu& m, const juce::String& chId)
     {
         if (auto* p = pluginFor (chId, "inst"))
@@ -419,7 +422,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             sep();
             m.addSubMenu (js::get (ch, "name").toString() + ": the plug-in", sub);
         }
-        for (auto& [strip, list] : std::vector<std::pair<juce::String, juce::var>> { { chId, js::get (ch, "fx") }, { "g", js::get (state.project(), "masterFx") } })
+        for (auto& [strip, list] : std::vector<std::pair<juce::String, juce::var>> { { model::stripIn (state.project(), chId), js::get (model::mixOf (state.project(), model::stripIn (state.project(), chId)), "fx") }, { "g", js::get (state.project(), "masterFx") } })
             if (auto* a = list.getArray())
                 for (auto& slot : *a)
                 {
@@ -429,7 +432,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     juce::PopupMenu sub;
                     lanes (sub, strip, uid);
                     sep();
-                    m.addSubMenu ((strip == "g" ? juce::String ("Master") : js::get (ch, "name").toString()) + " effect: " + js::get (slot, "name").toString(), sub);
+                    m.addSubMenu (model::stripName (state.project(), strip) + " effect: " + js::get (slot, "name").toString(), sub);
                 }
     };
     rack.extendAddMenu = [this] (juce::PopupMenu& m)
@@ -1178,6 +1181,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             if (! self->workspace.layout().win ("mix").open)
                 self->workspace.toggle ("mix");
             auto& mv = self->mixerView;
+            self->giveOwnMix (js::get (js::get (self->state.project(), "channels")[0], "id").toString(), true);
             const juce::Point<float> p (8 + (ui::MixerView::stripW + 6) * 1 + ui::MixerView::stripW / 2.0f, 20);
             mv.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0,
                                             &mv, &mv, juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false));
@@ -1989,6 +1993,33 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     const auto panel = ui::makeEffectPlaces (a);
                     shot (*panel, "places");
                     self->pluginWindows.clear();
+                }
+                // the synth with a mix of its own in the open pattern: the same plug-ins, set apart from here on; the synth itself set alike
+                {
+                    const auto sharedUid = js::get (model::effectList (self->state.project(), chId)[0], "uid").toString();
+                    const auto before = self->fxSlots[sharedUid]->instance().getParameters()[0]->getValue();
+                    self->giveOwnMix (chId, true);
+                    const auto own = model::stripIn (self->state.project(), chId);
+                    const auto ownUid = js::get (model::effectList (self->state.project(), own)[0], "uid").toString();
+                    const auto value = [self] (const juce::String& u) { return juce::String (self->fxSlots[u]->instance().getParameters()[0]->getValue(), 3); };
+                    *rep << "own mix, " << model::stripName (self->state.project(), own) << ": shared " << value (sharedUid) << ", its own " << value (ownUid);
+                    self->fxSlots[ownUid]->instance().getParameters()[0]->setValueNotifyingHost (.9f);
+                    self->linkedFx.flushForTest();
+                    *rep << ", its own turned: shared " << value (sharedUid) << ", its own " << value (ownUid);
+                    auto level = [self] (const juce::String& id) { return self->pluginVoices.count (id) != 0 ? self->pluginVoices[id]->instance().getParameters()[0] : nullptr; };
+                    if (level (chId) != nullptr && level (own) != nullptr)
+                    {
+                        const float was = level (chId)->getValue();
+                        level (chId)->setValueNotifyingHost (.4f);
+                        self->linkedFx.flushForTest();
+                        *rep << "; the synth in both: " << juce::String (level (chId)->getValue(), 3) << " and " << juce::String (level (own)->getValue(), 3);
+                        level (chId)->setValueNotifyingHost (was);
+                        self->linkedFx.flushForTest();
+                    }
+                    else
+                        *rep << "; MISSING the second synth";
+                    self->giveOwnMix (chId, false);
+                    *rep << "; shared again: " << self->fxSlots.size() << " slots, " << self->pluginVoices.size() << " synth, " << juce::String (before, 3) << "\n";
                 }
                 *rep << "effects: " << self->fxSlots.size() << " slots made; the synth's strip has "
                      << js::get (model::chan (self->state.project(), chId), "fx").size() << ", the master " << js::get (self->state.project(), "masterFx").size() << "\n";
@@ -5166,7 +5197,7 @@ void MainComponent::handleControls (const std::vector<midi::LiveMidiInput::Contr
                         lastMidiMove = now;
                         any = true;
                     }
-                    js::set (ch, "tone", std::round (c.value / 127.0 * 100) / 100);
+                    js::set (model::mixOf (state.project(), model::stripIn (state.project(), js::get (ch, "id").toString())), "tone", std::round (c.value / 127.0 * 100) / 100);
                 }
             dirty = dirty || any;
         }
@@ -7317,12 +7348,11 @@ void MainComponent::syncPlugins()
     engine::PluginVoices next;
     std::map<juce::String, juce::String> keys;
     bool changed = rateChanged;
-    if (auto* chans = js::get (state.project(), "channels").getArray())
-        for (auto& c : *chans)
+    {
+        for (auto& [id, c, mix] : model::mixStrips (state.project())) // (a pattern's own mix of it: the same instrument once more, set alike)
         {
             if (js::get (c, "type").toString() != "vst3")
                 continue;
-            const auto id = js::get (c, "id").toString();
             const auto plug = js::get (c, "plug");
             const auto key = js::get (plug, "id").toString();
             keys[id] = key;
@@ -7337,6 +7367,12 @@ void MainComponent::syncPlugins()
                 continue; // not on this computer: the channel keeps its state and stays silent
             juce::String err;
             auto inst = makePlugin (plug, sr, err);
+            if (const auto first = next.find (model::channelOfStrip (id)); inst != nullptr && first != next.end())
+            {
+                juce::MemoryBlock now; // as the channel's own is set at this moment
+                first->second->instance().getStateInformation (now);
+                inst->setStateInformation (now.getData(), static_cast<int> (now.getSize()));
+            }
             if (inst == nullptr)
             {
                 toast.show (js::get (c, "name").toString() + ": the plug-in could not be loaded (" + err + ")");
@@ -7344,6 +7380,7 @@ void MainComponent::syncPlugins()
             }
             next[id] = std::make_shared<engine::PluginVoice> (std::move (inst));
         }
+    }
     for (auto& [id, pv] : pluginVoices)
         if (next.count (id) == 0 || next[id] != pv)
         {
@@ -7351,11 +7388,14 @@ void MainComponent::syncPlugins()
             pluginWindows.erase (id);
             retiredPlugins.emplace_back (juce::Time::getMillisecondCounterHiRes() + 2000, pv);
         }
-    syncFx (rateChanged);
+    if (changed)
+    {
+        pluginVoices = next;
+        pluginKeyOf = keys;
+    }
+    syncFx (rateChanged); // (it links what is set alike, the instruments too)
     if (! changed)
         return;
-    pluginVoices = next;
-    pluginKeyOf = keys;
     live.setPlugins (std::make_shared<const engine::PluginVoices> (pluginVoices));
 }
 
@@ -7388,14 +7428,13 @@ std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const eng
     auto fx = std::make_shared<engine::FxChains>();
     auto& S = state.project();
     juce::String err;
-    if (auto* chans = js::get (S, "channels").getArray())
-        for (auto& c : *chans)
+    {
+        for (auto& [id, c, mix] : model::mixStrips (S))
         {
-            const auto id = js::get (c, "id").toString();
             if (js::get (c, "type").toString() == "vst3")
                 if (auto inst = makePlugin (js::get (c, "plug"), sr, err, true))
                     (*voices)[id] = std::make_shared<engine::PluginVoice> (std::move (inst));
-            if (auto* l = js::get (c, "fx").getArray())
+            if (auto* l = js::get (mix, "fx").getArray())
                 for (auto& slot : *l)
                     if (auto inst = makePlugin (slot, sr, err, true))
                     {
@@ -7405,6 +7444,7 @@ std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const eng
                         (*fx)[id].slots.push_back (f);
                     }
         }
+    }
     if (auto* l = js::get (S, "masterFx").getArray())
         for (auto& slot : *l)
             if (auto inst = makePlugin (slot, sr, err, true))
@@ -7425,10 +7465,9 @@ void MainComponent::syncFx (bool rateChanged)
     auto& S = state.project();
     model::ownEffectIds (S); // (a cloned channel's effects are its own)
     std::vector<std::pair<juce::String, juce::var>> strips;
-    if (auto* chans = js::get (S, "channels").getArray())
-        for (auto& c : *chans)
-            if (js::get (c, "fx").isArray() && js::get (c, "fx").size() > 0)
-                strips.emplace_back (js::get (c, "id").toString(), js::get (c, "fx"));
+    for (auto& s : model::mixStrips (S))
+        if (js::get (s.mix, "fx").isArray() && js::get (s.mix, "fx").size() > 0)
+            strips.emplace_back (s.id, js::get (s.mix, "fx"));
     if (js::get (S, "masterFx").isArray() && js::get (S, "masterFx").size() > 0)
         strips.emplace_back ("master", js::get (S, "masterFx"));
     juce::String sig = juce::String (sr);
@@ -7494,6 +7533,15 @@ void MainComponent::linkEffects()
             all.push_back ({ js::get (slot, "group").toString(), &fx->instance(), fx });
             sig << uid << ":" << juce::String::toHexString (reinterpret_cast<juce::pointer_sized_int> (fx.get())) << ",";
         }
+    // an instrument that plays into several strips is one instrument
+    for (auto& [id, pv] : pluginVoices)
+        if (id.contains ("@"))
+            for (auto& one : { model::channelOfStrip (id), id })
+                if (auto it = pluginVoices.find (one); it != pluginVoices.end() && ! sig.contains ("inst:" + one + ":"))
+                {
+                    all.push_back ({ "inst:" + model::channelOfStrip (id), &it->second->instance(), it->second });
+                    sig << "inst:" << one << ":" << juce::String::toHexString (reinterpret_cast<juce::pointer_sized_int> (it->second.get())) << ",";
+                }
     if (sig == linkSignature)
         return;
     linkSignature = sig;
@@ -7502,7 +7550,7 @@ void MainComponent::linkEffects()
 
 juce::String MainComponent::stripName (const juce::String& strip) const
 {
-    return strip == "master" ? juce::String ("the whole song") : js::get (model::chan (state.project(), strip), "name").toString();
+    return strip == "master" ? juce::String ("the whole song") : model::stripName (state.project(), strip);
 }
 
 juce::String MainComponent::placesText (const juce::String& uid) const
@@ -7534,12 +7582,10 @@ void MainComponent::addEffect (const juce::StringArray& strips, const juce::Stri
 std::vector<ui::EffectPlacesAsk::Strip> MainComponent::effectStrips (const juce::StringArray& on) const
 {
     std::vector<ui::EffectPlacesAsk::Strip> out { { "master", "The whole song (master)", ui::colours::coral, on.contains ("master") } };
-    if (auto* chans = js::get (state.project(), "channels").getArray())
-        for (auto& c : *chans)
-        {
-            const auto id = js::get (c, "id").toString();
-            out.push_back ({ id, js::get (c, "name").toString(), juce::Colour::fromString ("ff" + js::get (c, "color").toString().trimCharactersAtStart ("#")), on.contains (id) });
-        }
+    {
+        for (auto& [id, c, mix] : model::mixStrips (state.project()))
+            out.push_back ({ id, model::stripName (state.project(), id), juce::Colour::fromString ("ff" + js::get (c, "color").toString().trimCharactersAtStart ("#")), on.contains (id) });
+    }
     return out;
 }
 
@@ -7724,16 +7770,16 @@ void MainComponent::learnPluginParam (const juce::String& strip, const juce::Str
 void MainComponent::effectMenu (const juce::String& stripId, juce::Component* near)
 {
     // a strip's effect slots: each with its window, bypass, order and removal; and + Add effect
-    const auto list = stripId == "master" ? js::get (state.project(), "masterFx") : js::get (model::chan (state.project(), stripId), "fx");
+    const auto list = stripId == "master" ? js::get (state.project(), "masterFx") : js::get (model::mixOf (state.project(), stripId), "fx");
     const auto at = near != nullptr ? near->getScreenBounds() : juce::Rectangle<int> (1, 1).withPosition (juce::Desktop::getMousePosition());
     juce::PopupMenu m;
-    m.addSectionHeader (stripId == "master" ? juce::String ("Master effects") : js::get (model::chan (state.project(), stripId), "name").toString() + " effects");
+    m.addSectionHeader (stripId == "master" ? juce::String ("Master effects") : model::stripName (state.project(), stripId) + " effects");
     const int n = list.isArray() ? list.size() : 0;
     const auto change = [this, stripId] (std::function<void (juce::Array<juce::var>&)> f)
     {
         edit ([&] (juce::var& S)
         {
-            auto l = stripId == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, stripId), "fx");
+            auto l = stripId == "master" ? js::get (S, "masterFx") : js::get (model::mixOf (S, stripId), "fx");
             if (auto* a = l.getArray())
                 f (*a);
         });
@@ -7775,6 +7821,15 @@ void MainComponent::effectMenu (const juce::String& stripId, juce::Component* ne
     m.showMenuAsync (near != nullptr ? juce::PopupMenu::Options().withTargetComponent (near) : juce::PopupMenu::Options().withMousePosition());
 }
 
+void MainComponent::giveOwnMix (const juce::String& chId, bool own)
+{
+    syncPluginStates(); // (it starts as the plug-ins are set now)
+    const auto pattern = model::curPat (state.project());
+    const auto name = js::get (model::chan (state.project(), chId), "name").toString(), where = js::get (pattern, "name").toString();
+    edit ([&] (juce::var& S) { model::setOwnMix (S, chId, js::get (pattern, "id").toString(), own); });
+    toast.show (own ? name + " has its own mix and plug-ins in " + where + " now" : name + " in " + where + " uses the shared mix again", [this] { undo (false); });
+}
+
 void MainComponent::syncPluginStates()
 {
     for (auto& [id, pv] : pluginVoices)
@@ -7789,9 +7844,8 @@ void MainComponent::syncPluginStates()
     // the effect slots
     auto& S = state.project();
     std::vector<juce::var> lists { js::get (S, "masterFx") };
-    if (auto* chans = js::get (S, "channels").getArray())
-        for (auto& c : *chans)
-            lists.push_back (js::get (c, "fx"));
+    for (auto& s : model::mixStrips (S))
+        lists.push_back (js::get (s.mix, "fx"));
     for (auto& l : lists)
         if (auto* a = l.getArray())
             for (auto& slot : *a)
@@ -7857,6 +7911,8 @@ void MainComponent::showPluginWindow (const juce::String& chId)
     {
         juce::MessageManager::callAsync ([this, chId]
         {
+            if (auto pv = pluginVoices.find (chId); pv != pluginVoices.end())
+                linkedFx.copyAll (pv->second->instance()); // (what isn't a knob goes along to a pattern's own mix)
             syncPluginStates();
             pluginWindows.erase (chId);
         });
@@ -7888,7 +7944,7 @@ ui::FreePluginsHost MainComponent::freePluginsHost()
         }
         // an effect: on which channels?
         const auto sel = js::get (self->state.project(), "sel").toString();
-        self->askEffectPlaces (id, sel.isNotEmpty() ? sel : juce::String ("master"), juce::Rectangle<int> (1, 1).withPosition (juce::Desktop::getMousePosition()));
+        self->askEffectPlaces (id, sel.isNotEmpty() ? model::stripIn (self->state.project(), sel) : juce::String ("master"), juce::Rectangle<int> (1, 1).withPosition (juce::Desktop::getMousePosition()));
     };
     return h;
 }

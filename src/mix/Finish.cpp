@@ -1,4 +1,5 @@
 #include "mix/Finish.h"
+#include "model/PatternMix.h"
 
 #include "dsp/MasterStage.h"
 #include "engine/SongRender.h"
@@ -166,7 +167,7 @@ void apply (juce::var& S, const juce::var& changes)
     if (const auto* list = js::get (changes, "channels").getArray())
         for (auto& c : *list)
         {
-            auto ch = model::chan (S, js::get (c, "id"));
+            auto ch = model::mixOf (S, js::get (c, "id").toString());
             if (! js::truthy (ch))
                 continue;
             if (auto* o = js::get (c, "set").getDynamicObject())
@@ -191,7 +192,7 @@ juce::var current (const juce::var& S, const juce::var& changes)
     juce::Array<juce::var> list;
     if (const auto* l = js::get (changes, "channels").getArray())
         for (auto& c : *l)
-            if (const auto ch = model::chan (S, js::get (c, "id")); js::truthy (ch))
+            if (const auto ch = model::mixOf (S, js::get (c, "id").toString()); js::truthy (ch))
                 list.add (js::obj ({ { "id", js::get (c, "id") }, { "set", same (ch, js::get (c, "set")) } }));
     return js::obj ({ { "channels", list }, { "song", same (S, js::get (changes, "song")) } });
 }
@@ -205,7 +206,7 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
                const std::function<void (double, const String&)>& progress)
 {
     Result out;
-    auto S = js::deepCopy (project);
+    auto S = model::forEngine (js::deepCopy (project)); // (a channel's own mix in a pattern is balanced as a channel)
     const auto stopped = [stop] { return stop != nullptr && *stop; };
     const auto say = [&progress] (double x, const String& s) { if (progress) progress (x, s); };
     const auto genre = goal.genre.isNotEmpty() ? goal.genre : genreOf (S);
@@ -285,8 +286,10 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
             }
         // two of a kind share a place
         std::map<Role, int> count;
+        std::set<String> counted;
         for (auto& p : parts)
-            ++count[p.role];
+            if (counted.insert (model::channelOfStrip (p.id)).second)
+                ++count[p.role];
         for (auto& p : parts)
             if (const int n = count[p.role]; n > 1)
                 p.want -= std::min (4.0, 10 * std::log10 (static_cast<double> (n)) * .8);
@@ -327,9 +330,9 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
             {
                 put ("eq", juce::Array<juce::var> { e[0], e[1], e[2] });
                 if (e[0] != e0)
-                    thin.add (p.name);
+                    thin.addIfNotAlreadyThere (p.name);
                 if (e[2] != e2)
-                    air.add (p.name);
+                    air.addIfNotAlreadyThere (p.name);
             }
             if (low (p.role))
             {
@@ -341,7 +344,7 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
                         d = true;
                     }
                 if (d)
-                    dry.add (p.name);
+                    dry.addIfNotAlreadyThere (p.name);
             }
             else
             {
@@ -379,9 +382,9 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
                 if (! moves (p.id, "vol"))
                 {
                     if (p.want - p.is - mean > 2)
-                        up.add (p.name);
+                        up.addIfNotAlreadyThere (p.name);
                     else if (p.want - p.is - mean < -2)
-                        down.add (p.name);
+                        down.addIfNotAlreadyThere (p.name);
                 }
         }
         // the bass makes room for the kick, unless it already does
@@ -404,7 +407,7 @@ Result finish (const juce::var& project, const Goal& goal, std::shared_ptr<const
                         changed.add (js::obj ({ { "id", p.id }, { "set", js::obj ({ { "duck", d } }) } }));
                         were.add (js::obj ({ { "id", p.id }, { "set", js::obj ({ { "duck", js::deepCopy (js::get (p.ch, "duck")) } }) } }));
                     }
-                    ducked.add (p.name);
+                    ducked.addIfNotAlreadyThere (p.name);
                 }
         if (! up.isEmpty())
             out.said.add ("Brought forward: " + listed (up));

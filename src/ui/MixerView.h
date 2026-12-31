@@ -29,6 +29,7 @@ public:
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
     std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
+    std::function<void (const juce::String& channelId, bool own)> onOwnMix; // a mix of its own in the open pattern, or the shared one again
     std::function<void()> onFinish; // the Finish the song window
     void select (const juce::String& stripId) { selected = stripId; refresh(); } // a channel's strip (or "master")
     void refresh();
@@ -65,6 +66,9 @@ private:
     void paintSpectrum (juce::Graphics&, juce::Rectangle<float> box);
     void paintMoving (juce::Graphics&);
     LayerCache* layer = nullptr;
+    juce::String strip (const juce::String& id) const; // the strip shown for a channel: the open pattern's own, or the one all share
+    juce::var mixHere (const juce::String& id) const;     // and what holds its settings
+    juce::TextButton shareMix { "Same in every pattern" }, ownMix;
     void setAsc (const std::function<void (juce::var& a)>& f);
     std::map<juce::String, std::pair<float, float>> shown; // meter levels on screen (falling slowly)
     std::vector<float> sm;                                // the spectrum, smoothed

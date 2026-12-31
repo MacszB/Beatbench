@@ -1,4 +1,5 @@
 #include "model/EffectPlaces.h"
+#include "model/PatternMix.h"
 
 #include "model/Project.h"
 
@@ -12,9 +13,8 @@ juce::String newUid() { return juce::Uuid().toString().substring (0, 8); }
 juce::StringArray allStrips (const juce::var& S)
 {
     juce::StringArray out { "master" };
-    if (const auto* chans = js::get (S, "channels").getArray())
-        for (auto& c : *chans)
-            out.add (js::get (c, "id").toString());
+    for (auto& s : mixStrips (S))
+        out.add (s.id);
     return out;
 }
 juce::String groupOf (const juce::var& slot)
@@ -26,12 +26,12 @@ juce::String groupOf (const juce::var& slot)
 
 juce::var effectList (const juce::var& S, const juce::String& strip)
 {
-    return strip == "master" ? js::get (S, "masterFx") : js::get (chan (S, strip), "fx");
+    return strip == "master" ? js::get (S, "masterFx") : js::get (mixOf (S, strip), "fx");
 }
 
 void addEffectTo (juce::var& S, const juce::String& strip, const juce::var& slot)
 {
-    auto owner = strip == "master" ? S : chan (S, strip);
+    auto owner = mixOf (S, strip);
     if (! owner.isObject())
         return;
     const char* key = strip == "master" ? "masterFx" : "fx";

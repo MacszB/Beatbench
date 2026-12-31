@@ -28,6 +28,7 @@ public:
     std::function<void (const juce::String& channelId)> onOpenSampler, onSampleChannel; // a sampler's window; "Sample this sound"
     std::function<void (const juce::String& channelId)> onShowPlugin;   // a VST3 channel's own window
     std::function<void (const juce::String& channelId)> onOpenRoll, onOpenMixer, onOpenVocal, onEffects; // the channel in the piano roll / mixer / vocal studio, its VST3 effects
+    std::function<void()> onSyncPlugins; // before a copy: what the plug-ins are set to now goes into the project
     void copyCell (const juce::String& channelId);  // its steps and notes in this pattern (Ctrl C)
     // several channels picked (Ctrl-click names, Ctrl A all, Ctrl D none): moved, muted, cloned, copied,
     // cleared or deleted together, each action one undo step

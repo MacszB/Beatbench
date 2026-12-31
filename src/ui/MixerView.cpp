@@ -1,4 +1,5 @@
 #include "ui/MixerView.h"
+#include "model/PatternMix.h"
 
 #include "model/JsValue.h"
 #include "model/Lookup.h"
@@ -20,8 +21,17 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
 {
     layer = LayerCache::on (*this, [this] (juce::Graphics& g) { paintMoving (g); });
     effectsBtn.setTooltip ("VST3 effects on the selected strip (or the master), after its EQ: add, bypass, reorder, open their windows");
-    effectsBtn.onClick = [this] { if (onEffects) onEffects (selected, &effectsBtn); };
+    effectsBtn.onClick = [this] { if (onEffects) onEffects (strip (selected), &effectsBtn); };
     addAndMakeVisible (effectsBtn);
+    shareMix.setTooltip ("This channel sounds the same in every pattern that has no mix of its own for it");
+    ownMix.setTooltip ("Other levels, EQ, sends, sidechain and plug-in effects for this channel in the open pattern only. It starts as a copy of how it is now");
+    shareMix.onClick = [this] { if (onOwnMix && strip (selected) != selected) onOwnMix (selected, false); };
+    ownMix.onClick = [this] { if (onOwnMix && strip (selected) == selected) onOwnMix (selected, true); };
+    for (auto* b : { &shareMix, &ownMix })
+    {
+        b->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff5fd6bd).withAlpha (.45f));
+        addChildComponent (b);
+    }
     finishBtn.setTooltip ("Listens to your song, balances the channels and masters it, as loud as released songs");
     finishBtn.onClick = [this] { if (onFinish) onFinish(); };
     addChildComponent (finishBtn);
@@ -48,7 +58,7 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
     duckSrc.setTooltip ("Dips this channel every time the source plays");
     duckSrc.onChange = [this]
     {
-        auto ch = model::chan (state.project(), selected);
+        const auto ch = model::chan (state.project(), selected);
         if (! js::truthy (ch))
             return;
         const int i = duckSrc.getSelectedId() - 2;
@@ -59,7 +69,8 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
             if (js::get (c, "id") != js::get (ch, "id") && n++ == i)
                 src = js::get (c, "id").toString();
         state.commit();
-        model::setDuck (ch, src, std::nullopt, std::nullopt);
+        auto its = mixHere (selected);
+        model::setDuck (its, src, std::nullopt, std::nullopt);
         state.changed();
         if (onToast)
             onToast (src.isNotEmpty() ? js::get (ch, "name").toString() + " ducks when " + js::get (model::chan (state.project(), src), "name").toString() + " plays" : juce::String ("Sidechain off"));
@@ -70,7 +81,7 @@ MixerView::MixerView (model::ProjectState& st) : state (st)
     for (auto* k : { damt.get(), drel.get() })
         k->onValueChange = [this, k]
         {
-            auto ch = model::chan (state.project(), selected);
+            auto ch = mixHere (selected);
             if (! js::truthy (ch) || ! js::truthy (js::get (ch, "duck")))
                 return;
             state.beginGesture();
@@ -147,6 +158,9 @@ void MixerView::setAsc (const std::function<void (juce::var& a)>& f)
                                                                              : juce::String ("Automatic sidechain off"));
 }
 
+juce::String MixerView::strip (const juce::String& id) const { return id == "master" ? id : model::stripIn (state.project(), id); }
+juce::var MixerView::mixHere (const juce::String& id) const { return model::mixOf (state.project(), strip (id)); }
+
 void MixerView::set (const juce::String& id, const juce::String& key, double value)
 {
     state.beginGesture();
@@ -160,7 +174,7 @@ void MixerView::set (const juce::String& id, const juce::String& key, double val
     else if (id == "master")
         js::set (S, key, value);
     else
-        js::set (model::chan (S, id), key, value);
+        js::set (mixHere (id), key, value);
     state.changed();
 }
 
@@ -208,11 +222,11 @@ void MixerView::rebuild()
             }
         }
         const auto obj = id == "master" ? state.project() : model::chan (state.project(), id);
-        s.fader->setValue (js::toNumber (obj, id == "master" ? "master" : "vol"), juce::dontSendNotification);
+        s.fader->setValue (js::toNumber (mixHere (id), id == "master" ? "master" : "vol"), juce::dontSendNotification);
         s.fader->setTooltip ((id == "master" ? juce::String ("Master volume") : js::get (obj, "name").toString() + " volume") + ": drag, scroll or double-click to reset");
         if (s.pan != nullptr)
         {
-            s.pan->setValue (js::toNumber (obj, "pan"), juce::dontSendNotification);
+            s.pan->setValue (js::toNumber (mixHere (id), "pan"), juce::dontSendNotification);
             s.pan->setTooltip (js::get (obj, "name").toString() + " pan");
         }
         // MIDI learn targets: channels by insert number
@@ -237,7 +251,7 @@ void MixerView::rebuildFx()
     {
         // how many effects the selected strip has
         const auto& S = state.project();
-        const auto list = selected == "master" ? js::get (S, "masterFx") : js::get (model::chan (S, selected), "fx");
+        const auto list = selected == "master" ? js::get (S, "masterFx") : js::get (mixHere (selected), "fx");
         const int n = list.isArray() ? list.size() : 0;
         effectsBtn.setButtonText (n > 0 ? "Plug-in effects (" + juce::String (n) + ")" : juce::String ("Plug-in effects"));
     }
@@ -246,16 +260,25 @@ void MixerView::rebuildFx()
     auto& S = state.project();
     const bool master = selected == "master";
     const auto obj = master ? S : model::chan (S, selected);
+    const auto its = mixHere (selected); // (obj: the channel itself; its: how it is mixed in the open pattern)
     const bool vocal = js::get (obj, "type").toString() == "vocal";
-    if (fxFor != selected)
+    {
+        const bool own = strip (selected) != selected;
+        ownMix.setButtonText ("Only in " + js::get (model::curPat (S), "name").toString());
+        shareMix.setToggleState (! own, juce::dontSendNotification);
+        ownMix.setToggleState (own, juce::dontSendNotification);
+        for (auto* b : { &shareMix, &ownMix })
+            b->setVisible (! master && model::canOwnMix (obj));
+    }
+    if (fxFor != strip (selected))
     {
         for (auto& f : fx)
             removeChildComponent (f.knob.get());
         fx.clear();
-        fxFor = selected;
+        fxFor = strip (selected);
         sm.clear();
         if (setTap)
-            setTap (selected);
+            setTap (fxFor);
         struct Def { const char* key; const char* label; double min, max, def; };
         std::vector<Def> defs;
         if (master)
@@ -279,7 +302,7 @@ void MixerView::rebuildFx()
                 {
                     // eq is an array [low, mid, high] on the channel
                     state.beginGesture();
-                    auto eq = js::get (model::chan (state.project(), selected), "eq");
+                    auto eq = js::get (mixHere (selected), "eq");
                     if (auto* a = eq.getArray())
                         a->set (key.getLastCharacters (1).getIntValue(), k->getValue());
                     state.changed();
@@ -310,11 +333,11 @@ void MixerView::rebuildFx()
     {
         double v;
         if (f.key.startsWith ("eq"))
-            v = js::toNumber (js::get (obj, "eq")[f.key.getLastCharacters (1).getIntValue()]);
+            v = js::toNumber (js::get (its, "eq")[f.key.getLastCharacters (1).getIntValue()]);
         else if (f.key == "clipdrive")
             v = js::isNullish (js::get (js::get (S, "clip"), "drive")) ? .3 : js::toNumber (js::get (S, "clip"), "drive");
         else
-            v = js::isNullish (js::get (obj, f.key)) ? f.knob->getDoubleClickReturnValue() : js::toNumber (obj, f.key);
+            v = js::isNullish (js::get (its, f.key)) ? f.knob->getDoubleClickReturnValue() : js::toNumber (its, f.key);
         f.knob->setValue (v, juce::dontSendNotification);
         f.knob->setTooltip ((master ? juce::String ("Master ") : js::get (obj, "name").toString() + " ") + f.label.toLowerCase());
     }
@@ -332,7 +355,7 @@ void MixerView::rebuildFx()
     const bool ascOnNow = js::truthy (js::get (a, "on"));
     if (! master)
     {
-        const auto duck = js::get (obj, "duck");
+        const auto duck = js::get (its, "duck");
         const auto src = js::get (duck, "src").toString();
         int sel = 1, id = 2;
         if (auto* chans = js::get (S, "channels").getArray())
@@ -434,6 +457,8 @@ void MixerView::resized()
     const int x0 = 16, y1 = stripH + 24 + 8 + 26;
     eqBox = { x0, y1, 250, 110 };
     effectsBtn.setBounds (x0, y1 + 118, 250, 26);
+    shareMix.setBounds (x0, y1 + 172, 160, 26);
+    ownMix.setBounds (x0 + 164, y1 + 172, 160, 26);
     finishBtn.setBounds (x0 + 266, y1 + 74, 190, 30);
     for (size_t i = 0; i < fx.size(); ++i)
         fx[i].knob->setBounds (x0 + 266 + static_cast<int> (i % 5) * 64 + 14, y1 + static_cast<int> (i / 5) * 64, 36, 36);
@@ -540,7 +565,8 @@ void MixerView::paint (juce::Graphics& g)
         bool autoT = false;
         for (auto& c : ascT)
             autoT = autoT || js::get (c, "id").toString() == strips[i].id;
-        const auto num = master ? juce::String ("M") : juce::String (static_cast<int> (i)) + (js::truthy (js::get (js::get (obj, "duck"), "src")) ? " SC" : autoT ? " auto" : "");
+        const auto num = master ? juce::String ("M") : juce::String (static_cast<int> (i)) + (js::truthy (js::get (js::get (mixHere (strips[i].id), "duck"), "src")) ? " SC" : autoT ? " auto" : "")
+                                                  + (strip (strips[i].id) != strips[i].id ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 own")) : juce::String());
         g.drawText (num, r.withHeight (16).withY (r.getY() + 26), juce::Justification::centred, false);
         // the meters beside the fader: left and right
         const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
@@ -579,6 +605,19 @@ void MixerView::paint (juce::Graphics& g)
     g.setFont (font (Face::interMedium, 12));
     for (auto& f : fx)
         g.drawText (f.label, f.knob->getBounds().getCentreX() - 32, f.knob->getBottom() + 2, 64, 16, juce::Justification::centred, false);
+    if (shareMix.isVisible())
+    {
+        const bool own = strip (selected) != selected;
+        const auto pattern = js::get (model::curPat (S), "name").toString();
+        g.setColour (colours::ink);
+        g.setFont (font (Face::interSemiBold, 13));
+        g.drawText ("This mix", shareMix.getX(), shareMix.getY() - 22, 200, 18, juce::Justification::centredLeft, false);
+        g.setColour (colours::dim);
+        g.setFont (font (Face::interRegular, 12));
+        g.drawFittedText (own ? "What you set here, plug-ins too, is heard in " + pattern + " only."
+                              : "Want it to sound different in " + pattern + "? Give it its own mix and plug-ins there.",
+                          { shareMix.getX(), shareMix.getBottom() + 4, 324, 32 }, juce::Justification::topLeft, 2, 1.0f);
+    }
     // the side panel
     const int sx = sideArea.getX(), sy = sideArea.getY() + 26;
     const auto text = [&] (const juce::String& t, juce::Rectangle<int> r, bool strong = false)
@@ -603,7 +642,7 @@ void MixerView::paint (juce::Graphics& g)
                 trigger = trigger || js::get (c, "id").toString() == selected;
             const int d = juce::roundToInt (model::ascDepth (a, selObj) * 100);
             text (trigger ? juce::String ("This channel triggers the automatic sidechain.")
-                  : js::truthy (js::get (js::get (selObj, "duck"), "src")) ? juce::String ("Its own sidechain replaces the automatic one.")
+                  : js::truthy (js::get (js::get (mixHere (selected), "duck"), "src")) ? juce::String ("Its own sidechain replaces the automatic one.")
                   : model::ascIn (a, selObj) ? "Ducks with the automatic sidechain" + (d < 100 ? " at " + juce::String (d) + "% depth." : juce::String ("."))
                                              : juce::String ("Left out of the automatic sidechain."),
                   { sx, sy + 128, sideArea.getWidth(), 20 });
@@ -673,7 +712,7 @@ void MixerView::paintSpectrum (juce::Graphics& g, juce::Rectangle<float> box)
     if (! master)
     {
         // rack.js eqResp: shelves at 180 Hz and 5.2 kHz, a bell at 1.1 kHz
-        const auto eq = js::get (obj, "eq");
+        const auto eq = js::get (mixHere (selected), "eq");
         const double g0 = js::toNumber (eq[0]), g1 = js::toNumber (eq[1]), g2 = js::toNumber (eq[2]);
         juce::Path c;
         for (int x = 0; x <= 240; x += 4)

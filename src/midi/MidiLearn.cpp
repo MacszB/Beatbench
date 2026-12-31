@@ -1,4 +1,5 @@
 #include "midi/MidiLearn.h"
+#include "model/PatternMix.h"
 
 #include "model/JsValue.h"
 #include "model/Lookup.h"
@@ -24,6 +25,11 @@ juce::var channelOf (const juce::var& S, int insert)
 {
     const auto* chans = js::get (S, "channels").getArray();
     return chans != nullptr && insert >= 1 && insert <= chans->size() ? chans->getReference (insert - 1) : juce::var();
+}
+// a mixer knob turns the mix heard in the open pattern
+juce::var mixHere (const juce::var& S, const juce::var& ch, const juce::String& key)
+{
+    return model::isMixKey (key.startsWith ("eq") ? juce::String ("eq") : key) ? model::mixOf (S, model::stripIn (S, js::get (ch, "id").toString())) : ch;
 }
 std::pair<double, double> rangeOf (const juce::String& key)
 {
@@ -70,8 +76,8 @@ juce::String label (const juce::var& S, const juce::String& t)
         // plug:<channel id or g>:<slot>:<index>:<parameter name>
         const auto parts = juce::StringArray::fromTokens (t, ":", "");
         const auto ch = parts[1];
-        const auto c = model::chan (S, ch);
-        return (ch == "g" ? juce::String ("Master") : js::truthy (c) ? js::get (c, "name").toString() : juce::String ("A plug-in")) + " " + t.fromLastOccurrenceOf (":", false, false);
+        const auto who = model::stripName (S, ch);
+        return (who.isNotEmpty() ? who : juce::String ("A plug-in")) + " " + t.fromLastOccurrenceOf (":", false, false);
     }
     if (t == "play" || t == "stop" || t == "record")
         return t.substring (0, 1).toUpperCase() + t.substring (1);
@@ -112,9 +118,11 @@ std::optional<double> get (const juce::var& S, const juce::String& t)
     if (t == "asc.amt")
         return js::toNumber (model::ascOf (S), "amt");
     const auto p = parse (t);
-    const auto ch = channelOf (S, p.insert);
+    auto ch = channelOf (S, p.insert);
     if (! js::truthy (ch))
         return std::nullopt;
+    if (p.key != "mute" && p.key != "solo")
+        ch = mixHere (S, ch, p.key);
     if (p.key == "mute" || p.key == "solo")
         return js::truthy (js::get (ch, p.key)) ? 1.0 : 0.0;
     const auto [lo, hi] = rangeOf (p.key);
@@ -154,6 +162,7 @@ bool set (juce::var& S, const juce::String& t, double v)
         js::set (ch, p.key, v >= .5);
         return true;
     }
+    ch = mixHere (S, ch, p.key);
     const auto [lo, hi] = rangeOf (p.key);
     const double x = lo + v * (hi - lo);
     if (p.key.startsWith ("eq"))

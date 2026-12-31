@@ -319,6 +319,7 @@ private:
     void placeEffect (const juce::String& uid, const juce::StringArray& strips, bool linked);
     void showEffectWindow (const juce::String& uid);
     void linkEffects();
+    void giveOwnMix (const juce::String& channelId, bool own); // in the open pattern
     void refreshPluginWindows();
     std::vector<ui::EffectPlacesAsk::Strip> effectStrips (const juce::StringArray& on) const;
     juce::String stripName (const juce::String& strip) const;

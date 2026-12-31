@@ -1,4 +1,5 @@
 #include "engine/SongRender.h"
+#include "model/PatternMix.h"
 #include "engine/Profile.h"
 
 #include <optional>
@@ -715,8 +716,9 @@ void VoiceMixer::stopSamplers (double at)
             sampler::cutNote (s.note, at, true);
 }
 
-SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, const model::SoundCatalog& sounds)
+SongRenderResult renderSong (const juce::var& project, const SongRenderOptions& o, const model::SoundCatalog& sounds)
 {
+    const auto S = model::forEngine (project);
     const juce::ScopedNoDenormals noDenormals; // as live playback: fading tails stay fast
     SongRenderResult r;
     const double sr = o.sampleRate, sd = model::stepSec (S);

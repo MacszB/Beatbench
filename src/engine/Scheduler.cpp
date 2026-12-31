@@ -1,5 +1,6 @@
 #include "engine/Scheduler.h"
 
+#include "model/PatternMix.h"
 #include "model/JsValue.h"
 #include "model/Portamento.h"
 #include "model/Project.h"
@@ -127,7 +128,8 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
         const auto c = get (data, id);
         if (! truthy (c) || get (ch, "type").toString() == "vocal" || ! audible (ch, solo))
             continue;
-        const auto [go, gv] = grooveAt (p, l, ch, ci, sounds);
+        const auto place = get (ch, "place"); // (a pattern's own mix of a channel: it grooves as that channel)
+        const auto [go, gv] = grooveAt (p, l, ch, js::isNullish (place) ? ci : static_cast<int> (toNumber (place)), sounds);
         const double tt = t + go * sd;
         bool hit = false;
         double hv = 0, ht = std::numeric_limits<double>::infinity();
@@ -188,7 +190,7 @@ void Scheduler::fire (const juce::var& p, double l, double t, double sd, Schedul
             }
         }
         if (hit)
-            if (const auto it = duckers.find (id); it != duckers.end())
+            if (const auto it = duckers.find (model::channelOfStrip (id)); it != duckers.end())
                 for (auto& d : it->second)
                     target.duck (d.channelId, tt, d.amount, d.release);
         if (hit && ascSources.count (id) != 0)

@@ -1,4 +1,5 @@
 #include "ui/ChannelRack.h"
+#include "model/PatternMix.h"
 
 #include "model/JsValue.h"
 #include "model/Project.h"
@@ -98,6 +99,8 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
     renamePat.setTooltip ("Rename this pattern");
     clonePat.onClick = [this]
     {
+        if (onSyncPlugins)
+            onSyncPlugins();
         state.commit();
         auto copy = js::deepCopy (pattern());
         js::set (copy, "id", model::nid());
@@ -160,7 +163,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
             if (! js::truthy (ch))
                 return;
             state.beginGesture();
-            js::set (ch, key, kn->getValue());
+            js::set (key == "tone" ? model::mixOf (state.project(), model::stripIn (state.project(), js::get (ch, "id").toString())) : ch, key, kn->getValue());
             state.changed();
         };
         addAndMakeVisible (*k.knob);
@@ -186,7 +189,7 @@ void ChannelRack::refresh()
         const auto ch = model::chan (state.project(), js::get (state.project(), "sel"));
         for (auto& k : insp)
         {
-            const auto v = js::get (ch, k.key);
+            const auto v = js::get (juce::String (k.key) == "tone" ? model::mixOf (state.project(), model::stripIn (state.project(), js::get (ch, "id").toString())) : ch, k.key);
             k.knob->setValue (js::isNullish (v) ? k.knob->getDoubleClickReturnValue() : static_cast<double> (v), juce::dontSendNotification);
             k.knob->setTooltip (js::get (ch, "name").toString() + " " + juce::String (k.label).toLowerCase()
                                 + (juce::String (k.key) == "glide" ? ": one note at a time, each sliding into the next when they touch or overlap (the piano roll's Glide button has more)" : ""));
@@ -227,7 +230,7 @@ void ChannelRack::rebuildRows()
                 {
                     // a knob drag is one undo step (B.c1 ... B.endGesture, ended by the main view)
                     state.beginGesture();
-                    js::set (model::chan (state.project(), id), isPan ? "pan" : "vol", k->getValue());
+                    js::set (model::mixOf (state.project(), model::stripIn (state.project(), id)), isPan ? "pan" : "vol", k->getValue());
                     state.changed();
                 };
             }
@@ -235,8 +238,9 @@ void ChannelRack::rebuildRows()
         const auto name = js::get (c, "name").toString();
         r.pan->setTooltip (name + " pan");
         r.vol->setTooltip (name + " volume");
-        r.pan->setValue (js::toNumber (c, "pan"), juce::dontSendNotification);
-        r.vol->setValue (js::toNumber (c, "vol"), juce::dontSendNotification);
+        const auto mix = model::mixOf (state.project(), model::stripIn (state.project(), id));
+        r.pan->setValue (js::toNumber (mix, "pan"), juce::dontSendNotification);
+        r.vol->setValue (js::toNumber (mix, "vol"), juce::dontSendNotification);
         next.push_back (std::move (r));
     }
     for (auto& old : rows) // removed channels' knobs go
@@ -1435,6 +1439,8 @@ void ChannelRack::paintOverChildren (juce::Graphics& g)
 
 void ChannelRack::cloneChannel (const juce::String& id)
 {
+    if (onSyncPlugins)
+        onSyncPlugins(); // (the copy's plug-ins start as they are set now)
     if (! batch)
         state.commit();
     auto* chans = js::get (state.project(), "channels").getArray();
@@ -1448,6 +1454,10 @@ void ChannelRack::cloneChannel (const juce::String& id)
         for (auto& p : *pats)
             if (js::has (js::get (p, "data"), id))
                 js::set (js::get (p, "data"), newId, js::deepCopy (js::get (js::get (p, "data"), id)));
+    if (auto* pats = js::get (state.project(), "patterns").getArray())
+        for (auto& p : *pats)
+            if (js::has (js::get (p, "mix"), id))
+                js::set (js::get (p, "mix"), newId, js::deepCopy (js::get (js::get (p, "mix"), id)));
     state.changed();
 }
 
@@ -1485,13 +1495,20 @@ void ChannelRack::deleteChannel (const juce::String& id)
     }
     if (auto* pats = js::get (S, "patterns").getArray())
         for (auto& p : *pats)
+        {
             js::remove (js::get (p, "data"), id);
+            if (js::get (p, "mix").isObject())
+                js::remove (js::get (p, "mix"), id);
+        }
+    for (auto& s : model::mixStrips (S))
+        if (js::get (js::get (s.mix, "duck"), "src").toString() == id)
+            js::set (s.mix, "duck", juce::var());
     for (auto& c : *chans)
         if (js::get (js::get (c, "duck"), "src").toString() == id)
             js::set (c, "duck", juce::var());
     if (auto* autos = js::get (S, "autos").getArray())
         for (int i = autos->size(); --i >= 0;)
-            if (js::get (autos->getReference (i), "ch").toString() == id)
+            if (model::channelOfStrip (js::get (autos->getReference (i), "ch").toString()) == id)
                 autos->remove (i);
     js::set (S, "sel", chans->isEmpty() ? juce::var() : js::get (chans->getReference (0), "id"));
     if (batch)

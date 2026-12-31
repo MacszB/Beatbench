@@ -1,4 +1,5 @@
 #include "assistant/Prompt.h"
+#include "model/PatternMix.h"
 
 #include "model/Portamento.h"
 #include "model/JsValue.h"
@@ -141,13 +142,14 @@ juce::var summary (const juce::var& S, const UiInfo& ui)
                 sound = type;
             set (r, "sound", sound);
             set (r, "insert", ix);
-            set (r, "vol", r2 (toNumber (c, "vol")));
-            set (r, "pan", r2 (toNumber (c, "pan")));
-            set (r, "reverb", r2 (toNumber (c, "rev")));
-            set (r, "delay", r2 (toNumber (c, "dly")));
-            if (const double v = r2 (toNumber (c, "drv")); v != 0)
+            const auto mix = model::mixOf (S, model::stripIn (S, get (c, "id").toString())); // as the open pattern hears it
+            set (r, "vol", r2 (toNumber (mix, "vol")));
+            set (r, "pan", r2 (toNumber (mix, "pan")));
+            set (r, "reverb", r2 (toNumber (mix, "rev")));
+            set (r, "delay", r2 (toNumber (mix, "dly")));
+            if (const double v = r2 (toNumber (mix, "drv")); v != 0)
                 set (r, "drive", v);
-            if (const double v = r2 (toNumber (c, "wid")); v != 0)
+            if (const double v = r2 (toNumber (mix, "wid")); v != 0)
                 set (r, "width", v);
             if (const double v = toNumber (c, "tune"); v != 0)
                 set (r, "tune", v);

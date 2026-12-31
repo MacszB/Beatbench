@@ -324,6 +324,7 @@ juce_add_binary_data(bb_data
 
 add_library(bb_model STATIC
     src/model/EffectPlaces.cpp
+    src/model/PatternMix.cpp
     src/model/JsValue.cpp
     src/model/JsValue.h
     src/model/Project.cpp
@@ -640,6 +641,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/AiVocalTests.cpp
         tests/unit/EffectPlacesTests.cpp
         tests/unit/PluginTimeTests.cpp
+        tests/unit/PatternMixTests.cpp
         tests/unit/GraphTests.cpp
     tests/unit/HelperVocalTests.cpp
         tests/unit/WindowLayoutTests.cpp)

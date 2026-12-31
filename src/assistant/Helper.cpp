@@ -1,4 +1,5 @@
 #include "assistant/Helper.h"
+#include "model/PatternMix.h"
 
 #include "assistant/Actions.h"
 #include "assistant/HelperCommands.h"
@@ -1874,7 +1875,7 @@ double valueOf (const juce::var& S, const Talk::Change& c)
 {
     if (c.channel.isEmpty())
         return js::toNumber (js::get (S, c.field.toRawUTF8()));
-    const auto ch = model::chan (S, c.channel);
+    const auto ch = model::isMixKey (c.field.startsWith ("eq") ? juce::String ("eq") : c.field) ? model::mixOf (S, model::stripIn (S, c.channel)) : model::chan (S, c.channel);
     if (c.field.startsWith ("eq"))
         return js::toNumber (js::get (ch, "eq")[c.field.getTrailingIntValue()]);
     const auto v = js::get (ch, c.field.toRawUTF8());

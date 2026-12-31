@@ -1,4 +1,5 @@
 #include "engine/LivePlayer.h"
+#include "model/PatternMix.h"
 #include "dsp/Oscillator.h"
 
 #include "model/JsValue.h"
@@ -67,7 +68,7 @@ void LivePlayer::setProject (const juce::var& p)
 {
     const std::scoped_lock guard (lock);
     project = p;
-    pendingProject = js::deepCopy (p); // the render thread gets its own copy
+    pendingProject = model::forEngine (js::deepCopy (p)); // the render thread gets its own copy
     projectChanged = true;
 }
 
@@ -281,7 +282,7 @@ void LivePlayer::renderOne()
                 voices->liveOff (e.key, now);
             else if (e.type == LiveEvent::bend)
                 voices->liveBend (e.key, e.cents);
-            else if (const auto ch = model::chan (scheduler->project(), juce::String (e.channel)); js::truthy (ch))
+            else if (const auto ch = model::chan (scheduler->project(), model::stripIn (scheduler->project(), juce::String (e.channel))); js::truthy (ch))
                 voices->liveOn (ch, e.note, e.velocity, e.key, now);
         }
     }
@@ -465,11 +466,14 @@ void LivePlayer::renderOne()
 std::pair<float, float> LivePlayer::takeMeter (const juce::String& id)
 {
     const juce::SpinLock::ScopedLockType sl (meterLock);
-    auto it = meters.find (id);
-    if (it == meters.end())
-        return {};
-    const auto v = it->second;
-    it->second = {};
+    // (a channel with a mix of its own in some patterns: the loudest of its strips)
+    std::pair<float, float> v;
+    for (auto& [strip, m] : meters)
+        if (strip == id || (strip.length() > id.length() && strip.startsWith (id) && strip[id.length()] == '@'))
+        {
+            v = { std::max (v.first, m.first), std::max (v.second, m.second) };
+            m = {};
+        }
     return v;
 }
 
