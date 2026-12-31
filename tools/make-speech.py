@@ -1,15 +1,19 @@
 """Builds assets/speech.zip: how English words are said, for AI vocals (src/vocals/Pronounce.h).
 
-    python tools/make-speech.py <folder>
+    python tools/make-speech.py <folder> [keep]
 
 The folder holds, from github.com/hexgrad/misaki (Apache-2.0): misaki/data/us_gold.json and us_silver.json; and
-tokenizer.json from huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX. In the zip:
+tokenizer.json from huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX; and cmudict.dict from github.com/cmusphinx/cmudict
+(BSD), for some 70,000 names the first two don't have. Ours, over all of them: data/voice. In the zip:
   words.txt    word TAB sounds, sorted by the word's bytes
+  names.txt    the brands among them, which sound the same in every language
+  other.txt    how other languages are read (data/voice/letters.txt)
+  kanji.txt    how Japanese words are read
   letters.txt  for words in no list: "left|letter|right" TAB the sounds that letter gets there, sorted too. The longest
                match counts; only what a shorter one gets wrong is listed. (Trained without 4,000 of the words, it said
                69% of those exactly right and got 5% of all sounds wrong.)
   tokens.txt   each sound's number in the voice model
-Takes about three minutes. The result is committed, so building the app doesn't need this.
+Takes about three minutes; with "keep", which leaves letters.txt as it is, a few seconds. The result is committed, so building the app doesn't need this.
 """
 import collections
 import json
@@ -91,8 +95,28 @@ def rules(aligned):
     return {"|".join(q): p for q, p in out.items()}
 
 
+# the CMU dictionary's sounds as the voice model writes them
+CMU = dict(AA="ɑ", AE="æ", AH="ʌ", AO="ɔ", AW="W", AY="I", B="b", CH="ʧ", D="d", DH="ð", EH="ɛ", ER="ɜɹ", EY="A", F="f",
+           G="ɡ", HH="h", IH="ɪ", IY="i", JH="ʤ", K="k", L="l", M="m", N="n", NG="ŋ", OW="O", OY="Y", P="p", R="ɹ", S="s",
+           SH="ʃ", T="t", TH="θ", UH="ʊ", UW="u", V="v", W="w", Y="j", Z="z", ZH="ʒ")
+
+
+def from_cmu(sounds):
+    out = ""
+    for i, p in enumerate(sounds):
+        plain, stress = p.rstrip("012"), p[-1] if p[-1] in "012" else ""
+        x = {"AH0": "ə", "ER0": "əɹ"}.get(p, CMU[plain])
+        after = sounds[i + 1:i + 3] + ["", ""]
+        # (a t between vowels, as in "water", but not in "button")
+        if plain == "T" and i and (sounds[i - 1][-1] in "012" or sounds[i - 1] == "R") and after[0][-1:] == "0" and after[:2] != ["AH0", "N"]:
+            x = "ɾ"
+        out += {"1": "ˈ", "2": "ˌ"}.get(stress, "") + x
+    return out
+
+
 def main():
     folder = pathlib.Path(sys.argv[1])
+    lines = lambda d: "\n".join(f"{a}\t{b}" for a, b in sorted(d.items(), key=lambda x: x[0].encode())) + "\n"
     read = lambda n: json.loads((folder / n).read_text(encoding="utf-8"))
     words = {}
     for source in ("us_silver.json", "us_gold.json"):  # (gold: checked by hand, so it goes over silver)
@@ -103,14 +127,31 @@ def main():
                 mine[w.lower()] = p
         words.update(mine)
     plain = {w: p for w, p in words.items() if w.isalpha() and len(w) > 1}
-    letters = rules(align(plain))
-    vocab = read("tokenizer.json")["model"]["vocab"]
-    lines = lambda d: "\n".join(f"{a}\t{b}" for a, b in sorted(d.items())) + "\n"
     out = pathlib.Path(__file__).resolve().parent.parent / "assets" / "speech.zip"
+    if "keep" in sys.argv:
+        letters = zipfile.ZipFile(out).read("letters.txt").decode()
+    else:
+        letters = lines(rules(align(plain)))
+    for l in (folder / "cmudict.dict").read_text(encoding="utf-8").splitlines():
+        w, *p = l.split("#")[0].split()
+        if w.isalpha() and len(w) > 1 and w not in words and not (w[-1] == "s" and w[:-1] in words):
+            words[w] = from_cmu(p)
+    ours = pathlib.Path(__file__).resolve().parent.parent / "data" / "voice"
+    brands, now = {}, ""
+    for l in (ours / "names.txt").read_text(encoding="utf-8").splitlines():
+        if l.startswith("#"):
+            now = l
+            continue
+        for w, p in (x.strip().split(" ", 1) for x in l.split("|")):
+            words[w] = p
+            if now == "# --- brands":
+                brands[w] = p
+    vocab = read("tokenizer.json")["model"]["vocab"]
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for name, text in (("words.txt", lines(words)), ("letters.txt", lines(letters)), ("tokens.txt", lines(vocab))):
+        for name, text in (("words.txt", lines(words)), ("letters.txt", letters), ("tokens.txt", lines(vocab)), ("names.txt", lines(brands)),
+                           ("other.txt", (ours / "letters.txt").read_text(encoding="utf-8")), ("kanji.txt", (ours / "kanji.txt").read_text(encoding="utf-8"))):
             z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), text, zipfile.ZIP_DEFLATED, 9)
-    print(len(words), "words,", len(letters), "rules,", out.stat().st_size // 1024, "KB")
+    print(len(words), "words,", letters.count("\n"), "rules,", out.stat().st_size // 1024, "KB")
 
 
 main()

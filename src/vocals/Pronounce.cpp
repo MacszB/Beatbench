@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 
 namespace bb::voice
 {
@@ -20,17 +21,21 @@ bool hissing (const S& p) { return endsIn (p, { "s", "z", "ʃ", "ʒ", "ʧ", "ʤ"
 S plural (const S& p) { return p + (hissing (p) ? "ᵻz" : endsIn (p, { "p", "t", "k", "f", "θ" }) ? "s" : "z"); }
 S past (const S& p) { return p + (endsIn (p, { "t", "d" }) ? "ᵻd" : endsIn (p, { "p", "k", "f", "θ", "s", "ʃ", "ʧ" }) ? "t" : "d"); }
 
-// what the list has differently from how it sounds best
-const std::map<S, S>& better()
-{
-    static const std::map<S, S> m { { "louder", "lˈWdəɹ" }, { "eyes", "ˈIz" }, { "i'm", "ˌIm" }, { "ok", "ˌOkˈA" }, { "yo", "jˈO" }, { "dj", "dˈiʤˌA" }, { "mc", "ˌɛmsˈi" }, { "skrrt", "skˈɜɹt" }, { "skrt", "skˈɜɹt" }, { "grr", "ɡˈɜɹ" }, { "brr", "bˈɜɹ" }, { "brrt", "bˈɜɹt" }, { "prr", "pˈɜɹ" } };
-    return m;
-}
 // a word on its own: held a little longer
 const std::map<S, S>& alone()
 {
     static const std::map<S, S> m { { "ah", "ˈɑː" }, { "oh", "ˈO" }, { "ooh", "ˈuː" }, { "oo", "ˈuː" }, { "eh", "ˈA" }, { "la", "lˈɑː" }, { "na", "nˈɑː" }, { "a", "ˈA" }, { "the", "ðˈʌ" } };
     return m;
+}
+// "é" as "e"
+S plainLetters (const juce::String& w)
+{
+    static const juce::String from (juce::CharPointer_UTF8 ("àáâãäåāăąçćčďđèéêëēěęğìíîïīıłńñňòóôõöøōőřśšşșťţțùúûüūůűýÿźżž")), to ("aaaaaaaaacccddeeeeeeegiiiiiilnnnoooooooorssssstttuuuuuuuyyzzz");
+    static const std::pair<const char*, const char*> two[] { { "æ", "ae" }, { "œ", "oe" }, { "ß", "ss" }, { "þ", "th" }, { "ð", "d" } };
+    auto x = w.replaceCharacters (from, to);
+    for (auto& [a, b] : two)
+        x = x.replace (juce::CharPointer_UTF8 (a), b);
+    return x.toStdString();
 }
 } // namespace
 
@@ -79,6 +84,9 @@ Pronounce::Pronounce()
     words.read (file ("words.txt"));
     rules.read (file ("letters.txt"));
     numbers.read (file ("tokens.txt"));
+    brands.read (file ("names.txt"));
+    const auto text = [&file] (const char* name) { const auto s = file (name); return juce::String::fromUTF8 (s.data(), static_cast<int> (s.size())); };
+    others.read (text ("other.txt"), text ("kanji.txt"));
 }
 
 juce::String Pronounce::number (juce::int64 n)
@@ -133,8 +141,6 @@ S Pronounce::letters (const S& w) const
 
 S Pronounce::known (const S& w) const
 {
-    if (const auto it = better().find (w); it != better().end())
-        return it->second;
     const auto in = [this] (const S& x) { return S (words.find (x)); };
     if (auto p = in (w); ! p.empty())
         return p;
@@ -228,14 +234,19 @@ S Pronounce::word (const S& w, bool capitals, juce::StringArray& guessed) const
     return best.empty() ? letters (x) : best;
 }
 
-Said Pronounce::say (const juce::String& written) const
+Said Pronounce::say (const juce::String& written, const juce::String& language) const
 {
+    using juce::String;
     // the text as words and pauses
-    struct Piece { S word; juce::String pause; bool capitals = false; };
+    struct Piece { String word, pause; bool capitals = false; };
     std::vector<Piece> pieces;
-    static const juce::String from (juce::CharPointer_UTF8 ("àáâãäåçèéêëìíîïñòóôõöøùúûüýÿ’‘")), to ("aaaaaaceeeeiiiinoooooouuuuyy''");
-    auto text = written.replace (juce::CharPointer_UTF8 ("æ"), "ae").replace (juce::CharPointer_UTF8 ("Æ"), "Ae").replace ("&", " and ").replace ("@", " at ").replace ("%", " percent ").replace ("+", " plus ").replace ("...", juce::CharPointer_UTF8 ("…"));
-    juce::String w, digits;
+    auto text = written.replace ("&", " and ").replace ("@", " at ").replace ("%", " percent ").replace ("+", " plus ").replace ("...", juce::CharPointer_UTF8 ("…"));
+    for (const auto c : { 0x2019, 0x2018, 0x2bc, 0xb4 })
+        text = text.replaceCharacter (static_cast<juce::juce_wchar> (c), '\'');
+    // (a letter and its accent as one)
+    if (juce::CharPointer_UTF8 marks ("\xcc\x80\xcc\x81\xcc\x82\xcc\x83\xcc\x88\xcc\x8a\xcc\xa7"); text.containsAnyOf (String (marks)))
+        text = OtherLanguages::composed (text);
+    String w, digits;
     const auto flush = [&]
     {
         if (digits.isNotEmpty())
@@ -243,35 +254,51 @@ Said Pronounce::say (const juce::String& written) const
             // (long ones and "007" digit by digit)
             if (digits.length() > 9 || (digits.length() > 1 && digits[0] == '0'))
                 for (int i = 0; i < digits.length(); ++i)
-                    pieces.push_back ({ number (digits.substring (i, i + 1).getIntValue()).toStdString(), {}, false });
+                    pieces.push_back ({ number (digits.substring (i, i + 1).getIntValue()), {}, false });
             else
                 for (auto& n : juce::StringArray::fromTokens (number (digits.getLargeIntValue()), " ", {}))
-                    pieces.push_back ({ n.toStdString(), {}, false });
+                    pieces.push_back ({ n, {}, false });
             digits.clear();
         }
         const auto word1 = w.trimCharactersAtStart ("'");
-        if (word1.containsAnyOf ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-            pieces.push_back ({ word1.toLowerCase().toStdString(), {}, word1.length() > 1 && word1 == word1.toUpperCase() });
+        if (word1.isNotEmpty())
+            pieces.push_back ({ word1.toLowerCase(), {}, word1.length() > 1 && word1 == word1.toUpperCase() && word1 != word1.toLowerCase() });
         w.clear();
     };
-    bool shouting = text == text.toUpperCase(); // (all in capitals: words all the same)
-    static const juce::String pauses (juce::CharPointer_UTF8 (".,!?;:—…"));
+    const bool shouting = text == text.toUpperCase(); // (all in capitals: words all the same)
+    static const String pauses (juce::CharPointer_UTF8 (".,!?;:—…")), theirs (juce::CharPointer_UTF8 ("。、！？，；：।؟،؛۔")), same (juce::CharPointer_UTF8 (".,!?,;:.?,;."));
+    const auto ascii = [] (juce::juce_wchar c) { return c < 128 && juce::CharacterFunctions::isLetterOrDigit (c); };
     for (auto c = text.getCharPointer(); ! c.isEmpty(); ++c)
     {
         auto ch = *c;
-        if (const int i = from.indexOfChar (juce::CharacterFunctions::toLowerCase (ch)); i >= 0)
-            ch = to[i];
-        if (ch < 128 && (juce::CharacterFunctions::isLetter (ch) || ch == '\''))
+        if (const int i = theirs.indexOfChar (ch); i >= 0)
+            ch = same[i];
+        // "mp3", "deadmau5": letters and digits together that are in the list
+        if (w.isEmpty() && digits.isEmpty() && ascii (ch))
         {
-            if (digits.isNotEmpty())
+            String both;
+            auto e = c;
+            for (; ascii (*e); ++e)
+                both << String::charToString (*e);
+            if (both.containsAnyOf ("0123456789") && both.containsAnyOf ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") && words.has (both.toLowerCase().toStdString()))
+            {
+                pieces.push_back ({ both.toLowerCase(), {}, false });
+                for (int i = 1; i < both.length(); ++i)
+                    ++c;
+                continue;
+            }
+        }
+        if (OtherLanguages::isLetter (ch) || ch == '\'')
+        {
+            if (digits.isNotEmpty() || (w.isNotEmpty() && ch != '\'' && (OtherLanguages::alphabet (ch) == "latin") != (OtherLanguages::alphabet (w.getLastCharacter()) == "latin") && w.getLastCharacter() != '\''))
                 flush();
-            w << juce::String::charToString (ch);
+            w << String::charToString (ch);
         }
         else if (ch >= '0' && ch <= '9')
         {
             if (w.isNotEmpty())
                 flush();
-            digits << juce::String::charToString (ch);
+            digits << String::charToString (ch);
         }
         else if (ch == ',' && digits.isNotEmpty() && juce::CharacterFunctions::isDigit (c[1]))
             continue; // "1,000"
@@ -279,21 +306,64 @@ Said Pronounce::say (const juce::String& written) const
         {
             flush();
             if (pauses.containsChar (ch) && ! pieces.empty() && pieces.back().pause.isEmpty())
-                pieces.push_back ({ {}, juce::String::charToString (ch), false });
+                pieces.push_back ({ {}, String::charToString (ch), false });
         }
     }
     flush();
-
     Said out;
-    const auto count = std::count_if (pieces.begin(), pieces.end(), [] (auto& p) { return ! p.word.empty(); });
+    const auto count = std::count_if (pieces.begin(), pieces.end(), [] (auto& p) { return p.word.isNotEmpty(); });
     if (count == 0 || ! ready())
         return out;
+    // which language it is in
+    juce::StringArray latin;
+    bool kana = false;
+    for (auto& p : pieces)
+        if (p.word.isNotEmpty())
+        {
+            if (OtherLanguages::alphabet (p.word[0]) == "latin")
+                latin.add (p.word);
+            for (auto c = p.word.getCharPointer(); ! c.isEmpty(); ++c)
+                kana = kana || OtherLanguages::alphabet (*c) == "ja";
+        }
+    const auto spoken = latin.isEmpty() ? String() : language.isNotEmpty() ? language : others.guess (latin, [this] (const String& x) { return ! known (x.toStdString()).empty(); });
+    out.language = spoken;
+    // a word in no English list, or in another language
+    const auto other = [&] (const Piece& p) -> std::optional<S>
+    {
+        const auto script = OtherLanguages::alphabet (p.word[0]);
+        const auto own = p.word.toStdString();
+        String l;
+        if (script != "latin")
+            l = script == "han" ? (kana || language == "ja" ? "ja" : "zh") : script;
+        else if (const S brand (brands.find (own)); ! brand.empty())
+            return brand;
+        else if (spoken != "en")
+            l = spoken;
+        else if (p.word.toStdString() == plainLetters (p.word) || words.has (own))
+            return std::nullopt;
+        else
+        {
+            const auto plain = plainLetters (p.word);
+            if (const auto k = known (plain); ! k.empty())
+                return k;
+            l = others.byLetters (p.word); // (a foreign word in an English line)
+            if (l == "xx" && std::all_of (plain.begin(), plain.end(), [] (char c) { return c > 0; }))
+                return word (plain, false, out.guessed);
+        }
+        bool sure = true;
+        const auto s = others.say (p.word, l, sure);
+        if (! sure || (script == "latin" && spoken == "en"))
+            out.guessed.addIfNotAlreadyThere (p.word);
+        if (script != "latin" && out.language.isEmpty())
+            out.language = l;
+        return s.toStdString();
+    };
     S all;
     S next; // (from the last word to the first: "the" and "to" sound different before a vowel)
     for (size_t i = pieces.size(); i-- > 0;)
     {
         auto& p = pieces[i];
-        if (p.word.empty())
+        if (p.word.isEmpty())
         {
             all = p.pause.toStdString() + (all.empty() ? "" : " ") + all;
             next.clear();
@@ -309,7 +379,9 @@ Said Pronounce::say (const juce::String& written) const
                     return vowels.containsChar (*c);
             return false;
         }();
-        if (const auto it = alone().find (p.word); count == 1 && it != alone().end())
+        if (const auto o = other (p); o)
+            s = *o;
+        else if (const auto it = alone().find (p.word.toStdString()); count == 1 && it != alone().end())
             s = it->second;
         else if (p.word == "the")
             s = vowel ? "ði" : "ðə";
@@ -318,7 +390,7 @@ Said Pronounce::say (const juce::String& written) const
         else if (p.word == "to" && ! next.empty())
             s = vowel ? "tʊ" : "tə";
         else
-            s = word (p.word, p.capitals && ! shouting, out.guessed);
+            s = word (p.word.toStdString(), p.capitals && ! shouting, out.guessed);
         if (s.empty())
             continue;
         const bool pauseNext = ! all.empty() && pauses.containsChar (juce::String (juce::CharPointer_UTF8 (all.c_str()))[0]);

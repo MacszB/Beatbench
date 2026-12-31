@@ -40,6 +40,7 @@ Effect effectFor (const juce::String& words); // "a robot voice", "like a phone 
 struct Ask
 {
     juce::String text;
+    juce::String language; // of languages(); empty: found out from the text
     int singer = 0;
     Way way = Way::spoken;
     Effect effect = Effect::none;
@@ -58,6 +59,7 @@ struct Made
     double sampleRate = 44100;
     std::optional<int> root;                  // the note it is on
     juce::StringArray guessed;                // words it had to guess
+    juce::String language;                    // what the words were read as: "en"
     juce::String name;                        // what to call it
     Ask ask;
 };

@@ -720,9 +720,9 @@ Made Voices::make (const Ask& a)
     Made m;
     m.ask = a;
     const auto fail = [&m] (const String& why) { m.problem = why; return m; };
-    const auto said = Pronounce::shared().say (a.text);
+    const auto said = Pronounce::shared().say (a.text, a.language);
     if (said.sounds.isEmpty())
-        return fail ("Type a word or a sentence first (in English letters).");
+        return fail ("Type a word or a sentence first.");
     const auto tokens = Pronounce::shared().tokens (said.sounds);
     if (tokens.size() > 400)
         return fail ("That's too long for one sound. Make it in two or three parts.");
@@ -759,6 +759,7 @@ Made Voices::make (const Ask& a)
     }
     m = shape (std::move (speech), a);
     m.guessed = said.guessed;
+    m.language = said.language;
     // called what it says
     auto name = juce::StringArray::fromTokens (a.text.replaceCharacters ("\r\n\t", "   "), true).joinIntoString (" ").trim().trimCharactersAtEnd (".,;:!?");
     if (name.length() > 32)

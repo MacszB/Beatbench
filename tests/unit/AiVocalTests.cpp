@@ -66,18 +66,63 @@ TEST_CASE ("AI vocals: how words are said", "[voice]")
     CHECK (s.guessed == juce::StringArray { "skrrtify", "beatbench" });
     CHECK (s.sounds.contains (sounds ("bˈitbˌɛnʧ")));
     // letters and numbers
-    CHECK (said ("BMW") == sounds ("bˈi ˈɛm dˈʌbᵊlju."));
+    CHECK (said ("BMW") == sounds ("bˌiˌɛmdˈʌbᵊlju."));
     CHECK (said ("skrrt skrrt") == sounds ("skˈɜɹt skˈɜɹt."));
     CHECK (said ("STOP THE BEAT") == said ("stop the beat"));
     CHECK (Pronounce::number (808) == "eight oh eight");
     CHECK (Pronounce::number (1999) == "nineteen ninety nine");
     CHECK (Pronounce::number (120) == "one hundred twenty");
     CHECK (Pronounce::number (2026) == "twenty twenty six");
+    // names, brands and slang
+    for (auto [w, p] : { std::pair { "Gucci", "ɡˈuʧi." }, { "Versace", "vəɹsˈɑʧi." }, { "Kanye", "kˈɑnjA." }, { "Beyonc\xc3\xa9", "biˈɑnsA." }, { "deadmau5", "dˈɛdmWs." }, { "mp3", "ˌɛmpˌiθɹˈi." }, { "jalape\xc3\xb1o", "hˌɑləpˈAnjO." }, { "rizz", "ɹˈɪz." }, { "ros\xc3\xa9", "ɹOzˈA." }, { "nai\xcc\x88ve", "nIˈiv." } })
+    {
+        INFO (w);
+        const auto n = Pronounce::shared().say (juce::String (juce::CharPointer_UTF8 (w)));
+        CHECK (n.sounds == sounds (p));
+        CHECK (n.guessed.isEmpty());
+        CHECK (n.language == "en");
+    }
+    CHECK (said ("Gucci's") == sounds ("ɡˈuʧiz."));
     CHECK (said ("808") == said ("eight oh eight"));
     CHECK (said ("...").isEmpty());
     CHECK (said ("").isEmpty());
     // every sound has a number in the model
     CHECK (Pronounce::shared().tokens (said ("Lose control")).size() == static_cast<size_t> (said ("Lose control").length()));
+}
+
+TEST_CASE ("AI vocals: other languages", "[voice]")
+{
+    const auto say = [] (const char* text, const char* language = "") { return Pronounce::shared().say (juce::String (juce::CharPointer_UTF8 (text)), language); };
+    // which one it is
+    for (auto [text, language] : { std::pair { "te quiero mucho mi amor", "es" }, { "Mañana en la playa", "es" }, { "você não sabe quanto eu te amo", "pt" }, { "ti amo più della mia vita", "it" }, { "je t'aime plus que tout", "fr" },
+                                   { "ich liebe dich für immer", "de" }, { "Jeg elsker dig så meget", "da" }, { "kærlighed", "da" }, { "jag älskar dig för alltid", "sv" }, { "kocham cię bardzo mocno", "pl" }, { "seni çok seviyorum", "tr" },
+                                   { "minä rakastan sinua", "fi" }, { "szeretlek téged", "hu" }, { "Привет, как дела", "ru" }, { "σε αγαπώ", "el" }, { "君が大好き", "ja" }, { "ありがとう", "ja" }, { "사랑해요", "ko" }, { "我爱你", "zh" }, { "मैं तुमसे प्यार करता हूँ", "hi" },
+                                   { "Lose control", "en" }, { "I love you more than me", "en" }, { "Hola amigo, turn it up tonight", "en" }, { "Gucci on my feet", "en" }, { "no no no", "en" }, { "la la la", "en" }, { "Beyoncé", "en" } })
+    {
+        INFO (text);
+        const auto s = say (text);
+        CHECK (s.language == language);
+        CHECK (s.sounds.length() > 3);
+        // (nothing is lost on the way to the model)
+        CHECK (Pronounce::shared().tokens (s.sounds).size() == static_cast<size_t> (s.sounds.length()));
+    }
+    // how they sound
+    CHECK (say ("Mañana en la playa").sounds == sounds ("mɑnjˈɑnɑ ˈAn lˈɑ plˈIɑ."));
+    CHECK (say ("Привет").sounds == sounds ("prˈivɛt."));
+    CHECK (say ("サクラ").sounds == say ("桜の").sounds.replace (sounds ("nO"), ""));
+    CHECK (say ("東京", "ja").sounds == say ("とうきょう").sounds);
+    CHECK (say ("我爱你。").sounds == say ("我爱你").sounds);
+    CHECK (say ("jeg vil have Gucci").sounds.contains (sounds ("ɡˈuʧi"))); // (a brand is itself anywhere)
+    // chosen, not found out
+    CHECK (say ("amor", "es").sounds == sounds ("ɑmˈɔɹ.").replace (sounds ("ɔ"), "O"));
+    CHECK (say ("die nacht", "de").sounds != say ("die nacht", "en").sounds);
+    // a foreign word in an English line, and what can only be guessed
+    CHECK (say ("Party in København").guessed.size() == 1);
+    CHECK (say ("Party in København").language == "en");
+    CHECK (say ("مرحبا").sounds.length() > 4);
+    CHECK (! say ("مرحبا").guessed.isEmpty());
+    CHECK (say ("🔥🔥").sounds.isEmpty());
+    CHECK (say ("Fire 🔥 tonight").sounds == say ("Fire tonight").sounds);
 }
 
 TEST_CASE ("AI vocals: which voice is meant", "[voice]")

@@ -1,0 +1,121 @@
+# How other languages are read, for AI vocals. "[xx] stress" starts a language; then "letters=sounds", first match counts.
+# Around the letters: (..) after: one of these must follow, (..) before: must come before; # is the edge of the word,
+# V any vowel, C any consonant. A line that starts with = has whole words and their sounds; one with ? the words that
+# tell which language a text is in; one with ! the letters that do. "ipa": said with the plainer sounds other languages have in
+# the voice model (tried on phrases that a speech recogniser wrote down again: clearer for these). Stress: last, first, next (last but one), es (Spanish), none. An accent goes first where it means stress.
+[en] none -
+? the you i is and my me to it of in on we all that this your love don't i'm be with for up down out never baby are not no can can't want got get like just when what how who they he she her him night let let's go come feel keep make a so do was were have has will if from now but or at turn say one more time give take la na hey oh yeah
+[es] es áéíóú
+! ñ¿¡
+= y i el ɛl muy mwˈi
+? que el la los las un una por con para mi te yo tu no es y mucho quiero amor esta como cuando noche vida corazon corazón toda todo siempre eres soy muy pero sin más sí qué bailar baila gracias hola nunca ella
+qu(eéií)=k gue=ɡA gui=ɡi güe=ɡwA güi=ɡwi ch=ʧ ll=j rr=ɹ h= ñ=nj j=h c(eéií)=s g(eéií)=h z=s x=ks v=b y#=i y=j
+ai=I ay=I ei=A ey=A oi=Y oy=Y au=W ia=jɑ ie=jɛ io=jO ua=wɑ ue=wɛ uo=wO iu=ju
+a=ɑ á=ɑ e(CC)=ɛ e=A é=A i=i í=i o=O ó=O u=u ú=u ü=w b=b c=k d=d f=f g=ɡ k=k l=l m=m n(cgkq)=ŋ n=n p=p r=ɹ s=s t=t w=w
+[pt] es áéíóúâêô
+! ãõ
+= eu ˈɛu e i é ˈɛ muito mwˈintu
+? que não você eu te amo meu minha uma um para com como mais quando noite coração sou está vamos hoje muito bem tudo saudade obrigado vida e meus dança
+ção=sˈWn ções=sˈYns ão=Wn ãe=In õe=Yn nh=nj lh=lj ch=ʃ qu(eéiíê)=k gu(eéiíê)=ɡ rr=h (#)r=h ss=s sc(ei)=s ç=s c(eéiíê)=s g(eéií)=ʒ j=ʒ x=ʃ h= te#=ʧi de#=ʤi ti=ʧi di=ʤi
+ou=O ei=A ai=I oi=Y eu=Au au=W ia=iɑ
+l#=w l(C)=w m#=ŋ a=ɑ á=ɑ â=ɑ ã=ɑn à=ɑ e#=i e=ɛ é=ɛ ê=A i=i í=i o#=u o=O ó=ɔ ô=O õ=On u=u ú=u b=b c=k d=d f=f g=ɡ k=k m=m n=n p=p r=ɹ (V)s(V)=z s=s t=t v=v w=w y=i z=z
+[it] es àèéìòù
+! ìò
+= mia mˈiɑ mio mˈiO io ˈiO dio dˈiO tuo tˈuO tua tˈuɑ è ˈɛ e ˈA ciao ʧˈW
+? che non sono il la di è per una un mio mia ti amo più come questa della notte vita cuore sempre bella ciao tutto io sei con voglio oggi buongiorno grazie
+gli=lji gn=nj sci(aou)=ʃ sc(eiéè)=ʃ ch=k gh=ɡ cci(aou)=ʧ cc(eiéè)=ʧ ci(aouò)=ʧ c(eiéèì)=ʧ ggi(aou)=ʤ gg(eiéè)=ʤ gi(aouò)=ʤ g(eiéèì)=ʤ zz=ts z=ts qu=kw h=
+ai=I ei=A oi=Y au=W ie=jɛ io#=iO ia#=iɑ ia=jɑ io=jO uo=wO bb=b dd=d ff=f ll=l mm=m nn=n pp=p rr=ɹ ss=s tt=t vv=v
+a=ɑ à=ɑ e(CC)=ɛ e=A è=ɛ é=A i=i ì=i o=O ò=ɔ u=u ù=u b=b c=k d=d f=f g=ɡ j=j k=k l=l m=m n=n p=p r=ɹ (V)s(V)=z s=s t=t v=v w=w x=ks y=i
+[fr] last -
+! œçêàù
+= es ˈɛ est ˈɛ et ˈA je ʒə te tə le lə de də me mə ne nə se sə que kə ce sə les lA des dA mes mA tes tA ses sA plus plˈu femme fˈɑm monsieur məsjˈɜ une ˈun un ˈɜn
+? je tu il elle nous vous le la les des un une est es et pas que qui dans pour avec sur mon ma mes ce cette suis toi moi plus tout comme nuit amour coeur cœur jamais toujours bonjour merci t'aime j'ai c'est oui
+eaux=O eau=O aux#=O au=O oeu=ɜ œu=ɜ œ=ɜ eu=ɜ oû=u oux#=u ous#=u out#=u ou=u où=u oin=wæn oi=wɑ oî=wɑ ille#=ij il#=il aill=Ij eill=Aj ouill=uj
+ain(C)=æn ain#=æn ein#=æn in#=æn in(bcdfgjklpqrstvz)=æn im(pb)=æm un#=ɜn un(C)=ɜn en#=ɑn en(bcdfgjklpqrstvz)=ɑn em(pb)=ɑm ent#=ɑn an(bcdfgjklpqrstvz)=ɑn an#=ɑn ans#=ɑn am(pb)=ɑm on(bcdfgjklpqrstvz)=ɔn on#=ɔn ons#=ɔn om(pb)=ɔm ien#=jæn ui=wi
+ch=ʃ gn=nj ph=f th=t qu=k gu(eéèêi)=ɡ ge(ao)=ʒ g(eéèêiy)=ʒ j=ʒ ç=s c(eéèêiy)=s h= tion=sjɔn
+er#=A ez#=A et#=A es#= e#= é=A è=ɛ ê=ɛ ë=ɛ ai=A aî=A ei=ɛ est#=ɛ e(CC)=ɛ e=ə
+ie#=i ll=l ss=s tt=t nn=n mm=m rr=ɹ pp=p ff=f cc=k (V)s(V)=z s#= t#= d#= x#= z#= p#=
+a=ɑ à=ɑ â=ɑ i=i î=i ï=i o=O ô=O u=u ù=u û=u ü=u y=i b=b c=k d=d f=f g=ɡ k=k l=l m=m n=n p=p r=ɹ s=s t=t v=v w=w x=ks z=z
+[de] first - ipa
+! ßäöü
+= nicht nˈɪʃt
+? ich du er sie es wir ihr und ist nicht ein eine der die das mein dein mit für auf dich mich immer liebe nacht herz kein wenn ganze heute bin bist alles wie musik zusammen guten danke
+sch=ʃ tsch=ʧ (#)sp=ʃp (#)st=ʃt (aouAu)ch=k ch=ʃ ck=k ph=f th=t pf=pf qu=kv tz=ts ss=s ß=s ng=ŋ nk=ŋk ig#=ɪʃ
+eu=Y äu=Y ei=I ai=I ie=i au=W aa=ɑ ah=ɑ ee=A eh=A oo=O oh=O uh=u üh=u öh=ɜ äh=A
+er#=əɹ en#=ən el#=əl e#=ə e(CC)=ɛ er=ɛɹ e=A a=ɑ ä=ɛ i(CC)=ɪ i#=i i=ɪ ich=ɪʃ o(CC)=ɔ o=O ö=ɜ u(CC)=ʊ u=u ü=u y=u
+b#=p d#=t g#=k bb=b dd=d ff=f gg=ɡ ll=l mm=m nn=n pp=p rr=ɹ tt=t
+b=b c=k d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ (#)s(V)=z (V)s(V)=z s=s t=t v=f w=v x=ks z=ts
+[da] first éáó
+! øæå
+= jeg jˈI dig dˈI mig mˈI sig sˈI og ˈɔ det dˈA de dˈi er ˈɛʌ meget mˈIəð ikke ˈɪɡə hvad vˈæ med mˈɛð nat nˈæt natten nˈædən min mˈin din dˈin i ˈi vi vˈi ved vˈA dag dˈæ hjerte jˈɛɹdə kærlighed kˈɛɹlihˌAð også ˈɔsə nej nˈI hej hˈI har hˈɑ var vˈɑ aldrig ˈældɹi noget nˈoəð
+? jeg dig mig og det er ikke en et på med min din vi til så hele natten nat elsker meget har hvad hvor kærlighed hjerte aldrig altid også nej hej dansk danser musik kom være kan skal vil
+(#)hv=v (#)hj=j (#)gj=ɡj (#)kj=kj sj=ʃ ch=ʃ ng=ŋ nk=ŋk nd=n ld=l rd=ɹ eg#=I ig#=I øj=Y oj=Y ej=I aj=I eje=Iə av=W af#=W ov=W øv=ɜw ev=Aw
+(V)dd=ð (V)d(V)=ð (V)d#=ð (V)g(V)= (V)g#= gg=ɡ bb=b ff=f kk=ɡ ll=l mm=m nn=n pp=b rr=ɹ ss=s tt=d
+er#=ʌ en#=ən et#=əð e#=ə re#=ɹə aa=ɔ a(CC)=ɑ a=æ e(CC)=ɛ e=A é=A i(CC)=ɪ i=i o(CC)=ɔ o=o u(CC)=ʊ u=u y=u æ=ɛ ø=ɜ å=ɔ ä=ɛ ö=ɜ ü=u
+b=b c(eiyæø)=s c=k d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=s
+[sv] first éá
+! åäö
+= jag jˈɑ är ˈɛ och ˈɔ det dˈA de dˈɔm dig dˈA mig mˈA inte ˈɪntə vi vˈi hej hˈA
+? jag du dig mig och är inte en ett det på med min din för vi till så hela natten natt älskar alltid aldrig hjärta har vad var kärlek hej svensk kom vill
+stj=ʃ skj=ʃ sj=ʃ sch=ʃ sk(eiyäö)=ʃ kj=ʃ tj=ʃ k(eiyäö)=ʃ (#)g(eiyäö)=j gj=j hj=j lj=j ng=ŋ nk=ŋk ck=k ch=ʃ
+bb=b dd=d ff=f gg=ɡ kk=k ll=l mm=m nn=n pp=p rr=ɹ ss=s tt=t
+er#=əɹ en#=ən e#=ə a(CC)=ɑ a=ɑ e(CC)=ɛ e=A é=A i(CC)=ɪ i=i o(CC)=ɔ o=u u(CC)=ʊ u=u y=u å=O ä=ɛ ö=ɜ ü=u æ=ɛ ø=ɜ
+b=b c=s d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=s
+[pl] next -
+! łąęśżźćń
+= w v z z się ʃˈɛ
+? jest nie się na że i w z do to ja ty cię mnie kocham bardzo mój moja noc serce życie zawsze jak tylko całą dzień dobry miłość
+szcz=ʃʧ dzi(V)=ʤ dź=ʤ dż=ʤ sz=ʃ cz=ʧ rz=ʒ ch=h ci(V)=ʧ si(V)=ʃ zi(V)=ʒ ni(V)=nj ci=ʧi si=ʃi zi=ʒi dz=dz ć=ʧ ś=ʃ ź=ʒ ż=ʒ ń=nj ł=w w=v
+ą(bp)=ɔm ą=ɔn ę#=ɛ ę=ɛn a=ɑ e=ɛ i(V)=j i=i o=ɔ ó=u u=u y=ɪ b=b c=ts d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p r=ɹ s=s t=t v=v x=ks z=z q=k
+[cs] first - ipa
+! řěůčšž
+? je se na že to já ty tě mě miluju miluji srdce noc navždy život vždy jsem jsi není dobrý láska ale pro
+ch=h ou=O á=ɑ é=ɛ ě=jɛ í=i ý=i ó=O ú=u ů=u č=ʧ š=ʃ ž=ʒ ř=ɹʒ ď=dj ť=tj ň=nj ľ=l ĺ=l ŕ=ɹ ô=wO ä=ɛ c=ts ć=ʧ đ=ʤ
+a=ɑ e=ɛ i=i o=O u=u y=i b=b d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=z
+[tr] last -
+! ğışç
+? ve bir bu seni beni ben sen çok seviyorum gece kalbim aşk değil için ne var yok her benim senin gel hayat güzel
+c=ʤ ç=ʧ ğ= ı=ə ş=ʃ ö=ɜ ü=u â=ɑ î=i û=u ay=I ey=A oy=Y
+a=ɑ e=ɛ i=i o=O u=u y=j b=b d=d f=f g=ɡ h=h j=ʒ k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=z
+[fi] first -
+! äö
+? ja on ei se minä sinä sinua minua rakastan yö kaikki kuin sydän aina olen olet mutta hyvää kiitos elämä tanssi
+aa=ɑ ää=æ ee=A ii=i oo=O öö=ɜ uu=u yy=u ai=I äi=I ei=A oi=Y öi=Y au=W ou=O eu=ɛu ie=iə uo=wO yö=ɜ nk=ŋk ng=ŋ kk=k ll=l mm=m nn=n pp=p rr=ɹ ss=s tt=t
+a=ɑ ä=æ e=ɛ i=i o=O ö=ɜ u=u y=u å=O b=b c=k d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ s=s š=ʃ t=t v=v w=v x=ks z=ts ž=ʒ
+[hu] first - ipa
+! őű
+? és a az nem egy hogy szeretlek téged nagyon én te szív éjszaka élet mindig vagy vagyok jó
+sz=s zs=ʒ cs=ʧ gy=ʤ ny=nj ly=j ty=ʧ dzs=ʤ s=ʃ c=ts á=ɑ é=A í=i ó=O ö=ɜ ő=ɜ ú=u ü=u ű=u a=ɔ e=ɛ i=i o=O u=u y=i
+b=b d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ t=t v=v w=v x=ks z=z
+[ro] next -
+! ășțţ
+? și nu este sunt te iubesc inima noapte mereu viața dragoste tu eu de la pe cu mai mult foarte
+che=kɛ chi=ki ghe=ɡɛ ghi=ɡi ce=ʧɛ ci(V)=ʧ ci=ʧi ge=ʤɛ gi(V)=ʤ gi=ʤi ă=ə â=ɨ î=ɨ ș=ʃ ş=ʃ ț=ts ţ=ts j=ʒ i#= a=ɑ e=ɛ i=i o=O u=u y=i
+b=b c=k d=d f=f g=ɡ h=h k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=z
+[is] first -
+! þðæ
+? ég þú og er ekki að elska þig mig hjarta nótt alltaf við það
+hv=kv ll=dl ey=A ei=A au=ɜ ae=I æ=I á=W é=jɛ í=i ó=O ú=u ý=i ö=ɜ ð=ð þ=θ a=ɑ e=ɛ i=ɪ o=ɔ u=ʊ y=ɪ b=b c=k d=d f=f g=ɡ h=h j=j k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=v x=ks z=s
+[ja] none -
+kk=k ss=s tt=t pp=p cch=ʧ tch=ʧ ssh=ʃ ch=ʧ sh=ʃ ts=ts ky=kj ry=ɹj ny=nj hy=hj my=mj gy=ɡj by=bj py=pj ai=I ei=A ou=O oo=O uu=u ii=i aa=ɑ
+ā=ɑ ī=i ū=u ē=A ō=O n'=n a=ɑ e#=A e=ɛ i=i o=O u=u b=b d=d f=f g=ɡ h=h j=ʤ k=k l=ɹ m=m n(kg)=ŋ n=n p=p r=ɾ s=s t=t v=v w=w y=j z=z c=k
+[ko] none - ipa
+kk=k tt=t pp=p ss=s jj=ʤ ch=ʧ ng=ŋ yeo=jʌ eo=ʌ eu=ʊ ae=ɛ yae=jɛ oe=wA wi=wi ui=ui wa=wɑ wo=wʌ si=ʃi
+a=ɑ e=ɛ i=i o=O u=u b=b d=d f=f g=ɡ h=h j=ʤ k=k l=l m=m n=n p=p r=ɾ s=s t=t w=w y=j
+[zh] each - ipa
+zhi#=ʤɜɹ chi#=ʧɜɹ shi#=ʃɜɹ ri#=ɹɜɹ zi#=dzɪ ci#=tsɪ si#=sɪ zh=ʤ ch=ʧ sh=ʃ x=ʃ q=ʧ j=ʤ z=dz c=ts r=ɹ
+iang=jɑŋ iong=jʊŋ ian=jɛn iao=jW uang=wɑŋ ang=ɑŋ eng=ʌŋ ing=iŋ ong=ʊŋ uai=wI uan=wɑn uo=wɔ ui=wA iu=jO ie=jɛ üe=wɛ ue=wɛ ia=jɑ ua=wɑ ai=I ei=A ao=W ou=O er=ɑɹ en=ən un=wən in=in
+a=ɑ e#=ə e=ɛ i=i o=ɔ u=u ü=u yi=ji y=j w=w b=b p=p m=m f=f d=d t=t n=n l=l g=ɡ k=k h=h s=s
+[ru] next - ipa
+shch=ʃʧ ch=ʧ sh=ʃ zh=ʒ kh=h ts=ts š=ʃ č=ʧ ž=ʒ ŝ=ʃʧ ʺ= ʹ= ye=jɛ ya=jɑ yu=ju yo=jO â=jɑ û=ju ë=jO è=ɛ iy=i ay=I ey=A oy=Y aj=I ej=A oj=Y ij=i yj=i '=
+a=ɑ e=ɛ i=i j=j o=O u=u y#=i y(V)=j y=ɪ b=b c=ts d=d f=f g=ɡ h=h k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=w x=h z=z ï=ji є=jɛ
+[el] next áéíóúýḗṓ
+ou=u oú=u ai=ɛ aí=ɛ ei=i eí=i oi=i oí=i au=ɑv aú=ɑf eu=ɛv eú=ɛf ch=h th=θ ph=f ps=ps gk=ɡ gg=ŋɡ mp=b nt=d g(eiéíēḗ)=j g=ɡ d=ð ē=i ḗ=i ō=O ṓ=O á=ɑ é=ɛ í=i ó=O ú=u ý=i
+a=ɑ b=v e=ɛ f=f h=h i=i k=k l=l m=m n=n o=O p=p r=ɹ s=s t=t u=u v=v x=ks y=i z=z c=k
+[hi] next āīūēō
+ch=ʧ kh=k gh=ɡ jh=ʤ th=t dh=d ph=p bh=b ṭh=t ḍh=d ṭ=t ḍ=d ṇ=n ṅ=ŋ ñ=n ś=ʃ ṣ=ʃ sh=ʃ r̥=ɹi ṃ=n m̐=n ḥ=h ṛ=ɹ c=ʧ ai=ɛ au=ɔ ā=ɑ ī=i ū=u ē=A ō=O
+a#= a=ʌ e=A i=ɪ o=O u=ʊ b=b d=d f=f g=ɡ h=h j=ʤ k=k l=l m=m n=n p=p q=k r=ɹ s=s t=t v=v w=w x=ks y=j z=z
+[xx] next áéíóúàèìòù
+sch=ʃ sh=ʃ ch=ʧ th=t ph=f kh=h qu=kw ck=k ng=ŋ ai=I ay=I ei=A ey=A oi=Y oy=Y au=W ou=u oo=u ee=i
+á=ɑ à=ɑ â=ɑ ã=ɑn ā=ɑ ä=ɛ å=ɔ æ=ɛ ç=s ć=ʧ č=ʧ đ=d ð=ð é=A è=ɛ ê=ɛ ë=ɛ ē=A ě=jɛ ę=ɛn ğ= ġ=ɡ ḥ=h ḩ=h í=i ì=i î=i ï=i ī=i ı=ə ł=w ñ=nj ń=nj ó=O ò=O ô=O õ=O ö=ɜ ø=ɜ ō=O ő=ɜ œ=ɜ ř=ɹ š=ʃ ş=ʃ ș=ʃ ś=ʃ ṣ=s ß=s ţ=ts ț=ts ṭ=t þ=θ ú=u ù=u û=u ü=u ū=u ů=u ű=u ý=i ÿ=i ž=ʒ ź=ʒ ż=ʒ ḍ=d ẓ=z
+a=ɑ b=b c(eiyéí)=s c=k d=d e=ɛ f=f g=ɡ h=h i=i j=ʤ k=k l=l m=m n=n o=O p=p q=k r=ɹ s=s t=t u=u v=v w=w x=ks y=j z=z

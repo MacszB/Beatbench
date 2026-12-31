@@ -540,6 +540,8 @@ endif()
 add_library(bb_voice STATIC
     src/vocals/Pronounce.cpp
     src/vocals/Pronounce.h
+    src/vocals/OtherLanguages.cpp
+    src/vocals/OtherLanguages.h
     src/vocals/AiVocal.cpp
     src/vocals/AiVocal.h)
 target_include_directories(bb_voice PUBLIC src)

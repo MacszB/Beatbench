@@ -1,26 +1,31 @@
 #pragma once
 
+#include "vocals/OtherLanguages.h"
+
 #include <juce_core/juce_core.h>
 
 #include <string>
 #include <string_view>
 #include <vector>
 
-// How English is said, for AI vocals: text to the voice model's sounds. About 180,000 words come from a list; for the rest
-// (names, slang) the letters around each letter tell what it usually sounds like (tools/make-speech.py makes both).
+// How words are said, for AI vocals: text to the voice model's sounds. About 240,000 English words, names, brands and slang
+// come from a list; for the rest the letters around each letter tell what it usually sounds like (tools/make-speech.py makes
+// both). Other languages: OtherLanguages.
 namespace bb::voice
 {
 struct Said
 {
     juce::String sounds;       // empty: nothing in the text can be said
     juce::StringArray guessed; // words in no list
+    juce::String language;     // what it was read as: "en"
 };
 
 class Pronounce
 {
 public:
     static const Pronounce& shared(); // read the first time (a moment: not on the message thread)
-    Said say (const juce::String& text) const;
+    // language: one of languages(), or empty to find out
+    Said say (const juce::String& text, const juce::String& language = {}) const;
     std::vector<int64_t> tokens (const juce::String& sounds) const;
     bool ready() const { return ! words.lines.empty(); }
 
@@ -40,6 +45,7 @@ private:
     std::string known (const std::string& w) const;  // in the list, or made from a word that is ("drippin'", "ghosts")
     std::string spell (const std::string& w) const;  // letter by letter: "d j"
     std::string letters (const std::string& w) const;
-    Table words, rules, numbers;
+    Table words, rules, numbers, brands; // (brands: what sounds the same in every language)
+    OtherLanguages others;
 };
 } // namespace bb::voice
