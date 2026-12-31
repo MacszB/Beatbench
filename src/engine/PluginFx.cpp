@@ -8,6 +8,7 @@ PluginFx::PluginFx (std::unique_ptr<juce::AudioPluginInstance> inst) : plugin (s
 {
     buf.setSize (std::max (2, std::max (plugin->getTotalNumInputChannels(), plugin->getTotalNumOutputChannels())), 128);
     midi.ensureSize (256);
+    plugin->setPlayHead (&clock);
     dryL.assign (1 << 15, 0.0f);
     dryR.assign (1 << 15, 0.0f);
 }
@@ -19,7 +20,7 @@ void PluginFx::reset()
     plugin->reset();
 }
 
-void PluginFx::process (float* l, float* r, int n) noexcept
+void PluginFx::process (float* l, float* r, int n, const SongTime& song, double sampleRate, double late) noexcept
 {
     // the dry sound always goes through the delay line, so switching bypass on and off never jumps
     const int mask = (1 << 15) - 1, d = std::clamp (latency(), 0, mask);
@@ -47,6 +48,7 @@ void PluginFx::process (float* l, float* r, int n) noexcept
     buf.copyFrom (0, 0, l, n);
     buf.copyFrom (1, 0, r, n);
     midi.clear();
+    clock.now = song.at (sampleRate, late);
     plugin->processBlock (buf, midi);
     std::copy (buf.getReadPointer (0), buf.getReadPointer (0) + n, l);
     std::copy (buf.getReadPointer (1), buf.getReadPointer (1) + n, r);

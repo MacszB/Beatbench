@@ -85,7 +85,7 @@ public:
     int comp = 0;
 
     // Processes one quantum (n <= 128) of `input` (then clears it) and adds to the buses.
-    void process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay) noexcept;
+    void process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay, const SongTime& song = {}, double sampleRate = 48000) noexcept;
 
 private:
     double driveValue = -1.0, driveBase = 1.0;
@@ -144,6 +144,7 @@ public:
     // VST3 effects (Phase 9): the strips' and the master's chains. Render thread (the live player hands
     // over the app's map); the snapshot is kept until the next one.
     void setFx (std::shared_ptr<const FxChains> chains) { fxChains = std::move (chains); }
+    SongTime song; // where the song is at the start of the next block: whoever runs the mixer says so (for the plug-ins)
     int fxLatency() const noexcept { return fxMax; } // the most any strip's effects delay it
     PluginFx* findFx (const juce::String& strip, const juce::String& uid) const noexcept; // strip: a channel id or "master"
     // the latest dip at time t (not after it ended): its phase 0..1 and level; false when none

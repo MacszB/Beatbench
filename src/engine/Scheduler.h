@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/SongTime.h"
 #include <optional>
 #include <set>
 
@@ -113,6 +114,7 @@ public:
     bool isPlaying() const noexcept { return playing; }
     double position() const noexcept { return pos; }
     double nextStepTime() const noexcept { return nextT; }
+    SongTime at (const juce::var& S, double t) const; // where it is at this time, for the plug-ins
     void seek (Scheduler& scheduler, double step, double now);
     void hold() noexcept { nextT = heldT; } // nothing more is played until seek (or start)
     bool isHeld() const noexcept { return nextT >= heldT; }
@@ -129,5 +131,7 @@ private:
     bool playing = false;
     static constexpr double heldT = 1e300;
     double pos = 0, nextT = 0;
+    double first = 0;     // where it was started (or put)
+    bool wrapped = false; // it has jumped back since
 };
 } // namespace bb::engine

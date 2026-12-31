@@ -639,6 +639,7 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/AllocationTests.cpp
         tests/unit/AiVocalTests.cpp
         tests/unit/EffectPlacesTests.cpp
+        tests/unit/PluginTimeTests.cpp
         tests/unit/GraphTests.cpp
     tests/unit/HelperVocalTests.cpp
         tests/unit/WindowLayoutTests.cpp)

@@ -136,6 +136,7 @@ public:
 private:
     bool fxChanged = false;
     bool pluginsChanged = false;
+    bool hasPlugins = false; // render thread
 
     // the ring buffer (render thread writes, audio thread reads)
     juce::AbstractFifo fifo { 1 };

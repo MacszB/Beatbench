@@ -27,6 +27,9 @@ the graph and the song were less than 0.001 beat apart, and drawing all curves t
 Plug-in effects are placed by ticks and can be set alike (model/EffectPlaces, engine/LinkedPlugins, ui/EffectPlacesPanel, ui/PluginWindow). Tried with
 the two test plug-ins only, not with commercial ones.
 
+Plug-ins had no playhead: a stutter on a lead at 140 BPM repeated every 1.17 sixteenths (as at 120) instead of every one. They get the tempo,
+position, bar and loop now (engine/SongTime), less the delay of the plug-ins before them. Found and measured with STACKS.
+
 Not done: nobody has judged the vocals or the graph's sounds by ear yet. Next step: listen, then release 0.1.11 when asked.
 
 ### 2026-12-25 (0.1.10)

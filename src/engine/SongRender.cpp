@@ -315,7 +315,7 @@ void VoiceMixer::playQuantum (float* const* out, int offset, int n) noexcept
     if (plugins != nullptr)
         for (auto& [id, pv] : *plugins)
             if (auto* st = mixer.findStrip (id))
-                pv->process (t0, mixer.sampleRate(), st->input.l, st->input.r, n);
+                pv->process (t0, mixer.sampleRate(), st->input.l, st->input.r, n, mixer.song);
     // sampler notes: one graph feeds both sides, or two feed one side each
     part.emplace (prof::samplers);
     for (auto& s : samplers)
@@ -778,6 +778,18 @@ SongRenderResult renderSong (const juce::var& S, const SongRenderOptions& o, con
     {
         const auto t0 = juce::Time::getHighResolutionTicks();
         const int n = static_cast<int> (std::min<size_t> (dsp::quantum, length - offset));
+        {
+            // where the song is, for the plug-ins
+            const double at = range.a + (mixer.time() - lead) / sd;
+            const double len = o.what == "pattern" ? js::toNumber (model::curPat (S), "len") : 0;
+            auto& song = mixer.song;
+            song.bpm = 15 / sd;
+            song.playing = true;
+            song.first = range.a;
+            song.to = len;
+            song.wrapped = len > 0 && at >= len;
+            song.step = song.wrapped ? std::fmod (at, len) : at;
+        }
         voices.buildVoices (n);
         const auto t1 = juce::Time::getHighResolutionTicks();
         voices.playQuantum (out, static_cast<int> (offset), n);

@@ -317,6 +317,26 @@ void Transport::start (Scheduler& scheduler, double now, double at)
     if (song && truthy (lp) && (pos < toNumber (lp, "a") || pos >= toNumber (lp, "b")))
         pos = toNumber (lp, "a");
     nextT = std::max (now + .05, at);
+    first = pos;
+    wrapped = false;
+}
+
+SongTime Transport::at (const juce::var& S, double t) const
+{
+    const double sd = std::max (1e-6, model::stepSec (S));
+    SongTime s;
+    s.bpm = 15 / sd;
+    s.playing = playing && ! isHeld();
+    const auto lp = get (S, "mode").toString() == "song" ? get (S, "loop") : juce::var();
+    s.from = truthy (lp) ? toNumber (lp, "a") : 0;
+    s.to = truthy (lp) ? toNumber (lp, "b") : loopLen (S);
+    s.first = first;
+    s.wrapped = wrapped;
+    // (the next step is scheduled a little ahead; one more than the last is the first again)
+    s.step = isHeld() ? pos : pos - (nextT - t) / sd;
+    if (wrapped && s.to > s.from && s.step < s.from)
+        s.step += s.to - s.from;
+    return s;
 }
 
 void Transport::seek (Scheduler& scheduler, double s, double now)
@@ -328,6 +348,8 @@ void Transport::seek (Scheduler& scheduler, double s, double now)
     const double k = std::ceil (s - 1e-6);
     pos = k;
     nextT = now + .03 + (k - s) * sd;
+    first = s;
+    wrapped = false;
 }
 
 void Transport::tick (Scheduler& scheduler, double now, double ahead, ScheduleTarget& target)
@@ -341,7 +363,10 @@ void Transport::tick (Scheduler& scheduler, double now, double ahead, ScheduleTa
         const bool song = get (S, "mode").toString() == "song";
         const auto lp = song ? get (S, "loop") : juce::var();
         if (truthy (lp) ? pos >= toNumber (lp, "b") : pos >= loopLen (S))
+        {
             pos = truthy (lp) ? toNumber (lp, "a") : 0;
+            wrapped = true;
+        }
         if (metronome && std::fmod (pos, 4) == 0)
             target.click (nextT, std::fmod (pos, 16) == 0 && metroAccent);
         if (song)

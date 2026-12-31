@@ -124,7 +124,7 @@ void Strip::setDrive (double d)
     driveBase = 1 / (1 + 1.1 * d);
 }
 
-void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay) noexcept
+void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBlock& delay, const SongTime& song, double sampleRate) noexcept
 {
     auto* io = input.channels();
     lo.process (io, io, 2, n);
@@ -133,8 +133,7 @@ void Strip::process (int n, StereoBlock& master, StereoBlock& reverb, StereoBloc
     drive.process (io, io, 2, n);
     // VST3 effects, then the delay that keeps this strip in time with the most delayed one
     if (fx != nullptr)
-        for (auto& s : fx->slots)
-            s->process (input.l, input.r, n);
+        fx->process (input.l, input.r, n, song, sampleRate, 0);
     if (comp > 0)
     {
         if (compL.empty())
@@ -627,7 +626,7 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     {
         const prof::Scope part (prof::strips);
         for (auto& [id, s] : strips)
-            s->process (n, masterIn, revIn, dlyIn);
+            s->process (n, masterIn, revIn, dlyIn, song, sr);
     }
     std::optional<prof::Scope> part;
     part.emplace (prof::reverb);
@@ -667,8 +666,7 @@ void Mixer::processQuantum (float* const* out, int offset, int n) noexcept
     }
     // the master's VST3 effects, before Beatbench's own glue, clipper and limiter
     if (currentMasterFx != nullptr)
-        for (auto& s : currentMasterFx->slots)
-            s->process (scratch.l, scratch.r, n);
+        currentMasterFx->process (scratch.l, scratch.r, n, song, sr, fxMax); // (the strips' effects came first)
     if (! bypassDynamics)
         glue.process (scratch.channels(), scratch.channels(), 2, n);
     cpre.process (g, n);

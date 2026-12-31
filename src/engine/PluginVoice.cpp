@@ -10,6 +10,7 @@ PluginVoice::PluginVoice (std::unique_ptr<juce::AudioPluginInstance> inst) : plu
     const int chans = std::max (2, std::max (plugin->getTotalNumInputChannels(), plugin->getTotalNumOutputChannels()));
     buf.setSize (chans, 128);
     midi.ensureSize (4096);
+    plugin->setPlayHead (&clock);
     events.reserve (512);
 }
 
@@ -77,9 +78,10 @@ void PluginVoice::allNotesOff (double t)
     add (t, juce::MidiMessage::pitchWheel (1, 8192));
 }
 
-void PluginVoice::process (double t0, double sr, float* l, float* r, int n)
+void PluginVoice::process (double t0, double sr, float* l, float* r, int n, const SongTime& song)
 {
     midi.clear();
+    clock.now = song.at (sr, 0);
     const double t1 = t0 + n / sr;
     size_t k = 0;
     for (; k < events.size() && events[k].t < t1; ++k)

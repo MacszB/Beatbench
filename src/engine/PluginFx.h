@@ -1,5 +1,7 @@
 #pragma once
 
+#include "engine/SongTime.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <atomic>
@@ -19,11 +21,12 @@ public:
     juce::AudioPluginInstance& instance() noexcept { return *plugin; }
     std::atomic<bool> bypass { false }; // the slot's switch: the dry sound, still delayed by the latency, so nothing shifts
     int latency() const noexcept { return plugin->getLatencySamples(); }
-    // n <= 128 samples, in place
-    void process (float* l, float* r, int n) noexcept;
+    // n <= 128 samples, in place; song: where the song is, late: how far behind it this sound is (seconds)
+    void process (float* l, float* r, int n, const SongTime& song, double sampleRate, double late) noexcept;
     void reset(); // before another render: no tail left
 
 private:
+    PluginClock clock; // (it outlives the plug-in that asks it)
     std::unique_ptr<juce::AudioPluginInstance> plugin;
     juce::AudioBuffer<float> buf;
     juce::MidiBuffer midi;
@@ -40,6 +43,15 @@ struct FxChain
         for (auto& s : slots)
             l += s->latency();
         return l;
+    }
+    // through all of them; behind: samples the sound is late already
+    void process (float* l, float* r, int n, const SongTime& song, double sampleRate, int behind) const noexcept
+    {
+        for (auto& s : slots)
+        {
+            s->process (l, r, n, song, sampleRate, behind / sampleRate);
+            behind += s->latency();
+        }
     }
 };
 // strip id (a channel's id, or "master") -> its effects; the app replaces the whole map

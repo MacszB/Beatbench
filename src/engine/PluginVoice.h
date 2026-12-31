@@ -1,5 +1,7 @@
 #pragma once
 
+#include "engine/SongTime.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <map>
@@ -29,7 +31,7 @@ public:
     void reset(); // before another render: nothing sounds, nothing is waiting
     bool holds (juce::uint32 key) const { return liveKeys.count (key) != 0; }
     // the quantum from t0: plays the events due in it and adds the output into l / r
-    void process (double t0, double sampleRate, float* l, float* r, int n);
+    void process (double t0, double sampleRate, float* l, float* r, int n, const SongTime& song = {});
 
 private:
     struct Event
@@ -37,6 +39,7 @@ private:
         double t;
         juce::MidiMessage m;
     };
+    PluginClock clock; // (it outlives the plug-in that asks it)
     std::unique_ptr<juce::AudioPluginInstance> plugin;
     std::vector<Event> events; // in time order
     std::map<juce::uint32, int> liveKeys; // key -> the note it plays

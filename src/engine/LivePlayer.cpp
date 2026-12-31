@@ -304,6 +304,7 @@ void LivePlayer::renderOne()
         {
             voices->setPlugins (pendingPlugins);
             pluginsChanged = false;
+            hasPlugins = (pendingPlugins != nullptr && ! pendingPlugins->empty()) || (pendingFx != nullptr && ! pendingFx->empty());
             silentQuanta = 0;
         }
         if (fxChanged)
@@ -311,6 +312,7 @@ void LivePlayer::renderOne()
             voices->dropParamChanges();
             mixer->setFx (pendingFx);
             fxChanged = false;
+            hasPlugins = (pendingPlugins != nullptr && ! pendingPlugins->empty()) || (pendingFx != nullptr && ! pendingFx->empty());
             silentQuanta = 0; // (an effect may make sound of its own)
         }
     }
@@ -373,6 +375,8 @@ void LivePlayer::renderOne()
         previewOn = preview.active() && ! preview.stopped();
     }
 
+    if (hasPlugins)
+        mixer->song = transport.at (scheduler->project(), now); // (they keep time with it)
     float l[dsp::quantum] {}, r[dsp::quantum] {};
     float* out[] = { l, r };
     const bool canIdle = ! transport.isPlaying() && ! liveCame && ! feeding && ! previewWant.load() && ! previewOn.load() && voices->quiet();
