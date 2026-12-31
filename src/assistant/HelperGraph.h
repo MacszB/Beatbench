@@ -1,9 +1,12 @@
 #pragma once
 
 #include "assistant/Helper.h"
+#include "graph/Graph.h"
 
-// "Open the graph", "make a hardtekk beat with only math": the musical graph (graph/Graph).
+// The built-in helper and the musical graph (graph/Graph): "make a sad melody with equations", "make line 2 faster",
+// "what does line 1 do", "change line 3 to 12 + 7sin(pi x)". It reads the graph there is and answers with the changed one.
 namespace bb::assistant
 {
-std::optional<LocalReply> graphWords (const juce::String& question); // none: it's about something else
+std::optional<LocalReply> graphWords (const juce::String& question, const juce::var& project, juce::Random& random); // none: it's about something else
+graph::Tune tuneOf (const juce::var& project); // its tempo and key
 } // namespace bb::assistant

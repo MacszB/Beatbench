@@ -233,7 +233,7 @@ add_library(bb_assistant STATIC
     src/platform/KeyStore.h
     src/platform/windows/KeyStoreWindows.cpp)
 target_include_directories(bb_assistant PUBLIC src)
-target_link_libraries(bb_assistant PUBLIC bb_engine bb_model bb_io PRIVATE bb_data bb_voice bb_warnings)
+target_link_libraries(bb_assistant PUBLIC bb_engine bb_model bb_io bb_graph PRIVATE bb_data bb_voice bb_warnings)
 
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
@@ -567,6 +567,8 @@ add_library(bb_graph STATIC
     src/graph/Graph.cpp
     src/graph/Graph.h
     src/graph/Voices.cpp
+    src/graph/Compose.cpp
+    src/graph/Compose.h
     src/graph/Voices.h)
 target_include_directories(bb_graph PUBLIC src)
 target_link_libraries(bb_graph PUBLIC bb_juce PRIVATE bb_model bb_warnings)

@@ -5,6 +5,8 @@
 #include "app/StartupMarks.h"
 #include "assistant/Helper.h"
 #include "assistant/HelperEdits.h"
+#include "assistant/HelperGraph.h"
+#include "graph/Compose.h"
 
 #include "engine/DemoVocal.h"
 #include "engine/Instruments.h"
@@ -3754,6 +3756,31 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     break;
                 }
                 case 10: say ("one line as a loop"); shot (*self, "loop"); v.setSize (840, 480); shot (v, "small"); break;
+                case 11: self->workspace.show ("graph"); v.open ("Hardtekk"); v.typeForTest (6, "24 + 9mod(x, 2)"); break;
+                case 12: say ("drawn but silent"); v.select (6); shot (v, "silent"); v.fixForTest (6); break;
+                case 13:
+                case 14:
+                case 15:
+                {
+                    const int n = *step - 14;
+                    if (n == 0)
+                    {
+                        shot (v, "heard");
+                        *rep << "how loud after the fix: " << v.sheet().lines[6].loud << "\n";
+                    }
+                    juce::Random rnd (2);
+                    static const char* const asks[] { "make the melody sadder", "add an arpeggio", "make line 1 an octave higher" };
+                    if (const auto* words = asks[n]; words != nullptr)
+                    {
+                        const auto u = self->assistant.uiInfo();
+                        assistant::lookingAt (u.frontWindow == "graph", u.graph);
+                        const auto r = assistant::local (words, self->state.project(), rnd);
+                        *rep << "> " << words << " (in front: " << u.frontWindow << ")\n" << r.say << "\n";
+                        assistant::run (self->state, r.actions, self->assistant.hooks);
+                    }
+                    break;
+                }
+                case 16: say ("changed by asking"); shot (v, "asked"); v.stop(); break;
                 default:
                     temp.getChildFile ("beatbench-graph-selftest.txt").replaceWithText (*rep);
                     juce::JUCEApplicationBase::quit();
@@ -5259,7 +5286,9 @@ void MainComponent::wireAssistant()
         for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp", "graph" })
             if (workspace.layout().win (w).open)
                 u.openWindows.add (w);
-        u.frontWindow = u.openWindows.isEmpty() ? juce::String() : u.openWindows[u.openWindows.size() - 1];
+        u.frontWindow = u.openWindows.contains (workspace.layout().front()) ? workspace.layout().front() : u.openWindows.isEmpty() ? juce::String() : u.openWindows[u.openWindows.size() - 1];
+        if (u.openWindows.contains ("graph"))
+            u.graph = graphView.sheet().toVar();
         u.library = &library;
         u.metronome = static_cast<bool> (settings.get ("metro"));
         return u;
@@ -5373,10 +5402,30 @@ void MainComponent::wireAssistant()
             if (self == nullptr)
                 return;
             self->workspace.show ("graph");
-            if (const auto s = graph::Sheet::from (a); ! s.lines.empty())
-                self->graphView.put (s);
-            else
-                self->graphView.open (js::get (a, "example").toString());
+            auto& view = self->graphView;
+            if (const auto example = js::get (a, "example").toString(); example.isNotEmpty())
+                view.open (example);
+            else if (const auto s = graph::changed (view.sheet(), a); ! s.lines.empty())
+            {
+                // (and what is new is what you see)
+                const auto before = view.sheet().toVar();
+                view.put (s);
+                const auto after = view.sheet().toVar();
+                for (int i = 0; i < js::get (after, "lines").size(); ++i)
+                    if (i >= js::get (before, "lines").size() || js::toJson (js::get (after, "lines")[i]) != js::toJson (js::get (before, "lines")[i]))
+                    {
+                        view.select (i);
+                        break;
+                    }
+            }
+            // (an AI can write one that doesn't read)
+            const graph::Score read (view.sheet(), assistant::tuneOf (self->state.project()));
+            for (int i = 0; i < static_cast<int> (view.sheet().lines.size()); ++i)
+                if (const auto p = read.problem (i); p.isNotEmpty())
+                {
+                    self->toast.show ("Line " + juce::String (i + 1) + " can't be read yet: " + p);
+                    break;
+                }
             if (js::truthy (js::get (a, "play")))
                 self->graphView.play();
         });
@@ -8106,20 +8155,7 @@ ui::GraphHost MainComponent::graphHost()
     ui::GraphHost h; // (all of it is used on the message thread, by a view this owns)
     h.load = [this] { return js::get (state.project(), "graph"); };
     h.save = [this] (const juce::var& v, bool gesture) { edit ([&] (juce::var& S) { js::set (S, "graph", v); }, gesture); };
-    h.tune = [this]
-    {
-        graph::Tune t;
-        t.bpm = std::clamp (js::toNumber (js::get (state.project(), "bpm")), 40.0, 240.0);
-        const auto k = assistant::songKey (state.project());
-        t.key = k.root;
-        if (const auto* steps = model::scaleSteps (k.scale))
-        {
-            t.scale.fill (false);
-            for (const int s : *steps)
-                t.scale[static_cast<size_t> (s % 12)] = true;
-        }
-        return t;
-    };
+    h.tune = [this] { return assistant::tuneOf (state.project()); };
     h.sampleRate = [this] { return engine.getSampleRate(); };
     h.play = [this] (ui::GraphHost::Loop l)
     {

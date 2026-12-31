@@ -69,6 +69,7 @@ private:
     void askOffline (Bubble& b, const juce::String& text);
     void offlineFailed (int index, const juce::String& text, const assistant::ProviderError& e);
     void local (Bubble& b, const juce::String& text, const juce::String& note);
+    void look() const;
     void layoutMessages();
     int topSpace = 0;
     void stop();

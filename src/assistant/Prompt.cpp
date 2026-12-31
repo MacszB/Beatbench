@@ -342,6 +342,23 @@ juce::var summary (const juce::var& S, const UiInfo& ui)
     }
     else
         set (o, "loop", juce::var());
+    // the musical graph: its lines by number, as they can be changed
+    if (const auto g = js::isObject (ui.graph) ? ui.graph : get (S, "graph"); js::isObject (g))
+    {
+        auto r = js::object();
+        for (auto* k : { "title", "bars", "bpm" })
+            set (r, k, get (g, k));
+        juce::Array<juce::var> lines;
+        if (auto* ls = get (g, "lines").getArray())
+            for (int i = 0; i < ls->size(); ++i)
+            {
+                const auto l = js::deepCopy ((*ls)[i]);
+                set (l, "line", static_cast<double> (i + 1));
+                lines.add (l);
+            }
+        set (r, "lines", lines);
+        set (o, "graph", r);
+    }
     set (o, "metronome", ui.metronome);
     juce::Array<juce::var> tracks;
     if (auto* ts = get (S, "tracks").getArray())

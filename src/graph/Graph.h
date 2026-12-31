@@ -3,6 +3,7 @@
 #include "graph/Formula.h"
 
 #include <functional>
+#include <optional>
 
 // The musical graph: every line is one equation and one sound. x is time in beats, the height is the pitch in semitones over
 // the song's key note, and a gap in the curve is silence. A second equation may say how loud it is.
@@ -52,6 +53,8 @@ public:
     const Sheet& sheet() const noexcept { return mine; }
     const Tune& tune() const noexcept { return song; }
     juce::String problem (int line) const; // what is wrong with it, in plain words
+    // where its curve is drawn but its loudness is 0, for a beat or more: from and to, in beats
+    std::optional<std::pair<double, double>> silentPart (int line) const;
     bool usesSlider (int i) const;
     // heights (as heard: in key if the line is) and loudness (0 to 1) at these beats; NaN: silent
     void at (int line, const double* x, int n, double* y, double* loud) const;

@@ -178,7 +178,7 @@ curve there is silence. 0 is your song's key note and 12 is an octave above it. 
 2. Change a number while it plays: you hear it the next moment. While an equation is half typed, the last good one keeps playing,
    and the row says what is missing.
 3. **Build up** starts with the first line and adds one more every time round.
-4. Click a line to choose its sound (sine, square, bell, cowbell, noise and more), how loud it is (an equation of its own, from 0
+4. Click a line or its curve to choose its sound (sine, square, bell, cowbell, noise and more), how loud it is (an equation of its own, from 0
    to 1), its volume and its grit. **In key** makes the curve step through the notes of your song's key.
 5. **Add all to the beat** makes a new pattern with every line as notes in the piano roll, played by an instrument made of that line's
    own sound, so it sounds like the graph and you can move, stretch and delete notes. **To the piano roll** does it for one line. A long
@@ -194,10 +194,25 @@ Some things to type (**Formulas** lists them all, and a click puts one in your e
 | `pick(2x, 0, 3, 7, 10)` | those four notes in turn, two a beat |
 | `36 {{2x} < 0.3}` | with the sound on Noise, a hi-hat: the part in braces says when it sounds |
 | `y1 + 12` | the first line, an octave higher |
+| `24 + 6mod(x, 2)` | a riser that starts over every 2 beats: `mod(x, 2)` goes from 0 to 2 again and again |
 
 The letters a, b, c and d are sliders: they appear under the graph when an equation uses them. An example made for another tempo
 shows a button that sets the song to it. If your song is playing, the graph stays in time with it. The graph is saved with the
-project. The assistant knows it too: "make a hardtekk beat using only math".
+project.
+
+**No sound where there is a curve?** **How loud** is 0 there, and the curve is drawn faint. The line says so in yellow, and **Make it sound**
+fixes it. To hear a riser from the end of the loop all the way through, choose **Repeat it back to back** in the line's menu (the three dots).
+
+**Ask the assistant.** It reads the graph you have open and writes the equations for you. It works without internet.
+
+- New: "make a sad melody with equations". It knows happy, sad, dark, dreamy, calm, epic, angry, mysterious, eastern, jazzy, bouncy and
+  video game. Also "add an arpeggio", "add a bass line", "add chords", "add a harmony", "add a kick", "make a hardtekk beat using only math".
+- Change: "make line 2 an octave higher", "the melody twice as fast", "make it sadder", "fewer notes", "change line 1 to a bell",
+  "mute the hats", "make the riser repeat", "line 2 = 12 + 7sin(pi x)".
+- Explain: "what does line 1 do?", "explain the graph".
+
+With the Graph window in front, "make it sadder" means the graph. Otherwise say "line 1", "in the graph" or "with equations". Undo takes any
+of it back.
 
 ## Your own sounds and the sampler
 

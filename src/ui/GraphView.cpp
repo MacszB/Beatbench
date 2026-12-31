@@ -1,5 +1,6 @@
 #include "ui/GraphView.h"
 
+#include "graph/Compose.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 
@@ -117,25 +118,33 @@ public:
     void mouseUp (const juce::MouseEvent& e) override
     {
         // the nearest curve is chosen
-        if (! e.mouseWasClicked() || owner.score == nullptr)
-            return;
+        if (e.mouseWasClicked())
+            if (const int i = nearest (e); i >= 0)
+                owner.select (i);
+    }
+    void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (nearest (e) >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); }
+    int nearest (const juce::MouseEvent& e) const
+    {
+        if (owner.score == nullptr)
+            return -1;
         const double beat = beatOf (e.position.x);
         int best = -1;
         double near = 24;
         for (const int i : owner.heardLines())
-            for (int d = -6; d <= 6; ++d)
+            for (int d = -24; d <= 24; ++d) // (half pixels: a steep one is as easy to hit as a flat one)
             {
                 const double x = beat + d * .5 / std::max (1.0f, plot().getWidth()) * owner.mine.beats();
+                if (x < 0 || x >= owner.mine.beats())
+                    continue;
                 double y = 0, v = 0;
                 owner.score->at (i, &x, 1, &y, &v);
-                if (const double off = std::abs (yOf (y * heightOf (i)) - e.position.y); ! std::isnan (y) && off < near)
+                if (const double off = std::isnan (y) ? 1e9 : std::hypot (yOf (y * heightOf (i)) - e.position.y, d * .5); off < near)
                 {
                     near = off;
                     best = i;
                 }
             }
-        if (best >= 0)
-            owner.select (best);
+        return best;
     }
     void paint (juce::Graphics& g) override
     {
@@ -418,8 +427,17 @@ public:
         solo.onClick = [this] { owner.select (index); owner.playing && owner.only == index ? owner.stop() : owner.play (index); };
         more.setTooltip ("Into the beat, copy, move, delete");
         more.onClick = [this] { owner.select (index); owner.lineMenu (index, more); };
+        sound.setTooltip ("Makes it heard wherever its curve is drawn, by changing How loud");
+        sound.onClick = [this]
+        {
+            owner.saveNow();
+            owner.select (index);
+            graph::makeAudible (owner.mine, index, owner.tune);
+            owner.changed();
+        };
         for (auto* c : std::initializer_list<juce::Component*> { &on, &text, &solo, &more })
             addAndMakeVisible (c);
+        addChildComponent (sound);
     }
     graph::Line& line() const { return owner.mine.lines[static_cast<size_t> (index)]; }
     int heightFor (int width) const
@@ -430,7 +448,7 @@ public:
         juce::TextLayout l;
         l.createLayout (s, std::max (40.0f, room));
         const int n = std::clamp (l.getNumLines(), 1, 4);
-        return 30 + n * 19 + 13;
+        return 30 + n * 19 + 13 + (silent ? 8 : 0);
     }
     void resized() override
     {
@@ -442,7 +460,8 @@ public:
         solo.setBounds (right.removeFromLeft (32).withSizeKeepingCentre (28, 26));
         more.setBounds (right.withSizeKeepingCentre (28, 26));
         r.removeFromLeft (4);
-        note = r.removeFromBottom (17).withTrimmedLeft (8).withRight (getWidth() - 12);
+        note = r.removeFromBottom (silent ? 25 : 17).withTrimmedLeft (8).withRight (getWidth() - 12);
+        sound.setBounds (note.withLeft (note.getRight() - 104).withTrimmedTop (2));
         text.setBounds (r);
     }
     void paint (juce::Graphics& g) override
@@ -454,6 +473,13 @@ public:
         g.fillRoundedRectangle (r.withWidth (4), 2);
         const auto trouble = owner.typedScore != nullptr ? owner.typedScore->problem (index) : juce::String();
         g.setFont (font (Face::interRegular, 12));
+        // (a curve can be drawn where nothing is heard: say why)
+        if (silent)
+        {
+            g.setColour (juce::Colour (0xfff2b84b));
+            g.drawText ("Silent from beat " + juce::String (silent->first, 1).replace (".0", "") + " to " + juce::String (silent->second, 1).replace (".0", ""), note.withRight (sound.getX() - 6), juce::Justification::centredLeft, true);
+            return;
+        }
         g.setColour (trouble.isNotEmpty() ? colours::coral : colours::dim);
         g.drawText (trouble.isNotEmpty() ? trouble : line().name + (line().name.isEmpty() ? "" : u (" · ")) + graph::sounds()[static_cast<size_t> (line().sound)].name + (line().on ? "" : u (" · off")), note, juce::Justification::centredLeft, true);
     }
@@ -474,12 +500,22 @@ public:
             solo.playing = now;
             solo.repaint();
         }
+        const bool was = silent.has_value();
+        silent = line().on && owner.typedScore != nullptr ? owner.typedScore->silentPart (index) : std::nullopt;
+        sound.setVisible (silent.has_value());
+        if (was != silent.has_value())
+        {
+            owner.rowsMoved = true;
+            resized();
+        }
         on.repaint();
         repaint();
     }
     juce::TextEditor text;
+    juce::TextButton sound { "Make it sound" };
 
 private:
+    std::optional<std::pair<double, double>> silent; // (drawn but not heard)
     struct Dot final : juce::Button
     {
         Dot() : juce::Button ("On or off") {}
@@ -772,7 +808,7 @@ void GraphView::reread()
     for (auto& r : rows)
         r->show();
     details->show();
-    bool moved = false;
+    bool moved = std::exchange (rowsMoved, false);
     for (int i = 0; i < 4; ++i)
         if (const bool want = score->usesSlider (i); sliders[i]->isVisible() != want)
         {
@@ -838,13 +874,15 @@ void GraphView::saveNow()
 
 void GraphView::select (int line)
 {
-    if (chosen == line)
-        return;
-    chosen = line;
-    for (auto& r : rows)
-        r->show();
-    details->show();
-    curves->redraw();
+    if (chosen != line)
+    {
+        chosen = line;
+        for (auto& r : rows)
+            r->show();
+        details->show();
+        curves->redraw();
+    }
+    // (its row comes into view, also when it was chosen before)
     if (line >= 0 && line < static_cast<int> (rows.size()))
     {
         const auto b = rows[static_cast<size_t> (line)]->getBounds();
@@ -1062,6 +1100,7 @@ void GraphView::open (const juce::String& example)
             return put (e);
 }
 
+void GraphView::fixForTest (int line) { rows[static_cast<size_t> (line)]->sound.onClick(); }
 void GraphView::typeForTest (int line, const juce::String& y) { rows[static_cast<size_t> (line)]->text.setText (y, true); }
 
 void GraphView::examplesMenu()
@@ -1169,6 +1208,14 @@ void GraphView::lineMenu (int i, juce::Component& at)
             changed();
         }), true);
     });
+    if (auto again = mine.lines[static_cast<size_t> (i)]; graph::repeat (again, mine.beats()))
+        m.addItem ("Repeat it back to back", [this, i, again]
+        {
+            saveNow();
+            mine.lines[static_cast<size_t> (i)] = again;
+            rebuild();
+            changed();
+        });
     m.addItem ("Copy it an octave higher", lines < static_cast<int> (graph::mostLines), false, [this, i]
     {
         saveNow();

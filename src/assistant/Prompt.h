@@ -27,6 +27,7 @@ struct UiInfo
     juce::StringArray openWindows;
     bool metronome = false;
     const model::SoundLibrary* library = nullptr;
+    juce::var graph; // the equations in the Graph window, when it is open
 };
 
 juce::String rules();                                        // the system prompt, the sound catalogue filled in

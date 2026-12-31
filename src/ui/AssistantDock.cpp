@@ -501,6 +501,7 @@ bool AssistantDock::graphicsCard() const { return ! setting || setting ("aiOffli
 void AssistantDock::askOffline (Bubble& b, const juce::String& text)
 {
     const auto lost = [] (const assistant::LocalReply& r) { return r.actions.isEmpty() && r.say.startsWith ("I didn't understand"); };
+    look();
     if (juce::StringArray::fromTokens (text, " \n\t", "").size() <= 6 || assistant::helperKnows (text, state.project()))
         if (const auto r = assistant::local (text, state.project(), random); ! lost (r))
         {
@@ -604,8 +605,18 @@ void AssistantDock::offlineFailed (int index, const juce::String& text, const as
     local (b, text, "The offline AI didn't answer (" + (e.detail.isNotEmpty() ? e.detail.upToFirstOccurrenceOf (".", false, false).substring (0, 120) : e.code) + "). The built-in helper answered instead.");
 }
 
+// what the user has in front of them, so that "make it sadder" means that
+void AssistantDock::look() const
+{
+    if (! uiInfo)
+        return;
+    const auto u = uiInfo();
+    assistant::lookingAt (u.frontWindow == "graph", u.graph);
+}
+
 void AssistantDock::local (Bubble& b, const juce::String& text, const juce::String& note)
 {
+    look();
     const auto r = assistant::local (text, state.project(), random);
     b.waiting = false;
     if (assistant::isSongLink (text) && r.actions.isEmpty())

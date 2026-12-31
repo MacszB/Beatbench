@@ -27,5 +27,7 @@ bool aboutListening (const juce::String& text); // asks it to listen to a song, 
 // one request the helper is surer of than a small AI model: a kind of music or an artist to make a beat like, notes to split
 bool helperKnows (const juce::String& text, const juce::var& project);
 bool aboutFreePlugins (const juce::String& text); // asks which plug-ins to use or get
+// The Graph window is in front, so "make it sadder" is about its equations; shown: those equations (nothing: it is closed).
+void lookingAt (bool graphInFront, const juce::var& shown);
 void forgetTalk(); // a new conversation: "it", "again" and "a bit more" mean nothing yet
 } // namespace bb::assistant

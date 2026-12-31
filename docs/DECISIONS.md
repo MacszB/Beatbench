@@ -215,3 +215,9 @@ self-tests and pictures, and written down in this file.
   projects sound the same, and one change still reaches every pattern unless the user says otherwise.
 - **Plug-ins are shown where they work.** The user found the menus confusing, so a plug-in is a chip on the strip of the sound it changes, and
   adding one from a strip asks nothing. `model::setEffectScope` turns the plain choices (this sound, this pattern, several, the song) into strips.
+- **The assistant changes the graph by rewriting equations, not by keeping notes behind them** (graph/Compose, assistant/HelperGraph). It answers
+  with the whole changed sheet, so one Undo takes it back. A move or a new speed is checked by computing both equations; if the short form
+  isn't the same, the longer one is written. Composed lines are the same few shapes a person would type (`12 + pick(2x, ...)`). Bare words ("make
+  it sadder") mean the graph only when its window is in front; "make a trap beat" never does. Online assistants get the lines by number.
+- **A curve that is drawn where its loudness is 0 says so.** The user copied a riser through the loop and only the last one sounded, because its
+  loudness still began at beat 6.

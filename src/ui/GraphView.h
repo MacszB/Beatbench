@@ -53,6 +53,8 @@ public:
     // for the self-test
     void typeForTest (int line, const juce::String& y);
     void soundForTest (int line) { useLines ({ line }); }
+    void fixForTest (int line);
+    void select (int line);
     bool busy() const;
     double drawMs() const; // the last time all curves were drawn
     static juce::Colour colourOf (int line);
@@ -73,7 +75,6 @@ private:
     void saveNow();
     void reread();                               // mine -> score (a line being typed keeps its last good equation)
     void make (std::optional<double> atBeat = {}); // what plays now, made again
-    void select (int line);
     void lineMenu (int line, juce::Component& at);
     void examplesMenu();
     void helpMenu();
@@ -104,6 +105,7 @@ private:
     juce::Component list;
     juce::Viewport listView;
     std::vector<std::unique_ptr<Row>> rows;
+    bool rowsMoved = false; // one of them needs another height
     std::unique_ptr<Details> details;
     juce::OwnedArray<juce::Slider> sliders;
     juce::Component::SafePointer<juce::TextEditor> lastTyped; // where the formula list writes to

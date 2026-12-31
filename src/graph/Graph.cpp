@@ -173,6 +173,31 @@ juce::String Score::problem (int line) const
     return {};
 }
 
+std::optional<std::pair<double, double>> Score::silentPart (int line) const
+{
+    if (loud[static_cast<size_t> (line)].empty() || problem (line).isNotEmpty())
+        return {};
+    constexpr int per = 32;
+    const auto n = static_cast<size_t> (mine.beats()) * per;
+    std::vector<double> x (n), h (n), v (n);
+    for (size_t i = 0; i < n; ++i)
+        x[i] = (static_cast<double> (i) + .5) / per;
+    at (line, x.data(), static_cast<int> (n), h.data(), v.data());
+    size_t best = 0, from = 0, now = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+        now = ! std::isnan (h[i]) && v[i] <= 0 ? now + 1 : 0;
+        if (now > best)
+        {
+            best = now;
+            from = i + 1 - now;
+        }
+    }
+    if (best < per)
+        return {};
+    return std::pair { static_cast<double> (from) / per, static_cast<double> (from + best) / per };
+}
+
 bool Score::usesSlider (int i) const
 {
     return std::any_of (y.begin(), y.end(), [i] (auto& f) { return f.usesSlider (i); }) || std::any_of (loud.begin(), loud.end(), [i] (auto& f) { return f.usesSlider (i); });

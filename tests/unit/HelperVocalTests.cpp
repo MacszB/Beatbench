@@ -1,5 +1,9 @@
+#include "assistant/HelperGraph.h"
 #include "assistant/HelperVocals.h"
 #include "assistant/HelperWords.h"
+#include "assistant/Prompt.h"
+#include "graph/Compose.h"
+#include "graph/Voices.h"
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "model/SoundLibrary.h"
@@ -96,4 +100,200 @@ TEST_CASE ("Helper: the musical graph", "[helper]")
     CHECK (first ("open the musical graph") == "open graph");
     CHECK (first ("make a trap beat") != "graph Trap");
     CHECK (first ("make a math rock beat").startsWith ("graph") == false);
+}
+
+TEST_CASE ("Graph: melodies of a kind, as equations", "[graph][helper]")
+{
+    using namespace bb::graph;
+    Tune minorKey, majorKey;
+    majorKey.scale = { true, false, true, false, true, true, false, true, false, true, false, true };
+    juce::Random rnd (4);
+    juce::StringArray kinds { "" };
+    for (auto& m : moods())
+        kinds.add (m.id);
+    for (auto& mood : kinds)
+        for (const auto part : { Part::melody, Part::arpeggio, Part::bass, Part::chords, Part::wave })
+            for (const auto* t : { &minorKey, &majorKey })
+                for (int round = 0; round < 3; ++round)
+                {
+                    Sheet s;
+                    s.bars = round == 2 ? 4 : 2;
+                    s.lines = compose ({ part, mood }, s, *t, rnd);
+                    REQUIRE (! s.lines.empty());
+                    const Score score (s, *t);
+                    for (int i = 0; i < static_cast<int> (s.lines.size()); ++i)
+                    {
+                        const auto& l = s.lines[static_cast<size_t> (i)];
+                        CAPTURE (mood, static_cast<int> (part), l.name, l.y, l.loud);
+                        CHECK (score.problem (i).isEmpty());
+                        const auto v = voices (score, i, 8000);
+                        REQUIRE (v.size() == 1);
+                        CHECK (v[0].notes.size() >= 2);
+                        for (auto& n : v[0].notes)
+                        {
+                            CHECK (n.pitch >= 24);
+                            CHECK (n.pitch <= 100);
+                            if (l.inKey)
+                                CHECK (t->scale[static_cast<size_t> (((n.pitch - t->root()) % 12 + 12) % 12)]);
+                        }
+                        CHECK (describe (score, i).length() > 20);
+                    }
+                }
+    // the same equation, moved and sped up
+    const auto up = [] (const char* y, double by) { return moved (y, by).value_or ("none"); };
+    CHECK (up ("12 + 7sin(pi x)", 12) == "24 + 7sin(pi x)");
+    CHECK (up ("-12 + 7sin(pi x)", 12) == "7sin(pi x)");
+    CHECK (up ("42e^(-14{x}) - 14", -12) == "42e^(-14{x}) - 26");
+    CHECK (up ("36e^(-5{4x}) - 14 {hit(mod(4x, 8), 0, 3, 6)}", 2) == "36e^(-5{4x}) - 12 {hit(mod(4x, 8), 0, 3, 6)}");
+    CHECK (up ("10 {mod(x, 2) >= 1}", 2) == "12 {mod(x, 2) >= 1}");
+    CHECK (up ("7{x}", 5) == "7{x} + 5");
+    CHECK (up ("{x < 4: 0, 5}", 12) == "{x < 4: 0, 5} + 12");
+    CHECK (up ("6 +", 12) == "none");
+    CHECK (faster ("pick(4x, 0, 3) + sin(pi x/2) + {x/8}", 2) == "pick(8x, 0, 3) + sin(pi x) + {x/4}");
+    CHECK (faster ("max(x, 1) + e^(-2{2x})", .5) == "max(x/2, 1) + e^(-2{x})");
+    CHECK (faster ("x^2 + 0.5x", 2) == "(2x)^2 + x");
+    CHECK (limited ("12 {{x} < .5}", "{euclid(3, 8, 2x)}") == "12 {euclid(3, 8, 2x)}");
+    CHECK (limited ("7{x}", "{x > 2}") == "7{x} {x > 2}");
+    // a riser at the end of the loop, all through it
+    Line riser { "Riser", "24 + 9(x - 6) + 1sin(12pi x) {x >= 6}", "(x - 6)/2", Sound::saw, .4, 0, false, true };
+    REQUIRE (repeat (riser, 8));
+    CHECK (riser.y == "24 + 9mod(x, 2) + 1sin(12pi x)");
+    CHECK (riser.loud == "mod(x, 2)/2");
+    CHECK_FALSE (repeat (riser, 8));
+    Sheet r;
+    r.lines.push_back (riser);
+    const auto rises = voices (Score (r, minorKey), 0, 8000);
+    REQUIRE (rises.size() == 1);
+    CHECK (rises[0].notes.size() == 4);
+    Line whole { "", "3x {x >= 4}", "", Sound::saw, .4, 0, false, true };
+    REQUIRE (repeat (whole, 8));
+    CHECK (whole.y == "3(4 + mod(x, 4))");
+    // drawn but not heard: the rise that was for the end, every time round; anything else at full loudness
+    Sheet quiet;
+    quiet.lines.push_back ({ "Riser", "24 + 9mod(x, 2)", "(x - 6)/2", Sound::saw, .4, 0, false, true });
+    quiet.lines.push_back ({ "", "12", "x - 3", Sound::saw, .4, 0, false, true });
+    CHECK (Score (quiet, minorKey).silentPart (0) == std::pair { 0.0, 6.0 });
+    makeAudible (quiet, 0, minorKey);
+    makeAudible (quiet, 1, minorKey);
+    CHECK (quiet.lines[0].loud == "mod(x, 2)/2");
+    CHECK (quiet.lines[1].loud.isEmpty());
+    // an AI's changes, by number or by name
+    auto s = examples()[1];
+    const auto y1 = s.lines[0].y;
+    const auto c = changed (s, juce::JSON::parse (R"({"do":"graph","change":[{"line":2,"y":"-12"},{"line":"Kick","vol":0.2}],"add":[{"name":"New","y":"12 + x","snd":"bell"}],"remove":[5]})"));
+    CHECK (c.lines.size() == s.lines.size());
+    CHECK (c.lines[0].y == y1);
+    CHECK (c.lines[1].y == "-12");
+    CHECK (c.lines[2].volume == .2);
+    CHECK (c.lines.back().sound == Sound::bell);
+    CHECK (c.title == s.title);
+}
+
+TEST_CASE ("Helper: it reads and changes the graph", "[graph][helper]")
+{
+    using namespace bb::graph;
+    auto S = bb::model::demo();
+    juce::Random rnd (3);
+    const auto ask = [&] (const juce::String& words, bool front = false)
+    {
+        bb::assistant::lookingAt (front, {});
+        const auto r = bb::assistant::local (words, S, rnd);
+        bb::assistant::lookingAt (false, {});
+        if (juce::SystemStats::getEnvironmentVariable ("BB_GRAPH_SAY", {}).isNotEmpty())
+            printf ("> %s\n%s\n\n", words.toRawUTF8(), r.say.toRawUTF8());
+        return r;
+    };
+    // it does it: the project's graph is the changed one
+    const auto does = [&] (const juce::String& words, bool front = false)
+    {
+        const auto r = ask (words, front);
+        CAPTURE (words, r.say);
+        REQUIRE (r.actions.size() == 1);
+        REQUIRE (js::get (r.actions[0], "do").toString() == "graph");
+        const auto s = Sheet::from (r.actions[0]);
+        REQUIRE (! s.lines.empty());
+        const Score score (s, bb::assistant::tuneOf (S));
+        for (int i = 0; i < static_cast<int> (s.lines.size()); ++i)
+            CHECK (score.problem (i).isEmpty());
+        js::set (S, "graph", s.toVar());
+        return s;
+    };
+    const auto parts = [&] (const Sheet& s, int i) { return voices (Score (s, bb::assistant::tuneOf (S)), i, 8000); };
+    const auto low = [&] (const Sheet& s, int i) { int p = 200; for (auto& v : parts (s, i)) for (auto& n : v.notes) p = std::min (p, n.pitch); return p; };
+    const auto count = [&] (const Sheet& s, int i) { size_t n = 0; for (auto& v : parts (s, i)) n += v.notes.size(); return n; };
+
+    // without a graph: a new one
+    auto s = does ("make a sad melody with equations");
+    CHECK (s.title == "Sad melody");
+    CHECK (s.lines.size() == 1);
+    CHECK (s.lines[0].sound == Sound::bell);
+    const auto first = s.lines[0].y;
+    CHECK (does ("add an arpeggio to the graph").lines.size() == 2);
+    CHECK (does ("add a dark bassline to the graph").lines.size() == 3);
+    s = does ("add a kick and hats", true);
+    CHECK (s.lines.size() == 5);
+    CHECK (s.lines[0].y == first);
+
+    // changes, by number, by name, and "it" with the graph in front
+    const int was = low (s, 0);
+    s = does ("make line 1 an octave higher");
+    CHECK (low (s, 0) == was + 12);
+    s = does ("move line 1 down 3 semitones");
+    CHECK (low (s, 0) <= was + 12 - 2);
+    const auto notes = count (s, 0);
+    s = does ("make the melody twice as fast", true);
+    CHECK (count (s, 0) > notes);
+    s = does ("make it slower", true);
+    CHECK (count (s, 0) == notes);
+    CHECK (does ("change line 1 to a saw").lines[0].sound == Sound::saw);
+    s = does ("make the kick in the graph louder and grittier");
+    CHECK (s.lines[3].grit > .5);
+    CHECK (s.lines[3].volume > .85);
+    CHECK (does ("set the volume of line 2 to 20%").lines[1].volume == .2);
+    s = does ("make it happier", true);
+    CHECK (s.lines.size() == 5);
+    CHECK (s.lines[0].y != first);
+    const auto happy = s.lines[0].y;
+    CHECK (does ("give me a different melody", true).lines[0].y != happy);
+    CHECK_FALSE (does ("mute the hats", true).lines[4].on);
+    CHECK (does ("add a harmony to line 1").lines.back().y.startsWith ("y1"));
+    CHECK (does ("remove the hats", true).lines.size() == 5);
+    CHECK (does ("make the graph 4 bars").bars == 4);
+    // typed equations
+    CHECK (does ("line 2 = 12 + 7sin(pi x)").lines[1].y == "12 + 7sin(pi x)");
+    CHECK (does ("change line 2 to pick(2x, 0, 3, 7)").lines[1].y == "pick(2x, 0, 3, 7)");
+    CHECK (does ("add the equation 5cos(pi x/4) + 12").lines.back().y == "5cos(pi x/4) + 12");
+    CHECK (ask ("line 2 = 12 + 7sin(").actions.isEmpty());
+    CHECK (ask ("line 9 = 12 + x").say.contains ("no line 9"));
+
+    // what it is
+    s = Sheet::from (js::get (S, "graph"));
+    CHECK (ask ("what does line 1 do?").say.contains (s.lines[0].y));
+    CHECK (ask ("explain the graph").say.contains ("lines:"));
+    CHECK (ask ("explain this", true).say.contains ("Kick"));
+    CHECK (ask ("what can you do with the graph? help me").say.isNotEmpty());
+    CHECK (ask ("make line 12 higher").say.contains ("no line 12"));
+
+    // the riser of an example, over and over
+    js::set (S, "graph", examples()[0].toVar());
+    CHECK (count (does ("make the riser keep repeating", true), 6) == 4);
+
+    // the rest of the program is still the rest of the program
+    for (auto* words : { "make a trap beat", "turn up the kick in the mixer", "where is the mixer?", "undo", "set the tempo to 140" })
+        for (const bool front : { false, true })
+        {
+            const auto r = ask (words, front);
+            CAPTURE (words, front, r.say);
+            for (auto& a : r.actions)
+                CHECK (js::get (a, "do").toString() != "graph");
+        }
+    for (auto* words : { "make a sad melody", "make the bass louder", "make it darker", "add an arpeggio", "write a melody in A minor" })
+        for (auto& a : ask (words).actions)
+            CHECK (js::get (a, "do").toString() != "graph");
+    // every kind, in plain words
+    for (auto& m : moods())
+        CHECK (does (juce::String ("make a ") + m.id + " melody with math").lines[0].y.isNotEmpty());
+    // the online assistants see it, by line
+    const auto seen = bb::assistant::summary (S, {});
+    CHECK (js::toNumber (js::get (js::get (js::get (seen, "graph"), "lines")[1], "line")) == 2);
 }

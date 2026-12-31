@@ -199,6 +199,9 @@ TEST_CASE ("Graph: a curve is a sound", "[graph]")
     CHECK (strength (Score (keyed, song).render (0, 44100), 146.832, .1, 1.9) > .8); // (5: D, not C#)
 
     // loudness
+    CHECK_FALSE (Score (one ("0", "x/4"), song).silentPart (0));
+    CHECK (Score (one ("0", "(x - 2)/2"), song).silentPart (0) == std::pair { 0.0, 2.0 });
+    CHECK_FALSE (Score (one ("0 {x >= 2}", "(x - 2)/2"), song).silentPart (0));
     const auto half = Score (one ("0", "x/4"), song).render (0, 44100);
     CHECK (strength (half, 110, .95, 1.05) == Catch::Approx (.425).margin (.05));
     // raw waves

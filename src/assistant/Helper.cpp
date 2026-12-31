@@ -2052,6 +2052,9 @@ LocalReply carryOut (const juce::StringArray& commands, const juce::var& S, juce
 
 bool helperKnows (const juce::String& text, const juce::var& project)
 {
+    juce::Random any (1);
+    if (graphWords (text, project, any))
+        return true;
     if (juce::StringArray::fromTokens (text.trim(), " \n\t", "").size() > 16)
         return false;
     for (auto& said : { cleaned (text), cleaned (plainer (text)) }) // (either reading: "plainer" can take a request apart)
@@ -2171,7 +2174,7 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
     if (auto f = finishing (q))
         return *f;
-    if (auto g = graphWords (q)) // (music from equations)
+    if (auto g = graphWords (q, S, rnd)) // (music from equations)
         return *g;
     if (auto v = vocalWords (q)) // (typed words made into a vocal)
         return *v;

@@ -32,6 +32,9 @@ position, bar and loop now (engine/SongTime), less the delay of the plug-ins bef
 
 A channel can have a mix and plug-in effects of its own in a pattern (model/PatternMix, the mixer's "Only in ...").
 
+Plug-ins are chips on the mixer's strips, with plain choices for what they affect. "Add all to the beat" in the Graph writes notes (graph/Voices).
+The built-in helper reads, changes, writes and explains graphs (graph/Compose, assistant/HelperGraph). A line drawn where it is silent says so.
+
 Not done: nobody has judged the vocals or the graph's sounds by ear yet. Next step: listen, then release 0.1.11 when asked.
 
 ### 2026-12-25 (0.1.10)
