@@ -1,6 +1,7 @@
 #include "ui/MixerView.h"
 #include "model/PatternMix.h"
 
+#include "model/EffectPlaces.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
 #include "model/Project.h"
@@ -20,11 +21,14 @@ juce::Colour hex (const juce::String& s) { return juce::Colour::fromString ("ff"
 MixerView::MixerView (model::ProjectState& st) : state (st)
 {
     layer = LayerCache::on (*this, [this] (juce::Graphics& g) { paintMoving (g); });
-    effectsBtn.setTooltip ("VST3 effects on the selected strip (or the master), after its EQ: add, bypass, reorder, open their windows");
-    effectsBtn.onClick = [this] { if (onEffects) onEffects (strip (selected), &effectsBtn); };
-    addAndMakeVisible (effectsBtn);
-    shareMix.setTooltip ("This channel sounds the same in every pattern that has no mix of its own for it");
-    ownMix.setTooltip ("Other levels, EQ, sends, sidechain and plug-in effects for this channel in the open pattern only. It starts as a copy of how it is now");
+    addBtn.setTooltip ("Puts a plug-in effect on the sound that is picked, and on nothing else");
+    addBtn.onClick = [this] { if (onAddEffect) onAddEffect (strip (selected), addBtn.getScreenBounds()); };
+    addAndMakeVisible (addBtn);
+    plugView.setViewedComponent (&plugs, false);
+    plugView.setScrollBarsShown (true, false);
+    addAndMakeVisible (plugView);
+    shareMix.setTooltip ("The knobs and plug-ins below change this sound in every pattern (except where it has settings of its own)");
+    ownMix.setTooltip ("The knobs and plug-ins below change this sound in the open pattern only. They start as a copy of how it is now");
     shareMix.onClick = [this] { if (onOwnMix && strip (selected) != selected) onOwnMix (selected, false); };
     ownMix.onClick = [this] { if (onOwnMix && strip (selected) == selected) onOwnMix (selected, true); };
     for (auto* b : { &shareMix, &ownMix })
@@ -249,11 +253,9 @@ void MixerView::rebuild()
 void MixerView::rebuildFx()
 {
     {
-        // how many effects the selected strip has
-        const auto& S = state.project();
-        const auto list = selected == "master" ? js::get (S, "masterFx") : js::get (mixHere (selected), "fx");
-        const int n = list.isArray() ? list.size() : 0;
-        effectsBtn.setButtonText (n > 0 ? "Plug-in effects (" + juce::String (n) + ")" : juce::String ("Plug-in effects"));
+        const auto list = model::effectList (state.project(), strip (selected));
+        plugs.setSize (std::max (1, plugView.getMaximumVisibleWidth()), std::max (1, (list.isArray() ? list.size() : 0) * PlugList::rowH));
+        plugs.repaint();
     }
 
     // the selected strip's effects (rack.js fx): rebuilt when the selection changes, else only updated
@@ -264,7 +266,7 @@ void MixerView::rebuildFx()
     const bool vocal = js::get (obj, "type").toString() == "vocal";
     {
         const bool own = strip (selected) != selected;
-        ownMix.setButtonText ("Only in " + js::get (model::curPat (S), "name").toString());
+        ownMix.setButtonText ("Only " + js::get (model::curPat (S), "name").toString());
         shareMix.setToggleState (! own, juce::dontSendNotification);
         ownMix.setToggleState (own, juce::dontSendNotification);
         for (auto* b : { &shareMix, &ownMix })
@@ -428,7 +430,7 @@ std::vector<juce::Rectangle<int>> MixerView::spotsFor (const juce::String& id, b
     else if (id == "mix-clip" || id == "mix-clipper")
         out = selected != "master" ? strip ("master") : std::vector<juce::Rectangle<int>> { clipMode.getBounds() };
     else if (id == "mix-fx")
-        out = { juce::Rectangle<int> (eqBox.getX(), eqBox.getY(), sideArea.getX() - eqBox.getX() - 10, eqBox.getHeight() + 40) };
+        out = { juce::Rectangle<int> (eqBox.getX(), eqBox.getY(), sideArea.getX() - eqBox.getX() - 10, 246) };
     else if (id == "mix-sidechain" || id == "mix-autosc")
         out = { sideArea };
     if (reveal && ! out.empty())
@@ -441,7 +443,7 @@ std::vector<juce::Rectangle<int>> MixerView::spotsFor (const juce::String& id, b
 juce::Rectangle<int> MixerView::ledBounds (int i, bool solo) const
 {
     const auto r = stripBounds (i);
-    return { r.getCentreX() + (solo ? 4 : -18), r.getBottom() - 26, 14, 14 };
+    return { r.getCentreX() + (solo ? 4 : -18), r.getBottom() - slotsH - 24, 14, 14 };
 }
 
 void MixerView::resized()
@@ -451,18 +453,20 @@ void MixerView::resized()
         const auto r = stripBounds (static_cast<int> (i));
         if (strips[i].pan != nullptr)
             strips[i].pan->setBounds (r.getCentreX() - 14, r.getY() + 44, 28, 28);
-        strips[i].fader->setBounds (r.getCentreX() - 2, r.getY() + 84, 32, r.getHeight() - 124);
+        strips[i].fader->setBounds (r.getCentreX() - 2, r.getY() + 84, 32, r.getHeight() - 124 - slotsH);
     }
-    // below the strips: the spectrum (and EQ curve), the knobs in rows of five, then the side panel
-    const int x0 = 16, y1 = stripH + 24 + 8 + 26;
-    eqBox = { x0, y1, 250, 110 };
-    effectsBtn.setBounds (x0, y1 + 118, 250, 26);
-    shareMix.setBounds (x0, y1 + 172, 160, 26);
-    ownMix.setBounds (x0 + 164, y1 + 172, 160, 26);
-    finishBtn.setBounds (x0 + 266, y1 + 74, 190, 30);
+    // below the strips, on the card: what it is about and in which patterns; then its plug-ins, its EQ and knobs, and the side panel
+    const int x0 = 16, y1 = stripH + 24 + 74, xk = x0 + 306;
+    shareMix.setBounds (getWidth() - 16 - 320, stripH + 24 + 8, 156, 28);
+    ownMix.setBounds (getWidth() - 16 - 160, stripH + 24 + 8, 160, 28);
+    addBtn.setBounds (x0, y1 + 216, 288, 30);
+    plugView.setBounds (x0, y1, 288, 210);
+    plugs.setSize (std::max (1, 288 - (plugs.getHeight() > 210 ? plugView.getScrollBarThickness() : 0)), plugs.getHeight());
+    eqBox = { xk, y1, 310, 96 };
     for (size_t i = 0; i < fx.size(); ++i)
-        fx[i].knob->setBounds (x0 + 266 + static_cast<int> (i % 5) * 64 + 14, y1 + static_cast<int> (i / 5) * 64, 36, 36);
-    sideArea = { x0 + 266 + 5 * 64 + 16, y1 - 26, std::max (260, getWidth() - (x0 + 266 + 5 * 64 + 16) - 16), 260 };
+        fx[i].knob->setBounds (xk + static_cast<int> (i % 5) * 64 + 14, y1 + 112 + static_cast<int> (i / 5) * 66, 36, 36);
+    finishBtn.setBounds (xk, y1 + 190, 190, 30);
+    sideArea = { xk + 5 * 64 + 16, y1 - 26, std::max (260, getWidth() - (xk + 5 * 64 + 16) - 16), 260 };
     const int sx = sideArea.getX(), sy = sideArea.getY() + 26;
     duckSrc.setBounds (sx + 90, sy - 2, 200, 26);
     damt->setBounds (sx + 14, sy + 34, 36, 36);
@@ -487,7 +491,7 @@ void MixerView::paintMoving (juce::Graphics& g)
     {
         const bool master = strips[i].id == "master";
         const auto r = stripBounds (static_cast<int> (i)).toFloat();
-        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
+        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124 - slotsH);
         if (! g.clipRegionIntersects (m.getSmallestIntegerContainer()))
             continue;
         auto lv = shown.count (strips[i].id) != 0 ? shown[strips[i].id] : std::pair<float, float> {};
@@ -569,7 +573,7 @@ void MixerView::paint (juce::Graphics& g)
                                                   + (strip (strips[i].id) != strips[i].id ? juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 own")) : juce::String());
         g.drawText (num, r.withHeight (16).withY (r.getY() + 26), juce::Justification::centred, false);
         // the meters beside the fader: left and right
-        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124);
+        const auto m = juce::Rectangle<float> (r.getCentreX() - 20, r.getY() + 84, 10, r.getHeight() - 124 - slotsH);
         g.setColour (colours::bg0);
         g.fillRoundedRectangle (m, 3);
         if (! master)
@@ -585,38 +589,106 @@ void MixerView::paint (juce::Graphics& g)
             const auto mode = js::get (js::get (S, "clip"), "mode").toString();
             g.setColour (colours::dim);
             g.setFont (font (Face::interMedium, 12));
-            g.drawText (mode.isEmpty() || mode == "off" ? juce::String ("Out") : "Clip " + mode, r.withTop (r.getBottom() - 30), juce::Justification::centred, false);
+            g.drawText (mode.isEmpty() || mode == "off" ? juce::String ("Out") : "Clip " + mode, r.withTop (r.getBottom() - slotsH - 28).withHeight (20), juce::Justification::centred, false);
         }
     }
+    for (size_t i = 0; i < strips.size(); ++i)
+    {
+        // its plug-ins, at the foot of the strip: what is on a strip changes that sound
+        const int si = static_cast<int> (i);
+        if (! g.clipRegionIntersects (stripBounds (si).expanded (2)))
+            continue;
+        const auto list = model::effectList (S, strip (strips[i].id));
+        const int n = list.isArray() ? list.size() : 0;
+        g.setColour (colours::line);
+        g.fillRect (stripBounds (si).getX() + 8, slotBounds (si, 0).getY() - 5, stripW - 16, 1);
+        g.setFont (font (Face::interMedium, 11.5f));
+        for (int k = 0; k < std::min (n, 3); ++k)
+        {
+            const auto b = slotBounds (si, k).toFloat();
+            const bool more = k == 2 && n > 3, off = ! more && js::truthy (js::get (list[k], "bypass")), hover = overSlot == std::pair<int, int> (si, k);
+            const bool isLit = ! more && litUid.isNotEmpty() && model::effectSlot (S, litUid).isObject()
+                               && [&] { for (auto& p : model::effectPlaces (S, litUid)) if (p.uid == js::get (list[k], "uid").toString()) return true; return false; }();
+            g.setColour (isLit ? accent.withAlpha (.55f) : mix (accent, off ? 5.0f : hover ? 34.0f : 22.0f, colours::bg0));
+            g.fillRoundedRectangle (b, 4);
+            g.setColour (colours::ink.withAlpha (off ? .45f : 1.0f));
+            g.drawText (more ? "+" + juce::String (n - 2) + " more" : js::get (list[k], "name").toString(), b.reduced (5, 0), juce::Justification::centredLeft, true);
+            if (off)
+                g.fillRect (b.getX() + 5, b.getCentreY(), std::min (b.getWidth() - 10, 40.0f), 1.0f);
+        }
+        const auto b = slotBounds (si, std::min (n, 3)).toFloat();
+        const bool hover = overSlot == std::pair<int, int> (si, std::min (n, 3));
+        g.setColour (hover ? accent : colours::line.brighter (.25f));
+        g.drawRoundedRectangle (b.reduced (.5f), 4, 1);
+        g.setColour (hover ? colours::ink : colours::dim);
+        g.drawText ("+ Plug-in", b, juce::Justification::centred, false);
+    }
+    if (litUid.isNotEmpty()) // what the plug-in under the mouse affects stays bright, the rest steps back
+        for (size_t i = 0; i < strips.size(); ++i)
+        {
+            const auto b = stripBounds (static_cast<int> (i)).toFloat();
+            if (lit.contains (strips[i].id) || lit.contains ("master"))
+            {
+                g.setColour (accent);
+                g.drawRoundedRectangle (b.reduced (1), 9, 2.4f);
+            }
+            else
+            {
+                g.setColour (colours::bg1.withAlpha (.62f));
+                g.fillRoundedRectangle (b, 9);
+            }
+        }
     // the effects of the selected strip
     const bool master = selected == "master";
     const auto selObj = master ? S : model::chan (S, selected);
     drawCard (g, juce::Rectangle<int> (6, stripH + 18, getWidth() - 12, getHeight() - stripH - 24)); // its effects on a card
     g.setColour (master ? colours::ink : hex (js::get (selObj, "color").toString()));
-    g.fillEllipse (16.0f, stripH + 24 + 13.0f, 10, 10);
+    g.fillEllipse (16.0f, stripH + 24 + 11.0f, 10, 10);
     g.setColour (colours::ink);
     g.setFont (font (Face::interSemiBold, 14));
     int insert = 0;
     if (auto* chans = js::get (S, "channels").getArray())
         insert = chans->indexOf (selObj) + 1;
     g.drawText (master ? juce::String ("Master") : js::get (selObj, "name").toString() + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 insert ")) + juce::String (insert),
-                32, stripH + 24 + 8, 400, 20, juce::Justification::centredLeft, false);
+                32, stripH + 24 + 6, 300, 20, juce::Justification::centredLeft, false);
     g.setColour (colours::dim);
     g.setFont (font (Face::interMedium, 12));
     for (auto& f : fx)
         g.drawText (f.label, f.knob->getBounds().getCentreX() - 32, f.knob->getBottom() + 2, 64, 16, juce::Justification::centred, false);
-    if (shareMix.isVisible())
     {
-        const bool own = strip (selected) != selected;
+        // one line that says what everything on this card changes
+        const auto name = master ? juce::String() : js::get (selObj, "name").toString();
         const auto pattern = js::get (model::curPat (S), "name").toString();
-        g.setColour (colours::ink);
-        g.setFont (font (Face::interSemiBold, 13));
-        g.drawText ("This mix", shareMix.getX(), shareMix.getY() - 22, 200, 18, juce::Justification::centredLeft, false);
-        g.setColour (colours::dim);
-        g.setFont (font (Face::interRegular, 12));
-        g.drawFittedText (own ? "What you set here, plug-ins too, is heard in " + pattern + " only."
-                              : "Want it to sound different in " + pattern + "? Give it its own mix and plug-ins there.",
-                          { shareMix.getX(), shareMix.getBottom() + 4, 324, 32 }, juce::Justification::topLeft, 2, 1.0f);
+        const bool own = strip (selected) != selected;
+        juce::StringArray others; // patterns with settings of their own
+        if (! master && ! own)
+            for (auto& s : model::mixStrips (S))
+                if (s.id != selected && model::channelOfStrip (s.id) == selected)
+                    others.add (js::get (model::pat (S, s.id.fromFirstOccurrenceOf ("@", false, false)), "name").toString());
+        g.setColour (own ? accent : colours::dim);
+        g.setFont (font (Face::interMedium, 13));
+        g.drawText (master ? juce::String ("You are changing the whole song.")
+                    : own  ? "You are changing " + name + ", only in " + pattern + "."
+                           : "You are changing " + name + (others.isEmpty() ? juce::String (shareMix.isVisible() ? ", in every pattern." : ".") : ", except in " + others.joinIntoString (" and ") + "."),
+                    32, stripH + 24 + 27, getWidth() - 400, 18, juce::Justification::centredLeft, true);
+        const auto head = [&] (const juce::String& s, int x) { g.setColour (colours::ink); g.setFont (font (Face::interSemiBold, 13)); g.drawText (s, x, eqBox.getY() - 22, 290, 18, juce::Justification::centredLeft, true); };
+        head (master ? juce::String ("Plug-ins on the whole song") : "Plug-ins on " + name, addBtn.getX());
+        head ("Tone and level", eqBox.getX());
+        if (plugs.getHeight() <= 1)
+        {
+            const auto box = plugView.getBounds().toFloat().reduced (.5f);
+            juce::Path outline, dashed;
+            outline.addRoundedRectangle (box, 8);
+            const float dash[] { 5, 4 };
+            juce::PathStrokeType (1.2f).createDashedStroke (dashed, outline, dash, 2);
+            g.setColour (colours::line.brighter (.3f));
+            g.fillPath (dashed);
+            g.setColour (colours::dim);
+            g.setFont (font (Face::interRegular, 13));
+            g.drawFittedText (master ? juce::String ("No plug-ins yet. One you add here changes everything you hear.")
+                                     : "No plug-ins yet. One you add here changes only " + name + (own ? ", only in " + pattern : juce::String()) + ".",
+                              plugView.getBounds().reduced (24, 10), juce::Justification::centred, 4, 1.0f);
+        }
     }
     // the side panel
     const int sx = sideArea.getX(), sy = sideArea.getY() + 26;
@@ -748,7 +820,7 @@ void MixerView::timerCallback()
         if (moved) // only this strip's meter is drawn again (not the strips' faders and knobs)
         {
             const auto r = stripBounds (static_cast<int> (i));
-            layer->moved ({ r.getCentreX() - 21, r.getY() + 83, 12, r.getHeight() - 122 });
+            layer->moved ({ r.getCentreX() - 21, r.getY() + 83, 12, r.getHeight() - 122 - slotsH });
         }
     }
     // the spectrum (2048-point FFT, Hann) and the master's scope
@@ -808,6 +880,29 @@ void MixerView::mouseDown (const juce::MouseEvent& e)
             state.changed();
             return;
         }
+        if (const auto [si, k] = slotAt (e.getPosition()); si == idx)
+        {
+            const auto its = strip (id);
+            const auto list = model::effectList (state.project(), its);
+            const int n = list.isArray() ? list.size() : 0;
+            const auto at = onScreen (slotBounds (si, k));
+            selected = id;
+            rebuildFx();
+            resized();
+            repaint();
+            if (k >= std::min (n, 3))
+            {
+                if (onAddEffect)
+                    onAddEffect (its, at);
+            }
+            else if (! (k == 2 && n > 3)) // ("+2 more": they are listed below)
+            {
+                const auto uid = js::get (list[k], "uid").toString();
+                if (e.mods.isPopupMenu() ? onEffectMenu != nullptr : onOpenEffect != nullptr)
+                    e.mods.isPopupMenu() ? onEffectMenu (its, uid, at) : onOpenEffect (uid);
+            }
+            return;
+        }
         selected = id; // picking a strip is not an undo step
         rebuildFx();
         resized();
@@ -823,6 +918,8 @@ void MixerView::mouseExit (const juce::MouseEvent&)
     if (hoverStrip >= 0)
         repaint (stripBounds (hoverStrip).expanded (2));
     hoverStrip = -1;
+    overSlot = { -1, -1 };
+    lightUp ({});
 }
 
 void MixerView::mouseMove (const juce::MouseEvent& e)
@@ -840,8 +937,25 @@ void MixerView::mouseMove (const juce::MouseEvent& e)
         if (hoverStrip >= 0)
             repaint (stripBounds (hoverStrip).expanded (2));
     }
+    if (const auto now = slotAt (p); now != overSlot)
+    {
+        overSlot = now;
+        juce::String uid;
+        if (now.first >= 0)
+            if (const auto list = model::effectList (state.project(), strip (strips[static_cast<size_t> (now.first)].id)); list.isArray() && now.second < std::min (3, list.size()) && ! (now.second == 2 && list.size() > 3))
+                uid = js::get (list[now.second], "uid").toString();
+        lightUp (uid);
+        repaint (0, 0, getWidth(), stripH + 12);
+    }
     if (! onHint)
         return;
+    if (overSlot.first >= 0)
+    {
+        const auto who = strips[static_cast<size_t> (overSlot.first)].id;
+        onHint (litUid.isNotEmpty() ? js::get (model::effectSlot (state.project(), litUid), "name").toString() + " affects " + model::affectsText (state.project(), litUid) + ". Click to open it, right-click for more."
+                                    : "Add a plug-in that affects " + (who == "master" ? juce::String ("the whole song") : "only " + js::get (model::chan (state.project(), who), "name").toString()));
+        return;
+    }
     for (size_t i = 0; i < strips.size(); ++i)
     {
         const int idx = static_cast<int> (i);
@@ -863,5 +977,136 @@ void MixerView::mouseMove (const juce::MouseEvent& e)
         onHint ("Master waveform. Red means the clipper is cutting peaks.");
     else
         onHint ({});
+}
+
+juce::Rectangle<int> MixerView::slotBounds (int i, int k) const
+{
+    const auto r = stripBounds (i);
+    return { r.getX() + 5, r.getBottom() - slotsH + 6 + k * slotH, stripW - 10, slotH - 3 };
+}
+
+std::pair<int, int> MixerView::slotAt (juce::Point<int> p) const
+{
+    for (size_t i = 0; i < strips.size(); ++i)
+    {
+        const int si = static_cast<int> (i);
+        if (! stripBounds (si).contains (p))
+            continue;
+        const auto list = model::effectList (state.project(), strip (strips[i].id));
+        for (int k = 0; k <= std::min (list.isArray() ? list.size() : 0, 3); ++k)
+            if (slotBounds (si, k).contains (p))
+                return { si, k };
+    }
+    return { -1, -1 };
+}
+
+void MixerView::lightUp (const juce::String& uid)
+{
+    if (uid == litUid)
+        return;
+    litUid = uid;
+    lit.clear();
+    for (auto& p : model::effectPlaces (state.project(), uid))
+        lit.addIfNotAlreadyThere (model::channelOfStrip (p.strip));
+    repaint (0, 0, getWidth(), stripH + 12);
+}
+
+juce::Rectangle<int> MixerView::PlugList::scope (int i) const { return row (i).withTrimmedLeft (34).withTrimmedRight (30).withTop (row (i).getY() + 21).withHeight (18); }
+
+void MixerView::PlugList::paint (juce::Graphics& g)
+{
+    const auto& S = view.state.project();
+    const auto list = model::effectList (S, view.strip (view.selected));
+    auto* lf = dynamic_cast<BeatbenchLookAndFeel*> (&getLookAndFeel());
+    const auto accent = lf != nullptr ? lf->accent() : juce::Colour (0xff5fd6bd);
+    for (int i = 0; list.isArray() && i < list.size(); ++i)
+    {
+        const auto uid = js::get (list[i], "uid").toString();
+        const bool off = js::truthy (js::get (list[i], "bypass")), here = ! view.effectHere || view.effectHere (uid), hover = over == i;
+        const auto r = row (i).toFloat();
+        g.setColour (hover ? juce::Colour (0xff343b47) : colours::bg2.brighter (.05f));
+        g.fillRoundedRectangle (r, 7);
+        g.setColour (hover ? accent.withAlpha (.7f) : colours::line);
+        g.drawRoundedRectangle (r.reduced (.5f), 7, 1);
+        // on or off
+        const auto p = juce::Rectangle<float> (15, 15).withCentre (power (i).toFloat().getCentre());
+        g.setColour (off ? colours::dim : accent);
+        juce::Path arc;
+        arc.addCentredArc (p.getCentreX(), p.getCentreY(), 6.5f, 6.5f, 0, .65f, juce::MathConstants<float>::twoPi - .65f, true);
+        arc.startNewSubPath (p.getCentreX(), p.getY() - .5f);
+        arc.lineTo (p.getCentreX(), p.getCentreY());
+        g.strokePath (arc, juce::PathStrokeType (hover && part == 1 ? 2.6f : 2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (colours::ink.withAlpha (off ? .5f : 1.0f));
+        g.setFont (font (Face::interSemiBold, 14));
+        g.drawText (js::get (list[i], "name").toString() + (! here ? " (not on this computer)" : off ? " (off)" : ""), row (i).withTrimmedLeft (34).withTrimmedRight (30).withHeight (23), juce::Justification::centredLeft, true);
+        const auto s = scope (i).toFloat();
+        g.setFont (font (Face::interMedium, 12));
+        const auto text = "Affects " + model::affectsText (S, uid);
+        const float w = std::min (s.getWidth(), juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), text) + 22);
+        g.setColour (hover && part == 2 ? accent.withAlpha (.38f) : accent.withAlpha (.16f));
+        g.fillRoundedRectangle (s.withWidth (w).withX (s.getX() - 5), 5);
+        g.setColour (hover && part == 2 ? colours::ink : accent);
+        g.drawText (text, s.withWidth (w - 20), juce::Justification::centredLeft, true);
+        juce::Path v;
+        const float vx = s.getX() + w - 16, vy = s.getCentreY() - 1.5f;
+        v.startNewSubPath (vx, vy);
+        v.lineTo (vx + 3.5f, vy + 3.5f);
+        v.lineTo (vx + 7, vy);
+        g.strokePath (v, juce::PathStrokeType (1.6f));
+        const auto x = juce::Rectangle<float> (9, 9).withCentre (remove (i).toFloat().getCentre());
+        g.setColour (hover && part == 3 ? colours::coral : colours::dim);
+        g.drawLine ({ x.getTopLeft(), x.getBottomRight() }, 1.7f);
+        g.drawLine ({ x.getBottomLeft(), x.getTopRight() }, 1.7f);
+    }
+}
+
+void MixerView::PlugList::mouseMove (const juce::MouseEvent& e)
+{
+    const auto list = model::effectList (view.state.project(), view.strip (view.selected));
+    const int i = e.y / rowH, n = list.isArray() ? list.size() : 0, was = over, wasPart = part;
+    over = i >= 0 && i < n ? i : -1;
+    part = over < 0 ? 0 : power (i).contains (e.getPosition()) ? 1 : scope (i).contains (e.getPosition()) ? 2 : remove (i).contains (e.getPosition()) ? 3 : 0;
+    if (over == was && part == wasPart)
+        return;
+    setMouseCursor (over >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+    setTooltip (over < 0 ? juce::String() : part == 1 ? juce::String ("On or off") : part == 2 ? juce::String ("Change what it affects") : part == 3 ? juce::String ("Take it off this sound") : juce::String ("Open it. Right-click for more"));
+    view.lightUp (over >= 0 ? js::get (list[over], "uid").toString() : juce::String());
+    repaint();
+}
+
+void MixerView::PlugList::mouseExit (const juce::MouseEvent&)
+{
+    over = -1;
+    view.lightUp ({});
+    repaint();
+}
+
+void MixerView::PlugList::mouseDown (const juce::MouseEvent& e)
+{
+    mouseMove (e);
+    const auto its = view.strip (view.selected);
+    const auto list = model::effectList (view.state.project(), its);
+    if (over < 0 || ! list.isArray() || over >= list.size())
+        return;
+    const auto slot = list[over];
+    const auto uid = js::get (slot, "uid").toString();
+    const auto at = localAreaToGlobal (row (over));
+    if (e.mods.isPopupMenu())
+    {
+        if (view.onEffectMenu)
+            view.onEffectMenu (its, uid, at);
+    }
+    else if (part == 1)
+    {
+        view.state.commit();
+        js::set (slot, "bypass", ! js::truthy (js::get (slot, "bypass")));
+        view.state.changed();
+    }
+    else if (part == 2 && view.onEffectScope)
+        view.onEffectScope (uid, localAreaToGlobal (scope (over)));
+    else if (part == 3 && view.onRemoveEffect)
+        view.onRemoveEffect (its, uid);
+    else if (part == 0 && view.onOpenEffect)
+        view.onOpenEffect (uid);
 }
 } // namespace bb::ui

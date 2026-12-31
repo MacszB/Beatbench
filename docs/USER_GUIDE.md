@@ -271,14 +271,16 @@ records it while the song plays; the take lands in the playlist as it was played
 - **Instruments:** + Add channel > Plug-ins. The channel plays from steps, the piano roll and MIDI keyboards;
   right-click it to open the plug-in's window or to MIDI-learn one of its parameters.
 - **They follow the song:** plug-ins get its tempo, bar and loop, so stutters, echoes and arpeggios stay on the beat.
-- **Another mix in one pattern:** open the pattern, select the channel in the mixer and press **Only in** and the pattern's name. Its volume,
-  pan, EQ, sends, tone, sidechain and plug-in effects are then its own there, starting as a copy; the strip says "own". The mixer shows the mix of the
-  open pattern. **Same in every pattern** goes back (Ctrl+Z brings the own mix back). Mute, solo, the sound itself and song automation stay shared.
-- **Effects:** right-click a channel and choose **Plug-in effects...**, or select a strip (or the master) in the mixer and press
-  **Plug-in effects**. Pick a plug-in under **+ Add effect**, then tick where it goes: one channel, several, all of them, or the
-  whole song. Its window opens, and the bar on top says where it plays; **Where it plays...** changes that at any time.
-  With **Same settings on all of them** on, a knob you turn in one turns in all of them. The same menu bypasses, moves and removes effects.
-  Strips stay in time even when an effect delays its sound.
+- **Effects:** every strip in the mixer shows its plug-ins, and a plug-in on a strip changes that sound. Press **+ Plug-in** on a strip to
+  put one there (on **Master** it changes the whole song). Click it to open it, right-click for more. Hold the mouse over one and the sounds it
+  changes light up. Below the strips, the picked sound's plug-ins are listed with an on/off button, what each one affects, and a cross to remove it.
+- **What it affects:** click **Affects...** in that list, or **Change...** on top of the plug-in's window, and choose: only this sound, only this
+  sound in the open pattern, several sounds, or the whole song. With several, a knob you turn turns for all of them, unless you untick **Same
+  settings for all of them**.
+- **One pattern only:** open the pattern, pick the sound in the mixer and press **Only** and the pattern's name, at the top right of the panel
+  under the strips. Its volume, pan, EQ, sends, tone, sidechain and plug-ins are then its own there, starting as a copy; the strip says "own". The
+  line next to the buttons always says what you are changing. **Every pattern** goes back (Ctrl+Z brings the own mix back). Mute, solo, the sound
+  itself and song automation stay shared.
 - **Free plug-ins:** the **?** menu, Settings > Plug-ins and + Add channel open a library of 544 free VST3 plug-ins. Pick
   your genre on the left (29 of them, plus a starter set, vocals and dreamy electronic) to see which ones to use and why,
   or search. 61 open-source ones install with one click: Beatbench downloads them from the project's own page, checks

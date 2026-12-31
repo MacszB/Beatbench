@@ -212,3 +212,5 @@ self-tests and pictures, and written down in this file.
   strip: `model::forEngine` makes a channel of it with that pattern's notes, so playback, exports, ducking, automation and plug-ins need nothing
   special. A VST3 instrument is loaded once more for each own mix and linked to the first, as one instance has only one output. It is opt-in: older
   projects sound the same, and one change still reaches every pattern unless the user says otherwise.
+- **Plug-ins are shown where they work.** The user found the menus confusing, so a plug-in is a chip on the strip of the sound it changes, and
+  adding one from a strip asks nothing. `model::setEffectScope` turns the plain choices (this sound, this pattern, several, the song) into strips.

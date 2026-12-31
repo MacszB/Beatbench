@@ -1,5 +1,6 @@
 #include "engine/LinkedPlugins.h"
 #include "model/EffectPlaces.h"
+#include "model/PatternMix.h"
 #include "model/Project.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -44,6 +45,60 @@ TEST_CASE ("Plug-in effects: one effect on the channels that are picked", "[plug
     CHECK (model::ownEffectIds (S));
     CHECK_FALSE (model::ownEffectIds (S));
     CHECK (model::effectPlaces (S, "own").size() == 1);
+}
+
+TEST_CASE ("Plug-in effects: what one affects, in plain words", "[pluginfx]")
+{
+    using enum model::EffectScope;
+    auto S = model::demo();
+    const auto chan = [&] (int i) { return js::get (S, "channels")[i]; };
+    const auto id = [&] (int i) { return js::get (chan (i), "id").toString(); };
+    const auto name = [&] (int i) { return js::get (chan (i), "name").toString(); };
+    auto other = model::mkPat ("Chorus");
+    js::get (S, "patterns").getArray()->add (other);
+    const auto first = js::get (js::get (S, "patterns")[0], "id").toString(), chorus = js::get (other, "id").toString();
+    js::set (S, "cur", chorus);
+    const auto on = [&] (const juce::String& strip) { const auto l = model::effectList (S, strip); return l.isArray() ? l.size() : 0; };
+    model::addEffectTo (S, id (0), js::obj ({ { "uid", "u" }, { "id", "x" }, { "name", "Echo" }, { "state", "abc" }, { "bypass", false } }));
+    CHECK (model::effectAffects (S, "u").scope == everyPattern);
+    CHECK (model::affectsText (S, "u") == "only " + name (0));
+
+    // only in the open pattern: the same effect, with its own settings, and the others go without
+    auto uid = model::setEffectScope (S, "u", thisPattern, { id (0) }, true);
+    CHECK (uid == "u");
+    CHECK (on (id (0)) == 0);
+    CHECK (on (id (0) + "@" + chorus) == 1);
+    CHECK (js::get (model::effectSlot (S, uid), "state").toString() == "abc");
+    CHECK (model::effectAffects (S, uid).scope == thisPattern);
+    CHECK (model::affectsText (S, uid) == "only " + name (0) + ", in Chorus");
+    // (another pattern is open, and the chooser is asked about this one: it stays where it is)
+    js::set (S, "cur", first);
+    CHECK (model::setEffectScope (S, uid, thisPattern, { id (0) }, true, chorus) == uid);
+    CHECK (model::affectsText (S, uid) == "only " + name (0) + ", in Chorus");
+
+    // everywhere again: in the shared mix and in the pattern's own, once each
+    uid = model::setEffectScope (S, uid, everyPattern, { id (0) }, true);
+    CHECK (on (id (0)) == 1);
+    CHECK (on (id (0) + "@" + chorus) == 1);
+    CHECK (model::affectsText (S, uid) == "only " + name (0));
+
+    uid = model::setEffectScope (S, uid, several, { id (0), id (2) }, true);
+    CHECK (model::effectAffects (S, uid).channels.size() == 2);
+    CHECK (model::affectsText (S, uid) == name (0) + " and " + name (2));
+    CHECK (on (id (0) + "@" + chorus) == 1);
+    uid = model::setEffectScope (S, uid, several, { "master", id (2) }, true);
+    CHECK (model::affectsText (S, uid) == "the whole song and " + name (2));
+
+    uid = model::setEffectScope (S, uid, song, {}, true);
+    CHECK (model::affectsText (S, uid) == "the whole song");
+    CHECK (on ("master") == 1);
+    CHECK (on (id (2)) == 0);
+    CHECK (model::setEffectScope (S, uid, several, {}, true) == uid); // nothing picked: nothing changes
+    CHECK (on ("master") == 1);
+    // from the song to one sound
+    uid = model::setEffectScope (S, uid, everyPattern, { id (1) }, true);
+    CHECK (on ("master") == 0);
+    CHECK (model::affectsText (S, uid) == "only " + name (1));
 }
 
 namespace

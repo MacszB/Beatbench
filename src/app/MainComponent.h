@@ -313,20 +313,21 @@ private:
     // fresh instances of every plug-in in the project for an offline render (export) at this rate
     std::pair<std::shared_ptr<const engine::PluginVoices>, std::shared_ptr<const engine::FxChains>> makeRenderPlugins (double sampleRate);
     // plug-in effects, each in one or more places: a strip is a channel id or "master"
-    void addEffect (const juce::StringArray& strips, const juce::String& pluginId, bool linked = true);
-    void askEffectPlaces (const juce::String& pluginId, const juce::String& firstStrip, juce::Rectangle<int> near); // a new one: where?
+    void addEffect (const juce::String& strip, const juce::String& pluginId);
+    void askEffectPlaces (const juce::String& pluginId, const juce::String& channel, juce::Rectangle<int> near); // a new one: what should it affect?
     void changeEffectPlaces (const juce::String& uid, juce::Rectangle<int> near);
-    void placeEffect (const juce::String& uid, const juce::StringArray& strips, bool linked);
     void showEffectWindow (const juce::String& uid);
     void linkEffects();
     void giveOwnMix (const juce::String& channelId, bool own); // in the open pattern
     void refreshPluginWindows();
-    std::vector<ui::EffectPlacesAsk::Strip> effectStrips (const juce::StringArray& on) const;
+    ui::EffectPlacesAsk scopeQuestion (const juce::String& channel, const juce::String& patternId, const juce::StringArray& on) const;
+    juce::String setEffectScope (const juce::String& uid, model::EffectScope scope, const juce::StringArray& channels, bool linked, const juce::String& pattern = {});
+    void removeEffect (const juce::String& strip, const juce::String& uid);
+    void addEffectMenu (const juce::String& strip, juce::Rectangle<int> near);
     juce::String stripName (const juce::String& strip) const;
-    juce::String placesText (const juce::String& uid) const; // "Kick, Snare"
     engine::LinkedPlugins linkedFx; // the ones set alike
     juce::String linkSignature;
-    void effectMenu (const juce::String& stripId, juce::Component* near);
+    void effectMenu (const juce::String& strip, const juce::String& uid, juce::Rectangle<int> near);
     // plug-in parameters: a menu of them (in groups), a lane for one, MIDI learn for one
     static void paramMenu (juce::PopupMenu& into, juce::AudioProcessor& p, const std::function<void (int index, const juce::String& name, float value)>& pick);
     void addPluginLane (const juce::String& strip, const juce::String& slot, int index, const juce::String& name, float value);

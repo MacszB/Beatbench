@@ -28,12 +28,19 @@ public:
     std::function<void (const juce::String& hint)> onHint; // what is under the mouse (rack.js data-h)
     std::function<juce::Array<juce::var>()> userAscPresets;
     std::function<void (const juce::String& midiTarget)> onLearn; // right-click on a painted light
-    std::function<void (const juce::String& stripId, juce::Component* near)> onEffects; // the selected strip's VST3 effects
+    // the plug-in effects: strip: a channel's id, "<channel>@<pattern>" or "master"; near: where on the screen
+    std::function<void (const juce::String& strip, juce::Rectangle<int> near)> onAddEffect;
+    std::function<void (const juce::String& strip, const juce::String& uid, juce::Rectangle<int> near)> onEffectMenu;
+    std::function<void (const juce::String& uid)> onOpenEffect;
+    std::function<void (const juce::String& uid, juce::Rectangle<int> near)> onEffectScope; // what it affects
+    std::function<void (const juce::String& strip, const juce::String& uid)> onRemoveEffect;
+    std::function<bool (const juce::String& uid)> effectHere; // false: it isn't on this computer
     std::function<void (const juce::String& channelId, bool own)> onOwnMix; // a mix of its own in the open pattern, or the shared one again
     std::function<void()> onFinish; // the Finish the song window
     void select (const juce::String& stripId) { selected = stripId; refresh(); } // a channel's strip (or "master")
     void refresh();
 
+    void hoverForTest (const juce::String& uid) { lightUp (uid); }
     std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override;
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -42,7 +49,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     int hoverStrip = -1; // the strip under the mouse (a lighter edge: it can be clicked)
 
-    static constexpr int stripW = 78, stripH = 300;
+    static constexpr int stripW = 84, slotH = 21, slotsH = 4 * slotH + 10, stripH = 268 + slotsH; // (the plug-ins at the foot of each strip)
 
 private:
     struct Strip
@@ -66,9 +73,34 @@ private:
     void paintSpectrum (juce::Graphics&, juce::Rectangle<float> box);
     void paintMoving (juce::Graphics&);
     LayerCache* layer = nullptr;
+    // the selected strip's plug-ins, one under the other: on or off, its name, what it affects, remove
+    struct PlugList final : public juce::Component, public juce::SettableTooltipClient
+    {
+        static constexpr int rowH = 46;
+        explicit PlugList (MixerView& m) : view (m) {}
+        void paint (juce::Graphics&) override;
+        void mouseMove (const juce::MouseEvent&) override;
+        void mouseExit (const juce::MouseEvent&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        juce::Rectangle<int> row (int i) const { return { 0, i * rowH, getWidth(), rowH - 4 }; }
+        juce::Rectangle<int> power (int i) const { return row (i).withWidth (34); }
+        juce::Rectangle<int> remove (int i) const { return row (i).removeFromRight (26); }
+        juce::Rectangle<int> scope (int i) const;
+        MixerView& view;
+        int over = -1, part = 0; // 1 power, 2 what it affects, 3 remove, 0 the rest: its window
+    };
+    PlugList plugs { *this };
+    juce::Viewport plugView;
+    juce::Rectangle<int> slotBounds (int stripIndex, int slot) const;
+    std::pair<int, int> slotAt (juce::Point<int> p) const; // the strip and which of its plug-ins (or the one after: add); -1: none
+    juce::Rectangle<int> onScreen (juce::Rectangle<int> r) const { return localAreaToGlobal (r); }
+    void lightUp (const juce::String& uid); // shows on the strips what this plug-in affects (empty: nothing)
+    juce::String litUid;
+    juce::StringArray lit;
+    std::pair<int, int> overSlot { -1, -1 };
     juce::String strip (const juce::String& id) const; // the strip shown for a channel: the open pattern's own, or the one all share
     juce::var mixHere (const juce::String& id) const;     // and what holds its settings
-    juce::TextButton shareMix { "Same in every pattern" }, ownMix;
+    juce::TextButton shareMix { "Every pattern" }, ownMix;
     void setAsc (const std::function<void (juce::var& a)>& f);
     std::map<juce::String, std::pair<float, float>> shown; // meter levels on screen (falling slowly)
     std::vector<float> sm;                                // the spectrum, smoothed
@@ -86,7 +118,7 @@ private:
     std::vector<FxKnob> fx;
     juce::String selected = "master", fxFor;
     int quietTicks = 0; // timer ticks the tap has been silent (the spectrum stops redrawing)
-    juce::TextButton effectsBtn { "Plug-in effects" }, finishBtn { "Finish the song..." };
+    juce::TextButton addBtn { "+ Add plug-in" }, finishBtn { "Finish the song..." };
     juce::ComboBox clipMode;
 };
 // The mixer in a scroll view (the window can be shorter than the strips and the effects below them).
@@ -104,7 +136,7 @@ public:
     void resized() override
     {
         view.setBounds (getLocalBounds());
-        mixer.setSize (std::max (view.getMaximumVisibleWidth(), 980), std::max (view.getMaximumVisibleHeight(), MixerView::stripH + 24 + 300));
+        mixer.setSize (std::max (view.getMaximumVisibleWidth(), 980), std::max (view.getMaximumVisibleHeight(), MixerView::stripH + 24 + 352));
     }
 
 private:
