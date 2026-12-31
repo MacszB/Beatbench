@@ -20,7 +20,11 @@ Previews (`VoicesHome::preview`, only the newest waiting one is made; the model'
 Names and other languages: data/voice/*.txt, tools/make-speech.py, vocals/OtherLanguages. "To your song": vocals/Perform (rhythm and
 notes), `assistant::songFeel` (what the song is like). A speech recogniser understood nearly every word of 20 performed lines; notes
 are a median 0.13 semitone off, and the loudest rise is 25 ms before the plan.
-Not done: nobody has judged the vocals by ear yet. Next step: listen, then release 0.1.11 when asked.
+The Graph (F4), asked for with a video of a beat made only of equations: src/graph (Formula reads an equation, Graph makes the sound, the
+notes and the examples), ui/GraphView, a looping clip in the engine, the assistant's `graph` action, `--graph-selftest`. In the self-test
+the graph and the song were less than 0.001 beat apart, and drawing all curves took 7 to 11 ms (only when something changes).
+
+Not done: nobody has judged the vocals or the graph's sounds by ear yet. Next step: listen, then release 0.1.11 when asked.
 
 ### 2026-12-25 (0.1.10)
 

@@ -40,6 +40,9 @@ public:
         std::vector<float> left, right;
         // a clip still being rendered: samples before `ready` may be played; playback waits there
         std::atomic<size_t> ready { std::numeric_limits<size_t>::max() };
+        bool loops = false;  // starts over from `loopFrom` when it ends (all of it must be ready)
+        size_t loopFrom = 0, startAt = 0;
+        bool keepsPlace = false; // it takes over where the clip playing now is, when that is a loop of the same length
         bool joins = false; // it carries on from the clip playing now (a changed setting): it fades in as that one fades out
     };
     void playClip (std::shared_ptr<const Clip> clip);
@@ -128,6 +131,8 @@ private:
     void addMonitor (float* const* out, int numOut, const float* mono, int n) noexcept;
     const Clip* clip = nullptr;                      // audio thread only
     size_t clipPos = 0;                              // audio thread only
+    size_t clipGiven = 0;                            // audio thread only: how much of it was played, loops and all
+    bool clipOver = false;                           // audio thread only: a loop that has faded out
     const Clip* tail = nullptr;                      // audio thread only: the clip before it, fading out
     size_t tailPos = 0;
     int tailLeft = 0;

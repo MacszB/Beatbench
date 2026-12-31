@@ -188,7 +188,7 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             else if (what == "open")
             {
                 const auto w = str (a, "window");
-                if (juce::StringArray { "rack", "roll", "list", "mix", "voc", "sc", "smp" }.contains (w))
+                if (juce::StringArray { "rack", "roll", "list", "mix", "voc", "sc", "smp", "graph" }.contains (w))
                 {
                     if (hooks.openWindow)
                         hooks.openWindow (w);
@@ -295,6 +295,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
             {
                 if (hooks.finish)
                     hooks.finish (a);
+            }
+            else if (what == "graph") // music from equations (graph/Graph)
+            {
+                if (hooks.graph)
+                    hooks.graph (a);
             }
             else if (what == "aiVocal") // typed words, said or sung by a voice (ui/AiVocalWindow)
             {

@@ -69,7 +69,7 @@ private:
     StereoMeter meter;
     std::map<juce::String, std::unique_ptr<IconButton>> buttons;
     juce::StringArray transportKeys { "play", "stop" }, transportAfterKeys { "metro", "ascBtn" };
-    juce::StringArray windowKeys { "list", "rack", "roll", "mix", "voc", "smp", "browser", "assist" };
+    juce::StringArray windowKeys { "list", "rack", "roll", "mix", "voc", "smp", "graph", "browser", "assist" };
     juce::StringArray endKeys { "undo", "redo", "projBtn", "expBtn", "setBtn", "helpBtn" };
 };
 } // namespace bb::ui

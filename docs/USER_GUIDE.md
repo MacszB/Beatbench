@@ -169,6 +169,34 @@ The voices run on your computer, so what you type isn't sent anywhere. None of t
 naturally than they sing: the singing is made from speech, so expect a vocal chop, not a lead singer. **Delete the voices**
 in the window frees the space; the vocals you made stay.
 
+## Graph (F4): music from equations
+
+Every line is an equation, and its curve is the sound: **x** is time in beats (4 to a bar), up is higher, and where there is no
+curve there is silence. 0 is your song's key note and 12 is an octave above it. A dot runs along each curve while it plays.
+
+1. Press **F4**, pick one of the **Examples** (Hardtekk, Phonk, House, Trap, Game console, Slow waves) and press **Play**.
+2. Change a number while it plays: you hear it the next moment. While an equation is half typed, the last good one keeps playing,
+   and the row says what is missing.
+3. **Build up** starts with the first line and adds one more every time round.
+4. Click a line to choose its sound (sine, square, bell, cowbell, noise and more), how loud it is (an equation of its own, from 0
+   to 1), its volume and its grit. **In key** makes the curve step through the notes of your song's key.
+5. **Add all to the beat** makes a new pattern with every line as a sound of its own. **To the piano roll** turns one line into notes
+   for any instrument. Both are one step for Undo.
+
+Some things to type (**Formulas** lists them all, and a click puts one in your equation):
+
+| Equation | What it gives |
+|---|---|
+| `42e^(-14{x}) - 14` | a kick on every beat: `{x}` starts over every beat |
+| `12 + 7sin(pi x)` | a siren going up and down |
+| `pick(2x, 0, 3, 7, 10)` | those four notes in turn, two a beat |
+| `36 {{2x} < 0.3}` | with the sound on Noise, a hi-hat: the part in braces says when it sounds |
+| `y1 + 12` | the first line, an octave higher |
+
+The letters a, b, c and d are sliders: they appear under the graph when an equation uses them. An example made for another tempo
+shows a button that sets the song to it. If your song is playing, the graph stays in time with it. The graph is saved with the
+project. The assistant knows it too: "make a hardtekk beat using only math".
+
 ## Your own sounds and the sampler
 
 **My sounds** at the top of the browser holds samples you import (Import… or drop WAV, MP3, OGG, FLAC or
@@ -331,7 +359,7 @@ description go to the provider you pick; never the song itself. Keys stay in Win
 |---|---|
 | Space | Play / pause |
 | L | Pattern or Song mode |
-| F5 F6 F7 F8 F9 | Playlist, channel rack, piano roll, vocal studio, mixer |
+| F4 F5 F6 F7 F8 F9 | Graph, playlist, channel rack, piano roll, vocal studio, mixer |
 | Ctrl Z / Ctrl Y | Undo / redo |
 | P · C · E | Draw, Slice and Select tools |
 | Ctrl + drag | Box-select notes or clips (Ctrl+Shift adds) |

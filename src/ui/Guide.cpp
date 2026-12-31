@@ -50,7 +50,7 @@ juce::Rectangle<int> visiblePart (juce::Component& in, juce::Rectangle<int> area
 
 juce::String windowOfGuide (const juce::String& t)
 {
-    for (auto w : { "rack", "roll", "list", "mix", "voc", "sc", "smp" })
+    for (auto w : { "rack", "roll", "list", "mix", "voc", "sc", "smp", "graph" })
         if (t.startsWith (juce::String (w) + "-"))
             return w;
     return {};

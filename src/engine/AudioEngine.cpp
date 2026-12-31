@@ -37,12 +37,15 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     if (const auto* next = nextClip.load (std::memory_order_acquire); next != clip)
     {
         // the one before it fades out over the same 10 ms, so taking over never clicks
-        const bool sounding = clip != nullptr && clipPos < clip->left.size();
+        const bool sounding = clip != nullptr && ! clipOver && clipPos < clip->left.size();
         tail = sounding && fadeLeft < 0 && next != nullptr ? clip : nullptr;
         tailPos = clipPos;
         tailLeft = fadeLength;
+        const bool stays = sounding && next != nullptr && next->keepsPlace && next->loops && clip->loops && next->left.size() == clip->left.size();
         clip = next;
-        clipPos = 0;
+        clipPos = stays ? clipPos : next != nullptr && next->startAt < next->left.size() ? next->startAt : 0;
+        clipGiven = 0;
+        clipOver = false;
         fadeLeft = -1;
     }
     if (tail != nullptr)
@@ -62,7 +65,31 @@ void AudioEngine::renderBlock (float* const* outputs, int numOutputs, int numSam
     }
     if (clip != nullptr && fadeLeft < 0 && fadeTarget.load (std::memory_order_acquire) == clip)
         fadeLeft = fadeLength;
-    if (clip != nullptr)
+    if (clip != nullptr && clip->loops)
+    {
+        const size_t size = clip->left.size();
+        if (size > 0 && ! clipOver)
+            for (int i = 0; i < numSamples; ++i)
+            {
+                float v = clip->joins && clipGiven < fadeLength ? static_cast<float> (clipGiven) / fadeLength : 1.0f;
+                if (fadeLeft >= 0)
+                    v *= static_cast<float> (fadeLeft--) / fadeLength;
+                for (int ch = 0; ch < numOutputs; ++ch)
+                    if (outputs[ch] != nullptr)
+                        outputs[ch][i] += (ch == 0 ? clip->left : clip->right)[clipPos] * v;
+                ++clipGiven;
+                if (++clipPos >= size)
+                    clipPos = clip->loopFrom < size ? clip->loopFrom : 0;
+                if (fadeLeft == 0)
+                {
+                    clipOver = true;
+                    break;
+                }
+            }
+        clipPlayedShared.store (clipPos, std::memory_order_relaxed);
+        clipPlaying.store (size > 0 && ! clipOver, std::memory_order_relaxed);
+    }
+    else if (clip != nullptr)
     {
         const size_t avail = std::min (clip->left.size(), clip->ready.load (std::memory_order_acquire));
         size_t n = std::min (static_cast<size_t> (numSamples), avail - std::min (clipPos, avail));

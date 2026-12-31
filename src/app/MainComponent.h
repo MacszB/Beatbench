@@ -4,6 +4,7 @@
 
 #include "vocals/Feedback.h"
 #include "ui/AiVocalWindow.h"
+#include "ui/GraphView.h"
 #include "ui/FinishWindow.h"
 #include "ui/FreePluginsWindow.h"
 #include "ui/ViewportPan.h"
@@ -221,6 +222,9 @@ private:
     ui::MixerView mixerView { state };
     ui::MixerScroll mixerScroll { mixerView };
     ui::SidechainView sidechainView { state, settings };
+    ui::GraphHost graphHost(); // what the Graph window needs from the app
+    ui::GraphView graphView { graphHost() };
+    const AudioEngine::Clip* graphClip = nullptr;
     ui::VocalView vocalView { state };
     // vocals.js record / addTake
     void toggleVocalRecord (const juce::String& channelId);

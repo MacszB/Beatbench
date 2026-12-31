@@ -1,6 +1,7 @@
 #include "assistant/HelperVocals.h"
 #include "assistant/HelperWords.h"
 #include "model/JsValue.h"
+#include "model/Project.h"
 #include "model/SoundLibrary.h"
 #include "vocals/AiVocal.h"
 
@@ -77,4 +78,22 @@ TEST_CASE ("My sounds remembers an AI vocal's note", "[voice]")
     model::SoundLibrary c;
     c.merge (a.toVar());
     CHECK (c.bySid ("s1")->root == 57);
+}
+
+TEST_CASE ("Helper: the musical graph", "[helper]")
+{
+    const auto S = bb::model::demo();
+    juce::Random rnd (1);
+    const auto first = [&] (const char* words)
+    {
+        const auto r = bb::assistant::local (words, S, rnd);
+        return r.actions.isEmpty() ? juce::String() : bb::js::get (r.actions[0], "do").toString() + " " + bb::js::get (r.actions[0], "example").toString() + bb::js::get (r.actions[0], "window").toString();
+    };
+    CHECK (first ("make a hardtekk beat using only math") == "graph Hardtekk");
+    CHECK (first ("create a phonk song with equations") == "graph Phonk");
+    CHECK (first ("make a trap beat out of formulas") == "graph Trap");
+    CHECK (first ("open the graph") == "open graph");
+    CHECK (first ("open the musical graph") == "open graph");
+    CHECK (first ("make a trap beat") != "graph Trap");
+    CHECK (first ("make a math rock beat").startsWith ("graph") == false);
 }

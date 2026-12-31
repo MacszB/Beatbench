@@ -42,6 +42,7 @@ Toolbar::Toolbar()
     button ("mix", windowHint ("Mixer: levels, panning, EQ and effects (F9)."));
     button ("voc", windowHint ("Vocal studio: record or import vocals with noise cancel, auto-tune, voice changer, harmonies and presets (F8)."));
     button ("smp", windowHint ("Sampler: trim, fade, tune, stretch, loop and chop a sound of your own on a sampler channel."));
+    button ("graph", windowHint ("Graph: make music from equations, one curve for every sound (F4)."));
     button ("browser", "Browser: sounds, patterns and grooves");
     button ("assist", "Assistant: ask where things are or for musical ideas");
     for (const auto& key : windowKeys)
@@ -258,7 +259,7 @@ void Toolbar::tagGuides()
 {
     static const std::vector<std::pair<const char*, const char*>> ids { { "play", "play" }, { "stop", "stop" }, { "metro", "metronome" }, { "ascBtn", "auto-sc" },
                                                                         { "list", "btn-list" }, { "rack", "btn-rack" }, { "roll", "btn-roll" }, { "mix", "btn-mix" },
-                                                                        { "voc", "btn-voc" }, { "smp", "btn-smp" }, { "browser", "btn-browser" }, { "assist", "btn-assist" },
+                                                                        { "voc", "btn-voc" }, { "smp", "btn-smp" }, { "graph", "btn-graph" }, { "browser", "btn-browser" }, { "assist", "btn-assist" },
                                                                         { "undo", "undo" }, { "projBtn", "project" }, { "expBtn", "export" }, { "setBtn", "settings" },
                                                                         { "helpBtn", "help" } };
     for (auto& [k, id] : ids)

@@ -173,6 +173,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         sidechainView.refresh();
         vocalView.refresh();
         samplerView.refresh();
+        graphView.refresh();
         toolbar.setBpm (static_cast<double> (js::get (state.project(), "bpm")));
         toolbar.setSongMode (js::get (state.project(), "mode").toString() == "song");
         toolbar.setMaster (static_cast<double> (js::get (state.project(), "master")));
@@ -186,6 +187,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("smp").setContent (&samplerView);
     workspace.window ("sc").setContent (&sidechainView);
     workspace.window ("voc").setContent (&vocalView);
+    workspace.window ("graph").setContent (&graphView);
     vocalView.onRecord = [this] (const juce::String& id) { toggleVocalRecord (id); };
     vocalView.getSetting = [this] (const juce::String& k) { return settings.get (k); };
     vocalView.micChoices = [this]
@@ -544,6 +546,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     toolbar.onStop = [this]
     {
         stopPreview();
+        graphView.stop();
         live.stop();
         toolbar.setPlaying (false);
         toolbar.setPosition ("1:1:1");
@@ -666,7 +669,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             { "mix", "Mixer: drag faders and knobs (double-click resets). Click a strip to edit its EQ and effects." },
             { "voc", "Vocal studio: record (noise cancel cleans the take) or import one, then pick a preset or tweak the tabs. Drag notes in the pitch graph to fix them." },
             { "sc", "Sidechain: drag the points to shape the dip, double-click to add a point, right-click to remove it. Shift snaps to the grid." },
-            { "smp", "Sampler: drag Start, End, the fade dots and the loop handles; drag across the wave to pick the part that plays. Enter plays." } };
+            { "smp", "Sampler: drag Start, End, the fade dots and the loop handles; drag across the wave to pick the part that plays. Enter plays." },
+            { "graph", "Graph: every line is an equation, its curve is the sound. Up is higher, a gap is silence. Enter plays, and you can type while it does." } };
         const auto& L = workspace.layout();
         if (const auto it = guides.find (L.front()); it != guides.end() && L.win (L.front()).open)
             return it->second;
@@ -3224,8 +3228,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 juce::JUCEApplicationBase::quit();
                 return;
             }
-            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc" };
-            const auto* w = windows[i % 7];
+            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc", "graph" };
+            const auto* w = windows[i % 8];
             if (i % 40 == 4) // (with time between them for what runs once the edits settle: the sidechain listens again)
                 timed ("an edit", [&] { self->state.commit(); js::set (self->state.project(), "bpm", 120 + i % 9); self->state.changed(); });
             else if (i % 80 == 70)
@@ -3355,15 +3359,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         {
             if (self == nullptr)
                 return;
-            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc" };
-            if (i >= 42)
+            static const char* const windows[] { "rack", "roll", "list", "mix", "smp", "voc", "sc", "graph" };
+            if (i >= 48)
             {
                 report.appendText ("done\n");
                 juce::JUCEApplicationBase::quit();
                 return;
             }
-            const auto* w = windows[i % 7];
-            const bool play = (i / 7) % 2 == 1, finished = i / 14 == 1, clear = i >= 28; // (the last rounds: Clear all in the rack instead)
+            const auto* w = windows[i % 8];
+            const bool play = (i / 8) % 2 == 1, finished = i / 16 == 1, clear = i >= 32; // (the last rounds: Clear all in the rack instead)
             report.appendText (juce::String (i) + ": " + w + (play ? ", playing" : "") + (finished ? ", finished" : "") + (clear ? ", clear all" : "") + "... "); // (written first: the last line tells where it ended)
             auto S = model::demo();
             if (finished)
@@ -3597,6 +3601,82 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             };
             juce::Timer::callAfterDelay (300, *next);
         });
+    }
+    // Beatbench.exe --graph-selftest: the Graph window: an example, a broken and a changed equation while it plays, building up,
+    // then into the beat as sounds and as notes. %TEMP%\beatbench-graph-*.png, .txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--graph-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        auto step = std::make_shared<int> (0);
+        auto rep = std::make_shared<juce::String>();
+        auto next = std::make_shared<std::function<void()>>();
+        *next = [self, step, rep, next]
+        {
+            if (self == nullptr)
+                return;
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            auto& v = self->graphView;
+            const auto shot = [&] (juce::Component& c, const juce::String& n)
+            {
+                const auto f = temp.getChildFile ("beatbench-graph-" + n + ".png");
+                f.deleteFile();
+                juce::FileOutputStream out (f);
+                juce::PNGImageFormat().writeImageToStream (c.createComponentSnapshot (c.getLocalBounds()), out);
+            };
+            const auto say = [&] (const juce::String& what)
+            {
+                *rep << what << ": playing " << (self->engine.isClipPlaying (self->graphClip) ? "yes" : "no") << ", at " << static_cast<juce::int64> (self->engine.clipPlayed()) << ", curves drawn in " << juce::String (v.drawMs(), 1)
+                     << " ms, channels " << js::get (self->state.project(), "channels").size() << ", patterns " << js::get (self->state.project(), "patterns").size() << "\n";
+            };
+            int wait = 500;
+            switch ((*step)++)
+            {
+                case 0: self->workspace.show ("graph"); break;
+                case 1: shot (v, "first"); v.open ("Hardtekk"); v.play(); break;
+                case 2: say ("the example"); shot (v, "playing"); v.typeForTest (0, "12 + 7sin(pi floor(2x)/3"); break;
+                case 3: say ("half an equation"); shot (v, "broken"); v.typeForTest (0, "12 + a sin(pi x) {{2x} < .8}"); break;
+                case 4: say ("another one, with a slider"); shot (v, "slider"); v.play (-1, true); wait = 4200; break;
+                case 5: say ("building up"); shot (v, "build"); v.play (1); break;
+                case 6: say ("one line"); self->live.play(); wait = 1200; break;
+                case 7:
+                {
+                    const double song = self->live.currentStep() / 4, own = static_cast<double> (self->engine.clipPlayed()) / self->engine.getSampleRate() * static_cast<double> (js::get (self->state.project(), "bpm")) / 60;
+                    say ("with the song (apart by " + juce::String (std::remainder (own - song, 4.0), 3) + " beats)");
+                    self->live.stop();
+                    v.stop();
+                    v.open ("House");
+                    juce::Random rnd (1);
+                    const auto r = assistant::local ("make a phonk beat using only math", self->state.project(), rnd);
+                    *rep << r.say << "\n";
+                    assistant::run (self->state, r.actions, self->assistant.hooks);
+                    break;
+                }
+                case 8:
+                    say ("asked for");
+                    shot (v, "phonk");
+                    if (auto* b = dynamic_cast<juce::Button*> (v.findChildWithID ("useAll")))
+                        b->onClick();
+                    break;
+                case 9:
+                {
+                    say ("in the beat");
+                    shot (*self, "rack");
+                    // the pattern sounds like the graph
+                    *rep << "saved in the project: " << js::get (js::get (self->state.project(), "graph"), "title").toString() << "\n";
+                    self->undo (false);
+                    say ("undone");
+                    v.notesForTest (0);
+                    break;
+                }
+                case 10: say ("as notes"); shot (*self, "roll"); v.setSize (840, 480); shot (v, "small"); break;
+                default:
+                    temp.getChildFile ("beatbench-graph-selftest.txt").replaceWithText (*rep);
+                    juce::JUCEApplicationBase::quit();
+                    return;
+            }
+            juce::Timer::callAfterDelay (wait, *next);
+        };
+        juce::Timer::callAfterDelay (1500, *next);
     }
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
@@ -5091,7 +5171,7 @@ void MainComponent::wireAssistant()
     assistant.uiInfo = [this]
     {
         assistant::UiInfo u;
-        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp" })
+        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp", "graph" })
             if (workspace.layout().win (w).open)
                 u.openWindows.add (w);
         u.frontWindow = u.openWindows.isEmpty() ? juce::String() : u.openWindows[u.openWindows.size() - 1];
@@ -5200,6 +5280,22 @@ void MainComponent::wireAssistant()
         // (after the reply's other changes are in)
         juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), k] { if (self != nullptr) self->finishSong (k); });
     };
+    h.graph = [this] (const juce::var& a)
+    {
+        // (after the reply's other changes are in)
+        juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), a]
+        {
+            if (self == nullptr)
+                return;
+            self->workspace.show ("graph");
+            if (const auto s = graph::Sheet::from (a); ! s.lines.empty())
+                self->graphView.put (s);
+            else
+                self->graphView.open (js::get (a, "example").toString());
+            if (js::truthy (js::get (a, "play")))
+                self->graphView.play();
+        });
+    };
     h.aiVocal = [this] (const juce::var& a)
     {
         ui::AiVocalAsk k;
@@ -5265,7 +5361,7 @@ void MainComponent::wireAssistant()
     lessonPanel.ui = [this]
     {
         assistant::LessonUi u;
-        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp" })
+        for (auto w : { "list", "rack", "roll", "mix", "voc", "sc", "smp", "graph" })
             if (workspace.layout().win (w).open && ! workspace.layout().buried (w))
                 u.open.insert (w);
         if (showBrowser)
@@ -6195,12 +6291,12 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
                                                                                          : juce::CharacterFunctions::toLowerCase (static_cast<juce::juce_wchar> (keyCode));
     const bool ctrlOnly = key.getModifiers().isCommandDown() && ! key.getModifiers().isShiftDown() && ! key.getModifiers().isAltDown();
     const bool ctrlShift = key.getModifiers().isCommandDown() && key.getModifiers().isShiftDown();
-    // F5-F9 toggle the windows, as in the web app (and FL Studio)
+    // F4-F9 toggle the windows (F5-F9 as in the web app and FL Studio)
     static const std::pair<int, const char*> keys[] = { { juce::KeyPress::F5Key, "list" }, { juce::KeyPress::F6Key, "rack" },
                                                          { juce::KeyPress::F7Key, "roll" }, { juce::KeyPress::F8Key, "voc" },
-                                                         { juce::KeyPress::F9Key, "mix" } };
+                                                         { juce::KeyPress::F9Key, "mix" }, { juce::KeyPress::F4Key, "graph" } };
     for (const auto& [code, id] : keys)
-        if (key.getKeyCode() == code)
+        if (key.getKeyCode() == code && ! key.getModifiers().isAltDown()) // (Alt+F4 closes the app)
         {
             workspace.toggle (id);
             return true;
@@ -6225,6 +6321,8 @@ bool MainComponent::handleKey (const juce::KeyPress& key)
     if (workspace.layout().front() == "list" && workspace.layout().win ("list").open && playlist.handleKey (key, letter))
         return true;
     if (workspace.layout().front() == "smp" && workspace.layout().win ("smp").open && samplerView.handleKey (key, letter))
+        return true;
+    if (workspace.layout().front() == "graph" && workspace.layout().win ("graph").open && graphView.handleKey (key))
         return true;
     // the keyboard map (settings.js KEYS, "Everywhere")
     if (key.getModifiers().isCommandDown() && (key.getKeyCode() == ',' || key.getTextCharacter() == ','))
@@ -7733,6 +7831,120 @@ void MainComponent::aiVocal (const ui::AiVocalAsk& ask)
         a.feel = assistant::songFeel (self->state.project());
     };
     ui::showAiVocal (this, h, ask);
+}
+
+ui::GraphHost MainComponent::graphHost()
+{
+    ui::GraphHost h; // (all of it is used on the message thread, by a view this owns)
+    h.load = [this] { return js::get (state.project(), "graph"); };
+    h.save = [this] (const juce::var& v, bool gesture) { edit ([&] (juce::var& S) { js::set (S, "graph", v); }, gesture); };
+    h.tune = [this]
+    {
+        graph::Tune t;
+        t.bpm = std::clamp (js::toNumber (js::get (state.project(), "bpm")), 40.0, 240.0);
+        const auto k = assistant::songKey (state.project());
+        t.key = k.root;
+        if (const auto* steps = model::scaleSteps (k.scale))
+        {
+            t.scale.fill (false);
+            for (const int s : *steps)
+                t.scale[static_cast<size_t> (s % 12)] = true;
+        }
+        return t;
+    };
+    h.sampleRate = [this] { return engine.getSampleRate(); };
+    h.play = [this] (ui::GraphHost::Loop l)
+    {
+        auto clip = std::make_shared<AudioEngine::Clip>();
+        for (auto& s : l.sound)
+            s *= .7f; // (about as loud as the song)
+        clip->left = std::move (l.sound);
+        clip->right = clip->left;
+        clip->loops = clip->joins = true;
+        clip->loopFrom = l.loopFrom;
+        clip->startAt = l.startAt;
+        clip->keepsPlace = l.keepsPlace;
+        graphClip = clip.get();
+        engine.playClip (std::move (clip));
+    };
+    h.stop = [this]
+    {
+        if (engine.isClipPlaying (graphClip))
+            engine.fadeClip();
+        graphClip = nullptr;
+    };
+    h.isPlaying = [this] { return engine.isClipPlaying (graphClip); };
+    h.played = [this] { return engine.clipPlayed(); };
+    h.songBeat = [this]() -> std::optional<double>
+    {
+        if (! live.isPlaying())
+            return {};
+        return std::max (0.0, live.currentStep()) / 4;
+    };
+    h.setTempo = [this] (double bpm)
+    {
+        edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); });
+        toast.show ("The song is at " + juce::String (juce::roundToInt (bpm)) + " BPM now", [this] { undo (false); });
+    };
+    // a new pattern as long as the graph, each line a sampler channel that plays its loop from the first step
+    h.useSounds = [this] (const juce::String& title, int bars, std::vector<ui::GraphHost::Part> parts)
+    {
+        if (parts.empty())
+            return toast.show ("There is nothing to hear in it yet");
+        const auto n = static_cast<int> (parts.size());
+        juce::StringArray sids;
+        for (auto& p : parts)
+            sids.add (sampler::SampleStore::shared().store ({ std::move (p.sound) }, 44100, p.name));
+        edit ([&] (juce::var& S)
+        {
+            const auto pattern = model::mkPat (title, bars * 16);
+            js::get (S, "patterns").getArray()->add (pattern);
+            js::set (S, "cur", js::get (pattern, "id"));
+            js::set (S, "mode", "pattern"); // (Play plays it)
+            for (int i = 0; i < n; ++i)
+            {
+                const auto& p = parts[static_cast<size_t> (i)];
+                auto c = newSampler (S, sids[i], p.name);
+                js::set (c, "color", "#" + p.colour.toDisplayString (false).toLowerCase());
+                js::set (c, "vol", p.volume);
+                js::set (js::get (js::get (c, "smp"), "fit"), "beats", bars * 4.0); // (so that it follows the tempo)
+                js::get (S, "channels").getArray()->add (c);
+                js::get (model::cell (pattern, js::get (c, "id").toString()), "steps").getArray()->set (0, 1.0);
+                if (i == 0)
+                    js::set (S, "sel", js::get (c, "id"));
+            }
+        });
+        workspace.show ("rack");
+        toast.show ("\"" + title + "\" is a new pattern with " + (n == 1 ? juce::String ("1 sound") : juce::String (n) + " sounds"), [this] { undo (false); });
+    };
+    h.useNotes = [this] (const juce::String& title, const juce::String& name, juce::Colour colour, int bars, std::vector<graph::Score::Note> notes)
+    {
+        if (notes.empty())
+            return toast.show ("There are no notes in this line yet");
+        double middle = 0;
+        for (auto& x : notes)
+            middle += x.pitch / static_cast<double> (notes.size());
+        edit ([&] (juce::var& S)
+        {
+            auto c = model::mkCh (middle < 48 ? "bass" : "lead");
+            js::set (c, "name", name);
+            js::set (c, "ownName", true);
+            js::set (c, "color", "#" + colour.toDisplayString (false).toLowerCase());
+            js::get (S, "channels").getArray()->add (c);
+            const auto pattern = model::mkPat (title + ": " + name, bars * 16);
+            js::get (S, "patterns").getArray()->add (pattern);
+            js::set (S, "cur", js::get (pattern, "id"));
+            js::set (S, "mode", "pattern");
+            js::set (S, "sel", js::get (c, "id"));
+            juce::Array<juce::var> list;
+            for (auto& x : notes)
+                list.add (js::obj ({ { "p", x.pitch }, { "s", x.start }, { "l", x.length }, { "v", x.velocity } }));
+            js::set (model::cell (pattern, js::get (c, "id").toString()), "notes", list);
+        });
+        workspace.show ("roll");
+        toast.show (juce::String (static_cast<int> (notes.size())) + " notes, in a new pattern", [this] { undo (false); });
+    };
+    return h;
 }
 
 void MainComponent::freePlugins (const juce::String& set, const juce::String& search) { ui::showFreePlugins (this, freePluginsHost(), set, search); }

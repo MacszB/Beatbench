@@ -12,14 +12,14 @@ double clamp (double v, double lo, double hi) { return std::max (lo, std::min (h
 
 const juce::StringArray& WindowLayout::ids()
 {
-    static const juce::StringArray all { "list", "rack", "roll", "mix", "voc", "sc", "smp" };
+    static const juce::StringArray all { "list", "rack", "roll", "mix", "voc", "sc", "smp", "graph" };
     return all;
 }
 
 juce::String WindowLayout::title (const juce::String& id)
 {
     static const std::map<juce::String, juce::String> t { { "list", "Playlist" }, { "rack", "Channel rack" }, { "roll", "Piano roll" },
-                                                          { "mix", "Mixer" }, { "voc", "Vocal studio" }, { "sc", "Sidechain" }, { "smp", "Sampler" } };
+                                                          { "mix", "Mixer" }, { "voc", "Vocal studio" }, { "sc", "Sidechain" }, { "smp", "Sampler" }, { "graph", "Graph" } };
     const auto it = t.find (id);
     return it == t.end() ? id : it->second;
 }
@@ -28,7 +28,7 @@ std::pair<double, double> WindowLayout::minSize (const juce::String& id)
 {
     static const std::map<juce::String, std::pair<double, double>> m { { "rack", { 380, 190 } }, { "roll", { 420, 260 } }, { "list", { 420, 220 } },
                                                                        { "mix", { 420, 260 } },  { "voc", { 520, 360 } },  { "sc", { 480, 380 } },
-                                                                       { "smp", { 760, 600 } } };
+                                                                       { "smp", { 760, 600 } }, { "graph", { 860, 520 } } };
     const auto it = m.find (id);
     return it == m.end() ? std::pair<double, double> { 300, 170 } : it->second;
 }
@@ -53,6 +53,7 @@ void WindowLayout::resetToDefaults (int numChannels)
     wins["voc"] = with (box (1060, 720, std::round (W * .06), std::round (H * .05)), false, 2);
     wins["sc"] = with (box (940, 560, std::round (W * .08), std::round (H * .07)), false, 2);
     wins["smp"] = with (box (1000, 710, std::round (W * .07), std::round (H * .04)), false, 2);
+    wins["graph"] = with (box (1120, 700, std::round (W * .06), std::round (H * .05)), false, 2);
     haveLayout = true;
     restack ({});
     pickFront();
@@ -442,6 +443,8 @@ juce::var WindowLayout::toVar() const
 
 void WindowLayout::fromVar (const juce::var& v)
 {
+    if (wins.empty())
+        resetToDefaults(); // (a window that is newer than the saved layout has its place too)
     haveLayout = true;
     for (const auto& id : ids())
         if (const auto s = v[juce::Identifier (id)]; s.isObject())

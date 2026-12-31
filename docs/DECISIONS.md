@@ -200,3 +200,9 @@ self-tests and pictures, and written down in this file.
   everything. A real singing model wasn't tried.
 - **My sounds keeps an AI vocal's note** (`root`), so the sampler doesn't listen for it: speech has no single note, and a guess would
   shift the voice.
+- **The Graph (F4)** follows a video the user sent (a beat built from equations, one curve at a time); the examples are formulas of our
+  own. x is beats and y is semitones over the song's key, so one curve is both what you see and what you hear, at any tempo and in any
+  key. The equations are read by a small parser of our own (graph/Formula): plain words for mistakes, and no other library.
+- **A line is made again only when it changes**, away from the window, and swapped in at the same place in the loop.
+- **Into the beat: a sampler channel for each line**, playing its loop from step 1 and following the tempo. Notes would lose the slides, so
+  "To the piano roll" is a choice of its own.

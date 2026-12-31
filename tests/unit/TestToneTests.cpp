@@ -93,6 +93,51 @@ TEST_CASE ("AudioEngine plays a one-shot clip from its start, then silence", "[e
     CHECK (l[0] == 0.0f);
 }
 
+TEST_CASE ("A clip that loops, and one that takes over where it is", "[engine][clip]")
+{
+    bb::AudioEngine engine;
+    engine.prepare (48000);
+    const auto loop = [] (float from, size_t loopFrom, bool keeps)
+    {
+        auto c = std::make_shared<bb::AudioEngine::Clip>();
+        for (int i = 0; i < 1000; ++i)
+            c->left.push_back (from + static_cast<float> (i));
+        c->right = c->left;
+        c->loops = true;
+        c->loopFrom = loopFrom;
+        c->keepsPlace = keeps;
+        return c;
+    };
+    std::vector<float> l (600), r (600);
+    float* out[] = { l.data(), r.data() };
+    engine.playClip (loop (1, 0, false));
+    engine.renderBlock (out, 2, 600);
+    CHECK (l[599] == 600);
+    engine.renderBlock (out, 2, 600);
+    CHECK (l[399] == 1000);
+    CHECK (l[400] == 1); // from the start again, without a gap
+    CHECK (engine.isClipPlaying());
+    CHECK (engine.clipPlayed() == 200);
+    // a changed one carries on at the same place
+    engine.playClip (loop (5001, 0, true));
+    for (int i = 0; i < 3; ++i)
+        engine.renderBlock (out, 2, 600);
+    CHECK (l[599] == 5001 + 999); // 200 + 3 * 600
+    // an intro, then only the part after it over and over, from the middle
+    auto c = loop (1, 750, false);
+    c->startAt = 500;
+    engine.playClip (c);
+    engine.renderBlock (out, 2, 600);
+    engine.renderBlock (out, 2, 600);
+    CHECK (engine.clipPlayed() >= 750);
+    CHECK (engine.isClipPlaying());
+    engine.fadeClip();
+    for (int i = 0; i < 6; ++i)
+        engine.renderBlock (out, 2, 600);
+    CHECK_FALSE (engine.isClipPlaying());
+    CHECK (l[599] == 0);
+}
+
 TEST_CASE ("Previews started one after another: none is freed while the audio thread may read it", "[engine][clip]")
 {
     bb::AudioEngine engine;

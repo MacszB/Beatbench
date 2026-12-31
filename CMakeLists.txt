@@ -211,6 +211,8 @@ add_library(bb_assistant STATIC
     src/assistant/HelperSeveral.cpp
     src/assistant/MusicMap.cpp
     src/assistant/HelperSeveral.h
+    src/assistant/HelperGraph.cpp
+    src/assistant/HelperGraph.h
     src/assistant/HelperVocals.cpp
     src/assistant/HelperVocals.h
     src/assistant/HelperStyles.cpp
@@ -413,6 +415,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/FinishWindow.h
     src/ui/AiVocalWindow.cpp
     src/ui/AiVocalWindow.h
+    src/ui/GraphView.cpp
+    src/ui/GraphView.h
     src/ui/PluginsPanel.h
     src/ui/SettingsPanel.h
     src/ui/SoundPicker.cpp
@@ -550,6 +554,15 @@ target_include_directories(bb_voice PUBLIC src)
 target_include_directories(bb_voice SYSTEM PRIVATE "${onnxruntime_SOURCE_DIR}/include")
 target_link_libraries(bb_voice PUBLIC bb_juce PRIVATE bb_engine bb_io bb_world bb_warnings)
 target_link_libraries(BeatbenchNative PRIVATE bb_voice)
+# the musical graph: equations as sounds
+add_library(bb_graph STATIC
+    src/graph/Formula.cpp
+    src/graph/Formula.h
+    src/graph/Graph.cpp
+    src/graph/Graph.h)
+target_include_directories(bb_graph PUBLIC src)
+target_link_libraries(bb_graph PUBLIC bb_juce PRIVATE bb_model bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_graph)
 add_custom_command(TARGET BeatbenchNative POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.dll" $<TARGET_FILE_DIR:BeatbenchNative>)
 
@@ -620,10 +633,11 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
         tests/unit/AiVocalTests.cpp
+        tests/unit/GraphTests.cpp
     tests/unit/HelperVocalTests.cpp
         tests/unit/WindowLayoutTests.cpp)
     bb_embed_instruments(bb-tests)
-    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_voice bb_warnings Catch2::Catch2WithMain)
+    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_voice bb_graph bb_warnings Catch2::Catch2WithMain)
     add_custom_command(TARGET bb-tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.dll" $<TARGET_FILE_DIR:bb-tests>)
     add_dependencies(bb-tests bb-plugin-scan)
