@@ -28,6 +28,7 @@ public:
     std::function<float()> inputLevel;
     std::function<void (const juce::String& channelId)> onImport;
     std::function<void (const juce::String& channelId)> onDemo; // B.demoVocal
+    std::function<void()> onAiVocal; // typed words, said or sung (ui/AiVocalWindow)
     std::function<void (const juce::String& takeId)> onPlayTake; // pressed while it plays: it stops
     std::function<bool (const juce::String& takeId)> isTakePlaying;
     void updateTakeButtons(); // play or stop on each take's button
@@ -57,7 +58,7 @@ private:
     juce::ComboBox trackBox, micBox;
     juce::StringArray micList;
     void fillMics();
-    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, demo { "Demo vocal" }, hold { "Hold for original" };
+    juce::TextButton newTrack { "+ Vocal track" }, rec { "Record" }, countIn { "Count-in" }, monitorBtn { "Monitor" }, import { "Import audio..." }, demo { "Demo vocal" }, aiVocal { "AI vocal..." }, hold { "Hold for original" };
     juce::OwnedArray<juce::TextButton> tabs;
     juce::ComboBox presetBox;
     juce::TextButton prevPreset { "<" }, nextPreset { ">" }, savePreset { "Save" }, delPreset { "Delete" };

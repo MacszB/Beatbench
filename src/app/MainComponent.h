@@ -3,6 +3,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include "vocals/Feedback.h"
+#include "ui/AiVocalWindow.h"
 #include "ui/FinishWindow.h"
 #include "ui/FreePluginsWindow.h"
 #include "ui/ViewportPan.h"
@@ -283,6 +284,7 @@ private:
     void scanPlugins (bool full);
     std::unique_ptr<ui::PluginInstaller> pluginInstaller; // the free plug-ins Beatbench installs itself
     ui::FreePluginsHost freePluginsHost();
+    void aiVocal (const ui::AiVocalAsk& ask = {}); // typed words, said or sung by a voice (ui/AiVocalWindow)
     void finishSong (const ui::FinishAsk& ask = {}); // balance and master the song (ui/FinishWindow)
     void freePlugins (const juce::String& set = {}, const juce::String& search = {});
     juce::StringArray pluginFolders() const;

@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Beatbench, version 0.1 and later. Last updated: 24 December 2026.*
+*Beatbench, version 0.1 and later. Last updated: 31 December 2026.*
 
 Beatbench is a desktop app that runs on your own PC. It has no accounts, no analytics, no ads and no
 tracking, and it does not contact anyone on its own: everything it does on the internet is something you
@@ -24,7 +24,7 @@ turn on or press.
 
 ## When Beatbench uses the internet
 
-Only if you ask for it: the **assistant** with an online provider, the one-time download of the **offline AI**, the
+Only if you ask for it: the **assistant** with an online provider, the one-time downloads of the **offline AI** and the **AI vocals' voices**, the
 **free plug-ins** you install or look up, and the **check for updates**.
 
 ### The assistant
@@ -47,6 +47,13 @@ Only if you ask for it: the **assistant** with an online provider, the one-time 
   (`%LOCALAPPDATA%\BeatbenchNative\offline-ai`).
 - If you choose a **local model** (Ollama, LM Studio and the like), messages go to the address you
   enter, usually a program on your own PC.
+
+### AI vocals
+
+The voices are downloaded once, when you press **Download the voices**, from Hugging Face, which sees your IP address and
+which files were fetched, as with any download. After that they run on your PC: the words you type and the vocals never leave it.
+**Delete the voices** in the same window removes the files (`%LOCALAPPDATA%\BeatbenchNative\voices`).
+(If you ask an online assistant for a vocal, what you write to it goes to that provider as described above.)
 
 ### Free plug-ins
 

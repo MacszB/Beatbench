@@ -51,6 +51,8 @@ juce::var SoundLibrary::toVar() const
         o->setProperty ("dur", i.dur);
         o->setProperty ("chs", i.chs);
         o->setProperty ("at", i.at);
+        if (i.root >= 0)
+            o->setProperty ("root", i.root);
         is.add (juce::var (o));
     }
     auto* o = new juce::DynamicObject();
@@ -70,7 +72,7 @@ void SoundLibrary::fromVar (const juce::var& d)
         for (auto& i : *is)
             L.items.push_back ({ str (i.getProperty ("id", {})), str (i.getProperty ("sid", {})), str (i.getProperty ("name", "Sample")), str (i.getProperty ("folder", {})),
                                  static_cast<double> (i.getProperty ("dur", 0)), static_cast<int> (i.getProperty ("chs", 1)),
-                                 static_cast<juce::int64> (i.getProperty ("at", 0)) });
+                                 static_cast<juce::int64> (i.getProperty ("at", 0)), static_cast<int> (i.getProperty ("root", -1)) });
     repair();
 }
 
@@ -340,6 +342,19 @@ juce::String SoundLibrary::addItem (const juce::String& sid, const juce::String&
     return it.id;
 }
 
+void SoundLibrary::setRoot (const juce::String& sid, int note)
+{
+    bool any = false;
+    for (auto& i : L.items)
+        if (i.sid == sid && i.root != note)
+        {
+            i.root = note;
+            any = true;
+        }
+    if (any)
+        changed();
+}
+
 bool SoundLibrary::renameItem (const juce::String& id, const juce::String& name)
 {
     for (auto& i : L.items)
@@ -437,7 +452,7 @@ int SoundLibrary::merge (const juce::var& d)
         if (dup)
             continue;
         L.items.push_back ({ newId ("i"), sid, it.getProperty ("name", "Sample").toString().substring (0, 60), f, static_cast<double> (it.getProperty ("dur", 0)),
-                             static_cast<int> (it.getProperty ("chs", 1)), juce::Time::currentTimeMillis() });
+                             static_cast<int> (it.getProperty ("chs", 1)), juce::Time::currentTimeMillis(), static_cast<int> (it.getProperty ("root", -1)) });
         ++n;
     }
     repair();

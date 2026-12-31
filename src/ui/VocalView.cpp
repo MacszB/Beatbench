@@ -261,6 +261,8 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     demo.setTooltip ("Adds a synthesized, slightly out-of-tune vocal line so you can try auto-tune and the voice changer");
     demo.onClick = [this] { if (onDemo) onDemo (js::get (track(), "id").toString()); };
     ui::guide (demo, "voc-demo");
+    aiVocal.setTooltip ("Type a word or a sentence and a voice says or sings it: a new sound in My sounds");
+    aiVocal.onClick = [this] { if (onAiVocal) onAiVocal(); };
     hold.setTooltip ("Hold to hear the takes as they were recorded");
     hold.onStateChange = [this]
     {
@@ -347,7 +349,7 @@ VocalView::VocalView (model::ProjectState& st) : state (st)
     for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevPreset, &nextPreset, &savePreset })
         addAndMakeVisible (c);
     addChildComponent (delPreset);
-    for (auto* c : std::initializer_list<juce::Component*> { &trackBox, &newTrack, &rec, &import, &demo, &hold })
+    for (auto* c : std::initializer_list<juce::Component*> { &trackBox, &newTrack, &rec, &import, &demo, &aiVocal, &hold })
         addAndMakeVisible (c);
     takesView.setViewedComponent (&takesList, false);
     panelView.setViewedComponent (&panel, false);
@@ -969,7 +971,7 @@ void VocalView::resized()
     graph.setBounds (r.removeFromBottom (std::max (160, r.getHeight() * 2 / 5)));
     r.removeFromBottom (8);
     auto left = r.removeFromLeft (260);
-    left.removeFromTop (24);
+    aiVocal.setBounds (left.removeFromTop (24).removeFromRight (110).withTrimmedBottom (2)); // (next to "Takes")
     takesView.setBounds (left);
     r.removeFromLeft (10);
     auto tabRow = r.removeFromTop (28);

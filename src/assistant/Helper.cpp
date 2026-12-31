@@ -8,6 +8,7 @@
 #include "assistant/HelperSeveral.h"
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperStyles.h"
+#include "assistant/HelperVocals.h"
 #include "assistant/MusicMap.h"
 #include "assistant/HelperWords.h"
 #include "assistant/Lesson.h"
@@ -2168,6 +2169,8 @@ LocalReply local (const juce::String& q, const juce::var& S, juce::Random& rnd)
 {
     if (auto f = finishing (q))
         return *f;
+    if (auto v = vocalWords (q)) // (typed words made into a vocal)
+        return *v;
     if (auto h = listening (q)) // ("can you learn from a song" isn't "teach me")
         return *h;
     if (auto p = freePlugins (q))

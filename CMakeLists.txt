@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.10 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.11 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -190,7 +190,7 @@ target_include_directories(bb_engine PUBLIC src)
 target_link_libraries(bb_engine PUBLIC bb_juce bb_dsp bb_model PRIVATE bb_warnings)
 
 # The recorded instruments (tools/make-instruments.py) go into each program as a resource, 1:1
-set_source_files_properties(assets/instruments.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments.zip;${CMAKE_CURRENT_SOURCE_DIR}/assets/vocals.zip")
+set_source_files_properties(assets/instruments.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments.zip;${CMAKE_CURRENT_SOURCE_DIR}/assets/vocals.zip;${CMAKE_CURRENT_SOURCE_DIR}/assets/speech.zip")
 function(bb_embed_instruments target)
     target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/assets/instruments.rc")
 endfunction()
@@ -211,6 +211,8 @@ add_library(bb_assistant STATIC
     src/assistant/HelperSeveral.cpp
     src/assistant/MusicMap.cpp
     src/assistant/HelperSeveral.h
+    src/assistant/HelperVocals.cpp
+    src/assistant/HelperVocals.h
     src/assistant/HelperStyles.cpp
     src/assistant/HelperMeaning.cpp
     src/assistant/HelperMeaning.h
@@ -228,7 +230,7 @@ add_library(bb_assistant STATIC
     src/platform/KeyStore.h
     src/platform/windows/KeyStoreWindows.cpp)
 target_include_directories(bb_assistant PUBLIC src)
-target_link_libraries(bb_assistant PUBLIC bb_engine bb_model bb_io PRIVATE bb_data bb_warnings)
+target_link_libraries(bb_assistant PUBLIC bb_engine bb_model bb_io PRIVATE bb_data bb_voice bb_warnings)
 
 add_library(bb_io STATIC
     src/io/WavWriter.cpp
@@ -409,6 +411,8 @@ target_sources(BeatbenchNative PRIVATE
     src/ui/FreePluginsWindow.h
     src/ui/FinishWindow.cpp
     src/ui/FinishWindow.h
+    src/ui/AiVocalWindow.cpp
+    src/ui/AiVocalWindow.h
     src/ui/PluginsPanel.h
     src/ui/SettingsPanel.h
     src/ui/SoundPicker.cpp
@@ -513,6 +517,39 @@ add_custom_command(TARGET BeatbenchNative POST_BUILD
 target_include_directories(bb_io PRIVATE "${lame_SOURCE_DIR}/include")
 
 # ---------------------------------------------------------------------------
+# AI vocals: ONNX Runtime runs the voice model (MIT; its /MT build, which needs nothing installed, as a DLL loaded at run
+# time), and the WORLD vocoder sings (modified BSD). Stay on 1.30: the 1.32 build holds code that sends usage data
+# to Microsoft (look for winhttp and events.data.microsoft.com in the DLL before taking a newer one).
+# ---------------------------------------------------------------------------
+FetchContent_Declare(onnxruntime
+    URL https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.30.0/onnxruntime-win-x64-MT-Release-1.30.0.tar.bz2
+    URL_HASH SHA256=8b7b1609eea5f539e2bf1c9ef1d526c6ff9ed1de031258c36c4d835839c9af30
+    SOURCE_SUBDIR no-cmake-here
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_Declare(world
+    GIT_REPOSITORY https://github.com/mmorise/World.git
+    GIT_TAG c794856b537758a3d300757db2e5e31685a822c2
+    SOURCE_SUBDIR no-cmake-here)
+FetchContent_MakeAvailable(onnxruntime world)
+file(GLOB BB_WORLD_SOURCES "${world_SOURCE_DIR}/src/*.cpp")
+add_library(bb_world STATIC ${BB_WORLD_SOURCES})
+target_include_directories(bb_world SYSTEM PUBLIC "${world_SOURCE_DIR}/src")
+if(MSVC)
+    target_compile_options(bb_world PRIVATE /W0)
+endif()
+add_library(bb_voice STATIC
+    src/vocals/Pronounce.cpp
+    src/vocals/Pronounce.h
+    src/vocals/AiVocal.cpp
+    src/vocals/AiVocal.h)
+target_include_directories(bb_voice PUBLIC src)
+target_include_directories(bb_voice SYSTEM PRIVATE "${onnxruntime_SOURCE_DIR}/include")
+target_link_libraries(bb_voice PUBLIC bb_juce PRIVATE bb_engine bb_io bb_world bb_warnings)
+target_link_libraries(BeatbenchNative PRIVATE bb_voice)
+add_custom_command(TARGET BeatbenchNative POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.dll" $<TARGET_FILE_DIR:BeatbenchNative>)
+
+# ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 if(BB_BUILD_TESTS AND BUILD_TESTING)
@@ -578,9 +615,13 @@ if(BB_BUILD_TESTS AND BUILD_TESTING)
         tests/unit/GoldenSoundsTests.cpp
         tests/unit/CompressorGoldenTests.cpp
         tests/unit/AllocationTests.cpp
+        tests/unit/AiVocalTests.cpp
+    tests/unit/HelperVocalTests.cpp
         tests/unit/WindowLayoutTests.cpp)
     bb_embed_instruments(bb-tests)
-    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_warnings Catch2::Catch2WithMain)
+    target_link_libraries(bb-tests PRIVATE bb_assistant bb_engine bb_io bb_model bb_dsp bb_ui_logic bb_plugins bb_voice bb_warnings Catch2::Catch2WithMain)
+    add_custom_command(TARGET bb-tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.dll" $<TARGET_FILE_DIR:bb-tests>)
     add_dependencies(bb-tests bb-plugin-scan)
     target_compile_definitions(bb-tests PRIVATE BB_PLUGIN_SCAN_EXE="$<TARGET_FILE:bb-plugin-scan>")
     target_compile_definitions(bb-tests PRIVATE BB_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")

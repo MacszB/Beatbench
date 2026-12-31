@@ -296,6 +296,11 @@ Result run (model::ProjectState& state, const juce::Array<juce::var>& acts, Hook
                 if (hooks.finish)
                     hooks.finish (a);
             }
+            else if (what == "aiVocal") // typed words, said or sung by a voice (ui/AiVocalWindow)
+            {
+                if (hooks.aiVocal)
+                    hooks.aiVocal (a);
+            }
             else if (what == "battle")
             {
                 if (hooks.battle)

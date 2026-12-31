@@ -3,6 +3,7 @@
 #include "platform/SaveLater.h"
 #include "app/StartupMarks.h"
 #include "assistant/Helper.h"
+#include "assistant/HelperEdits.h"
 
 #include "engine/DemoVocal.h"
 #include "engine/Instruments.h"
@@ -248,6 +249,8 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         vocalView.showTake (js::get (model::take (state.project(), id), "ch").toString(), id);
         toast.show (juce::String ("Demo vocal added") + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + "try the presets on it", [this] { undo (false); });
     };
+    vocalView.onAiVocal = [this] { aiVocal(); };
+    browser.onAiVocal = [this] { aiVocal(); };
     vocalView.onImport = [this] (const juce::String& chId)
     {
         chooser = std::make_unique<juce::FileChooser> ("Import a vocal", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.wav;*.mp3;*.m4a;*.ogg;*.flac;*.aif;*.aiff");
@@ -427,6 +430,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     rack.extendAddMenu = [this] (juce::PopupMenu& m)
     {
+        m.addItem ("AI vocal (type the words)...", [this] { aiVocal(); });
         // the VST3 instruments found (Settings > Plug-ins scans for them)
         juce::PopupMenu sub;
         auto ins = pluginCatalog->instruments();
@@ -3473,6 +3477,99 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             (*wait)();
         });
     }
+    // Beatbench.exe --aivocal-selftest --voices <folder>: the AI vocals window without the voices, then words made into
+    // sounds by hand and by the assistant. %TEMP%\beatbench-aivocal-*.png, .txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--aivocal-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        juce::Timer::callAfterDelay (1500, [self]
+        {
+            if (self == nullptr)
+                return;
+            const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+            const juce::File folder (args[args.indexOf ("--voices") + 1].unquoted());
+            struct Run
+            {
+                juce::SharedResourcePointer<voice::VoicesHome> home;
+                juce::Component::SafePointer<juce::Component> v;
+                juce::String rep;
+                int step = 0, tries = 0;
+            };
+            auto run = std::make_shared<Run>();
+            const auto shot = [temp] (juce::Component* c, const juce::String& n)
+            {
+                const auto f = temp.getChildFile ("beatbench-aivocal-" + n + ".png");
+                f.deleteFile();
+                juce::FileOutputStream out (f);
+                juce::PNGImageFormat().writeImageToStream (c->createComponentSnapshot (c->getLocalBounds()), out);
+            };
+            run->home->voices.useFolder (temp.getChildFile ("beatbench-selftest-data/no-voices"));
+            self->aiVocal();
+            run->v = ui::showAiVocal (self.getComponent(), {}, { "Lose control" });
+            shot (run->v, "first");
+            run->rep << "without the voices: installed " << (run->home->voices.installed() ? "yes" : "no") << "\n";
+            run->home->voices.useFolder (folder);
+            run->rep << "with them: installed " << (run->home->voices.installed() ? "yes" : "no") << "\n";
+            auto next = std::make_shared<std::function<void()>>();
+            *next = [self, run, shot, temp, next]
+            {
+                if (self == nullptr)
+                    return;
+                if ((run->home->busy() || ui::aiVocalBusy()) && ++run->tries < 300)
+                {
+                    juce::Timer::callAfterDelay (100, *next);
+                    return;
+                }
+                const auto tell = [&] (const juce::String& what)
+                {
+                    run->rep << what << " (after about " << juce::String (run->tries * .1, 1) << " s)\n  My sounds:";
+                    for (auto& i : self->library.allItems())
+                        run->rep << " [" << self->library.path (i.folder) << "/" << i.name << ", " << juce::String (i.dur, 2) << " s, " << i.chs << " ch, root " << i.root << "]";
+                    run->rep << "\n  rack:";
+                    for (auto& c : *js::get (self->state.project(), "channels").getArray())
+                        if (js::get (c, "type").toString() == "sampler")
+                            run->rep << " [" << js::get (c, "name").toString() << ", root " << js::get (js::get (c, "smp"), "root").toString() << "]";
+                    run->rep << "\n  playing: " << (self->engine.isClipPlaying (self->previewClip) ? "yes" : "no") << "\n";
+                };
+                const auto say = [&] (const juce::String& words)
+                {
+                    juce::Random rnd (1);
+                    const auto r = assistant::local (words, self->state.project(), rnd);
+                    run->rep << "\"" << words << "\" -> " << r.say << "\n  " << juce::JSON::toString (juce::var (r.actions), true) << "\n";
+                    assistant::run (self->state, r.actions, self->assistant.hooks);
+                };
+                run->tries = 0;
+                switch (run->step++)
+                {
+                    case 0: self->aiVocal ({ "Lose control", 2, 0, 0, true, false }); break;
+                    case 1: tell ("typed"); shot (run->v, "made"); say ("add a girl singing \"take me higher\" to the beat"); break;
+                    case 2: break; // (the assistant's comes in a moment)
+                    case 3: tell ("the assistant"); say ("make a robot voice that says Kaytranada in the club"); break;
+                    case 4: break;
+                    case 5:
+                        tell ("the assistant again");
+                        shot (run->v, "three");
+                        shot (&self->browser, "browser");
+                        if (! self->workspace.layout().win ("voc").open)
+                            self->workspace.toggle ("voc");
+                        shot (&self->vocalView, "studio");
+                        self->aiVocal ({ "Closed while it works", 3, 0, 0, true, false });
+                        if (juce::Component* c = run->v)
+                            if (auto* w = dynamic_cast<juce::DialogWindow*> (c->getTopLevelComponent()))
+                                w->closeButtonPressed();
+                        break;
+                    default:
+                        tell ("window closed meanwhile (" + juce::String (run->v == nullptr ? "gone" : "still there") + ")");
+                        temp.getChildFile ("beatbench-aivocal-selftest.txt").replaceWithText (run->rep);
+                        juce::JUCEApplicationBase::quit();
+                        return;
+                }
+                juce::Timer::callAfterDelay (300, *next);
+            };
+            juce::Timer::callAfterDelay (300, *next);
+        });
+    }
     // Beatbench.exe --about-selftest: the About and Licences windows, pictured to %TEMP%\beatbench-about-*.png
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--about-selftest"))
     {
@@ -5075,6 +5172,27 @@ void MainComponent::wireAssistant()
         // (after the reply's other changes are in)
         juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), k] { if (self != nullptr) self->finishSong (k); });
     };
+    h.aiVocal = [this] (const juce::var& a)
+    {
+        ui::AiVocalAsk k;
+        k.text = js::get (a, "text").toString().trim();
+        k.start = k.text.isNotEmpty();
+        k.use = js::truthy (js::get (a, "add"));
+        const auto pick = [] (const auto& list, const juce::String& id)
+        {
+            for (size_t i = 0; i < list.size(); ++i)
+                if (id.equalsIgnoreCase (list[i].id))
+                    return static_cast<int> (i);
+            return -1;
+        };
+        if (const auto v = js::get (a, "voice").toString(); v.isNotEmpty())
+            if (k.singer = pick (voice::singers(), v); k.singer < 0)
+                k.singer = voice::singerFor (v);
+        // (not named: as spoken, without an effect, rather than whatever the last one was)
+        k.way = k.start ? std::max (0, pick (voice::ways(), js::get (a, "style").toString())) : -1;
+        k.effect = k.start ? std::max (0, pick (voice::effects(), js::get (a, "effect").toString())) : -1;
+        juce::MessageManager::callAsync ([self = juce::Component::SafePointer<MainComponent> (this), k] { if (self != nullptr) self->aiVocal (k); });
+    };
     h.hear = [this] (const juce::String& what)
     {
         if (what == "file")
@@ -5346,6 +5464,15 @@ void MainComponent::addSampler (const juce::String& sid, const juce::String& nam
 
 void MainComponent::autoRoot (const juce::String& chId)
 {
+    // (an AI vocal's is known)
+    if (auto known = js::get (model::chan (state.project(), chId), "smp"); js::truthy (known))
+        if (const auto* it = library.bySid (js::get (known, "sid").toString()); it != nullptr && it->root >= 0)
+        {
+            js::set (known, "root", it->root);
+            js::set (known, "fine", 0);
+            state.changed();
+            return;
+        }
     if (! static_cast<bool> (settings.get ("smpRoot")))
         return;
     const auto smp = js::get (model::chan (state.project(), chId), "smp");
@@ -7501,6 +7628,59 @@ void MainComponent::finishSong (const ui::FinishAsk& ask)
         h.heardName = f->name;
     }
     ui::showFinish (this, h, ask);
+}
+
+void MainComponent::aiVocal (const ui::AiVocalAsk& ask)
+{
+    ui::AiVocalHost h;
+    const juce::Component::SafePointer<MainComponent> self (this);
+    static const juce::String shelf ("AI vocals");
+    h.keep = [self] (const voice::Made& m) -> juce::String
+    {
+        if (self == nullptr || m.channels.empty() || m.channels.front().empty())
+            return {};
+        auto& lib = self->library;
+        juce::String folder;
+        for (auto* f : lib.folders ({}))
+            if (f->name == shelf)
+                folder = f->id;
+        if (folder.isEmpty())
+            folder = lib.newFolder ({}, shelf);
+        const auto sid = sampler::SampleStore::shared().store (m.channels, m.sampleRate, m.name);
+        lib.addItem (sid, m.name, folder, static_cast<double> (m.channels.front().size()) / m.sampleRate, static_cast<int> (m.channels.size()));
+        lib.setRoot (sid, m.root.value_or (60)); // (spoken: a step plays it as it is)
+        lib.setOpen ({}, true);
+        self->browser.refresh();
+        return sid;
+    };
+    h.remove = [self] (const juce::String& sid)
+    {
+        if (self == nullptr)
+            return;
+        if (const auto* it = self->library.bySid (sid))
+            self->library.deleteItems (juce::StringArray (it->id));
+        self->browser.refresh();
+    };
+    h.use = [self] (const juce::String& sid, std::optional<int> root)
+    {
+        if (self == nullptr)
+            return;
+        const auto* it = self->library.bySid (sid);
+        self->addSampler (sid, it != nullptr ? it->name : sampler::SampleStore::shared().nameOf (sid), root.value_or (60));
+    };
+    h.play = [self] (const juce::String& sid) { if (self != nullptr) self->previewSample (sid); };
+    h.stop = [self] { if (self != nullptr) self->stopPreview(); };
+    h.isPlaying = [self] { return self != nullptr && self->engine.isClipPlaying (self->previewClip); };
+    h.song = [self] (voice::Ask& a)
+    {
+        if (self == nullptr)
+            return;
+        const auto k = assistant::songKey (self->state.project());
+        a.key = k.root;
+        a.minor = ! k.scale.contains ("maj") && k.scale != "mixolydian" && k.scale != "lydian";
+        a.bpm = static_cast<double> (js::get (self->state.project(), "bpm"));
+    };
+    ui::showAiVocal (this, h, ask);
 }
 
 void MainComponent::freePlugins (const juce::String& set, const juce::String& search) { ui::showFreePlugins (this, freePluginsHost(), set, search); }

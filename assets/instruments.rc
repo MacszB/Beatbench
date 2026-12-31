@@ -2,3 +2,5 @@
 BB_INSTRUMENTS RCDATA "instruments.zip"
 // The vocal words and chops (tools/make-vocals.py).
 BB_VOCALS RCDATA "vocals.zip"
+// How words are said, for AI vocals (tools/make-speech.py).
+BB_SPEECH RCDATA "speech.zip"

@@ -1,6 +1,7 @@
 #include "ui/AssistantDock.h"
 
 #include "assistant/Helper.h"
+#include "assistant/HelperVocals.h"
 #include "io/AudioImport.h"
 #include "model/JsValue.h"
 #include "platform/Loopback.h"
@@ -394,8 +395,8 @@ void AssistantDock::send (const juce::String& raw)
     auto& b = add (false, {});
     b.waiting = true;
     // (a song to listen to, or a link to one, is for the app itself, whoever answers otherwise; so are the free plug-ins
-    // when the offline AI answers, which knows none of them)
-    const bool ours = assistant::aboutListening (text) || (offlineOn() && assistant::aboutFreePlugins (text));
+    // and words for a vocal when the offline AI answers, which knows nothing of them)
+    const bool ours = assistant::aboutListening (text) || (offlineOn() && (assistant::aboutFreePlugins (text) || assistant::vocalWords (text)));
     if (! ours && offlineOn())
     {
         askOffline (b, text);

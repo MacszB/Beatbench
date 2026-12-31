@@ -23,6 +23,7 @@ public:
         double dur = 0;
         int chs = 1;
         juce::int64 at = 0;
+        int root = -1; // the note it is on, when that is known for sure (an AI vocal's); -1: it is listened for
     };
 
     SoundLibrary() = default;
@@ -48,6 +49,7 @@ public:
     bool moveFolder (const juce::String& id, const juce::String& parent);
     std::vector<juce::String> deleteFolder (const juce::String& id); // the sids of the sounds that went
     juce::String addItem (const juce::String& sid, const juce::String& name, const juce::String& folder, double dur, int chs);
+    void setRoot (const juce::String& sid, int note);
     bool renameItem (const juce::String& id, const juce::String& name);
     int moveItems (const juce::StringArray& ids, const juce::String& folder);
     std::vector<juce::String> deleteItems (const juce::StringArray& ids); // the sids of the sounds that went

@@ -147,7 +147,7 @@
     "text": "Drag any note up or down to fix it by hand."
    }
   ],
-  "say": "The vocal studio (F8) records or imports vocals, with noise cancel, auto-tune (key detection, flex-tune, natural vibrato, hand-moved notes), a voice changer, harmony voices, presets and a pitch graph. Takes land in the playlist. Beatbench can't sing typed lyrics, so record or import the voice."
+  "say": "The vocal studio (F8) records or imports vocals, with noise cancel, auto-tune (key detection, flex-tune, natural vibrato, hand-moved notes), a voice changer, harmony voices, presets and a pitch graph. Takes land in the playlist. To have a voice say or sing words you type, use AI vocals (the button in the vocal studio, or say \"make a vocal that says lose control\")."
  },
  {
   "re": "auto(matic)? ?side.?chain|sidechain (everything|all|curve|shape|editor|window)|duck (everything|all)|make (the )?kick punch|pump(ing)?|trance gate|gate effect|duck (only )?(the )?lows",

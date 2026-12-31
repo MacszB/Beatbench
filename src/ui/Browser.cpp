@@ -247,6 +247,9 @@ void Browser::battleRows()
         libRows (from, {}, 1, true);
 }
 
+// under Import and New folder
+static juce::Rectangle<int> aiButton (juce::Rectangle<int> row) { return { row.getX() + 14, row.getY() + 34, 186, 26 }; }
+
 std::vector<std::pair<const char*, int>> Browser::battleButtons() const
 {
     if (battle == nullptr || ! battle->isOn())
@@ -348,11 +351,19 @@ int Browser::rowHeight (const Row& r) const
         case Kind::battleRoot:
         case Kind::libFolder: return 28;
         case Kind::battleActions:
-        case Kind::libActions: return 34;
+        case Kind::libActions: return 64;
         case Kind::libItem: return r.small.isNotEmpty() ? 42 : 28;
         case Kind::sub: return 26;
     }
     return 28;
+}
+
+int Browser::topOf (int row) const
+{
+    int top = listArea.getY() - static_cast<int> (scroll.getCurrentRangeStart());
+    for (int i = 0; i < row; ++i)
+        top += rowHeight (rows[static_cast<size_t> (i)]);
+    return top;
 }
 
 int Browser::rowAt (int y) const
@@ -419,7 +430,7 @@ void Browser::paint (juce::Graphics& g)
         if (r.kind == Kind::libActions || r.kind == Kind::battleActions)
         {
             // Import..., New folder, More (picker.js .lact); the battle's own
-            auto b = box.reduced (6, 4).withTrimmedLeft (8);
+            auto b = box.withHeight (34).reduced (6, 4).withTrimmedLeft (8);
             using Buttons = std::vector<std::pair<const char*, int>>;
             for (auto [label, w] : r.kind == Kind::battleActions ? battleButtons() : Buttons { { "Import...", 70 }, { "New folder", 80 }, { "...", 26 } })
             {
@@ -430,6 +441,15 @@ void Browser::paint (juce::Graphics& g)
                 g.setColour (colours::ink);
                 g.setFont (font (Face::interMedium, 12));
                 g.drawText (label, btn, juce::Justification::centred, false);
+            }
+            if (r.kind == Kind::libActions)
+            {
+                const auto btn = aiButton (box).toFloat();
+                g.setColour (juce::Colour (0xff292e38));
+                g.fillRoundedRectangle (btn, 6);
+                g.setColour (juce::Colour (0xff5fd6bd));
+                g.setFont (font (Face::interMedium, 12));
+                g.drawText ("Make an AI vocal...", btn, juce::Justification::centred, false);
             }
             continue;
         }
@@ -588,7 +608,7 @@ juce::String Browser::hintFor (const Row& r) const
         case Kind::pattern: return "Click to edit this pattern, double-click to rename it, right-click for more. Drag it onto the playlist to place it.";
         case Kind::groove: return "Adds this drum groove as a new pattern and sets the tempo";
         case Kind::libRoot: return "My sounds: your own samples. Import audio files or drop them here, make folders. Right-click for more.";
-        case Kind::libActions: return "Import audio files (WAV, MP3, OGG, FLAC, M4A), make a folder, or back up My sounds";
+        case Kind::libActions: return "Import audio files (WAV, MP3, OGG, FLAC, M4A), make a folder, back up My sounds, or type words for a voice to say or sing";
         case Kind::battleRoot: return "Beatbattles: the sounds a battle gives you, here until you finish it. Drop a kit (ZIP) on it. Right-click for more.";
         case Kind::battleActions:
             return battle != nullptr && battle->isOn() ? "Kits you download from beat-battle.net come in by themselves. Finish clears them; your song keeps the ones it uses."
@@ -796,7 +816,12 @@ void Browser::mouseDown (const juce::MouseEvent& e)
     if (lib != nullptr && r.kind == Kind::libActions)
     {
         const int x = e.x - (listArea.getX() + 14);
-        if (x >= 0 && x < 70)
+        if (e.y >= topOf (i) + 32)
+        {
+            if (x >= 0 && x < 186 && onAiVocal)
+                onAiVocal();
+        }
+        else if (x >= 0 && x < 70)
         {
             if (onLibImport)
                 onLibImport ({});
@@ -1036,6 +1061,7 @@ void Browser::folderMenu (const juce::String& id)
     {
         m.addSectionHeader ("My sounds");
         m.addItem ("Import sounds...", [this] { if (onLibImport) onLibImport ({}); });
+        m.addItem ("Make an AI vocal...", [this] { if (onAiVocal) onAiVocal(); });
         m.addItem ("New folder", [this] { rename (true, lib->newFolder ({})); rebuild(); });
         m.addSeparator();
         m.addItem ("Back up My sounds to a file...", lib->count ({}) > 0, false, [this] { if (onLibBackup) onLibBackup(); });

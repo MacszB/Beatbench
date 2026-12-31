@@ -180,3 +180,16 @@ self-tests and pictures, and written down in this file.
 - **Trying a sound in the beat** changes the project without an undo step and puts the channel back before anything is
   chosen, so choosing is one undo.
 - **A preview clip is freed when the audio thread has let go of it**, not after a fixed number of newer ones.
+
+## 0.1.11 (2026-12-31, asked for by the user)
+
+- **AI vocals use Kokoro-82M** (Apache-2.0, 8-bit ONNX, 92 MB, and 16 voices), downloaded on request. The 326 MB original was no clearer in
+  a speech-recognition check of 20 clips. The voices are not real people, and copying someone's voice isn't offered.
+- **ONNX Runtime 1.30.0, not newer.** The 1.32 build holds code that sends usage data to Microsoft; this one has no
+  network code (no winhttp, no collector address in the DLL). Its telemetry switch is turned off as well.
+- **Words become sounds in our own code** (vocals/Pronounce: a word list, endings, letter rules), so no other program has to be
+  shipped for it. Words that were guessed are named in the window, so they can be respelled.
+- **Singing is speech reshaped** with the WORLD vocoder, as for the built-in vocal chops: one small download does
+  everything. A real singing model wasn't tried.
+- **My sounds keeps an AI vocal's note** (`root`), so the sampler doesn't listen for it: speech has no single note, and a guess would
+  shift the voice.

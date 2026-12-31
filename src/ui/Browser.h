@@ -35,6 +35,7 @@ public:
     std::function<void (const juce::String& sid, const juce::String& name)> onAddSampler;
     std::function<void (const juce::String& folder)> onLibImport;
     std::function<void()> onLibBackup, onLibRestore;
+    std::function<void()> onAiVocal; // typed words, said or sung (ui/AiVocalWindow)
     std::function<void (const juce::String& message, std::function<void()> undo)> onToast;
     // Beatbattles: a battle's sounds, listed under My sounds until it is finished
     void setBattle (model::Battle* b) { battle = b; rebuild(); }
@@ -98,6 +99,7 @@ private:
     void scrollBarMoved (juce::ScrollBar*, double) override { repaint(); }
     int rowHeight (const Row& r) const;
     int rowAt (int y) const;
+    int topOf (int row) const; // on the screen
     juce::String hintFor (const Row& r) const;
 
     juce::TextEditor search;

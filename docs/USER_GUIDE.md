@@ -138,6 +138,25 @@ each ducking channel shows how far it is down.
 - Takes show up in the playlist, where you move, trim and cut them like clips. Right-click a take to
   rename or delete it.
 
+## AI vocals: type it, and a voice says or sings it
+
+Press **Make an AI vocal...** under My sounds in the browser, **AI vocal...** in the vocal studio, or pick it under
+**+ Add channel**. The first time, press **Download the voices** (about 101 MB, once).
+
+1. Type a word or a sentence (English, up to 200 characters).
+2. Pick one of 16 voices and a style. **Spoken** says it. **On one note** sings and holds it on a note you choose, so it plays
+   in tune in the piano roll. **Auto-tuned** moves the voice's ups and downs onto the song's key.
+3. Add an effect if you like (whisper, robot, demon, tiny, phone, stutter, wide, harmony) and change the speed and pitch.
+4. Press Enter or **Make it**. It plays, and it is in My sounds, in the folder **AI vocals**. **Add to the beat** puts it on the
+   channel rack.
+
+If a name or a slang word comes out wrong, spell it the way it sounds ("kay tra nah da"). You can also ask the assistant: "make a
+vocal that says lose control", "add a girl singing \"take me higher\" to the beat", "say drop the bass in a deep voice".
+
+The voices run on your computer, so what you type isn't sent anywhere. None of them is a real person. They speak more
+naturally than they sing: the singing is made from speech, so expect a vocal chop, not a lead singer. **Delete the voices**
+in the window frees the space; the vocals you made stay.
+
 ## Your own sounds and the sampler
 
 **My sounds** at the top of the browser holds samples you import (Import… or drop WAV, MP3, OGG, FLAC or
