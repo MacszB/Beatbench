@@ -3421,7 +3421,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     const double low = k->getValue();
                     touch (at.translated (0, 60), false);
                     const double ms = (juce::Time::getMillisecondCounterHiRes() - t0) / 20;
-                    file.appendText ("dragged, " + juce::String (where).paddedRight (' ', 15) + juce::String (before, 3) + " -> " + juce::String (low, 3) + ", each move " + juce::String (ms, 2) + " ms\n");
+                    file.appendText ("dragged, " + juce::String (where).paddedRight (' ', 15) + juce::String (before, 3) + " -> " + juce::String (low, 3) + ", each move " + juce::String (ms, 2) + " ms" + (low < before ? "" : ": NOT MOVED (" + juce::String (peer->contains (at.toInt(), true) ? "FAILED" : "another window lies over it: run this alone") + ")") + "\n");
                     k->setValue (before, juce::sendNotificationSync);
                     st.endGesture();
                 }
