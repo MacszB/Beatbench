@@ -2,6 +2,7 @@
 
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperWords.h"
+#include "graph/Beats.h"
 #include "graph/Compose.h"
 #include "model/JsValue.h"
 #include "model/Lookup.h"
@@ -32,6 +33,14 @@ String moodIn (const String& t)
             return m.id;
     return {};
 }
+String replaced (const String& s, const wchar_t* re, const wchar_t* with) { return std::regex_replace (std::wstring (s.toWideCharPointer()), std::wregex (re, std::regex::icase), with).c_str(); }
+// a style or an artist, not only a mood ("sad")
+bool namesStyle (const String& words)
+{
+    juce::Random any (1);
+    const auto i = beatIdea (words, any);
+    return i.named && ! i.moodOnly;
+}
 int countIn (const String& w)
 {
     static const juce::StringArray names { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" };
@@ -45,9 +54,19 @@ int countIn (const String& w)
 class Talk
 {
 public:
+    LocalReply beat (const String& words, const String& mood, bool keepMelody, bool another);
     Talk (const String& question, const juce::var& project, juce::Random& r)
         : q (question.trim()), t (q.toLowerCase()), tune (tuneOf (project)), rnd (r)
     {
+        songIsEmpty = true;
+        if (const auto* patterns = js::get (project, "patterns").getArray())
+            for (auto& p : *patterns)
+                if (const auto* cells = js::get (p, "data").getDynamicObject())
+                    for (auto& c : cells->getProperties())
+                        if (js::get (c.value, "notes").size() > 0)
+                            songIsEmpty = false;
+                        else if (const auto* st = js::get (c.value, "steps").getArray())
+                            songIsEmpty = songIsEmpty && std::none_of (st->begin(), st->end(), [] (auto& v) { return js::toNumber (v) > 0; });
         const auto saved = js::isObject (look().shown) ? look().shown : js::get (project, "graph");
         exists = js::isObject (saved) && js::get (saved, "lines").size() > 0;
         if (exists)
@@ -88,12 +107,14 @@ private:
     std::optional<LocalReply> added (const String& mood);
     std::optional<LocalReply> edited (const String& mood);
     LocalReply composed (graph::Part part, const String& mood, bool fresh, int instead);
+    std::optional<LocalReply> beats (const String& mood, bool plain);
+    std::optional<LocalReply> whole (bool plain); // cleared, renamed, another tempo
 
     String q, t;
     graph::Tune tune;
     juce::Random& rnd;
     graph::Sheet sheet;
-    bool exists = false;
+    bool exists = false, songIsEmpty = false;
 };
 
 int Talk::tuneLine()
@@ -127,11 +148,15 @@ std::vector<int> Talk::named()
         if ((" " + t.retainCharacters ("abcdefghijklmnopqrstuvwxyz0123456789 -") + " ").contains (" " + n + " ") || t.containsWholeWord (one) || t.containsWholeWord (one + "s"))
             out.push_back (i);
     }
+    // (all of the chord, not only its lowest note)
+    if (out.size() == 1 && at (out[0]).name.equalsIgnoreCase ("chord"))
+        for (int i = out[0] + 1; i < size() && at (i).name.startsWithIgnoreCase ("its "); ++i)
+            out.push_back (i);
     if (! out.empty())
         return out;
     struct Role { const wchar_t* words; const char* names; };
     static const Role roles[] { { L"\\b(?:melod(?:y|ies)|tune|lead|hook|riff|top line)\\b", "melody" }, { L"\\b(?:kicks?|bass ?drums?)\\b", "kick" }, { L"\\b(?:hi.?)?hats?\\b", "hat" },
-                                { L"\\b(?:claps?|snares?)\\b", "clap|snare" }, { L"\\b(?:bass ?lines?|bass|808s?)\\b", "bass|808|ground" }, { L"\\bchords?\\b", "chord|its third|its fifth|stab" },
+                                { L"\\b(?:claps?|snares?)\\b", "clap|snare" }, { L"\\b(?:bass ?lines?|bass|808s?)\\b", "bass|808|ground" }, { L"\\bchords?\\b", "chord|its third|its fifth|its seventh|stab" },
                                 { L"\\barp(?:eggios?|s)?\\b", "arp" }, { L"\\bdrums?\\b", "kick|clap|snare|hat" } };
     for (auto& r : roles)
         if (has (t, r.words))
@@ -186,6 +211,190 @@ LocalReply Talk::composed (graph::Part part, const String& mood, bool fresh, int
     const auto one = (part == graph::Part::chords ? String() : String ("aeio").containsChar (kind[0]) ? String ("an ") : String ("a ")) + kind;
     return changed ((fresh ? "Here is " : instead >= 0 ? "I rewrote " + before + " as " : String ("I added ")) + one + ". " + graph::describe (score(), where)
                         + " Ask for another one, or for a change like \"higher\", \"faster\" or \"sadder\".", where);
+}
+
+// which of the graph's sounds is closest to the ones a style uses
+graph::Sound soundOf (const juce::StringArray& ids, graph::Sound otherwise)
+{
+    using graph::Sound;
+    static const std::pair<const wchar_t*, Sound> kinds[] {
+        { L"cowbell", Sound::cowbell }, { L"bell|vib|kalimba|marimba|music.?box|glock|celesta|pluck", Sound::bell }, { L"organ|stab|accordion|brass|harmon", Sound::organ },
+        { L"pulse|chip|square|warble|game", Sound::square }, { L"super|saw|scream|hard|reese|acid|buzz|distort|crunch|synth|violin|string|fuzz|lead", Sound::saw },
+        { L"808|sub|sine|whistle|flute", Sound::sine } };
+    for (auto& id : ids)
+        for (auto& [re, s] : kinds)
+            if (std::regex_search (std::wstring (id.toWideCharPointer()), std::wregex (re)))
+                return s;
+    return otherwise;
+}
+
+graph::BeatPlan planFor (const BeatIdea& idea, const String& mood, const graph::Tune& tune, juce::Random& rnd)
+{
+    graph::BeatPlan p;
+    const auto& s = idea.style;
+    const auto kind = s.genre.isNotEmpty() ? s.genre.toLowerCase() : s.id.toLowerCase();
+    const auto name = (idea.name + " " + s.kind + " " + s.id).toLowerCase();
+    const auto feels = [&s] (const char* w) { return juce::StringArray::fromTokens (s.feel, " ", "").contains (w); };
+    p.title = mood.isNotEmpty() && ! name.contains (mood) && moodIn (name) != mood ? mood.substring (0, 1).toUpperCase() + mood.substring (1) + " " + (idea.name.substring (0, 2) == idea.name.substring (0, 2).toUpperCase() ? idea.name : idea.name.substring (0, 1).toLowerCase() + idea.name.substring (1)) : idea.name;
+    p.bpm = std::round (idea.bpm);
+    p.drums = idea.drums;
+    p.bass = idea.bass;
+    p.chords = idea.chords;
+    // the chords, as the song's key has them
+    std::vector<int> steps;
+    for (int i = 0; i < 12; ++i)
+        if (tune.scale[static_cast<size_t> (i)])
+            steps.push_back (i);
+    if (! s.chords.empty() && steps.size() >= 5)
+    {
+        const auto& c = s.chords[static_cast<size_t> (rnd.nextInt (static_cast<int> (s.chords.size())))];
+        for (const int d : c)
+            p.roots.push_back (steps[static_cast<size_t> (std::max (0, d)) % steps.size()]);
+    }
+    // what the melody feels like, when that isn't said
+    struct Way { const wchar_t* re; juce::StringArray moods; double hard; double arpeggio; };
+    static const Way ways[] {
+        { L"hardtekk|hard techno|hardstyle|gabber|hardcore", { "dark", "angry" }, .9, .3 }, { L"chiptune|8.?bit|16.?bit|game|nintendo|sega", { "gaming" }, .2, .4 }, { L"phonk|memphis", { "bouncy", "dark" }, .6, 0 },
+        { L"drill", { "sad", "dark", "mysterious" }, .4, .2 }, { L"rage|jerk|hyperpop", { "gaming", "bouncy" }, .5, .5 }, { L"trap soul|cloud|plugg", { "dreamy", "calm" }, .25, .3 }, { L"trap", { "dark", "mysterious", "sad" }, .5, .2 },
+        { L"lo-?fi|chill", { "calm", "dreamy", "jazzy" }, .1, 0 }, { L"r&b|soul|dilla", { "calm", "jazzy" }, .15, 0 }, { L"hip hop|boom bap", { "jazzy", "calm" }, .3, 0 }, { L"trance", { "epic", "dreamy" }, .4, .6 },
+        { L"techno|electro", { "dark", "mysterious" }, .55, .5 }, { L"drum and bass|jungle|liquid", { "dreamy", "sad" }, .4, .2 }, { L"dubstep|grime|metal|rock|punk", { "angry", "dark", "epic" }, .7, 0 },
+        { L"synthwave|synthpop", { "epic", "dreamy" }, .3, .6 }, { L"garage|2-step|house|disco|funk", { "bouncy", "happy", "" }, .25, .2 }, { L"jersey|footwork|reggaeton|afro|amapiano|pop", { "bouncy", "happy" }, .3, .1 },
+        { L"jazz|bossa|samba|swing", { "jazzy" }, .1, 0 }, { L"reggae|dub|country|folk", { "calm", "happy" }, .15, 0 }, { L"ambient|cinematic|film|baroque|romantic|minimal", { "dreamy", "epic" }, .1, .5 } };
+    const Way* way = nullptr;
+    for (auto& w : ways)
+        if (way == nullptr && (has (name, w.re) || has (kind, w.re)))
+            way = &w;
+    p.mood = mood.isNotEmpty() ? mood : way != nullptr ? way->moods[rnd.nextInt (way->moods.size())] : String();
+    p.hard = way != nullptr ? way->hard : .3;
+    if (mood == "angry")
+        p.hard = std::max (.7, p.hard);
+    p.arpeggio = way != nullptr && rnd.nextDouble() < way->arpeggio;
+    const auto bass = s.soundsFor ("bass");
+    p.deep = bass.joinIntoString (" ").contains ("808") || has (kind, L"trap|drill");
+    p.glide = p.deep && feels ("glide");
+    p.bassSound = p.deep ? graph::Sound::sine : has (name + " " + bass.joinIntoString (" "), L"upright|finger|fbass|mellow|round|smooth|rubber|slap|sine|sub|chip") ? graph::Sound::triangle : graph::Sound::saw;
+    p.chordSound = soundOf (s.soundsFor ("chords"), graph::Sound::triangle);
+    if (p.chordSound == graph::Sound::cowbell || p.chordSound == graph::Sound::sine || p.chordSound == graph::Sound::bell)
+        p.chordSound = graph::Sound::organ;
+    auto leads = s.soundsFor ("lead");
+    if (leads.size() > 1) // (not always the first)
+        leads.move (rnd.nextInt (leads.size()), 0);
+    p.leadSound = soundOf (leads, graph::Sound::triangle);
+    if (p.mood == "gaming")
+        p.leadSound = graph::Sound::square;
+    p.sevenths = feels ("sevenths");
+    if (has (kind, L"cinematic"))
+        p.bars = 4;
+    return p;
+}
+
+LocalReply Talk::beat (const String& words, const String& mood, bool keepMelody, bool another)
+{
+    const auto was = exists ? sheet.title : String();
+    auto idea = beatIdea (words, rnd, was);
+    if (another && ! idea.named && was.isNotEmpty()) // ("another one": of the same kind)
+        if (auto again = beatIdea (was, rnd); again.named)
+            idea = again;
+    if (idea.key)
+    {
+        tune.key = idea.key->first;
+        if (const auto* steps = model::scaleSteps (idea.key->second))
+        {
+            tune.scale.fill (false);
+            for (const int s : *steps)
+                tune.scale[static_cast<size_t> (s % 12)] = true;
+        }
+    }
+    auto plan = planFor (idea, mood, tune, rnd);
+    if (! plan.title.endsWithIgnoreCase ("beat"))
+        plan.title << " beat";
+    std::vector<graph::Line> keep;
+    if (keepMelody)
+        if (const int i = tuneLine(); i >= 0 && ! has (at (i).y.toLowerCase(), L"\\by\\d"))
+            keep.push_back (at (i));
+    sheet = graph::beat (plan, tune, rnd, keep);
+    auto r = changed (String());
+    juce::StringArray parts;
+    for (auto& l : sheet.lines)
+        if (! l.name.startsWith ("Its "))
+            parts.add (l.name == "808" ? l.name : l.name == "Chord" ? String ("chords") : l.name.toLowerCase());
+    const auto last = parts[parts.size() - 1];
+    parts.remove (parts.size() - 1);
+    const auto title = has (plan.title, L"^[A-Z][a-z]") && ! plan.title.contains (" style") ? plan.title.substring (0, 1).toLowerCase() + plan.title.substring (1) : plan.title;
+    String say = "Here is a **" + title + "** made of " + String (size()) + " equations: " + parts.joinIntoString (", ") + " and " + (keep.empty() ? last : "your " + last) + ".";
+    if (! idea.named && ! another)
+        say << " You didn't name a style, so I picked one. Name any style, artist or mood to get that instead.";
+    if (idea.key)
+        r.actions.insert (0, js::obj ({ { "do", "scale" }, { "key", model::noteNames()[static_cast<size_t> (idea.key->first)] }, { "scale", idea.key->second } }));
+    // its tempo, when nothing else plays at another one
+    if (idea.tempoSaid || songIsEmpty)
+        r.actions.insert (0, js::obj ({ { "do", "tempo" }, { "bpm", plan.bpm } }));
+    else if (std::abs (plan.bpm - tune.bpm) > 4)
+        say << " It is meant for " << juce::roundToInt (plan.bpm) << " BPM and your song is at " << juce::roundToInt (tune.bpm) << ": the button at the top of the graph sets it.";
+    say << "\n\nSay \"another one\" for a new take, or change it: \"make the melody sadder\", \"add trap drums\", \"turn it into house\", \"remove the chords\". **Add all to the beat** puts it in the piano roll.";
+    r.say = say;
+    return r;
+}
+
+// a whole beat, in any words: "can you cook up some drill using math", "another one", "turn it into house"
+std::optional<LocalReply> Talk::beats (const String& mood, bool plain)
+{
+    // what is left without the words that say "with equations"
+    auto words = replaced (t, L"\\b(?:(?:using|with|from|out of|in|on|into|as|by|via|through|for|inside) )?(?:(?:only|just|nothing but|pure|the|some|my|a|an) ){0,3}(?:math\\w*|equ?[ao]\\w*[tsc]i?ons?|formula\\w*|functions?|curves?|(?:musical |music )?graph(?:s|ing|ed)?(?: (?:maker|window|section|thing|tool))?|desmos|sine waves?)\\b(?: (?:only|alone))?", L" ");
+    words = replaced (words, L"\\s+", L" ").trim();
+    const bool make = has (words, L"\\b(?:make|mak|create|creat|build|write|generate|give (?:me|us)|gimme|do|compose|produce|play|show me|cook(?: up)?|come up with|craft|design|put together|whip up|throw together|drop|start|try|spit|i (?:want|need|would like|wanna hear)|i'd like|let'?s (?:make|hear|do|try|have|get)|can (?:i|we) (?:get|have|hear)|how about|what about|maybe|need|want|another|new|random|surprise)\\b");
+    const bool whole = has (words, L"\\b(?:beats?|songs?|tracks?|loops?|grooves?|rhythms?|instrumentals?|bangers?|jams?|music|drop|type beat|full (?:thing|one)|vibe|bop|something|anything|whatever|surprise me)\\b");
+    const bool part = has (words, L"\\b(?:melod\\w*|tunes?|leads?|hooks?|riffs?|arp\\w*|chords?|progressions?|pads?|bass ?lines?|808s?|harmon\\w*|kicks?|hats?|hi.?hats?|snares?|claps?|risers?|octaves?|vibrato)\\b") && ! has (words, L"\\b(?:with|and|plus|including|has|full) (?:\\w+ ){0,3}(?:melod\\w*|chords?|bass|808s?|leads?|kicks?|hats?|snares?|claps?|arp\\w*)\\b.*$");
+    const bool drums = has (words, L"\\b(?:drums?|percussion|drum ?(?:beat|loop|pattern))\\b");
+    const auto idea = [&] { juce::Random any (1); return beatIdea (words, any); };
+    const bool dont = has (words, L"\\b(?:don'?t|do not|never)\\b|^(?:what|why|how|explain|describe|is|are|does|did|who|when)\\b(?! about)");
+    if (dont && ! has (words, L"^how about\\b|^what about\\b"))
+        return std::nullopt;
+    // drums of a style under what there is
+    if (drums && exists && has (words, L"\\b(?:add|put|include|with|give (?:it|this|the)|layer|throw|change|swap|replace|new|different|other)\\b") && ! has (words, L"\\b(?:louder|quieter|remove|mute)\\b"))
+    {
+        const auto plan = planFor (beatIdea (words, rnd, sheet.title), mood, tune, rnd);
+        const bool swap = has (words, L"\\b(?:change|swap|replace|new|different|other)\\b");
+        if (swap)
+        {
+            const auto now = score();
+            for (int i = size(); i-- > 0;)
+                if (now.problem (i).isEmpty() && graph::isDrum (now, i))
+                    sheet.removeLine (i);
+        }
+        const auto lines = graph::drumLines (plan, std::min<size_t> (5, graph::mostLines - sheet.lines.size()), rnd);
+        if (lines.empty())
+            return LocalReply { "The graph is full: 12 lines is the most. Remove one first, like \"remove line 3\".", {} };
+        juce::StringArray names;
+        for (auto& l : lines)
+        {
+            names.add (l.name.toLowerCase());
+            sheet.lines.push_back (l);
+        }
+        return changed ("I " + String (swap ? "changed the drums to " : "added ") + "**" + plan.title + "** drums: " + names.joinIntoString (", ") + ".");
+    }
+    // the same, in another style
+    if (exists && has (words, L"\\b(?:turn|change|convert|switch|flip|transform|remix|make|redo|rework) (?:it|this|that|everything|all of it|(?:the|this|my) (?:beat|loop|song|track|whole thing|thing)|these|them)?\\b.*\\b(?:into|to|like|more|a|an|as|style|sound)\\b|\\bmake (?:it|this|that) \\w+")
+        && ! part && ! has (words, L"\\b(?:higher|lower|faster|slower|louder|quieter|bars?|octaves?)\\b") && has (words, L"\\b(?:it|this|that|everything|the|my|these|them)\\b"))
+        // ("make it epic" is a mood, "make it epic house" is a style)
+        if (namesStyle (words) && (moodIn (words).isEmpty() || ! has (words, L"\\bmake (?:it|this|that) (?:sound |feel )?(?:(?:a )?(?:bit|little|lot|way|much) )?(?:more )?\\w+[.!?]*$")))
+            return beat (words, {}, true, false);
+    if (part && ! whole)
+        return std::nullopt;
+    const bool again = has (words, L"^(?:please |ok |okay |now |and |give me |make |do |try |i want |can you (?:make|do|give me) )*(?:another|a (?:new|different|second)|one more|new|different|again|next)\\b(?: (?:one|beat|version|take|try|time|loop|song|idea))*(?: please| pls)?[.!?]*$|\\b(?:another|different|new) (?:\\w+ ){0,2}(?:one|beat|take|version|loop)\\b");
+    if (again && ! (exists && has (words, L"\\b(?:line|melody)\\b")))
+        return beat (words, mood, false, true);
+    // "the beat", "my beat": what there is
+    if (exists && has (words, L"\\b(?:the|my|this|that|to (?:it|this)) (?:\\w+ )?(?:beat|song|track|loop|groove|music)\\b") && ! has (words, L"\\b(?:like|new|whole)\\b"))
+        return std::nullopt;
+    if (exists && has (words, L"\\b(?:add|put in|include)\\b") && ! whole)
+        return std::nullopt;
+    if ((make || words.isEmpty() || has (words, L"^(?:something|anything) (?:like|in the style of|similar to)\\b") || has (words, L"\\btype beat\\b|\\bbeat\\b.*\\bplease\\b|^(?:an? |some )?[\\w&'-]+(?: [\\w&'-]+){0,3} (?:beat|loop|groove|instrumental|song|track)s?[.!?]*$")) && whole)
+        return beat (words, mood, false, false);
+    // a style on its own: "make drill with equations", "drill but with math"
+    if (plain && ! part && (make || juce::StringArray::fromTokens (words, " ", "").size() <= 4) && ! words.isEmpty() && namesStyle (words) && idea().named)
+        return beat (words, mood, false, false);
+    return std::nullopt;
 }
 
 // "line 2 = 12 + 7sin(pi x)", "add the equation pick(4x, 0, 3, 7)"
@@ -493,35 +702,53 @@ std::optional<LocalReply> Talk::edited (const String& mood)
     return std::nullopt;
 }
 
+// the graph as a whole
+std::optional<LocalReply> Talk::whole (bool plain)
+{
+    if (has (t, L"\\b(?:clear|empty|wipe|erase|reset|start (?:over|fresh|again|from scratch|clean)|(?:delete|remove|get rid of) (?:all|every\\w*)|blank)\\b") && ! numbered()
+        && (has (t, L"\\b(?:graph|equations?|lines?|everything|all|it|over|fresh|scratch|formulas?|curves?)\\b") || ! plain) && ! has (t, L"\\b(?:make|write|create|give me)\\b"))
+    {
+        if (! exists)
+            return LocalReply { "The graph is empty already. Say \"make a drill beat\" or \"make a sad melody\" to start one.", {} };
+        return LocalReply { "The graph is empty now. Undo (Ctrl+Z) brings the equations back.", { js::obj ({ { "do", "graph" }, { "clear", true } }) } };
+    }
+    if (const auto m = words::match (q, L"\\b(?:[Rr]ename|[Cc]all|[Nn]ame|[Tt]itle) (?:it|this|the graph|this graph|the title|my graph)(?: to| as)? [\"']?(.+?)[\"']?[.!]*$"); ! m.isEmpty() && exists)
+    {
+        sheet.title = m[1].trim().substring (0, 60);
+        auto r = changed ("The graph is called \"" + sheet.title + "\" now.");
+        js::set (r.actions.getReference (0), "play", false);
+        return r;
+    }
+    // "make the beat faster": all of it, so the tempo
+    if (exists && ! numbered() && has (t, L"\\b(?:the|this|my) (?:whole |entire )?(?:beat|loop|song|track|thing|graph|everything)\\b|\\beverything\\b"))
+        if (const bool fast = has (t, L"\\b(?:faster|speed (?:it )?up|quicker)\\b"); fast || has (t, L"\\b(?:slower|slow (?:it )?down)\\b"))
+        {
+            const double bpm = std::round (std::clamp (tune.bpm * (fast ? 1.12 : .88), 40.0, 240.0));
+            return LocalReply { "The whole beat is " + String (fast ? "faster" : "slower") + ": your song is at " + String (juce::roundToInt (bpm)) + " BPM now. To change one line only, name it: \"make the melody twice as fast\".", { js::obj ({ { "do", "tempo" }, { "bpm", bpm } }) } };
+        }
+    return std::nullopt;
+}
+
 std::optional<LocalReply> Talk::reply()
 {
-    const bool math = has (t, L"\\b(?:math(?!.?(?:rock|metal|core|pop)\\b)|maths|mathematics|mathematical|equations?|formulas?|desmos)\\b");
-    const bool graph = has (t, L"\\bgraphs?\\b") && ! has (t, L"\\b(?:pitch|eq|sidechain|volume|automation|velocity|curve) graph|\\bgraph of\\b");
+    const bool math = has (t, L"\\b(?:math(?!.?(?:rock|metal|core|pop)\\b)|maths|math?e?matics|math?e?m?atical(?:ly)?|equ?[ao]\\w*[tsc]i?ons?|formula\\w*|desmos)\\b");
+    const bool graph = has (t, L"\\bgraph(?:s|ing)?\\b") && ! has (t, L"\\b(?:pitch|eq|sidechain|volume|automation|velocity|curve) graph|\\bgraph of\\b");
     const bool line = exists && has (t, L"\\b(?:line|curve|y) ?#?\\d{1,2}\\b|\\b(?:first|second|third|fourth|fifth|sixth|last) (?:line|curve)\\b");
-    const bool elsewhere = has (t, L"\\b(?:rack|piano roll|playlist|mixer|sampler|pattern|vocals?|browser|export|tempo|bpm|channel|tutorial|undo|redo|plug.?ins?)\\b");
+    const bool elsewhere = has (t, L"\\b(?:rack|piano roll|playlist|mixer|sampler|pattern|vocals?|browser|export|channels?|tutorial|undo|redo|plug.?ins?|arrange\\w*|arrangement|normal beat)\\b|\\b(?:set|change|what'?s?|is) (?:\\w+ ){0,3}(?:tempo|bpm)\\b");
     const bool front = look().front && ! elsewhere;
     const bool plain = math || graph || line; // (it says so itself)
-    // (with the graph in front, "make it sadder" is about it; "make a trap beat" still is not)
-    if (! plain && (! front || has (t, L"\\b(?:beats?|songs?|tracks?|drop|drums? (?:pattern|loop)|genre|like (?:the )?[a-z]+'?s?)\\b")))
+    if (! plain && ! front)
         return std::nullopt;
-    if (plain && (has (t, L"^(?:please |can you |could you )?(?:open|show|bring up|go to|switch to|launch|pull up|where(?:'s| is))\\b(?! me (?:a|an|some)\\b)") || has (t, L"^(?:the )?(?:musical |math |music )?graph(?: window| section)?$")))
-        return LocalReply { "Here is the Graph (F4): every line is an equation, and its curve is the sound. Pick one of the Examples to start, or ask me for a kind of melody.", { js::obj ({ { "do", "open" }, { "window", "graph" } }) } };
+    if (plain && (has (t, L"^(?:please |can you |could you )?(?:open|show|bring up|go to|switch to|launch|pull up|where(?:'s| is))\\b(?! me (?:a|an|some)\\b)") || has (t, L"^(?:the )?(?:musical |math |music )?graph(?: window| section| maker)?$")))
+        return LocalReply { "Here is the Graph (F4): every line is an equation, and its curve is the sound. Ask me for any kind of beat or melody, or pick one of the Examples.", { js::obj ({ { "do", "open" }, { "window", "graph" } }) } };
     if (auto r = written())
         return r;
     const auto mood = moodIn (t);
-    const bool beat = has (t, L"\\b(?:beat|song|track|loop|drop|hardtekk|tekk|phonk|house|trap)\\b");
-    if (plain && ! line && ! (exists && has (t, L"\\b(?:add|the|my|this|it)\\b")) && beat && ! has (t, L"\\b(?:melod(?:y|ies)|arp(?:eggio)?s?|chords?|bass ?lines?)\\b")
-        && has (t, L"\\b(?:make|create|build|write|generate|give me|do|compose|produce|play|show me)\\b"))
-    {
-        const char* example = has (t, L"\\bphonk\\b") ? "Phonk"
-                              : has (t, L"\\b(?:house|disco|garage|dance)\\b") ? "House"
-                              : has (t, L"\\b(?:trap|drill|rap|hip.?hop|808s?)\\b") ? "Trap"
-                              : has (t, L"\\b(?:chip.?tune|8.?bit|video.?game|game|console|arcade|retro)\\b") ? "Game console"
-                              : has (t, L"\\b(?:ambient|calm|chill|slow|lo.?fi|relax\\w*|soft)\\b") ? "Slow waves"
-                                                                                                : "Hardtekk";
-        return LocalReply { "Here is a " + String (example).toLowerCase() + " beat where every sound is one equation, playing in the Graph window (F4). Press Build up to hear the lines come in one by one, change any number while it plays, and press Add all to the beat to get it as notes in the piano roll. You can also ask me for changes, like \"make the melody sadder\" or \"line 2 an octave lower\".",
-                            { js::obj ({ { "do", "graph" }, { "example", example }, { "play", true } }) } };
-    }
+    if (auto r = whole (plain))
+        return r;
+    if (! line)
+        if (auto r = beats (mood, plain))
+            return r;
     if (auto r = explained())
         return r;
     if (auto r = added (mood))
@@ -533,6 +760,7 @@ std::optional<LocalReply> Talk::reply()
     // it is about the graph, and that is all that is clear
     if (has (t, L"\\b(?:make|change|add|write|create|can you|help|how)\\b"))
         return LocalReply { "In the Graph (F4) I can write equations for you and change the ones you have. Try:\n\n"
+                            "- \"make a drill beat\", \"something like Travis Scott\", \"another one\", \"turn it into house\"\n"
                             "- \"make a sad melody\" (or happy, dark, dreamy, calm, epic, angry, mysterious, eastern, jazzy, bouncy, video game)\n"
                             "- \"add an arpeggio\", \"add a bass line\", \"add chords\", \"add a harmony\", \"add a kick\"\n"
                             "- \"make line 2 an octave higher\", \"the melody twice as fast\", \"change line 1 to a bell\", \"fewer notes\"\n"
@@ -561,5 +789,6 @@ graph::Tune tuneOf (const juce::var& S)
 
 void lookingAt (bool graphInFront, const juce::var& shown) { look() = { graphInFront, shown }; }
 
+LocalReply graphBeat (const juce::String& style, const juce::var& S, juce::Random& rnd) { return Talk (style, S, rnd).beat (style, moodIn (style.toLowerCase()), false, false); }
 std::optional<LocalReply> graphWords (const juce::String& q, const juce::var& S, juce::Random& rnd) { return Talk (q, S, rnd).reply(); }
 } // namespace bb::assistant

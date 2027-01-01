@@ -539,6 +539,8 @@ juce::String describe (const Score& s, int i)
         how.add ("e^(-...) is something that falls away fast");
     if (has ("rand"))
         how.add ("rand gives a surprise at every step");
+    if (text.find (L"since(") != std::wstring::npos)
+        how.add ("since is the time from the last hit in its list");
     if (std::regex_search (text, m, std::wregex (LR"(euclid\((\d+),\s*(\d+))")))
         how.add ("euclid spreads " + juce::String (m[1].str().c_str()) + " hits over " + juce::String (m[2].str().c_str()) + " steps");
     if (has ("hit\\("))

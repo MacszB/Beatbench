@@ -11,7 +11,15 @@ The per-file tables are generated at the start of Phase 1 and kept up to date by
 
 ## Journal
 
-### 2026-12-31 (0.1.11, not released)
+### 2027-01-01 (0.1.12, not released)
+
+The user found that the assistant only made "hardtekk" beats in the Graph, and that the title stayed "hardtekk".
+- Beats as equations in any style, artist or mood (graph/Beats, `beatIdea`), a new function `since`, many more wordings, restyling,
+  "another one", clearing and renaming by asking; `"beat"` and `"clear"` for online assistants.
+- The graph starts empty, its title fits or is gone, a click on it names it, and a Clear button.
+- Checked: 260 unit tests, 2 speed tests, 28 self-tests, the assistant's scores unchanged. Nobody has judged the beats by ear yet.
+
+### 2026-12-31 (0.1.11, released)
 
 AI vocals: vocals/Pronounce (assets/speech.zip, tools/make-speech.py), vocals/AiVocal (Kokoro through ONNX Runtime, WORLD),
 ui/AiVocalWindow, assistant/HelperVocals and the `aiVocal` action. Self-test: --aivocal-selftest --voices <folder>. By hand:

@@ -3769,7 +3769,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                         *rep << "how loud after the fix: " << v.sheet().lines[6].loud << "\n";
                     }
                     juce::Random rnd (2);
-                    static const char* const asks[] { "make the melody sadder", "add an arpeggio", "make line 1 an octave higher" };
+                    static const char* const asks[] { "make a synthwave beat", "another one", "turn it into drill" };
                     if (const auto* words = asks[n]; words != nullptr)
                     {
                         const auto u = self->assistant.uiInfo();
@@ -3780,7 +3780,24 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     }
                     break;
                 }
-                case 16: say ("changed by asking"); shot (v, "asked"); v.stop(); break;
+                case 16:
+                    say ("changed by asking");
+                    shot (v, "asked");
+                    *rep << "title: " << v.sheet().title << "\n";
+                    if (auto* b = dynamic_cast<juce::Button*> (v.findChildWithID ("useAll")))
+                        b->onClick();
+                    break;
+                case 17:
+                    shot (*self, "askedroll");
+                    if (auto* b = dynamic_cast<juce::Button*> (v.findChildWithID ("clearGraph")))
+                        b->onClick();
+                    break;
+                case 18:
+                    *rep << "cleared: " << v.sheet().lines.size() << " lines, title \"" << v.sheet().title << "\"\n";
+                    shot (v, "cleared");
+                    self->undo (false);
+                    break;
+                case 19: *rep << "undone: " << v.sheet().lines.size() << " lines, title \"" << v.sheet().title << "\"\n"; break;
                 default:
                     temp.getChildFile ("beatbench-graph-selftest.txt").replaceWithText (*rep);
                     juce::JUCEApplicationBase::quit();
@@ -5403,8 +5420,17 @@ void MainComponent::wireAssistant()
                 return;
             self->workspace.show ("graph");
             auto& view = self->graphView;
+            if (js::truthy (js::get (a, "clear")))
+                return view.clear();
             if (const auto example = js::get (a, "example").toString(); example.isNotEmpty())
                 view.open (example);
+            else if (const auto style = js::get (a, "beat").toString(); style.isNotEmpty()) // (an AI named a style: the app writes it)
+            {
+                juce::Random rnd;
+                for (auto& made : assistant::graphBeat (style, self->state.project(), rnd).actions)
+                    if (js::get (made, "do").toString() == "graph")
+                        view.put (graph::Sheet::from (made));
+            }
             else if (const auto s = graph::changed (view.sheet(), a); ! s.lines.empty())
             {
                 // (and what is new is what you see)
@@ -8157,6 +8183,7 @@ ui::GraphHost MainComponent::graphHost()
     h.save = [this] (const juce::var& v, bool gesture) { edit ([&] (juce::var& S) { js::set (S, "graph", v); }, gesture); };
     h.tune = [this] { return assistant::tuneOf (state.project()); };
     h.sampleRate = [this] { return engine.getSampleRate(); };
+    h.tell = [this] (const juce::String& s) { toast.show (s, [this] { undo (false); }); };
     h.play = [this] (ui::GraphHost::Loop l)
     {
         auto clip = std::make_shared<AudioEngine::Clip>();

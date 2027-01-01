@@ -499,6 +499,14 @@ const std::vector<Sheet>& examples()
     return all;
 }
 
+bool outgrown (const Sheet& s)
+{
+    for (auto& e : examples())
+        if (e.title == s.title)
+            return ! std::all_of (e.lines.begin(), e.lines.end(), [&s] (auto& l) { return std::any_of (s.lines.begin(), s.lines.end(), [&l] (auto& m) { return m.y == l.y; }); });
+    return false;
+}
+
 const std::vector<Line>& starters()
 {
     static const std::vector<Line> all {

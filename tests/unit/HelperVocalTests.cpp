@@ -2,6 +2,7 @@
 #include "assistant/HelperVocals.h"
 #include "assistant/HelperWords.h"
 #include "assistant/Prompt.h"
+#include "graph/Beats.h"
 #include "graph/Compose.h"
 #include "graph/Voices.h"
 #include "model/JsValue.h"
@@ -10,6 +11,8 @@
 #include "vocals/AiVocal.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <set>
 
 using namespace bb;
 
@@ -91,14 +94,17 @@ TEST_CASE ("Helper: the musical graph", "[helper]")
     const auto first = [&] (const char* words)
     {
         const auto r = bb::assistant::local (words, S, rnd);
-        return r.actions.isEmpty() ? juce::String() : bb::js::get (r.actions[0], "do").toString() + " " + bb::js::get (r.actions[0], "example").toString() + bb::js::get (r.actions[0], "window").toString();
+        for (auto& a : r.actions)
+            if (bb::js::get (a, "do").toString() == "graph")
+                return "graph " + bb::js::get (a, "title").toString();
+        return r.actions.isEmpty() ? juce::String() : bb::js::get (r.actions[0], "do").toString() + " " + bb::js::get (r.actions[0], "window").toString();
     };
-    CHECK (first ("make a hardtekk beat using only math") == "graph Hardtekk");
-    CHECK (first ("create a phonk song with equations") == "graph Phonk");
-    CHECK (first ("make a trap beat out of formulas") == "graph Trap");
+    CHECK (first ("make a hardtekk beat using only math") == "graph Hardtekk beat");
+    CHECK (first ("create a phonk song with equations") == "graph Phonk beat");
+    CHECK (first ("make a trap beat out of formulas") == "graph Trap beat");
     CHECK (first ("open the graph") == "open graph");
     CHECK (first ("open the musical graph") == "open graph");
-    CHECK (first ("make a trap beat") != "graph Trap");
+    CHECK (! first ("make a trap beat").startsWith ("graph"));
     CHECK (first ("make a math rock beat").startsWith ("graph") == false);
 }
 
@@ -279,7 +285,7 @@ TEST_CASE ("Helper: it reads and changes the graph", "[graph][helper]")
     CHECK (count (does ("make the riser keep repeating", true), 6) == 4);
 
     // the rest of the program is still the rest of the program
-    for (auto* words : { "make a trap beat", "turn up the kick in the mixer", "where is the mixer?", "undo", "set the tempo to 140" })
+    for (auto* words : { "make a trap beat in the channel rack", "turn up the kick in the mixer", "where is the mixer?", "undo", "set the tempo to 140" })
         for (const bool front : { false, true })
         {
             const auto r = ask (words, front);
@@ -287,7 +293,7 @@ TEST_CASE ("Helper: it reads and changes the graph", "[graph][helper]")
             for (auto& a : r.actions)
                 CHECK (js::get (a, "do").toString() != "graph");
         }
-    for (auto* words : { "make a sad melody", "make the bass louder", "make it darker", "add an arpeggio", "write a melody in A minor" })
+    for (auto* words : { "make a trap beat", "another beat", "make a sad melody", "make the bass louder", "make it darker", "add an arpeggio", "write a melody in A minor" })
         for (auto& a : ask (words).actions)
             CHECK (js::get (a, "do").toString() != "graph");
     // every kind, in plain words
@@ -296,4 +302,223 @@ TEST_CASE ("Helper: it reads and changes the graph", "[graph][helper]")
     // the online assistants see it, by line
     const auto seen = bb::assistant::summary (S, {});
     CHECK (js::toNumber (js::get (js::get (js::get (seen, "graph"), "lines")[1], "line")) == 2);
+}
+
+TEST_CASE ("Graph: since, the time from the last hit", "[graph]")
+{
+    using namespace bb::graph;
+    CHECK (sinceHit ("x---x---x---x---") == "{x}");
+    CHECK (sinceHit ("x-x-x-x-x-x-x-x-") == "{2x}");
+    CHECK (sinceHit ("----x-------x---") == "since(mod(x, 2), 1)");
+    CHECK (sinceHit ("x------x-x------") == "since(mod(x, 4), 0, 1.75, 2.25)");
+    Sheet s;
+    s.lines.push_back ({ "", "since(mod(x, 4), 1, 2.5)", "", Sound::sine, .5, 0, false, true });
+    const Score score (s, {});
+    const double x[] { .5, 1.25, 2.4, 2.5, 3.5, 5.5 };
+    double y[6], v[6];
+    score.at (0, x, 6, y, v);
+    CHECK (std::isnan (y[0]));
+    for (auto [i, want] : { std::pair { 1, .25 }, { 2, 1.4 }, { 3, 0.0 }, { 4, 1.0 }, { 5, .5 } })
+        CHECK (std::abs (y[i] - want) < 1e-6);
+    // an example's name goes when it is something else
+    auto h = examples()[0];
+    CHECK_FALSE (outgrown (h));
+    h.lines[0].volume = .1;
+    CHECK_FALSE (outgrown (h));
+    h.lines[0].y = "12";
+    CHECK (outgrown (h));
+    h.lines.clear();
+    CHECK (outgrown (h));
+    h.title = "Mine";
+    CHECK_FALSE (outgrown (h));
+}
+
+TEST_CASE ("Graph: a beat of any style", "[graph][helper]")
+{
+    using namespace bb::graph;
+    juce::Random rnd (11);
+    auto S = bb::model::demo();
+    const bool show = juce::SystemStats::getEnvironmentVariable ("BB_GRAPH_SAY", {}).isNotEmpty();
+    for (auto* style : { "uk drill", "trap", "house", "deep house", "techno", "hardtekk", "phonk", "lofi", "boom bap", "drum and bass", "liquid", "dubstep", "uk garage", "jersey club", "reggaeton", "afrobeats", "amapiano", "synthwave", "chiptune", "disco", "funk", "rock", "metal", "jazz",
+                         "bossa nova", "reggae", "country", "trance", "hyperpop", "pop", "rnb", "ambient", "cinematic", "hardstyle", "rage", "plugg", "travis scott", "drake", "daft punk", "sad trap", "happy", "dark", "chill" })
+        for (int round = 0; round < 3; ++round)
+        {
+            if (round == 2)
+                bb::js::set (S, "scale", "major");
+            else
+                bb::js::set (S, "scale", "minor");
+            const auto r = bb::assistant::graphBeat (style, S, rnd);
+            REQUIRE (! r.actions.isEmpty());
+            const auto s = Sheet::from (r.actions.getLast());
+            CAPTURE (style, s.title, s.madeFor);
+            CHECK (s.title.endsWith ("beat"));
+            CHECK (s.lines.size() >= 6);
+            CHECK (s.lines.size() <= mostLines);
+            CHECK (s.madeFor >= 50);
+            auto tune = bb::assistant::tuneOf (S);
+            tune.bpm = s.madeFor;
+            const Score score (s, tune);
+            std::vector<std::vector<float>> parts;
+            std::vector<std::pair<const std::vector<float>*, double>> all;
+            if (show && round == 0)
+                printf ("\n%s (%d BPM)\n", s.title.toRawUTF8(), juce::roundToInt (s.madeFor));
+            for (int i = 0; i < static_cast<int> (s.lines.size()); ++i)
+            {
+                const auto& l = s.lines[static_cast<size_t> (i)];
+                CAPTURE (l.name, l.y, l.loud);
+                CHECK (score.problem (i).isEmpty());
+                CHECK_FALSE (score.silentPart (i));
+                parts.push_back (score.render (i, 16000));
+                double sum = 0;
+                for (const float v : parts.back())
+                    sum += v * v;
+                const double db = 10 * std::log10 (sum / static_cast<double> (std::max<size_t> (1, parts.back().size())) * l.volume * l.volume + 1e-12);
+                CHECK (db > -48);
+                CHECK (db < -5);
+                if (show && round == 0)
+                    printf ("  %-12s %6.1f dB  %-9s %s   |   %s\n", l.name.toRawUTF8(), db, sounds()[static_cast<size_t> (l.sound)].id, l.y.toRawUTF8(), l.loud.toRawUTF8());
+            }
+            for (size_t i = 0; i < parts.size(); ++i)
+                all.emplace_back (&parts[i], s.lines[i].volume);
+            const auto m = bb::graph::mix (all);
+            double sum = 0;
+            for (const float v : m)
+                sum += v * v;
+            const double db = 10 * std::log10 (sum / static_cast<double> (m.size()) + 1e-12);
+            if (show && round == 0)
+                printf ("  together %.1f dB\n", db);
+            CHECK (db > -22);
+            CHECK (db < -4);
+        }
+}
+
+TEST_CASE ("Helper: beats from equations, in many words", "[graph][helper]")
+{
+    using namespace bb::graph;
+    juce::Random rnd (5);
+    const auto demo = bb::model::demo();
+    const auto ask = [&] (const juce::String& words, const juce::var& S, bool front)
+    {
+        bb::assistant::lookingAt (front, {});
+        const auto r = bb::assistant::local (words, S, rnd);
+        bb::assistant::lookingAt (false, {});
+        return r;
+    };
+    const auto titled = [&] (const juce::String& words, const juce::var& S, bool front)
+    {
+        const auto r = ask (words, S, front);
+        for (auto& a : r.actions)
+            if (js::get (a, "do").toString() == "graph")
+                return js::truthy (js::get (a, "clear")) ? juce::String ("cleared") : js::get (a, "title").toString().toLowerCase();
+        return "? " + r.say.substring (0, 90);
+    };
+    // what is asked for, and what its name has to contain
+    struct Ask { const char* words; const char* name; };
+    const Ask plain[] {
+        { "make a drill beat with equations", "drill" }, { "can you make me a house beat using only math?", "house" }, { "create a lofi beat in the graph", "lo-fi" }, { "give me some techno made out of formulas", "techno" },
+        { "i want a jersey club beat made with math", "jersey" }, { "cook up a sad trap beat with equations", "trap" }, { "make a beat like travis scott with equations", "travis" }, { "use math to make a reggaeton beat", "reggaeton" },
+        { "using equations make a dnb beat", "drum" }, { "make drill with equations", "drill" }, { "phonk but with math", "phonk" }, { "graph a house beat", "house" }, { "make me a beat with the graph maker thats synthwave", "synthwave" },
+        { "write equations for a uk garage beat", "garage" }, { "make equations that sound like a trap beat", "trap" }, { "mathematical techno beat", "techno" }, { "make a hardtekk beat with math", "hardtekk" }, { "a afrobeats beat with formulas please", "afro" },
+        { "make a drill beat with equasions", "drill" }, { "make a trap beat with mathmatical equations", "trap" }, { "can u do a disco song in the graph", "disco" }, { "generate a rage beat from equations", "rage" }, { "make a 150 bpm techno beat with math", "techno" },
+        { "make a beat with equations", "beat" }, { "make a song out of math", "beat" }, { "make music with equations", "beat" }, { "surprise me with a beat in the graph", "beat" }, { "make something cool with equations", "beat" }, { "make a random beat with math", "beat" },
+        { "make a chill beat with equations", "beat" }, { "make a hard beat using formulas", "beat" } };
+    for (auto& a : plain)
+    {
+        const auto got = titled (a.words, demo, false);
+        CAPTURE (a.words, got);
+        CHECK (! got.startsWith ("?"));
+        CHECK (got.contains (a.name));
+        CHECK (got.contains ("beat"));
+    }
+    // with the Graph in front it goes without saying
+    const Ask open[] { { "make a beat", "beat" }, { "make a drill beat", "drill" }, { "make me a house beat", "house" }, { "trap beat", "trap" }, { "drake type beat", "drake" }, { "make a beat like daft punk", "daft" }, { "something like kaytranada", "kaytranada" }, { "make a techno beat at 140 bpm", "techno" },
+                       { "can you make a sad beat?", "beat" }, { "give me a groovy beat", "beat" }, { "make a melodic techno loop", "techno" } };
+    for (auto& a : open)
+    {
+        const auto got = titled (a.words, demo, true);
+        CAPTURE (a.words, got);
+        CHECK (! got.startsWith ("?"));
+        CHECK (got.contains (a.name));
+    }
+    // no style named: many different ones, hardly ever the same twice
+    std::set<juce::String> kinds;
+    auto S = demo;
+    juce::String before;
+    for (int i = 0; i < 30; ++i)
+    {
+        const auto r = ask ("make a beat with equations", S, false);
+        js::set (S, "graph", Sheet::from (r.actions.getLast()).toVar());
+        const auto now = js::get (js::get (S, "graph"), "title").toString();
+        CHECK (now != before);
+        CHECK (now != "Hardtekk beat");
+        before = now;
+        kinds.insert (now);
+    }
+    CHECK (kinds.size() >= 10);
+
+    // going on from there
+    const auto does = [&] (const juce::String& words)
+    {
+        const auto r = ask (words, S, true);
+        CAPTURE (words, r.say);
+        REQUIRE (! r.actions.isEmpty());
+        REQUIRE (js::get (r.actions.getLast(), "do").toString() == "graph");
+        const auto s = Sheet::from (r.actions.getLast());
+        js::set (S, "graph", s.toVar());
+        return s;
+    };
+    auto s = does ("make a uk drill beat");
+    const auto first = s.toVar();
+    auto again = does ("another one");
+    CHECK (again.title.containsIgnoreCase ("drill"));
+    CHECK (js::toJson (again.toVar()) != js::toJson (first));
+    const auto melody = again.lines.back().y;
+    s = does ("turn it into house");
+    CHECK (s.title.containsIgnoreCase ("house"));
+    CHECK (s.lines.back().y == melody);
+    s = does ("make this a phonk beat");
+    CHECK (s.title.containsIgnoreCase ("phonk"));
+    for (auto* mood : { "make it sadder", "make it happier", "make it darker", "make it more chill", "make it calmer", "make it angrier", "make it sound more epic", "make it harder", "make it dreamy" })
+    {
+        const auto now = does (mood); // (its melody, not another beat)
+        CAPTURE (mood);
+        CHECK (now.title == s.title);
+        CHECK (now.lines.size() == s.lines.size());
+        CHECK (now.lines[0].y == s.lines[0].y);
+    }
+    const auto lines = s.lines.size();
+    s = does ("remove the chords");
+    CHECK (s.lines.size() == lines - 3);
+    CHECK (does ("make the melody sadder").lines.size() == lines - 3);
+    s = does ("make a sad melody with equations");
+    js::set (S, "graph", juce::var());
+    s = does ("make a dreamy melody");
+    CHECK (s.lines.size() == 1);
+    s = does ("add trap drums");
+    CHECK (s.lines.size() >= 4);
+    CHECK (s.lines[1].name == "Kick");
+    s = does ("rename it to night ride");
+    CHECK (s.title == "night ride");
+    // faster: all of it
+    const auto r = ask ("make the beat faster", S, true);
+    REQUIRE (r.actions.size() == 1);
+    CHECK (js::get (r.actions[0], "do").toString() == "tempo");
+    // nothing left
+    for (auto* words : { "clear the graph", "delete all the equations", "clear everything in the graph", "start over in the graph", "remove all lines from the graph" })
+        CHECK (titled (words, S, false) == "cleared");
+    CHECK (titled ("clear it", S, true) == "cleared");
+    CHECK (titled ("remove all lines", S, true) == "cleared");
+    // an empty song takes the beat's tempo and key
+    auto none = demo;
+    for (auto& p : *js::get (none, "patterns").getArray())
+        js::set (p, "data", js::object());
+    const auto t = ask ("make a drill beat in F minor with equations", none, false);
+    juce::StringArray dos;
+    for (auto& a : t.actions)
+        dos.add (js::get (a, "do").toString());
+    CHECK (dos.joinIntoString (" ") == "tempo scale graph");
+    // and these are still about the rest of Beatbench
+    for (auto* words : { "make a trap beat", "make a beat", "another one", "drake type beat", "clear the channel rack", "make the beat faster" })
+        for (auto& a : ask (words, demo, false).actions)
+            CHECK (js::get (a, "do").toString() != "graph");
 }

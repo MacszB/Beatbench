@@ -118,11 +118,14 @@ public:
     void mouseUp (const juce::MouseEvent& e) override
     {
         // the nearest curve is chosen
+        if (e.mouseWasClicked() && overName (e))
+            return owner.askName();
         if (e.mouseWasClicked())
             if (const int i = nearest (e); i >= 0)
                 owner.select (i);
     }
-    void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (nearest (e) >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); }
+    bool overName (const juce::MouseEvent& e) const { return e.y < 42 && e.position.x > plot().getX() + 36 && e.position.x < plot().getX() + 400 && owner.only < 0; }
+    void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (overName (e) || nearest (e) >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); }
     int nearest (const juce::MouseEvent& e) const
     {
         if (owner.score == nullptr)
@@ -376,7 +379,14 @@ private:
                     g.strokePath (s.path, juce::PathStrokeType ((s.line == owner.chosen ? 2.6f : 2.0f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
                 }
         if (owner.mine.lines.empty())
-            drawEmptyHint (g, getLocalBounds(), "Pick one of the Examples, or add a line and type an equation");
+        {
+            const auto box = r.toNearestInt().withSizeKeepingCentre (std::min (330, static_cast<int> (r.getWidth()) - 20), 76);
+            g.setColour (colours::bg1.withAlpha (.95f));
+            g.fillRoundedRectangle (box.toFloat(), 8);
+            g.setColour (colours::ink.withAlpha (.75f));
+            g.setFont (font (Face::interRegular, 13));
+            g.drawFittedText ("Add a line and type an equation, pick one of the Examples, or ask the assistant: \"make a drill beat\".", box.reduced (14, 8), juce::Justification::centred, 3);
+        }
     }
 
     GraphView& owner;
@@ -699,7 +709,6 @@ private:
 // ---------------------------------------------------------------------------------------------------------------- the window
 GraphView::GraphView (GraphHost h) : host (std::move (h)), maker (std::make_shared<Maker>())
 {
-    mine = graph::examples().front();
     curves = std::make_unique<Curves> (*this);
     details = std::make_unique<Details> (*this);
     playButton.getProperties().set ("primary", true);
@@ -709,6 +718,9 @@ GraphView::GraphView (GraphHost h) : host (std::move (h)), maker (std::make_shar
     buildButton.onClick = [this] { playing && building ? stop() : play (-1, true); };
     examples.setTooltip ("Whole beats made of equations, to play with");
     examples.onClick = [this] { examplesMenu(); };
+    clearAll.setComponentID ("clearGraph");
+    clearAll.setTooltip ("Removes every equation, so you can start from nothing. Undo brings them back.");
+    clearAll.onClick = [this] { clear(); };
     help.setTooltip ("What you can write. Click one to put it in the equation you are typing.");
     help.onClick = [this] { helpMenu(); };
     bars.setTooltip ("How long it is before it starts over");
@@ -743,7 +755,7 @@ GraphView::GraphView (GraphHost h) : host (std::move (h)), maker (std::make_shar
         addChildComponent (s);
     }
     list.addAndMakeVisible (addLine);
-    for (auto* c : std::initializer_list<juce::Component*> { &playButton, &buildButton, &examples, &help, &bars, &tempo, &useAll, curves.get(), &listView, details.get() })
+    for (auto* c : std::initializer_list<juce::Component*> { &playButton, &buildButton, &examples, &help, &clearAll, &bars, &tempo, &useAll, curves.get(), &listView, details.get() })
         addAndMakeVisible (c);
     setWantsKeyboardFocus (true);
     rebuild();
@@ -764,7 +776,9 @@ void GraphView::refresh()
     if (text == saved)
         return;
     saved = text;
-    mine = js::truthy (v) ? graph::Sheet::from (v) : graph::examples().front();
+    mine = js::truthy (v) ? graph::Sheet::from (v) : graph::Sheet();
+    if (graph::outgrown (mine))
+        mine.title = {};
     good.clear();
     saveAt = 0;
     rebuild();
@@ -816,14 +830,15 @@ void GraphView::reread()
             moved = true;
         }
     const bool other = mine.madeFor > 0 && std::abs (mine.madeFor - tune.bpm) > .5;
-    if (other)
-        tempo.setButtonText ("Set the song to " + juce::String (juce::roundToInt (mine.madeFor)) + " BPM");
+    nameTempo();
     if (tempo.isVisible() != other)
     {
         tempo.setVisible (other);
         moved = true;
     }
-    useAll.setEnabled (! mine.lines.empty());
+    for (auto* b : { &useAll, &playButton, &buildButton })
+        b->setEnabled (! mine.lines.empty());
+    clearAll.setEnabled (! mine.lines.empty() || mine.title.isNotEmpty());
     if (moved)
         resized();
     curves->redraw();
@@ -832,6 +847,8 @@ void GraphView::reread()
 
 void GraphView::changed (bool gesture)
 {
+    if (graph::outgrown (mine)) // ("hardtekk" over something else is no help)
+        mine.title = {};
     reread();
     if (host.save)
     {
@@ -850,6 +867,8 @@ void GraphView::typed (int line, bool loudness, const juce::String& text)
         return;
     auto& l = mine.lines[static_cast<size_t> (line)];
     (loudness ? l.loud : l.y) = text;
+    if (graph::outgrown (mine))
+        mine.title = {};
     reread();
     if (! loudness)
         resized(); // (a longer one gets more room)
@@ -1093,6 +1112,18 @@ void GraphView::put (const graph::Sheet& s)
     changed();
 }
 
+void GraphView::clear()
+{
+    if (mine.lines.empty() && mine.title.isEmpty())
+        return;
+    stop();
+    graph::Sheet s;
+    s.bars = mine.bars;
+    put (s);
+    if (host.tell)
+        host.tell ("The graph is empty");
+}
+
 void GraphView::open (const juce::String& example)
 {
     for (auto& e : graph::examples())
@@ -1109,29 +1140,23 @@ void GraphView::examplesMenu()
     for (auto& e : graph::examples())
         m.addItem (e.title + "  (" + juce::String (juce::roundToInt (e.madeFor)) + " BPM)", [this, &e] { put (e); });
     m.addSeparator();
-    m.addItem ("Start with an empty graph", [this]
-    {
-        graph::Sheet s;
-        s.title = "My graph";
-        s.lines.push_back ({ "", "", "", graph::Sound::triangle, .5, 0, true, true });
-        put (s);
-        rows.front()->text.grabKeyboardFocus();
-    });
-    m.addItem ("Rename this one...", [this]
-    {
-        auto* w = new juce::AlertWindow ("Name of this graph", {}, juce::MessageBoxIconType::NoIcon, this);
-        w->addTextEditor ("name", mine.title);
-        w->addButton ("Rename", 1, juce::KeyPress (juce::KeyPress::returnKey));
-        w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, self = juce::Component::SafePointer<GraphView> (this)] (int r)
-        {
-            if (r == 0 || self == nullptr)
-                return;
-            mine.title = w->getTextEditorContents ("name").trim().substring (0, 60);
-            changed();
-        }), true);
-    });
+    m.addItem ("Name this graph...", [this] { askName(); });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (examples));
+}
+
+void GraphView::askName()
+{
+    auto* w = new juce::AlertWindow ("Name of this graph", {}, juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor ("name", mine.title);
+    w->addButton ("Name it", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, self = juce::Component::SafePointer<GraphView> (this)] (int r)
+    {
+        if (r == 0 || self == nullptr)
+            return;
+        mine.title = w->getTextEditorContents ("name").trim().substring (0, 60);
+        changed();
+    }), true);
 }
 
 void GraphView::helpMenu()
@@ -1314,18 +1339,27 @@ void GraphView::paint (juce::Graphics& g)
         }
 }
 
+void GraphView::nameTempo()
+{
+    const auto bpm = juce::String (juce::roundToInt (mine.madeFor)) + " BPM";
+    tempo.setButtonText (getWidth() < 960 ? bpm : "Set the song to " + bpm);
+    tempo.setTooltip ("This beat is meant for " + bpm + ". Click to set the song to it.");
+}
+
 void GraphView::resized()
 {
+    nameTempo();
     auto r = getLocalBounds().reduced (12, 0);
     auto top = r.removeFromTop (topHeight).withSizeKeepingCentre (r.getWidth(), 30);
     const auto place = [&top] (juce::Component& c, int w) { c.setBounds (top.removeFromLeft (w)); top.removeFromLeft (8); };
     place (playButton, 74);
     place (buildButton, 82);
     top.removeFromLeft (6);
-    place (examples, 92);
-    place (help, 88);
-    place (bars, 186);
-    useAll.setBounds (top.removeFromRight (150));
+    place (examples, 88);
+    place (help, 84);
+    place (clearAll, 58);
+    place (bars, getWidth() < 960 ? 144 : 168);
+    useAll.setBounds (top.removeFromRight (146));
     top.removeFromRight (8);
     tempo.setBounds (top.removeFromRight (std::min (190, top.getWidth())));
     r.removeFromBottom (10);

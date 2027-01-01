@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assistant/Helper.h"
+#include "assistant/HelperStyles.h"
 #include "assistant/HelperWords.h"
 #include "vocals/Perform.h"
 
@@ -20,6 +21,20 @@ struct Groove
     double bpm = 120, swing = 0;
     std::vector<std::pair<juce::String, juce::String>> parts; // sound, steps
 };
+// what kind of beat a message asks for, with the drums, rhythms and chords of that style: for the graph
+struct BeatIdea
+{
+    juce::String name;     // "UK drill", "Drake style"
+    bool named = false;    // a style, an artist or a mood was said; otherwise it's any style
+    bool moodOnly = false; // only a mood ("something sad")
+    bool tempoSaid = false;
+    double bpm = 120;
+    std::vector<std::pair<juce::String, juce::String>> drums; // role, steps
+    juce::String bass, chords, lead; // their rhythms
+    Style style;
+    std::optional<std::pair<int, juce::String>> key; // "in F minor"
+};
+BeatIdea beatIdea (const juce::String& text, juce::Random& random, const juce::String& notThis = {});
 // what Helper.cpp writes for the edits
 struct Writer
 {

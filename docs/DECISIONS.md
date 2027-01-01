@@ -221,3 +221,11 @@ self-tests and pictures, and written down in this file.
   it sadder") mean the graph only when its window is in front; "make a trap beat" never does. Online assistants get the lines by number.
 - **A curve that is drawn where its loudness is 0 says so.** The user copied a riser through the loop and only the last one sounded, because its
   loudness still began at beat 6.
+
+## 0.1.12 (2027-01-01, asked for by the user)
+
+- **Beats in the graph come from the same style tables as normal beats** (`beatIdea`, graph/Beats). The assistant first had six fixed examples
+  and fell back to Hardtekk, which the user rightly found odd. `since(...)`, a new function, writes any drum pattern as one short equation.
+- **An example's name is only shown while it is that example**, and a new graph is empty and has no name. Clicking the title names it.
+- **With the Graph window in front, "make a trap beat" now means the graph** (in 0.1.11 it never did): the user asks for beats while looking at it.
+  "In the channel rack" gives a normal beat. A mood on its own ("make it epic") changes the melody, a style ("make it epic house") the beat.

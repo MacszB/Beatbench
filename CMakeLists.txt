@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi;/FS>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 
-project(BeatbenchNative VERSION 0.1.11 LANGUAGES C CXX)
+project(BeatbenchNative VERSION 0.1.12 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -567,6 +567,8 @@ add_library(bb_graph STATIC
     src/graph/Graph.cpp
     src/graph/Graph.h
     src/graph/Voices.cpp
+    src/graph/Beats.cpp
+    src/graph/Beats.h
     src/graph/Compose.cpp
     src/graph/Compose.h
     src/graph/Voices.h)

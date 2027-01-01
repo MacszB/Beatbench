@@ -79,5 +79,6 @@ private:
 std::vector<float> mix (const std::vector<std::pair<const std::vector<float>*, double>>& parts);
 
 const std::vector<Sheet>& examples(); // whole beats
+bool outgrown (const Sheet& s); // it has an example's name, but it isn't that one any more
 const std::vector<Line>& starters();  // single lines to add
 } // namespace bb::graph

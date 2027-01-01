@@ -174,7 +174,8 @@ in the window frees the space; the vocals you made stay.
 Every line is an equation, and its curve is the sound: **x** is time in beats (4 to a bar), up is higher, and where there is no
 curve there is silence. 0 is your song's key note and 12 is an octave above it. A dot runs along each curve while it plays.
 
-1. Press **F4**, pick one of the **Examples** (Hardtekk, Phonk, House, Trap, Game console, Slow waves) and press **Play**.
+1. Press **F4**. The graph starts empty: add a line, pick one of the **Examples** (Hardtekk, Phonk, House, Trap, Game console, Slow waves), or
+   ask the assistant for a beat. Then press **Play**. **Clear** empties it again, and Undo brings the equations back.
 2. Change a number while it plays: you hear it the next moment. While an equation is half typed, the last good one keeps playing,
    and the row says what is missing.
 3. **Build up** starts with the first line and adds one more every time round.
@@ -194,6 +195,7 @@ Some things to type (**Formulas** lists them all, and a click puts one in your e
 | `pick(2x, 0, 3, 7, 10)` | those four notes in turn, two a beat |
 | `36 {{2x} < 0.3}` | with the sound on Noise, a hi-hat: the part in braces says when it sounds |
 | `y1 + 12` | the first line, an octave higher |
+| `e^(-9 since(mod(x, 4), 0, 1.5, 3))` | in **How loud**: a hit on beats 0, 1.5 and 3 of every bar |
 | `24 + 6mod(x, 2)` | a riser that starts over every 2 beats: `mod(x, 2)` goes from 0 to 2 again and again |
 
 The letters a, b, c and d are sliders: they appear under the graph when an equation uses them. An example made for another tempo
@@ -205,13 +207,16 @@ fixes it. To hear a riser from the end of the loop all the way through, choose *
 
 **Ask the assistant.** It reads the graph you have open and writes the equations for you. It works without internet.
 
+- Whole beats, in any style, by any artist or in any mood: "make a drill beat with equations", "something like Travis Scott with math",
+  "make a chill beat in the graph". "Another one" gives a new take, and "turn it into house" keeps your melody under other drums, bass and
+  chords. If you don't name a style, it picks one.
 - New: "make a sad melody with equations". It knows happy, sad, dark, dreamy, calm, epic, angry, mysterious, eastern, jazzy, bouncy and
-  video game. Also "add an arpeggio", "add a bass line", "add chords", "add a harmony", "add a kick", "make a hardtekk beat using only math".
+  video game. Also "add an arpeggio", "add a bass line", "add chords", "add a harmony", "add a kick", "add trap drums".
 - Change: "make line 2 an octave higher", "the melody twice as fast", "make it sadder", "fewer notes", "change line 1 to a bell",
-  "mute the hats", "make the riser repeat", "line 2 = 12 + 7sin(pi x)".
+  "mute the hats", "make the riser repeat", "line 2 = 12 + 7sin(pi x)", "remove the chords", "clear the graph".
 - Explain: "what does line 1 do?", "explain the graph".
 
-With the Graph window in front, "make it sadder" means the graph. Otherwise say "line 1", "in the graph" or "with equations". Undo takes any
+With the Graph window in front, "make it sadder" and "make a beat" mean the graph (add "in the channel rack" for a normal beat). Otherwise say "line 1", "in the graph" or "with equations". Undo takes any
 of it back.
 
 ## Your own sounds and the sampler

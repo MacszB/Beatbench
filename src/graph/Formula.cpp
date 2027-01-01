@@ -20,7 +20,7 @@ enum Op : int
 enum Fn : int
 {
     fSin, fCos, fTan, fAsin, fAcos, fAtan, fSinh, fCosh, fTanh, fExp, fLn, fLog, fSqrt, fAbs, fFloor, fCeil, fRound, fFrac, fSign, fSaw, fTri, fSquare,
-    fMin, fMax, fMod, fClamp, fIf, fRand, fNoise, fPick, fHit, fEuclid
+    fMin, fMax, fMod, fClamp, fIf, fRand, fNoise, fPick, fHit, fEuclid, fSince
 };
 struct Name { const char* text; int fn; int least, most; };
 constexpr int many = 200;
@@ -30,7 +30,7 @@ const Name functions[] { { "sin", fSin, 1, 1 }, { "cos", fCos, 1, 1 }, { "tan", 
                          { "ceil", fCeil, 1, 1 }, { "round", fRound, 1, 1 }, { "frac", fFrac, 1, 1 }, { "fract", fFrac, 1, 1 }, { "sign", fSign, 1, 1 }, { "sgn", fSign, 1, 1 },
                          { "saw", fSaw, 1, 1 }, { "tri", fTri, 1, 1 }, { "square", fSquare, 1, 1 }, { "min", fMin, 1, many }, { "max", fMax, 1, many }, { "mod", fMod, 2, 2 },
                          { "clamp", fClamp, 3, 3 }, { "if", fIf, 2, 3 }, { "rand", fRand, 1, 1 }, { "random", fRand, 1, 1 }, { "noise", fNoise, 1, 1 }, { "pick", fPick, 2, many },
-                         { "hit", fHit, 2, many }, { "euclid", fEuclid, 3, 3 } };
+                         { "hit", fHit, 2, many }, { "euclid", fEuclid, 3, 3 }, { "since", fSince, 2, many } };
 
 struct Node
 {
@@ -669,6 +669,17 @@ void Formula::run (const Inputs& in, int n, double* out) const
                             first[i] = wrapped (wrapped (k, steps) * hits, steps) < hits ? 1 : 0;
                         }
                         break;
+                    case fSince: // how long ago the last of these was; before the first one there is nothing
+                        for (int i = 0; i < n; ++i)
+                        {
+                            const double v = arg (0, i);
+                            double best = std::numeric_limits<double>::infinity();
+                            for (int j = 1; j < args; ++j)
+                                if (const double off = v - arg (j, i); off > -1e-9)
+                                    best = std::min (best, std::max (0.0, off));
+                            first[i] = std::isfinite (best) ? best : std::numeric_limits<double>::quiet_NaN();
+                        }
+                        break;
                     default: break;
                 }
                 top = first;
@@ -694,6 +705,7 @@ const std::vector<Formula::Help>& Formula::help()
         { "{x < 4: 0, 5}", "0 before beat 4, then 5" },
         { "hit(mod(4x, 16), 0, 3, 6)", "true on these steps of a bar" },
         { "euclid(5, 16, 4x)", "5 hits spread over 16 steps" },
+        { "since(mod(x, 4), 0, 1.5, 3)", "beats since the last of these: e^(-9 since(...)) is a hit on each" },
         { "y1 + 12", "line 1, an octave higher" },
         { "rand(4x)", "another number from 0 to 1 every step" },
         { "a, b, c, d", "sliders you can drag while it plays" },

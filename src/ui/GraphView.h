@@ -13,7 +13,7 @@ namespace bb::ui
 {
 struct GraphHost
 {
-    std::function<juce::var()> load;                               // the project's graph; none: an example is shown
+    std::function<juce::var()> load;                               // the project's graph; none: it is empty
     std::function<void (const juce::var&, bool gesture)> save;     // into the project, as one undo step
     std::function<graph::Tune()> tune;                             // the song's tempo and key
     std::function<double()> sampleRate;
@@ -33,6 +33,7 @@ struct GraphHost
     struct Tune { juce::String name; juce::Colour colour; double volume = 1; std::vector<graph::Voice> voices; };
     std::function<void (const juce::String& title, int bars, std::vector<Tune>)> useNotes;  // a new pattern with their notes, in the piano roll
     std::function<void (double bpm)> setTempo;
+    std::function<void (const juce::String&)> tell;                // something happened that Undo takes back
 };
 
 class GraphView final : public juce::Component, private juce::Timer
@@ -44,6 +45,7 @@ public:
     bool handleKey (const juce::KeyPress&);
     void open (const juce::String& example);  // one of the examples, by name ("" as it is)
     void put (const graph::Sheet& s);         // this instead of what is there (undoable)
+    void clear();                             // no lines, no name (undoable)
     const graph::Sheet& sheet() const noexcept { return mine; }
     void play (int onlyLine = -1, bool buildUp = false);
     void stop();
@@ -77,6 +79,8 @@ private:
     void make (std::optional<double> atBeat = {}); // what plays now, made again
     void lineMenu (int line, juce::Component& at);
     void examplesMenu();
+    void askName();
+    void nameTempo();
     void helpMenu();
     void addMenu();
     void useLines (std::vector<int> lines);
@@ -99,7 +103,7 @@ private:
     size_t loopSamples = 1;                      // one time round
     double rate = 48000;
 
-    juce::TextButton playButton { "Play" }, buildButton { "Build up" }, examples { "Examples" }, help { "Formulas" }, tempo, useAll { "Add all to the beat" }, addLine { "+ Add a line" };
+    juce::TextButton playButton { "Play" }, buildButton { "Build up" }, examples { "Examples" }, help { "Formulas" }, clearAll { "Clear" }, tempo, useAll { "Add all to the beat" }, addLine { "+ Add a line" };
     ChoiceSwitch bars { { "1 bar", "2 bars", "4 bars" } };
     std::unique_ptr<Curves> curves;
     juce::Component list;

@@ -8,5 +8,6 @@
 namespace bb::assistant
 {
 std::optional<LocalReply> graphWords (const juce::String& question, const juce::var& project, juce::Random& random); // none: it's about something else
+LocalReply graphBeat (const juce::String& style, const juce::var& project, juce::Random& random); // a whole beat of a style, an artist or a mood
 graph::Tune tuneOf (const juce::var& project); // its tempo and key
 } // namespace bb::assistant

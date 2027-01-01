@@ -2050,6 +2050,66 @@ LocalReply carryOut (const juce::StringArray& commands, const juce::var& S, juce
     return out;
 }
 
+BeatIdea beatIdea (const juce::String& text, juce::Random& rnd, const juce::String& notThis)
+{
+    BeatIdea out;
+    auto t = text.toLowerCase();
+    const auto called = [] (const char* name) -> const Style*
+    {
+        for (auto* list : { &mapStyles(), &genreStyles() })
+            for (auto& s : *list)
+                if (s.id.equalsIgnoreCase (name))
+                    return &s;
+        return nullptr;
+    };
+    // (the map of music has no hardtekk: hard techno with its bass off the beat)
+    const bool tekk = has (t, L"\\b(hard.?)?tek{1,3}(no)?\\b|\\bhard.?tek{1,3}\\b|\\bfree.?tek\\w*\\b");
+    const auto ex = tekk ? std::nullopt : exampleIn (text);
+    std::optional<Style> style;
+    if (ex)
+        style = ex->style;
+    else if (tekk)
+    {
+        if (const auto* s = called ("hard techno"))
+            style = *s;
+        if (style)
+            style->name = style->kind = "Hardtekk";
+    }
+    else if (namesGenre (t))
+    {
+    }
+    else if (const auto* s = styleForMood (t, rnd))
+    {
+        style = *s;
+        out.moodOnly = true;
+    }
+    out.named = style || namesGenre (t);
+    if (! out.named)
+    {
+        // any style, but not the one there is
+        static const std::vector<const char*> any { "deep house", "dark trap", "uk drill", "boom bap", "lofi", "melodic techno", "liquid", "synthwave", "jersey club", "afrobeats", "phonk", "2-step", "disco", "chiptune", "reggaeton", "tech house", "future bass", "plugg", "trap soul", "uplifting trance", "amapiano", "hyperpop" };
+        for (int go = 0; go < 30 && ! style; ++go)
+            if (const auto* s = called (pick (any, rnd)); s != nullptr && ! (notThis.isNotEmpty() && notThis.containsIgnoreCase (s->name)))
+                style = *s;
+    }
+    const auto b = beatFor (t, rnd, style ? &*style : nullptr);
+    if (! style)
+        if (const auto* s = styleOfTag (b.tag))
+            style = *s;
+    if (style)
+        out.style = *style;
+    out.name = ex && ex->song.isNotEmpty() ? ex->song + " style" : ! style ? (b.tag.isEmpty() ? b.name : b.tag.substring (0, 1).toUpperCase() + b.tag.substring (1)) : style->kind.isEmpty() ? style->name : style->name.equalsIgnoreCase (style->kind) ? style->kind : style->name + " style";
+    out.name = out.name.substring (0, 1).toUpperCase() + out.name.substring (1);
+    out.bpm = tekk && ! has (t, L"\\d{2,3}") ? 155 + rnd.nextInt (4) * 5 : b.bpm;
+    out.tempoSaid = has (t, L"\\b\\d{2,3} ?bpm\\b|\\b(at|tempo( of)?|bpm( of)?) \\d{2,3}\\b");
+    out.drums = b.parts;
+    out.bass = tekk ? juce::String ("--x---x---x---x-") : b.bass;
+    out.chords = b.chords;
+    out.lead = b.lead;
+    out.key = keyFrom (t);
+    return out;
+}
+
 bool helperKnows (const juce::String& text, const juce::var& project)
 {
     juce::Random any (1);
