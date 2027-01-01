@@ -164,7 +164,7 @@ ChannelRack::ChannelRack (model::ProjectState& st) : state (st)
                 return;
             state.beginGesture();
             js::set (key == "tone" ? model::mixOf (state.project(), model::stripIn (state.project(), js::get (ch, "id").toString())) : ch, key, kn->getValue());
-            state.changed();
+            state.soundChanged();
         };
         addAndMakeVisible (*k.knob);
         insp.push_back (std::move (k));
@@ -231,7 +231,7 @@ void ChannelRack::rebuildRows()
                     // a knob drag is one undo step (B.c1 ... B.endGesture, ended by the main view)
                     state.beginGesture();
                     js::set (model::mixOf (state.project(), model::stripIn (state.project(), id)), isPan ? "pan" : "vol", k->getValue());
-                    state.changed();
+                    state.soundChanged (isPan ? juce::String() : id);
                 };
             }
         }

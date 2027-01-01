@@ -219,6 +219,18 @@ double Workspace::dragTitleForTest (const juce::String& id, int toX, int steps, 
     return worst;
 }
 
+void Workspace::dragStepForTest (const juce::String& id, int step, juce::Point<int> by)
+{
+    auto& f = *frames.at (id);
+    static juce::Point<int> from;
+    if (step == 0)
+        from = f.localPointToGlobal (juce::Point<int> (80, 10));
+    const auto p = f.getLocalPoint (nullptr, from + by).toFloat();
+    const juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier), 0, 0, 0, 0, 0, &f, &f,
+                              juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 1, false);
+    step == 0 ? onDown (e) : step < 0 ? onUp (e) : onDrag (e);
+}
+
 double Workspace::resizeForTest (const juce::String& id, int byX, int steps)
 {
     auto& f = *frames.at (id);
@@ -301,12 +313,10 @@ void Workspace::onDrag (const juce::MouseEvent& e)
         return;
     pendingDrag = local (e);
     pendingAlt = e.mods.isAltDown();
-    triggerAsyncUpdate();
 }
 
 void Workspace::applyDrag()
 {
-    cancelPendingUpdate();
     if (! pendingDrag || ! windows.interacting())
         return;
     windows.moveTo (pendingDrag->x, pendingDrag->y, pendingAlt);

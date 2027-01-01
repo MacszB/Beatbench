@@ -186,4 +186,49 @@ void setDuck (juce::var& ch, const juce::String& src, std::optional<double> amt,
     js::set (d, "rel", rel ? *rel : js::isNullish (js::get (old, "rel")) ? .22 : js::toNumber (old, "rel"));
     js::set (ch, "duck", d);
 }
+juce::String whySilent (const juce::var& S, const juce::String& channel)
+{
+    const auto c = chan (S, channel);
+    if (! c.isObject() || js::get (c, "type").toString() == "vocal") // (takes are in the song on their own)
+        return {};
+    const auto name = js::get (c, "name").toString();
+    if (js::truthy (js::get (c, "mute")))
+        return name + " is muted, so you won't hear this";
+    if (! js::truthy (js::get (c, "solo")))
+        if (const auto* all = js::get (S, "channels").getArray())
+            for (auto& o : *all)
+                if (js::truthy (js::get (o, "solo")))
+                    return js::get (o, "name").toString() + " is soloed, so you won't hear " + name;
+    const auto plays = [&channel] (const juce::var& p)
+    {
+        const auto d = js::get (js::get (p, "data"), channel);
+        if (js::get (d, "notes").size() > 0)
+            return true;
+        if (const auto* steps = js::get (d, "steps").getArray())
+            for (auto& s : *steps)
+                if (js::truthy (s))
+                    return true;
+        return false;
+    };
+    const auto* pats = js::get (S, "patterns").getArray();
+    if (pats == nullptr)
+        return {};
+    const bool anywhere = std::any_of (pats->begin(), pats->end(), plays);
+    if (! anywhere)
+        return name + " has no notes yet, so you won't hear this";
+    if (js::get (S, "mode").toString() != "song")
+        return plays (curPat (S)) ? juce::String() : name + " plays nothing in this pattern, so you won't hear this";
+    const auto tracks = js::get (S, "tracks");
+    bool silentTrack = false;
+    if (const auto* clips = js::get (S, "clips").getArray())
+        for (auto& k : *clips)
+            if (clipOk (S, k) && plays (pat (S, js::get (k, "p"))))
+            {
+                const auto t = static_cast<int> (js::toNumber (k, "t"));
+                if (! js::truthy (js::get (tracks[t], "mute")))
+                    return {};
+                silentTrack = true;
+            }
+    return name + (silentTrack ? " is only on muted playlist tracks, so you won't hear this" : " isn't in the playlist, so you won't hear this. Drag one of its patterns in");
+}
 } // namespace bb::model

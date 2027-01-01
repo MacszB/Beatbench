@@ -41,6 +41,7 @@ public:
     void setKnobOptions (int dragSensitivity, bool wheel);   // "knob" and "wheelKnobs"
     void setClockDisplay (bool clock) { position.setText (clock ? "0:00" : "1:1:1"); }
     void setSongMode (bool song) { songMode = song; mode.setSong (song); }
+    juce::Slider& masterForTest() { return master; }
     void setMaster (double v) { master.setValue (v, juce::dontSendNotification); }
     void toggleMode() { songMode = ! songMode; mode.setSong (songMode); if (onMode) onMode (songMode); }
 

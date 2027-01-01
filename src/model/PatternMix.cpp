@@ -110,6 +110,30 @@ void setOwnMix (juce::var& S, const juce::String& channel, const juce::String& p
     js::set (js::get (p, "mix"), channel, m);
 }
 
+juce::var copyKeepingNotes (const juce::var& S, const juce::var& before)
+{
+    const auto now = js::get (S, "patterns"), was = js::get (before, "patterns");
+    if (! now.isArray() || ! was.isArray() || now.size() != was.size())
+        return js::deepCopy (S);
+    for (int i = 0; i < now.size(); ++i)
+        if (js::get (now[i], "id") != js::get (was[i], "id"))
+            return js::deepCopy (S);
+    auto out = js::object();
+    for (auto& p : S.getDynamicObject()->getProperties())
+        if (p.name != juce::Identifier ("patterns"))
+            js::set (out, p.name.toString(), js::deepCopy (p.value));
+    juce::Array<juce::var> patterns;
+    for (int i = 0; i < now.size(); ++i)
+    {
+        auto one = js::object(); // (its own mix may have moved)
+        for (auto& p : now[i].getDynamicObject()->getProperties())
+            js::set (one, p.name.toString(), p.name == juce::Identifier ("data") ? js::get (was[i], "data") : js::deepCopy (p.value));
+        patterns.add (one);
+    }
+    js::set (out, "patterns", patterns);
+    return out;
+}
+
 juce::var forEngine (const juce::var& S)
 {
     if (js::truthy (js::get (S, "forEngine")))

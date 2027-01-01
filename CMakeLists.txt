@@ -256,6 +256,7 @@ add_library(bb_io STATIC
     src/platform/CrashDump.h
     src/platform/windows/CrashDump.cpp
     src/platform/windows/ThreadTime.cpp
+    src/platform/windows/DrawNow.cpp
     src/platform/windows/MediaFoundationDecoder.cpp
     src/platform/windows/MediaFoundationDecoder.h
     src/io/Analysis.cpp

@@ -179,7 +179,7 @@ void MixerView::set (const juce::String& id, const juce::String& key, double val
         js::set (S, key, value);
     else
         js::set (mixHere (id), key, value);
-    state.changed();
+    state.soundChanged (id != "master" && key == "vol" ? id : juce::String());
 }
 
 void MixerView::refresh()
@@ -307,7 +307,7 @@ void MixerView::rebuildFx()
                     auto eq = js::get (mixHere (selected), "eq");
                     if (auto* a = eq.getArray())
                         a->set (key.getLastCharacters (1).getIntValue(), k->getValue());
-                    state.changed();
+                    state.soundChanged();
                 }
                 else
                     set (selected, key, k->getValue());

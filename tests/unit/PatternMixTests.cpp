@@ -3,6 +3,7 @@
 #include "engine/SongRender.h"
 #include "midi/MidiLearn.h"
 #include "model/EffectPlaces.h"
+#include "model/Lookup.h"
 #include "model/PatternMix.h"
 #include "model/Project.h"
 #include "model/Sidechain.h"
@@ -189,4 +190,76 @@ TEST_CASE ("A pattern's own mix: plug-in effects, MIDI knobs and the assistant",
     model::ProjectFile f;
     REQUIRE (model::readProjectText (model::projectToJson (t.S), f).wasOk());
     CHECK (js::toNumber (model::mixOf (f.project, strip), "vol") == Catch::Approx (.25));
+}
+
+TEST_CASE ("A knob sends the sound settings on without the notes", "[patternmix]")
+{
+    Two t;
+    model::setOwnMix (t.S, t.lead, t.two, true);
+    const auto before = js::deepCopy (t.S);
+    js::set (model::chan (t.S, t.lead), "vol", .1);
+    js::set (model::mixOf (t.S, t.lead + "@" + t.two), "vol", .2);
+    js::set (t.S, "master", .3);
+    const auto after = model::copyKeepingNotes (t.S, before);
+    CHECK (js::deepEqual (after, t.S));
+    CHECK (js::get (model::pat (after, t.one), "data").getObject() == js::get (model::pat (before, t.one), "data").getObject()); // (the same notes, not copied)
+    CHECK (model::chan (after, t.lead).getObject() != model::chan (t.S, t.lead).getObject());
+    // another set of patterns: all of it
+    js::get (t.S, "patterns").getArray()->remove (0);
+    CHECK (js::deepEqual (model::copyKeepingNotes (t.S, before), t.S));
+    CHECK (js::deepEqual (model::copyKeepingNotes (t.S, {}), t.S));
+
+    // and it is heard while playing
+    Two u;
+    js::set (u.S, "mode", "pattern");
+    engine::LivePlayer live;
+    live.prepare (48000);
+    live.setProject (u.S);
+    std::vector<float> l (480), r (480);
+    float* out[] = { l.data(), r.data() };
+    const auto loud = [&] (const juce::String& id)
+    {
+        for (int i = 0; i < 60; ++i) { live.read (out, 2, 480); live.wake(); juce::Thread::sleep (1); }
+        live.takeMeter (id);
+        for (int i = 0; i < 120; ++i) { live.read (out, 2, 480); live.wake(); juce::Thread::sleep (1); }
+        const auto m = live.takeMeter (id);
+        return std::max (m.first, m.second);
+    };
+    live.play();
+    CHECK (loud (u.lead) > .01f);
+    js::set (model::chan (u.S, u.lead), "vol", 0.0);
+    live.setProject (u.S, true);
+    CHECK (loud (u.lead) < .001f);
+    js::set (model::chan (u.S, u.lead), "vol", .8);
+    live.setProject (u.S, true);
+    CHECK (loud (u.lead) > .01f);
+    js::set (u.S, "master", 0.0);
+    live.setProject (u.S, true);
+    CHECK (loud ("master") < .001f);
+}
+
+TEST_CASE ("A volume that can't be heard says why", "[patternmix]")
+{
+    Two t;
+    auto c = model::chan (t.S, t.lead);
+    js::set (t.S, "mode", "song");
+    CHECK (model::whySilent (t.S, t.lead).isEmpty());
+    js::set (c, "mute", true);
+    CHECK (model::whySilent (t.S, t.lead).contains ("muted"));
+    js::set (c, "mute", false);
+    const auto clips = js::get (t.S, "clips");
+    for (auto& tk : *js::get (t.S, "tracks").getArray())
+        js::set (tk, "mute", true);
+    CHECK (model::whySilent (t.S, t.lead).contains ("muted playlist tracks"));
+    js::set (t.S, "clips", juce::Array<juce::var>());
+    CHECK (model::whySilent (t.S, t.lead).contains ("isn't in the playlist"));
+    js::set (t.S, "mode", "pattern");
+    CHECK (model::whySilent (t.S, t.lead).isEmpty());
+    for (auto& p : *js::get (t.S, "patterns").getArray())
+        if (js::get (p, "id").toString() == js::get (t.S, "cur").toString())
+            js::remove (js::get (p, "data"), t.lead);
+    CHECK (model::whySilent (t.S, t.lead).contains ("nothing in this pattern"));
+    for (auto& p : *js::get (t.S, "patterns").getArray())
+        js::remove (js::get (p, "data"), t.lead);
+    CHECK (model::whySilent (t.S, t.lead).contains ("no notes yet"));
 }

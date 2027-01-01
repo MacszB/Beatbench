@@ -28,4 +28,7 @@ const juce::StringArray& autoKeys();                // B.AUTOK
 juce::String paramName (const juce::String& key);   // B.PNAME
 juce::String autoName (const juce::var& S, const juce::var& lane);
 void setDuck (juce::var& channel, const juce::String& sourceId, std::optional<double> amount, std::optional<double> release);
+// Why this channel can't be heard in what plays now (the song, or the open pattern): muted, another one soloed, or nothing of it
+// there. Empty when it does play.
+juce::String whySilent (const juce::var& S, const juce::String& channel);
 } // namespace bb::model

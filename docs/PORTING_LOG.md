@@ -17,7 +17,12 @@ The user found that the assistant only made "hardtekk" beats in the Graph, and t
 - Beats as equations in any style, artist or mood (graph/Beats, `beatIdea`), a new function `since`, many more wordings, restyling,
   "another one", clearing and renaming by asking; `"beat"` and `"clear"` for online assistants.
 - The graph starts empty, its title fits or is gone, a click on it names it, and a Clear button.
-- Checked: 260 unit tests, 2 speed tests, 28 self-tests, the assistant's scores unchanged. Nobody has judged the beats by ear yet.
+- Checked: 262 unit tests, 2 speed tests, 29 self-tests. Nobody has judged the beats by ear yet.
+- "The windows lag behind": 94-128 frames/s and 9-14 ms behind the mouse before, about 210 and 4 ms now, also with the user's song of 31,369 notes
+  (240 Hz screen). Measured with `--frames-selftest --drags [--mouse-hz n] [--project file] [--plugin-windows plugins.xml]`.
+- "The volume knobs aren't working": they did reach the sound (`--knobs-selftest [--project file]` turns and drags them while it plays), but a
+  move cost 8 ms in that song (1-2 ms now), and only 3 of its 13 channels were in the playlist, so most knobs had nothing to change. How the
+  other tracks left the playlist is not known: importing the file again places all of them (`[.midifile]`, BB_MIDI_FILE).
 
 ### 2026-12-31 (0.1.11, released)
 

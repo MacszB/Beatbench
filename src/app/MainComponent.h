@@ -193,6 +193,7 @@ private:
     void timerCallback() override;
     // the playheads move with the screen (not 30 times a second): the step heard, smoothed between audio blocks
     void onScreen();
+    void movePlayheadsSmoothly();
     void movePlayheads();
     double heardStep() const { return smoothAt > 0 && live.isPlaying() ? smoothStep : live.currentStep(); }
     double smoothStep = 0, smoothAt = 0;
@@ -218,6 +219,7 @@ private:
     model::Settings settings;
     ui::SettingsPanel settingsPanel { settings };
     ui::Toast toast;
+    bool volumeHinted = false; // the volume held now was already explained
     ui::ChannelRack rack { state };
     ui::PianoRoll roll { state };
     ui::Playlist playlist { state };

@@ -49,6 +49,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     int hoverStrip = -1; // the strip under the mouse (a lighter edge: it can be clicked)
 
+    juce::Slider* faderForTest (const juce::String& id) { for (auto& s : strips) if (s.id == id) return s.fader.get(); return nullptr; }
     static constexpr int stripW = 84, slotH = 21, slotsH = 4 * slotH + 10, stripH = 268 + slotsH; // (the plug-ins at the foot of each strip)
 
 private:

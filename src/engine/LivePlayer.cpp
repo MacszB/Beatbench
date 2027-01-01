@@ -50,8 +50,8 @@ void LivePlayer::prepare (double sampleRate)
     }
     {
         const std::scoped_lock guard (lock);
-        projectChanged = ! js::isNullish (project) && project.isObject();
-        pendingProject = project;
+        projectChanged = ready.isObject();
+        pendingProject = ready;
     }
     renderedTime = 0;
     heardTime = 0;
@@ -64,12 +64,20 @@ void LivePlayer::release()
     playing = false;
 }
 
-void LivePlayer::setProject (const juce::var& p)
+void LivePlayer::setProject (const juce::var& p, bool sameNotes)
 {
-    const std::scoped_lock guard (lock);
-    project = p;
-    pendingProject = model::forEngine (js::deepCopy (p)); // the render thread gets its own copy
-    projectChanged = true;
+    // the render thread gets its own copy, made before it has to wait for anything
+    copied = sameNotes ? model::copyKeepingNotes (p, copied) : js::deepCopy (p);
+    auto next = model::forEngine (copied);
+    given.push_back (next);
+    {
+        const std::scoped_lock guard (lock);
+        ready = next;
+        pendingProject = next;
+        projectChanged = true;
+    }
+    // (only held here now: nobody else can take one up again, so this needs no lock)
+    given.erase (std::remove_if (given.begin(), given.end(), [] (const juce::var& v) { auto* o = v.getObject(); return o == nullptr || o->getReferenceCount() == 1; }), given.end());
 }
 
 void LivePlayer::setPlugins (std::shared_ptr<const PluginVoices> p)

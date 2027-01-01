@@ -1,4 +1,9 @@
 #include "app/MainComponent.h"
+
+#include <algorithm>
+#include <atomic>
+#include <thread>
+
 #include "model/PatternMix.h"
 
 #include "platform/SaveLater.h"
@@ -7,6 +12,7 @@
 #include "assistant/HelperEdits.h"
 #include "assistant/HelperGraph.h"
 #include "graph/Compose.h"
+#include "ui/LayerCache.h"
 
 #include "engine/DemoVocal.h"
 #include "engine/Instruments.h"
@@ -36,6 +42,7 @@
 #include "model/JsValue.h"
 #include "model/Project.h"
 #include "platform/AppPaths.h"
+#include "platform/DrawNow.h"
 #include "platform/ThreadTime.h"
 
 namespace bb
@@ -152,6 +159,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         }
         modified = true;
         updateTitle();
+        // a volume that can't be heard: say why, once for each time it is taken hold of
+        if (const auto& id = state.movedVolume(); id.isNotEmpty() && ! volumeHinted && live.isPlaying())
+        {
+            volumeHinted = true;
+            if (const auto why = model::whySilent (state.project(), model::channelOfStrip (id)); why.isNotEmpty())
+                toast.show (why);
+        }
         syncPlugins();
         syncArm();
         if (vocalRecording)
@@ -169,7 +183,7 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         liveMidi.setProject (state.project());
         vocals::VocalProcessor::shared().update (state.project());
         browser.setProject (state.project());
-        live.setProject (state.project());
+        live.setProject (state.project(), state.sameNotes());
         rack.refresh();
         roll.refresh();
         playlistWindow.refresh();
@@ -192,6 +206,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     workspace.window ("sc").setContent (&sidechainView);
     workspace.window ("voc").setContent (&vocalView);
     workspace.window ("graph").setContent (&graphView);
+    // (the other windows do this themselves, with their playheads on top: a window dragged past them doesn't draw them again)
+    for (auto* view : std::initializer_list<juce::Component*> { &samplerView, &vocalView, &graphView })
+        ui::LayerCache::on (*view);
     vocalView.onRecord = [this] (const juce::String& id) { toggleVocalRecord (id); };
     vocalView.getSetting = [this] (const juce::String& k) { return settings.get (k); };
     vocalView.micChoices = [this]
@@ -579,7 +596,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     };
     toolbar.onTempo = [this] (double bpm) { edit ([bpm] (juce::var& S) { js::set (S, "bpm", bpm); }, true); };
     toolbar.onMode = [this] (bool song) { edit ([song] (juce::var& S) { js::set (S, "mode", song ? "song" : "pattern"); }); };
-    toolbar.onMaster = [this] (double v) { edit ([v] (juce::var& S) { js::set (S, "master", v); }, true); };
+    toolbar.onMaster = [this] (double v)
+    {
+        state.beginGesture();
+        js::set (state.project(), "master", v);
+        state.soundChanged();
+    };
     toolbar.onUndo = [this] { undo (false); };
     toolbar.onRedo = [this] { undo (true); };
     browser.onPreview = [this] (const juce::String& id) { previewSound (id); };
@@ -588,6 +610,9 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
     app::startupMark ("before library");
     library.load ((persist ? platform::getAppDataFile ("library") : selfTestData.getChildFile ("library")).getChildFile ("index.json"));
     pluginCatalog = std::make_shared<plugins::Catalog> (persist ? platform::getAppDataFile ("plugins.xml") : selfTestData.getChildFile ("plugins.xml"));
+    // (--frames-selftest --plugin-windows <a copy of plugins.xml>: with the project's own effects)
+    if (const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray(); ! persist && args.contains ("--plugin-windows"))
+        pluginCatalog = std::make_shared<plugins::Catalog> (juce::File (args[args.indexOf ("--plugin-windows") + 1].unquoted()));
     pluginInstaller = std::make_unique<ui::PluginInstaller> (persist ? io::pluginInstallFolder() : selfTestData.getChildFile ("VST3"),
                                                              persist ? platform::getAppDataFile ("installed-plugins.json") : selfTestData.getChildFile ("installed-plugins.json"));
     pluginInstaller->onInstalled = [this] (const juce::String& name)
@@ -3329,13 +3354,179 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
         };
         juce::Timer::callAfterDelay (1500, [next] { (*next) (0); });
     }
+    // Beatbench.exe --knobs-selftest [--project <file>]: turns the volume knobs while the song plays (the rack's, the mixer's and the
+    // master), and writes down how loud it is before and after, and what each movement costs. %TEMP%\\beatbench-knobs.txt
+    if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--knobs-selftest"))
+    {
+        juce::Component::SafePointer<MainComponent> self (this);
+        const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("beatbench-knobs.txt");
+        file.replaceWithText ({});
+        auto next = std::make_shared<std::function<void (int)>>();
+        *next = [self, next, file] (int i)
+        {
+            if (self == nullptr)
+                return;
+            auto& st = self->state;
+            const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+            if (i == 0)
+            {
+                juce::String json;
+                model::ProjectFile pf;
+                if (const int at = args.indexOf ("--project"); at >= 0 && model::loadProjectText (juce::File (args[at + 1].unquoted()), json).wasOk() && model::readProjectText (json, pf).wasOk())
+                    st.restore (model::projectToJson (pf.project));
+                else
+                    st.restore (model::projectToJson (model::demo()));
+                self->workspace.openOnlyForTest ({ "rack", "mix", "list" });
+                self->togglePlay();
+                if (js::get (st.project(), "mode").toString() == "song")
+                    self->live.seek (640);
+                juce::Timer::callAfterDelay (1500, [next] { (*next) (1); });
+                return;
+            }
+            // turned from a to b in 20 steps, as a hand does it: the longest and usual time one takes
+            const auto turn = [&st] (juce::Slider& k, double to)
+            {
+                std::vector<double> ms;
+                const double from = k.getValue();
+                for (int s = 1; s <= 20; ++s)
+                {
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    k.setValue (from + (to - from) * s / 20, juce::sendNotificationSync);
+                    ms.push_back (juce::Time::getMillisecondCounterHiRes() - t0);
+                }
+                st.endGesture();
+                std::sort (ms.begin(), ms.end());
+                return " each move " + juce::String (ms[10], 2) + " ms (longest " + juce::String (ms.back(), 2) + ")";
+            };
+            // pressed and dragged 60 pixels down, as a finger on the glass would (never the real mouse), and back up
+            if (i == 1)
+            {
+                const auto first = js::get (js::get (st.project(), "channels")[0], "id").toString();
+                for (const auto& [where, k] : { std::pair<const char*, juce::Slider*> { "rack", self->rack.volumeForTest (first) }, { "mixer", self->mixerView.faderForTest (first) }, { "mixer master", self->mixerView.faderForTest ("master") }, { "toolbar master", &self->toolbar.masterForTest() } })
+                {
+                    self->workspace.show (juce::String (where) == "rack" ? "rack" : "mix");
+                    auto* peer = k->getPeer();
+                    if (peer == nullptr)
+                        continue;
+                    const auto at = peer->getComponent().getLocalPoint (k, k->getLocalBounds().getCentre().toFloat());
+                    const auto touch = [peer] (juce::Point<float> to, bool down)
+                    {
+                        peer->handleMouseEvent (juce::MouseInputSource::InputSourceType::touch, to, down ? juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier) : juce::ModifierKeys(), juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation, juce::Time::currentTimeMillis());
+                    };
+                    const double before = k->getValue();
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    touch (at, true);
+                    for (int s = 1; s <= 20; ++s)
+                        touch (at.translated (0, s * 3.0f), true);
+                    const double low = k->getValue();
+                    touch (at.translated (0, 60), false);
+                    const double ms = (juce::Time::getMillisecondCounterHiRes() - t0) / 20;
+                    file.appendText ("dragged, " + juce::String (where).paddedRight (' ', 15) + juce::String (before, 3) + " -> " + juce::String (low, 3) + ", each move " + juce::String (ms, 2) + " ms\n");
+                    k->setValue (before, juce::sendNotificationSync);
+                    st.endGesture();
+                }
+            }
+            // the loudest channel here; and does a click on each knob reach it?
+            static juce::String loudest;
+            if (i == 1)
+            {
+                float top = -1;
+                juce::String missed;
+                int seen = 0;
+                for (auto& c : *js::get (st.project(), "channels").getArray())
+                {
+                    const auto id = js::get (c, "id").toString();
+                    const auto m = self->live.takeMeter (id);
+                    if (std::max (m.first, m.second) > top)
+                    {
+                        top = std::max (m.first, m.second);
+                        loudest = id;
+                    }
+                    for (const auto& [where, k] : { std::pair<const char*, juce::Slider*> { "rack", self->rack.volumeForTest (id) }, { "mixer", self->mixerView.faderForTest (id) } })
+                    {
+                        self->workspace.show (juce::String (where) == "rack" ? "rack" : "mix");
+                        const auto at = k->getLocalBounds().getCentre();
+                        auto* hit = self->getComponentAt (self->getLocalPoint (k, at));
+                        ++seen;
+                        if (hit != k && ! k->isParentOf (hit))
+                            missed << "  " << where << " " << js::get (c, "name").toString() << " at " << self->getLocalPoint (k, at).toString() << (k->isShowing() ? "" : " (not showing)") << ": " << (hit == nullptr ? "nothing" : typeid (*hit).name()) << " \"" << (hit == nullptr ? juce::String() : hit->getName()) << "\"\n";
+                    }
+                }
+                file.appendText (juce::String (seen) + " knobs, a click misses:\n" + missed + "loudest here: " + js::get (model::chan (st.project(), loudest), "name").toString() + "\n");
+            }
+            const auto busiest = loudest;
+            static const char* const what[] { "", "as it is", "its channel down in the rack", "and up again", "down in the mixer", "and up again", "the master down", "and up again" };
+            juce::String did;
+            juce::Slider* rk = self->rack.volumeForTest (busiest);
+            juce::Slider* mx = self->mixerView.faderForTest (busiest);
+            static double was = 0, wasMaster = 0;
+            if (i == 1) { was = rk->getValue(); wasMaster = self->mixerView.faderForTest ("master")->getValue(); }
+            if (i == 2) did = turn (*rk, 0);
+            if (i == 3) did = turn (*rk, was);
+            if (i == 4) did = turn (*mx, 0);
+            if (i == 5) did = turn (*mx, was);
+            if (i == 6) did = turn (self->toolbar.masterForTest(), .1);
+            if (i == 7) did = turn (self->toolbar.masterForTest(), wasMaster);
+            const int gaps = self->live.underruns();
+            self->live.takeLoad();
+            juce::Timer::callAfterDelay (400, [self, next, i, file, did, busiest, gaps]
+            {
+                if (self == nullptr)
+                    return;
+                self->live.takeMeter ("master"), self->live.takeMeter (busiest);
+                juce::Timer::callAfterDelay (1600, [self, next, i, file, did, busiest, gaps]
+                {
+                    if (self == nullptr)
+                        return;
+                    const auto m = self->live.takeMeter ("master"), c = self->live.takeMeter (busiest);
+                    const auto load = self->live.takeLoad();
+                    const auto db = [] (std::pair<float, float> p) { return juce::String (juce::Decibels::gainToDecibels (std::max (p.first, p.second), -90.0f), 1).paddedLeft (' ', 6) + " dB"; };
+                    file.appendText (juce::String (what[i]).paddedRight (' ', 30) + "channel " + db (c) + ", all " + db (m) + ", load " + juce::String (juce::roundToInt (load.first * 100)) + "% (peak " + juce::String (juce::roundToInt (load.second * 100)) + "%), gaps "
+                                     + juce::String (self->live.underruns() - gaps) + "," + did + "\n");
+                    if (i < 7)
+                        return (*next) (i + 1);
+                    // what one change costs, part by part
+                    const auto time = [&] (const char* name, const std::function<void()>& f)
+                    {
+                        const double t0 = juce::Time::getMillisecondCounterHiRes();
+                        for (int k = 0; k < 5; ++k)
+                            f();
+                        file.appendText ("  " + juce::String (name).paddedRight (' ', 22) + juce::String ((juce::Time::getMillisecondCounterHiRes() - t0) / 5, 2) + " ms\n");
+                    };
+                    auto& S = self->state.project();
+                    time ("undo snapshot", [&] { self->state.commit(); });
+                    time ("everything", [&] { self->state.changed(); });
+                    time ("plug-ins", [&] { self->syncPlugins(); });
+                    time ("instruments", [&] { engine::Instruments::shared().prepare (S); });
+                    time ("stretches", [&] { sampler::prepareStretches (S, false); });
+                    time ("live MIDI", [&] { self->liveMidi.setProject (S); });
+                    time ("vocals", [&] { vocals::VocalProcessor::shared().update (S); });
+                    time ("browser", [&] { self->browser.setProject (S); });
+                    time ("live player", [&] { self->live.setProject (S); });
+                    time ("live player, a knob", [&] { self->live.setProject (S, true); });
+                    time ("a knob, everything", [&] { self->state.soundChanged(); });
+                    time ("rack", [&] { self->rack.refresh(); });
+                    time ("roll", [&] { self->roll.refresh(); });
+                    time ("playlist", [&] { self->playlistWindow.refresh(); });
+                    time ("mixer", [&] { self->mixerView.refresh(); });
+                    time ("sidechain", [&] { self->sidechainView.refresh(); });
+                    time ("vocal", [&] { self->vocalView.refresh(); });
+                    time ("sampler", [&] { self->samplerView.refresh(); });
+                    time ("graph", [&] { self->graphView.refresh(); });
+                    time ("autosave text", [&] { model::projectToJson (S); });
+                    juce::JUCEApplicationBase::quit();
+                });
+            });
+        };
+        juce::Timer::callAfterDelay (1500, [next] { (*next) (0); });
+    }
     // Beatbench.exe --frames-selftest [--project <file>]: what drawing costs. The window fills the screen; for a few seconds each:
     // nothing moving, playing with one window at a time, playing with all of them, a window dragged about. For each: frames a second,
     // how long one takes to draw, and how busy that keeps the window's thread. %TEMP%\beatbench-frames.txt
     if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--frames-selftest"))
     {
         juce::Component::SafePointer<MainComponent> self (this);
-        struct Scene { juce::String name; juce::StringArray windows; bool play, drag; };
+        struct Scene { juce::String name; juce::StringArray windows; bool play, drag; juce::String by {}; };
         auto scenes = std::make_shared<std::vector<Scene>> (std::vector<Scene> {
             { "nothing moving", { "list", "rack", "roll", "sc", "mix" }, false, false },
             { "playing: no windows", {}, true, false },
@@ -3346,6 +3537,13 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             { "playing: sc", { "sc" }, true, false },
             { "playing: all", { "list", "rack", "roll", "sc", "mix" }, true, false },
             { "playing: all, one dragged", { "list", "rack", "roll", "sc", "mix" }, true, true } });
+        // each window dragged by its title bar over all the others, as a mouse does it (500 events a second)
+        const juce::StringArray every { "list", "rack", "roll", "sc", "mix", "graph", "smp", "voc" };
+        for (const bool play : { false, true })
+            for (auto& id : every)
+                scenes->push_back ({ juce::String (play ? "playing" : "stopped") + ", drag " + id, every, play, true, id });
+        if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--drags"))
+            scenes->erase (scenes->begin() + 1, scenes->begin() + 9);
         auto next = std::make_shared<std::function<void (size_t)>>();
         *next = [self, next, scenes] (size_t i)
         {
@@ -3394,6 +3592,12 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
             }
             const auto& s = (*scenes)[i];
             self->workspace.openOnlyForTest (s.windows);
+            if (i == 0 && juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--plugin-windows")) // the project's effects, their windows open
+                for (auto& [uid, slot] : self->fxSlots)
+                {
+                    self->showEffectWindow (uid);
+                    file.appendText ("open: " + slot->instance().getName() + "\n");
+                }
             if (self->live.isPlaying() != s.play)
                 self->togglePlay();
             // (a moment to settle, then the measuring)
@@ -3404,15 +3608,54 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                 ui::FrameStats::parts.clear();
                 ui::FrameStats::on = true;
                 const double t0 = juce::Time::getMillisecondCounterHiRes(), c0 = platform::threadCpuMs();
-                if ((*scenes)[i].drag)
+                const auto by = (*scenes)[i].by;
+                auto events = std::make_shared<std::thread>();
+                ui::FrameStats::waits.clear();
+                if (by.isNotEmpty())
+                {
+                    auto& w = self->workspace;
+                    w.show (by);
+                    w.dragStepForTest (by, 0, {});
+                    // --mouse-hz <n>: how often it reports (1000; gaming mice up to 8000). As Windows does it, one waits at most.
+                    const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+                    const int at = args.indexOf ("--mouse-hz");
+                    const double every = 1000.0 / (at >= 0 ? std::max (60, args[at + 1].getIntValue()) : 1000);
+                    *events = std::thread ([self, by, every]
+                    {
+                        auto waiting = std::make_shared<std::atomic<bool>> (false);
+                        const double begun = juce::Time::getMillisecondCounterHiRes();
+                        for (double next = begun, now = begun; now < begun + 2000; now = juce::Time::getMillisecondCounterHiRes())
+                        {
+                            if (now < next)
+                            {
+                                std::this_thread::yield();
+                                continue;
+                            }
+                            next = std::max (next + every, now - 4);
+                            if (waiting->exchange (true))
+                                continue;
+                            const double s = (now - begun) / 1000;
+                            juce::MessageManager::callAsync ([self, by, waiting, s, now]
+                            {
+                                *waiting = false;
+                                ui::FrameStats::asked (now);
+                                if (self != nullptr)
+                                    self->workspace.dragStepForTest (by, 1, { juce::roundToInt (160 * std::sin (s * 10)), juce::roundToInt (90 * std::sin (s * 15)) });
+                            });
+                        }
+                    });
+                }
+                else if ((*scenes)[i].drag)
                     for (int k = 0; k < 200; ++k)
                         juce::Timer::callAfterDelay (10 * k, [self, k]
                         {
                             if (self != nullptr)
                                 self->workspace.window ("rack").setTopLeftPosition (200 + 3 * (k < 100 ? k : 200 - k), 120 + (k < 100 ? k : 200 - k));
                         });
-                juce::Timer::callAfterDelay (2200, [self, next, scenes, i, t0, c0, file]
+                juce::Timer::callAfterDelay (2200, [self, next, scenes, i, t0, c0, file, by, events]
                 {
+                    if (events->joinable())
+                        events->join();
                     if (self == nullptr)
                         return;
                     ui::FrameStats::on = false;
@@ -3424,8 +3667,15 @@ MainComponent::MainComponent() : settings (platform::getAppDataFile ("settings.j
                     for (auto& [n, p] : ui::FrameStats::parts)
                         if (n != "frame" && p.count > 0)
                             r << " | " << n << " " << juce::String (p.ms / p.count, 2) << " x" << p.count;
+                    if (auto late = ui::FrameStats::waits; ! late.empty())
+                    {
+                        std::sort (late.begin(), late.end());
+                        r << " | behind the mouse: usually " << juce::String (late[late.size() / 2], 1) << " ms, 99% under " << juce::String (late[late.size() * 99 / 100], 1) << ", longest " << juce::String (late.back(), 1);
+                    }
                     r << " | last drawn " << ui::FrameStats::area.toString();
                     file.appendText (r + "\n");
+                    if (by.isNotEmpty())
+                        self->workspace.dragStepForTest (by, -1, {});
                     (*next) (i + 1);
                 });
             });
@@ -4918,6 +5168,15 @@ void MainComponent::updateTitle()
 
 void MainComponent::onScreen()
 {
+    movePlayheadsSmoothly();
+    // what changed is drawn with this picture of the screen. Left to itself, Windows asks for it only when no mouse movement
+    // or other message waits, so it came a picture or more later
+    if (auto* p = getPeer())
+        platform::drawNow (p->getNativeHandle());
+}
+
+void MainComponent::movePlayheadsSmoothly()
+{
     if (! live.isPlaying())
         return;
     const double now = juce::Time::getMillisecondCounterHiRes(), dt = (now - smoothAt) / 1000;
@@ -4981,7 +5240,10 @@ void MainComponent::timerCallback()
         toolbar.setPosition (juce::String (s / 16 + 1) + ":" + juce::String (s % 16 / 4 + 1) + ":" + juce::String (s % 4 + 1));
     }
     if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+    {
+        volumeHinted = false;
         state.endGesture(); // a knob drag or tempo drag is one undo step
+    }
     debugView.setMeter (meterLevel);
     drainMidi();
     // the sidechain's autopilot keeps up with the beat (a moment after it changes)

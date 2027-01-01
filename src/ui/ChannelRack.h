@@ -82,6 +82,7 @@ public:
     // rack.js keys, while the rack is in front: Ctrl C / V copy and paste the selected channel's steps,
     // Alt Up / Down move it, Delete deletes it, Up / Down pick the channel above or below
     bool handleKey (const juce::KeyPress& key);
+    juce::Slider* volumeForTest (const juce::String& id) { for (auto& r : rows) if (r.id == id) return r.vol.get(); return nullptr; }
     juce::Point<int> stepCentreForTest (int row, int step) const { return stepBounds (row, step).getCentre(); }
     juce::Point<int> nameCentreForTest (int row) const { return nameBounds (row).getCentre(); }
     std::vector<juce::Rectangle<int>> spotsFor (const juce::String& id, bool reveal) override; // tours and the tutorial

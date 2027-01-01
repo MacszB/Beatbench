@@ -26,4 +26,8 @@ void setOwnMix (juce::var& S, const juce::String& channel, const juce::String& p
 
 // The project as the engine plays it: every own mix is a channel of its own, with that pattern's notes. S itself if there are none.
 juce::var forEngine (const juce::var& S);
+
+// A copy of S for when only a knob moved: everything is copied except the patterns' notes and steps, which are those of `before`
+// (an earlier copy). A whole copy when the patterns aren't the same ones.
+juce::var copyKeepingNotes (const juce::var& S, const juce::var& before);
 } // namespace bb::model

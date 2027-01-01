@@ -85,7 +85,7 @@ public:
     }
 };
 
-class Workspace final : public juce::Component, private juce::AsyncUpdater
+class Workspace final : public juce::Component
 {
 public:
     bool persist = true; // false: start from the default layout and never save it (the self-tests)
@@ -101,6 +101,7 @@ public:
     // (each measured from where the window is then); returns the largest gap between mouse and window
     void openOnlyForTest (const juce::StringArray& ids); // these windows open, the others closed (--frames-selftest)
     double dragTitleForTest (const juce::String& id, int toX, int steps, bool alt = false);
+    void dragStepForTest (const juce::String& id, int step, juce::Point<int> by); // step 0: pressed; -1: let go; else moved there
     double resizeForTest (const juce::String& id, int byX, int steps); // its right edge dragged: ms per step
     void pin (const juce::String& id);
     std::function<void()> onLayoutChanged;       // pinned dots, active buttons
@@ -120,7 +121,6 @@ private:
     std::optional<juce::Point<double>> pendingDrag;
     bool pendingAlt = false;
     void applyDrag();
-    void handleAsyncUpdate() override { applyDrag(); }
     void onUp (const juce::MouseEvent&);
     void onDoubleClick (const juce::MouseEvent&);
     struct Mouse final : juce::MouseListener
@@ -143,5 +143,6 @@ private:
     std::map<juce::String, std::unique_ptr<WindowShadow>> shadows; // one behind each window
     void placeShadows (bool restack);
     bool loaded = false;
+    juce::VBlankAttachment screen { this, [this] { applyDrag(); } };
 };
 } // namespace bb::ui

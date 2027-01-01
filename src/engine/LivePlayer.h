@@ -29,7 +29,7 @@ public:
     void release();
 
     // Message thread.
-    void setProject (const juce::var& project); // after every edit: params follow at once, notes from the next step
+    void setProject (const juce::var& project, bool sameNotes = false); // after every edit: params follow at once, notes from the next step
     void play();
     void stop();
     void hold(); // while playing: wait, silent, until seek (the playhead is being dragged)
@@ -108,7 +108,9 @@ private:
 
     double sr = 48000;
     std::mutex lock; // message thread <-> render thread only
-    juce::var project, pendingProject;
+    juce::var ready, pendingProject; // (the newest copy, also for when the sound device starts again)
+    juce::var copied;              // the last copy made for the render thread: its notes are used again when only a knob moved
+    std::vector<juce::var> given;  // what the render thread got: let go here, never there (freeing a long song takes milliseconds)
     bool projectChanged = false, startRequested = false, stopRequested = false;
     double seekRequested = -1;
     bool holdRequested = false;

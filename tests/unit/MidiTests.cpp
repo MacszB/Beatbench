@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <iostream>
 
 using namespace bb;
 
@@ -174,4 +175,30 @@ TEST_CASE ("a broken or empty MIDI file says why", "[midi]")
     CHECK (midi::parse (juce::MemoryBlock ("hello", 5), m).failed());
     const uint8_t cut[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0 };
     CHECK (midi::parse (juce::MemoryBlock (cut, sizeof (cut)), m).failed());
+}
+
+// bb-tests.exe "[.midifile]" with BB_MIDI_FILE=<file>: what an import of it puts where
+TEST_CASE ("what a MIDI file becomes", "[.midifile]")
+{
+    const juce::File f (juce::SystemStats::getEnvironmentVariable ("BB_MIDI_FILE", {}));
+    juce::MemoryBlock data;
+    REQUIRE (f.loadFileAsData (data));
+    midi::File m;
+    REQUIRE (midi::parse (data, m).wasOk());
+    auto S = model::blank (16, 133);
+    auto parts = midi::partsOf (m, 133);
+    for (auto& pt : parts)
+        pt.dest = midi::guess (pt);
+    midi::Options o;
+    o.place = o.tempo = true;
+    o.group = "parts";
+    o.name = f.getFileNameWithoutExtension();
+    const auto r = midi::import (S, m, parts, o);
+    std::cout << "parts " << parts.size() << ", patterns " << r.patterns << ", sections " << r.sections << ", error '" << r.err << "'\n";
+    std::map<int, int> per;
+    for (auto& k : *js::get (S, "clips").getArray())
+        ++per[static_cast<int> (js::toNumber (k, "t"))];
+    int i = 0;
+    for (auto& t : *js::get (S, "tracks").getArray())
+        std::cout << "  " << js::get (t, "name").toString() << ": " << per[i++] << " clips\n";
 }

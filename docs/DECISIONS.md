@@ -229,3 +229,8 @@ self-tests and pictures, and written down in this file.
 - **An example's name is only shown while it is that example**, and a new graph is empty and has no name. Clicking the title names it.
 - **With the Graph window in front, "make a trap beat" now means the graph** (in 0.1.11 it never did): the user asks for beats while looking at it.
   "In the channel rack" gives a normal beat. A mood on its own ("make it epic") changes the melody, a style ("make it epic house") the beat.
+- **A window drag is applied once per screen refresh and drawn at once** (Workspace, platform/DrawNow), and every window is kept as a picture
+  (LayerCache), so moving one doesn't draw its contents again.
+- **A knob reports `soundChanged`, not `changed`.** The live player then reuses its copy of the notes (`model::copyKeepingNotes`) and copies only the
+  rest. Copies are made before taking the lock and freed on the window thread, so the render thread never waits for a long song.
+- **A volume that can't be heard says why** (`model::whySilent`), once per drag and only while playing.

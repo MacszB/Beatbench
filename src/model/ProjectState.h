@@ -34,13 +34,24 @@ public:
     // changed(), an undo, a redo, a restore). The UI re-reads what it shows; the engine recompiles.
     std::function<void()> onChange;
     void changed() { if (onChange) onChange(); }
+    // the same for a knob: no notes and no steps changed, so nobody has to go through them again (a long song has tens of thousands)
+    // volumeOf: the channel whose volume it was (the main view says so when that channel plays nothing here)
+    void soundChanged (const juce::String& volumeOf = {})
+    {
+        const juce::ScopedValueSetter<bool> only (notesSame, true);
+        const juce::ScopedValueSetter<juce::String> which (volumeMoved, volumeOf, {});
+        changed();
+    }
+    bool sameNotes() const noexcept { return notesSame; } // (asked from onChange)
+    const juce::String& movedVolume() const noexcept { return volumeMoved; }
 
     juce::String snap() const; // the project as JSON text (for restore)
 
 private:
     juce::var S;
     std::vector<juce::String> undoStack, redoStack;
-    bool pending = false;
+    bool pending = false, notesSame = false;
+    juce::String volumeMoved;
     int limit = 200;
 };
 } // namespace bb::model
